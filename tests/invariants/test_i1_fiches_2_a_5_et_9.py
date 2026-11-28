@@ -227,3 +227,116 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, pi,
         assert arret is None, arret
         assert len(releve.pas) == NB_PAS
         assert _intervalle_dans_la_fenetre_e2(actifs), actifs
+
+
+# ==========================================================================
+# Fiche 4 : I1-e3, alternance étendue
+# ==========================================================================
+
+FACTEUR_E3 = 1.01  # θ_G × 1,01 au seul pas 0 (tour 1)
+PAS_DE_L_ALTERNANCE = range(1, 13)  # pas 1 à 12, tours 2 à 13
+SEUIL_DE_SIGNE = 1e-12  # termes de |x| ≤ 1e−12 écartés du décompte
+CHANGEMENTS_ADMIS = 2
+
+
+def changements_de_signe(serie, seuil=SEUIL_DE_SIGNE):
+    """Nombre de changements de signe de la suite des termes de |x| > `seuil` (critère de
+    I1-e3) ; les autres termes sont écartés avant le décompte."""
+    signes = [x > 0.0 for x in serie if abs(x) > seuil]
+    return sum(a != b for a, b in zip(signes, signes[1:]))
+
+
+def test_decompte_des_changements_de_signe_sur_des_suites_synthetiques():
+    """Décompte de I1-e3 sur des suites écrites à la main : termes sous le seuil écartés (ni
+    comptés, ni porteurs d'un signe), zéros exacts écartés."""
+    assert changements_de_signe([]) == 0
+    assert changements_de_signe([1.0, 2.0, 3.0]) == 0
+    assert changements_de_signe([1.0, -1.0, 1.0]) == 2
+    assert changements_de_signe([1.0, 1e-13, -1e-13, 1.0]) == 0
+    assert changements_de_signe([1.0, 0.0, -2.0, 5e-13, 3.0, -4.0]) == 3
+    assert changements_de_signe([-1e-12, 1e-12]) == 0
+
+
+def alternance(socle, sentier, parametres=None):
+    """Choc θ_G × 1,01 au seul pas 0 contre le contrôle apparié (mêmes tables), 13 pas (0 à 12) :
+    (a_t, b_t) pour t ∈ [1 ; 12], a_t = ln p_t − ln p^c_t, b_t = (ln p_t − ln p_{t−1}) −
+    (ln p^c_t − ln p^c_{t−1}) ; p = indice des prix du pas (phase 5) ; et l'arrêt éventuel."""
+    nb_pas = PAS_DE_L_ALTERNANCE[-1] + 1
+    c, arret_c = derouler_sans_arret(socle, sentier, nb_pas, parametres=parametres)
+    s, arret = derouler_sans_arret(
+        socle, sentier, nb_pas, parametres=parametres,
+        bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(FACTEUR_E3, duree=1)))
+    if arret_c is not None or arret is not None:
+        return None, None, arret_c or arret
+    ln_s = [math.log(p["variables"]["p"]) for p in s.pas]
+    ln_c = [math.log(p["variables"]["p"]) for p in c.pas]
+    a = [ln_s[t] - ln_c[t] for t in PAS_DE_L_ALTERNANCE]
+    b = [(ln_s[t] - ln_s[t - 1]) - (ln_c[t] - ln_c[t - 1]) for t in PAS_DE_L_ALTERNANCE]
+    return a, b, None
+
+
+def _variantes_e3(socle, sentier):
+    """Nom → tables : calibration (T1), puis λ_v × 2, λ_IN × 2, les deux × 2 et ψ_ξ × 2 (publiés
+    sans verdict), tables du bloc 2 ou du bloc 4 variées par `varier` ; les vitesses et ψ_ξ ne
+    sont pas lues par le résolveur (`socle.tables_du_sentier`) : l'état initial reste résolu."""
+    tables = socle.parametres_du_sentier(sentier)
+    prod, prix = tables.production, tables.prix
+    lv, lin = prod.lambda_v.valeur, prod.lambda_IN.valeur
+
+    def production(**v):
+        return dataclasses.replace(tables, production=varier(prod, **v))
+    return {
+        "calibration": tables,
+        "λ_v × 2": production(lambda_v=2.0 * lv),
+        "λ_IN × 2": production(lambda_IN=2.0 * lin),
+        "λ_v et λ_IN × 2": production(lambda_v=2.0 * lv, lambda_IN=2.0 * lin),
+        "ψ_ξ × 2": dataclasses.replace(tables, prix=varier(prix, psi_xi=2.0 * prix.psi_xi)),
+    }
+
+
+def _ligne_d_alternance(nom, a, b, arret):
+    if arret is not None:
+        return f"{nom} : non mesurable (arrêt : {type(arret).__name__} : {arret})"
+    retenus = [abs(x) for x in a + b if abs(x) > SEUIL_DE_SIGNE]
+    return (f"{nom} : changements de signe (a) {changements_de_signe(a)}, (b) "
+            f"{changements_de_signe(b)} ; a_t = " + " ".join(f"{x:+.3e}" for x in a)
+            + " ; b_t = " + " ".join(f"{x:+.3e}" for x in b)
+            + (f" ; min |x| retenu {min(retenus):.1e}" if retenus else " ; aucun terme retenu"))
+
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense(socle, pi, publier):
+    """I1-e3 (fiche 4, alternance étendue ; source : critères de `macro`, partie J, `17c26c2`),
+    critère recopié : « Choc : θ_G × 1,01 au seul pas 0 (tour 1) ; contrôle apparié. Grandeurs,
+    sur les pas 1 à 12 (tours 2 à 13) : (a) a_t = ln p_t − ln p^c_t ; (b) b_t = (ln p_t −
+    ln p_{t−1}) − (ln p^c_t − ln p^c_{t−1}). Changements de signe : comptés sur la suite des termes
+    de |x| > 1e−12. Critère : au plus 2 changements de signe pour (a) et au plus 2 pour (b), à
+    π* = 2 %. Publiés sans verdict : π* = 0 et 10 % ; λ_v et λ_IN × 2 ; ψ × 2. »
+
+    p : indice des prix du pas (phase 5, u.m. par u.v.) ; a_t, b_t sans dimension (log), par pas,
+    fenêtre pas 1 à 12. Verdict à π* = 2 %, calibration T1 ; variantes λ_v × 2, λ_IN × 2, les
+    deux × 2 et ψ_ξ × 2 publiées à π* = 2 % seulement, sans verdict ; π* = 0 et 10 % publiés sans
+    verdict à la calibration."""
+    sentier = socle.sentier(pi)
+    variantes = (_variantes_e3(socle, sentier) if pi == 0.02
+                 else {"calibration": socle.parametres_du_sentier(sentier)})
+    lignes, verdict = [], None
+    for nom, tables in variantes.items():
+        a, b, arret = alternance(socle, sentier, tables)
+        lignes.append(_ligne_d_alternance(nom, a, b, arret))
+        if nom == "calibration":
+            verdict = (arret, a, b)
+    arret, a, b = verdict
+    tenu = (arret is None and changements_de_signe(a) <= CHANGEMENTS_ADMIS
+            and changements_de_signe(b) <= CHANGEMENTS_ADMIS)
+    publier(f"I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = {100 * pi:g} % "
+            f"({sc.ETIQUETTE} ; table T1 ; {SOURCE})", [
+                (("verdict (calibration) : " + ("tenu" if tenu else "NON TENU")) if pi == 0.02
+                 else "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
+                                                             else "hors du critère"))
+                + " ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, "
+                "termes de |x| > 1e−12", *lignes])
+    if pi == 0.02:
+        assert arret is None, arret
+        assert changements_de_signe(a) <= CHANGEMENTS_ADMIS, a
+        assert changements_de_signe(b) <= CHANGEMENTS_ADMIS, b
