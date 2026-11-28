@@ -2080,6 +2080,7 @@ def _probance_des_bornes(choc, controle):
     relatifs = [ecarts[t] / controle[t]["etat"].L for t in pas]
     t_r, fin = max(pas, key=lambda t: relatifs[t]), n - 1
     ln_p = math.log(choc[fin]["variables"]["p"] / controle[fin]["variables"]["p"])
+    ecart_r_hat = choc[fin]["etat"].r_hat_etoile - controle[fin]["etat"].r_hat_etoile
     div_bk = [p["t"] for p in choc if p["15"] == 0.0]
     return [
         *(f"{nom} : {_ensemble_publie(a)}" for nom, a in _pas_actifs(choc).items()),
@@ -2096,8 +2097,11 @@ def _probance_des_bornes(choc, controle):
         f"{fenetre[-1]} : {ecarts[t_l]:.6e} u.m., {ecarts[t_l] / servi_au_controle:.4f} fois le "
         f"même dénominateur (pas {t_l})",
         f"écart relatif de stock (L^c_t − L^choc_t)/L^c_t : max {relatifs[t_r]:.4e} (pas {t_r}) ; "
-        f"au pas {fin} {relatifs[fin]:.4e}, ln(p^choc/p^c) {ln_p:.4e} ; résidu terminal : effet "
-        f"de niveau des prix (la règle cible l'inflation, pas le niveau)",
+        f"au pas {fin} {relatifs[fin]:.4e}, ln(p^choc/p^c) {ln_p:.4e}, r̂*^choc − r̂*^c de "
+        f"clôture {ecart_r_hat:.4e} (fraction par an) : écart encore surtout transitoire (r̂* pas "
+        f"encore revenu) ; à l'arrivée subsiste un résidu de niveau des prix d'ordre deux sous la "
+        f"forme (A) de BC2 (#131), continuum du niveau des prix porté par la racine nominale "
+        f"(exigences § 2.7), nul à la précision flottante près sous (L) (mesuré hors test)",
         "Div_Bk = 0 (ligne 15, fiche 7) aux pas : " + (str(div_bk) if div_bk else "aucun")]
 
 
@@ -2129,10 +2133,18 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, pi
     stock maximal max_t (L^c_t − L^choc_t) sur les pas 0 à 23 (fenêtre du refus et de la
     désactivation), L stock de crédit des entreprises à la clôture, en u.m. et rapporté au même
     dénominateur, avec son pas ; l'écart relatif (L^c_t − L^choc_t)/L^c_t, max sur 720 pas avec
-    son pas, et sa valeur au dernier pas à côté de ln(p^choc/p^c) au même pas : le résidu
-    terminal est un effet de niveau des prix, la règle ciblant l'inflation et non le niveau
-    (avis de `macro`) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si
-    aucune borne ne s'active : « tenu, non probant pour le délai de désactivation » (verdict
+    son pas, et sa valeur au dernier pas à côté de ln(p^choc/p^c) et de r̂*^choc − r̂*^c de
+    clôture au même pas : au dernier pas, l'écart est encore surtout transitoire (r̂* n'est pas
+    revenu) ; à l'arrivée subsiste, sous la forme (A) de BC2, un résidu de niveau des prix
+    d'ordre deux : BC2 cumule les glissements sur 12 pas et ancre le niveau au premier ordre.
+    C'est un continuum du niveau des prix porté par la racine nominale (exigences § 2.7 ;
+    formes (A) et (L) de BC2 : #131), qui disparaît sous (L). Mesuré hors test au pas
+    H − 1 = 14 227 (H = `H_131`), même choc, contrôle apparié, (L) par
+    `bloc_8_compose(taux_neutre_suivant_en_log)` : ln(p^choc/p^c) = −8,9e−7, −2,1e−6 et
+    −5,3e−6 à π* = 0, 2 % et 10 % sous (A), au plus 4e−14 en valeur absolue sous (L) ; commande
+    et sortie au message du commit qui écrit ce libellé (avis de `macro` et de `monnaie`,
+    décision du mainteneur) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si aucune borne ne
+    s'active : « tenu, non probant pour le délai de désactivation » (verdict
     visé par le mainteneur le 28/11/2026 ; non probant de façon structurelle, le refus ne
     portant que sur la hausse demandée et le crédit refusé étant redemandé : suite à #210). En
     cas d'arrêt, le pas atteint, l'arrêt et la probance sur la partie déroulée sont publiés
