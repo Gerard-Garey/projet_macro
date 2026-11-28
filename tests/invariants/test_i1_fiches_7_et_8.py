@@ -183,3 +183,377 @@ def test_e7b_parts_de_dyd_publiees(choc_de_taux_e7, phi, publier):
             + (" (référence)" if phi == 1.0 else " (mesure)") + f" ({ETIQUETTE})", lignes)
     assert all(r <= SEUIL_YD for _, r in residus), residus
 
+
+# ==========================================================================
+# Fiche 8 : E-8a (cible relevée), E-8b (persistance, lecture (i), P329)
+# ==========================================================================
+
+PI_RELEVEE = 0.03  # π*_0 de la marche (E-8a), fraction par an
+H_E8A = 10_900  # 40 demi-vies de 272,50 tours
+H_PRIME_E8A = H_E8A - 1_362  # contrôle d'arrivée
+FENETRE = 12  # moyennes sur [H − 12 ; H − 1]
+RECUL_C = 60  # m_{H−60}
+SEUIL_E8A_A = 1e-6  # (a), fraction par an
+SEUIL_E8A_B = 1e-6  # (b), fraction de N^pa
+SEUIL_E8A_C = 1e-6  # (c), relatif
+SEUIL_E8A_D = 1e-4  # (d), 0,01 point de % par an, en fraction
+FACTEUR_D_ARRIVEE = 0.1  # écart à H′ au plus 0,1 fois le seuil
+
+BAISSE_TENUE = 0.01  # i_CB,t = i_CB,0 − 0,01 (E-8b), fraction par an
+H_E8B = 2_400
+SEUIL_PREMIER_ECART = 1e-12  # V1
+PAS_MAX_DU_PREMIER_ECART = 2  # V1 : tour 3
+PAS_V2 = 119  # tour 120
+SEUIL_V2 = 0.001  # g_119 − π* ≥ 0,1 point
+SEUIL_PALIER = 1e-3
+SEUIL_PLAT = 1e-5
+FENETRES_DU_PALIER = (range(2_280, 2_340), range(2_340, 2_400))
+PAS_PUBLIES_E8B = (2, 11, 59, 119, 2_399)  # tours 3, 12, 60, 120, 2 400
+# Fenêtres de 60 pas de 1 800 à 2 400 (réserve de portée de `monnaie`, publiée sans verdict).
+FENETRES_DE_LA_RACINE_LENTE = tuple(range(d, d + 60) for d in range(1_800, 2_400, 60))
+ETIQUETTE_E8B = (ETIQUETTE.replace("blocs 2 à 9 réels, aucun bloc d'essai",
+                                   "blocs 2 à 7 et 9 réels")
+                 + " ; bloc 8 : sous-classe à taux tenu, lecture (i), K2")
+NB_PAS_K2_E8B = 720
+
+
+def _arreter_ou_mener(etat, o, observateur, nb_pas, entrees):
+    """`nb_pas` pas depuis `etat` ; (état atteint, arrêt du noyau ou du moteur, ou None)."""
+    try:
+        for _ in range(nb_pas):
+            etat = ordo.executer_pas(etat, entrees, o, observateur)
+    except (ArretNoyau, ArretMoteur) as e:
+        return etat, e
+    return etat, None
+
+
+def _moyenne(serie, fin, largeur=FENETRE):
+    """Moyenne de `serie` (indexée par t) sur [fin − largeur ; fin − 1]."""
+    return math.fsum(serie[fin - largeur:fin]) / largeur
+
+
+class _ReleveDeE8a:
+    """Observateur léger de E-8a : par pas t, P_t (tête du registre t + 1), U_t (état t + 1),
+    m_t = (D_H + D_F) d'ouverture du pas t/(n_a PIB_t), PIB_t = lignes 1 à 4 exécutées
+    (convention de B16, `socle.grandeurs_p94`), et r̂*_{t+1} (état t + 1)."""
+
+    __slots__ = ("prix", "u", "m", "r_hat", "_monnaie", "_pib")
+
+    def __init__(self, etat):
+        self.prix = list(reversed(etat.registre_prix))  # P_k, k = −13, …, H − 1 (indice k + 13)
+        self.u = []
+        self.m = []
+        self.r_hat = [etat.r_hat_etoile]  # r̂*_t d'ouverture, t = 0, …, H
+        self._monnaie = etat.D_H + etat.D_F
+        self._pib = 0.0
+
+    def relever(self, e):
+        if type(e) is ClotureDePhase:
+            for ligne, termes in e.montants:
+                if ligne in ("1", "2", "3", "4"):
+                    self._pib += sum(x for _, x in termes)
+        elif type(e) is FinDePas:
+            self.prix.append(e.etat.registre_prix[0])
+            self.u.append(e.etat.U)
+            self.m.append(self._monnaie / (N_A * self._pib))
+            self.r_hat.append(e.etat.r_hat_etoile)
+            self._monnaie = e.etat.D_H + e.etat.D_F
+            self._pib = 0.0
+
+    def glissement(self, t):
+        """π̄_t = P_t/P_{t−12} − 1, fraction par an."""
+        return self.prix[t + 13] / self.prix[t + 1] - 1.0
+
+
+def _trajectoire_e8a(socle, pi_0):
+    """H pas du socle complet aux tables du sentier à 2 %, π*_0 = `pi_0` dans l'état d'ouverture
+    du pas 0 (BC4 la reconduit) : (relevé, arrêt ou None)."""
+    sentier = socle.sentier(PI_DU_BANC)
+    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+    etat = socle.etat_initial(sentier)
+    if pi_0 != etat.pi_etoile:
+        etat = schema.EtatPays(**{**{c: getattr(etat, c) for c in schema.CHAMPS},
+                                  "pi_etoile": pi_0})
+    releve = _ReleveDeE8a(etat)
+    _, arret = _arreter_ou_mener(etat, o, releve, H_E8A, socle.entrees_du_tour())
+    return releve, arret
+
+
+@pytest.fixture(scope="module")
+def cible_relevee(socle):
+    """(choc, contrôle) de E-8a : marche π*_0 = 3 % et contrôle apparié π*_0 = 2 %, H pas."""
+    return _trajectoire_e8a(socle, PI_RELEVEE), _trajectoire_e8a(socle, PI_DU_BANC)
+
+
+def _grandeurs_e8a(choc, controle, fin):
+    """À la fin `fin` (H ou H′) : (a) (π̄_choc − π̄_c) − 0,01, (b) U_choc − U_c, m (choc),
+    m_fin/m_{fin−60} − 1 (choc), r̂*_fin (choc) ; moyennes sur [fin − 12 ; fin − 1]."""
+    pi_bar = [_moyenne([r.glissement(t) for t in range(fin)], fin) for r in (choc, controle)]
+    u = [_moyenne(r.u, fin) for r in (choc, controle)]
+    m = _moyenne(choc.m, fin)
+    return {"a": pi_bar[0] - pi_bar[1] - 0.01, "b": u[0] - u[1], "m": m,
+            "c": m / _moyenne(choc.m, fin - RECUL_C) - 1.0, "r_hat": choc.r_hat[fin],
+            "pi_bar": pi_bar, "u": u, "m_c": _moyenne(controle.m, fin)}
+
+
+def test_e8a_cible_relevee(cible_relevee, socle, publier):
+    """E-8a (fiche 8, cible relevée ; critère écrit avant l'essai, historique, partie J,
+    `17c26c2`, jugé après #131, classé (F) sous (A) et (L), `bafd335` : (d) jugée telle
+    qu'écrite) : marche π*_0 = 0,03 dans l'état d'ouverture du pas 0 (BC4 la reconduit), contre
+    le contrôle apparié π*_0 = 0,02. Horizon H = 10 900 pas (40 demi-vies de 272,50 tours).
+    Moyennes sur [H − 12 ; H − 1] :
+    - (a) |(π̄_choc − π̄_c) − 0,01| ≤ 1e−6, π̄ = P_t/P_{t−12} − 1 (fraction par an) ;
+    - (b) |U_choc − U_c| ≤ 1e−6 (fraction de N^pa) ;
+    - (c) M/(12 PIB) = (D_H + D_F)/(12 PIB) stationnaire : |m_H/m_{H−60} − 1| ≤ 1e−6 (m : moyenne
+      sur 12 pas ; D_H + D_F d'ouverture du pas, PIB = lignes 1 à 4 du pas, convention de B16),
+      valeur publiée ;
+    - (d) |r̂*_H − r̄_α(3 %)| ≤ 0,01 point, r̂*_H d'ouverture du pas H, r̄_α(3 %) calculé par
+      `outils/etat_stationnaire.py` (`mesure_alpha`, lecture (α)) au ζ de la table.
+    Contrôle d'arrivée : à H′ = H − 1 362, chaque grandeur s'écarte de sa valeur à H d'au plus
+    0,1 fois son seuil ((c) : |m_{H′}/m_H − 1|), sinon « non concluant (horizon) ». Arrêt du
+    moteur : « non mesurable »."""
+    (choc, arret), (controle, arret_c) = cible_relevee
+    if arret is not None or arret_c is not None:
+        motif = f"non mesurable (choc : {arret!r} ; contrôle : {arret_c!r})"
+        publier(f"E-8a ({ETIQUETTE})", [motif])
+        pytest.fail(motif)
+    sentier = socle.sentier(PI_DU_BANC)
+    tables = socle.parametres_du_sentier(sentier)
+    assert tables.investissement.zeta == sentier.par.zeta
+    r_alpha = socle.script().mesure_alpha(sentier.par, PI_RELEVEE, N_A)["r_alpha"]
+    g, g_prime = (_grandeurs_e8a(choc, controle, fin) for fin in (H_E8A, H_PRIME_E8A))
+    ecarts = {"a": abs(g["a"]), "b": abs(g["b"]), "c": abs(g["c"]),
+              "d": abs(g["r_hat"] - r_alpha)}
+    seuils = {"a": SEUIL_E8A_A, "b": SEUIL_E8A_B, "c": SEUIL_E8A_C, "d": SEUIL_E8A_D}
+    arrivee = {"a": abs(g["a"] - g_prime["a"]), "b": abs(g["b"] - g_prime["b"]),
+               "c": abs(g_prime["m"] / g["m"] - 1.0),
+               "d": abs(g["r_hat"] - g_prime["r_hat"])}
+    arrivee_atteinte = all(arrivee[k] <= FACTEUR_D_ARRIVEE * seuils[k] for k in seuils)
+    verdicts = {k: ("tenu" if ecarts[k] <= seuils[k] else "non tenu") for k in seuils}
+    publier(f"E-8a (fiche 8, cible relevée), marche π*_0 = 3 %, H = {H_E8A} pas, moyennes sur "
+            f"[H − 12 ; H − 1] ({ETIQUETTE})", [
+                f"π̄_choc = {g['pi_bar'][0]:.10f}, π̄_c = {g['pi_bar'][1]:.10f} ; (a) "
+                f"|(π̄_choc − π̄_c) − 0,01| = {ecarts['a']:.3e} (seuil 1e−6) : {verdicts['a']}",
+                f"U_choc = {g['u'][0]:.10f}, U_c = {g['u'][1]:.10f} ; (b) |U_choc − U_c| = "
+                f"{ecarts['b']:.3e} (seuil 1e−6) : {verdicts['b']}",
+                f"M/(12 PIB) : choc {g['m']:.10f}, contrôle {g['m_c']:.10f} ; (c) "
+                f"|m_H/m_{{H−60}} − 1| = {ecarts['c']:.3e} (seuil 1e−6) : {verdicts['c']}",
+                f"r̂*_H = {100 * g['r_hat']:.6f} %, r̄_α(3 %) = {100 * r_alpha:.6f} % (ζ = "
+                f"{sentier.par.zeta:g}) ; (d) |r̂*_H − r̄_α| = {100 * ecarts['d']:.3e} point "
+                f"(seuil 0,01 point) : {verdicts['d']}",
+                f"contrôle d'arrivée à H′ = {H_PRIME_E8A} (au plus 0,1 seuil) : "
+                + " ; ".join(f"({k}) {arrivee[k]:.2e}" for k in seuils)
+                + (" : atteinte" if arrivee_atteinte else " : non concluant (horizon)")])
+    assert arrivee_atteinte, ("non concluant (horizon)", arrivee)
+    assert all(v == "tenu" for v in verdicts.values()), (verdicts, ecarts)
+
+
+def bloc_8_a_taux_tenu(taux_directeur, taux_neutre):
+    """Bloc 8 réel dont la phase 1 fixe le taux directeur par `taux_directeur(i^règle)` et le
+    taux neutre suivant par `taux_neutre` (signature de `bloc_8.taux_neutre_suivant`) ;
+    sous-classe sans attribut d'instance, même déclaration (composition dans `tests/`, précédent
+    `bloc_8_compose` de #131, jamais un drapeau dans `src/`, F1). Le corps est une copie de
+    `BanqueCentrale.phase_1` où seuls i_CB = i^règle et l'appel de BC2 changent : sa fidélité
+    est soumise à K2 (`test_e8b_k2_sous_classe_neutre_au_bit`). i^règle reste calculé (BC1) et
+    écrit ; BC3 et BC4 inchangées."""
+
+    def phase_1(self, vue):
+        table = vue.parametres.banque_centrale
+        pi_prec = vue.glissement()
+        pi_etoile = vue.ouverture.pi_etoile
+        r_hat = vue.ouverture.r_hat_etoile
+        i_regle = bloc_8.taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, table.a_pi)
+        i_CB = taux_directeur(i_regle)
+        vue.ecrire_pas("i_regle", i_regle)
+        vue.ecrire_pas("i_CB", i_CB)
+        vue.ecrire_etat("r_hat_etoile",
+                        taux_neutre(r_hat, pi_prec, pi_etoile, par_pas(table.a_I)))
+        vue.ecrire_etat("pi_e", bloc_8.anticipation_suivante(vue.ouverture.pi_e, pi_prec,
+                                                             par_pas(table.lambda_e)))
+        vue.ecrire_etat("pi_etoile", bloc_8.cible_suivante(pi_etoile))
+        vue.ecrire_pas("theta_CB", bloc_8.part_a_l_emission(table.theta_CB))
+        i_pas = par_pas(TauxDeFlux(i_CB))
+        vue.ecrire_pas("Pi_CB", bloc_8.resultat(i_pas, vue.ouverture.B_CB, i_pas,
+                                                vue.ouverture.L_CB, i_pas, vue.ouverture.Res))
+
+    return type("BanqueCentraleATauxTenu", (BanqueCentrale,),
+                {"__slots__": (), "phase_1": phase_1})()
+
+
+def _avec_bloc_8(socle, bloc):
+    return tuple(bloc if b.declaration.radical == "banque_centrale" else b
+                 for b in socle.blocs_du_socle_complet())
+
+
+def _taux_neutre_inchange(r_hat, pi_prec, pi_etoile, a_I_pas):
+    """BC2 hors de la boucle (E-8b, lecture (i), P329) : r̂*_{t+1} = r̂*_t."""
+    return r_hat
+
+
+def test_e8b_k2_sous_classe_neutre_au_bit(socle):
+    """K2 de E-8b (fidélité au bit de la copie de `phase_1`) : `bloc_8_a_taux_tenu` muni de
+    i_CB = i^règle et de BC2 réelle (`bloc_8.taux_neutre_suivant`) reproduit au bit le bloc 8
+    réel, π* = 2 %, Δ = +0,01 sur π^e_0 (trajectoire hors de l'état stationnaire), 720 pas : à
+    chaque pas, états de fin de pas (tous les champs du schéma), variables du pas, grandeurs
+    d'ouverture et montants exécutés de chaque ligne (et leurs termes), flottants comparés par
+    `float.hex` (`_au_bit` de #131). Le chemin surchargé est pris : `phase_1` de la sous-classe
+    n'est pas celle du bloc réel, et une variante non neutre (i_CB = i^règle relevé d'un ulp)
+    écarte i_CB du bloc réel dès le pas 0 sur le même ordonnanceur."""
+    sc = _socle_complet()
+    sentier = socle.sentier(PI_DU_BANC)
+    tables = socle.parametres_du_sentier(sentier)
+    compose = bloc_8_a_taux_tenu(lambda i_regle: i_regle, bloc_8.taux_neutre_suivant)
+    assert type(compose) is not BanqueCentrale and isinstance(compose, BanqueCentrale)
+    assert type(compose).phase_1 is not BanqueCentrale.phase_1
+    pas_0 = []
+    for bloc in (BanqueCentrale(), bloc_8_a_taux_tenu(lambda i_regle: math.nextafter(i_regle, 1.0),
+                                                      bloc_8.taux_neutre_suivant)):
+        releve = sc.Releve()
+        ordo.executer_pas(socle.etat_initial(sentier, choc_pi_e0=0.01), socle.entrees_du_tour(),
+                          ordo.assembler(PHASES, _avec_bloc_8(socle, bloc), tables,
+                                         socle.ENTREES_DU_SOCLE), releve)
+        pas_0.append(releve.pas[0]["variables"]["i_CB"])
+    assert pas_0[1] == math.nextafter(pas_0[0], 1.0), pas_0
+    suites = []
+    for blocs_du_banc in (socle.blocs_du_socle_complet(), _avec_bloc_8(socle, compose)):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+        etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
+        releve = sc.Releve()
+        for _ in range(NB_PAS_K2_E8B):
+            etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, releve)
+        suites.append([sc._au_bit({**{k: v for k, v in p.items() if k != "etat"},
+                                   "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
+                       for p in releve.pas])
+    reel, compose_ = suites
+    assert len(reel) == len(compose_) == NB_PAS_K2_E8B
+    for t, (a, b) in enumerate(zip(reel, compose_)):
+        assert a == b, f"pas {t}"
+
+
+class _ReleveDeE8b:
+    """Observateur léger de E-8b : par pas t, P_t (tête du registre t + 1), i_CB,t, i^règle_t
+    et r̂*_{t+1}."""
+
+    __slots__ = ("prix", "i_cb", "i_regle", "r_hat")
+
+    def __init__(self, etat):
+        self.prix = list(reversed(etat.registre_prix))  # P_k, k = −13, …, H − 1 (indice k + 13)
+        self.i_cb = []
+        self.i_regle = []
+        self.r_hat = [etat.r_hat_etoile]
+
+    def relever(self, e):
+        if type(e) is FinDePas:
+            v = dict(e.variables_du_pas)
+            self.prix.append(e.etat.registre_prix[0])
+            self.i_cb.append(v["i_CB"])
+            self.i_regle.append(v["i_regle"])
+            self.r_hat.append(e.etat.r_hat_etoile)
+
+    def glissement(self, t):
+        """g_t = P_t/P_{t−12} − 1, fraction par an."""
+        return self.prix[t + 13] / self.prix[t + 1] - 1.0
+
+
+@pytest.fixture(scope="module")
+def persistance(socle):
+    """(choc, contrôle, i_CB,0, arrêts) de E-8b : bloc 8 à taux tenu (i_CB,0 − 0,01, BC2 hors
+    de la boucle) et contrôle apparié (bloc 8 réel), φ = 1, 2 400 pas."""
+    sentier = socle.sentier(PI_DU_BANC)
+    tables = socle.parametres_du_sentier(sentier)
+    assert tables.finances_publiques.phi == 1.0  # C-HS
+    i_cb_0 = (1.0 + sentier.par.rbar) * (1.0 + PI_DU_BANC) - 1.0
+    tenu = bloc_8_a_taux_tenu(lambda i_regle: i_cb_0 - BAISSE_TENUE, _taux_neutre_inchange)
+    rendus = []
+    for blocs_du_banc in (_avec_bloc_8(socle, tenu), socle.blocs_du_socle_complet()):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+        etat = socle.etat_initial(sentier)
+        releve = _ReleveDeE8b(etat)
+        _, arret = _arreter_ou_mener(etat, o, releve, H_E8B, socle.entrees_du_tour())
+        rendus.append((releve, arret))
+    return rendus[0], rendus[1], i_cb_0
+
+
+def _classer_e8b(e):
+    """Classement de E-8b (publié sans verdict) sur la série e_t, t = 0, …, 2 399 : « nouveau
+    palier » si |ē| ≥ 1e−3, ē moyenne de e sur [2 340 ; 2 400[, et si les moyennes de e sur
+    [2 280 ; 2 340[ et [2 340 ; 2 400[ diffèrent de moins de 1e−5 ; « retour » si
+    |e_2399| < 1e−3 ; « dérive continue » sinon. Rend (classe, moyennes des deux fenêtres)."""
+    m1, m2 = (math.fsum(e[k] for k in f) / len(f) for f in FENETRES_DU_PALIER)
+    if abs(m2) >= SEUIL_PALIER and abs(m1 - m2) < SEUIL_PLAT:
+        return "nouveau palier", (m1, m2)
+    if abs(e[H_E8B - 1]) < SEUIL_PALIER:
+        return "retour", (m1, m2)
+    return "dérive continue", (m1, m2)
+
+
+def _racine_lente(e):
+    """Réserve de portée de `monnaie` (sans verdict) : moyennes de e par fenêtres de 60 pas de
+    1 800 à 2 400 et rapports des accroissements successifs (Δm_{k+1}/Δm_k, par 60 pas)."""
+    m = [math.fsum(e[k] for k in f) / len(f) for f in FENETRES_DE_LA_RACINE_LENTE]
+    d = [b - a for a, b in zip(m, m[1:])]
+    return m, [b / a if a != 0.0 else math.nan for a, b in zip(d, d[1:])]
+
+
+def test_classer_e8b_sur_des_series_synthetiques():
+    """Classement de E-8b sur des séries construites : palier plat, retour, dérive."""
+    assert _classer_e8b([2e-3] * H_E8B)[0] == "nouveau palier"
+    assert _classer_e8b([0.0] * H_E8B)[0] == "retour"
+    assert _classer_e8b([1e-6 * t for t in range(H_E8B)])[0] == "dérive continue"
+
+
+def test_e8b_persistance_lecture_i(persistance, publier):
+    """E-8b (fiche 8, persistance, lecture (i), P329 ; critère écrit avant l'essai, historique,
+    partie J, `17c26c2`) : sous-classe du bloc 8 (`bloc_8_a_taux_tenu`, K2), i_CB,t = i_CB,0 −
+    0,01 pour tout t, i_CB,0 = (1 + r̄)(1 + π*) − 1 ; i^règle publié ; r̂* inchangé (BC2 hors de
+    la boucle) ; BC3 et BC4 inchangées ; φ = 1 (C-HS). Grandeur e_t = g_t − g_t,c,
+    g = P_t/P_{t−12} − 1 (fraction par an), contre le contrôle apparié (bloc 8 réel).
+    - V1 : premier pas où |e_t| > 1e−12 au plus le pas 2 (tour 3), signe + ;
+    - V2 : g_119 − π* ≥ 0,001 (tour 120) ; e_119 publié ;
+    - classement publié sans verdict, sur 2 400 pas (`_classer_e8b`) ; e publié aux tours 3,
+      12, 60, 120 et 2 400 ; le palier sert à C46.
+    Réserve de portée de `monnaie` (publiée sans verdict, à côté du classement) : moyennes de e
+    par fenêtres de 60 pas de 1 800 à 2 400 et rapports des accroissements successifs
+    (`_racine_lente`) ; classement selon le critère écrit avant l'essai ; horizon de 2 400 pas
+    ≈ 6 demi-vies de la racine lente ; ē lu comme la moyenne de e sur [2 340 ; 2 400[ (lecture
+    de `monnaie` avant l'essai). Arrêt du moteur : « non mesurable »."""
+    (choc, arret), (controle, arret_c), i_cb_0 = persistance
+    if arret is not None or arret_c is not None:
+        motif = (f"non mesurable (choc : arrêt au pas {len(choc.i_cb)}, {arret!r} ; "
+                 f"contrôle : {arret_c!r})")
+        publier(f"E-8b ({ETIQUETTE_E8B})", [motif])
+        pytest.fail(motif)
+    assert all(i == i_cb_0 - BAISSE_TENUE for i in choc.i_cb)
+    assert all(r == choc.r_hat[0] for r in choc.r_hat)
+    e = [choc.glissement(t) - controle.glissement(t) for t in range(H_E8B)]
+    premier = next((t for t, x in enumerate(e) if abs(x) > SEUIL_PREMIER_ECART), None)
+    v1 = premier is not None and premier <= PAS_MAX_DU_PREMIER_ECART and e[premier] > 0.0
+    g_119 = choc.glissement(PAS_V2)
+    v2 = g_119 - PI_DU_BANC >= SEUIL_V2
+    classe, (m1, m2) = _classer_e8b(e)
+    moyennes, rapports = _racine_lente(e)
+    publier(f"E-8b (fiche 8, persistance, lecture (i), P329), i_CB tenu à i_CB,0 − 1 point = "
+            f"{100 * (i_cb_0 - BAISSE_TENUE):.4f} %, H = {H_E8B} pas ({ETIQUETTE_E8B})", [
+                f"i_CB,0 = (1 + r̄)(1 + π*) − 1 = {100 * i_cb_0:.6f} % ; i_CB du contrôle au "
+                f"pas 0 = {100 * controle.i_cb[0]:.6f} %",
+                "i^règle (choc) : " + " ; ".join(
+                    f"pas {t} : {100 * choc.i_regle[t]:.4f} %" for t in (0, *PAS_PUBLIES_E8B)),
+                (f"V1 : premier pas où |e_t| > 1e−12 : {premier} (tour {premier + 1}), e = "
+                 f"{e[premier]:+.3e}" if premier is not None else "V1 : aucun écart")
+                + f" (au plus le pas 2, signe +) : {'tenu' if v1 else 'non tenu'}",
+                f"V2 : g_119 − π* = {100 * (g_119 - PI_DU_BANC):+.4f} point (≥ 0,1 point) : "
+                f"{'tenu' if v2 else 'non tenu'} ; e_119 = {e[PAS_V2]:+.6e}",
+                "e_t : " + " ; ".join(f"tour {t + 1} : {e[t]:+.6e}" for t in PAS_PUBLIES_E8B),
+                f"moyennes de e sur [2 280 ; 2 340[ et [2 340 ; 2 400[ : {m1:+.6e}, {m2:+.6e} "
+                f"(écart {abs(m1 - m2):.2e}) ; classement (sans verdict) : {classe}",
+                "moyennes de e par fenêtres de 60 pas de 1 800 à 2 400 (sans verdict) : "
+                + " ; ".join(f"[{f.start} ; {f.stop}[ : {x:+.6e}"
+                             for f, x in zip(FENETRES_DE_LA_RACINE_LENTE, moyennes)),
+                "rapports des accroissements successifs, par 60 pas (sans verdict) : "
+                + " ; ".join(f"{q:.3f}" for q in rapports),
+                "classement selon le critère écrit avant l'essai ; horizon de 2 400 pas ≈ 6 "
+                "demi-vies de la racine lente ; ē lu comme la moyenne de e sur [2 340 ; 2 400[ "
+                "(lecture de `monnaie` avant l'essai)"])
+    assert v1, (premier, e[:4])
+    assert v2, g_119
