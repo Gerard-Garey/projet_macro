@@ -340,3 +340,217 @@ def test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense(socle, pi, publ
         assert arret is None, arret
         assert changements_de_signe(a) <= CHANGEMENTS_ADMIS, a
         assert changements_de_signe(b) <= CHANGEMENTS_ADMIS, b
+
+
+# ==========================================================================
+# Fiche 5 : I1-e4, persistance (condition 10 de `jeu`, P328) ; I1-e5, superneutralité C15
+# ==========================================================================
+
+FACTEUR_E4 = 1.01  # θ_G × 1,01 aux pas 0 à 11
+PART_DES_TRANSFERTS = 0.01  # θ_Tr = 0,01 · θ_G aux pas 0 à 11, 0 ensuite
+PAS_DU_CHOC_E4 = range(12)  # pas 0 à 11, tours 1 à 12
+DELAI_DE_PERSISTANCE = 60  # pas, compté depuis le pic (P328)
+
+
+def choc_de_transferts(part=PART_DES_TRANSFERTS, pas=PAS_DU_CHOC_E4):
+    """Table modifiée : θ_Tr = `part` · θ_G aux pas `pas`, θ_Tr de la table (0 au sentier) aux
+    autres (composition dans `tests/`, F1)."""
+    def modifier(t, table):
+        if t in pas:
+            return varier(table, theta_Tr=part * table.theta_G)
+        return table
+    return modifier
+
+
+def persistance(e):
+    """Sur e_t, t ∈ [0 ; len(e)[ : (t_pic, pic, premier t > t_pic où |e_t| ≤ pic/2 ou None,
+    max sur t ≥ t_pic + 60 de |e_t|/pic ou None si la fenêtre est vide) ; t_pic = premier pas où
+    |e_t| est maximal (critère de I1-e4, P328)."""
+    absolus = [abs(x) for x in e]
+    pic = max(absolus)
+    t_pic = absolus.index(pic)
+    moitie = next((t for t in range(t_pic + 1, len(e)) if absolus[t] <= pic / 2.0), None)
+    queue = absolus[t_pic + DELAI_DE_PERSISTANCE:]
+    return t_pic, pic, moitie, (max(queue) / pic if queue else None)
+
+
+def test_persistance_sur_des_suites_synthetiques():
+    """Relevé de I1-e4 sur des suites écrites à la main : premier pas du maximum de |e| retenu en
+    cas d'égalité, signe ignoré ; fenêtre [t_pic + 60 ; fin] vide rendue None."""
+    e = [0.0, -2.0, 1.0, 2.0] + [0.5] * 70
+    t_pic, pic, moitie, queue = persistance(e)
+    assert (t_pic, pic, moitie) == (1, 2.0, 2) and queue == 0.25
+    assert persistance([0.0] * 10 + [1.0] + [0.9] * 30)[3] is None
+    assert persistance([1.0] + [0.6] * 59 + [0.4] * 20)[2:] == (60, 0.4)
+
+
+@pytest.fixture(scope="module")
+def persistance_e4(socle):
+    """π* → nom du choc → (relevé du choc, relevé du contrôle, arrêt) : socle complet, 720 pas,
+    contrôle apparié sans choc ; (G) θ_G × 1,01 aux pas 0 à 11, (Tr) θ_Tr = 0,01 · θ_G aux pas 0
+    à 11."""
+    rendus = {}
+    for pi in POINTS_PI:
+        sentier = socle.sentier(pi)
+        c, arret_c = derouler_sans_arret(socle, sentier, NB_PAS)
+        rendus[pi] = {}
+        for nom, modifier in (("G", sc.choc_de_theta_G(FACTEUR_E4)), ("Tr", choc_de_transferts())):
+            s, arret = derouler_sans_arret(socle, sentier, NB_PAS,
+                                           bloc_9=sc.bloc_9_compose(modifier))
+            rendus[pi][nom] = (s, c, arret_c or arret)
+    return rendus
+
+
+@pytest.mark.parametrize("choc", ["G", "Tr"])
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_i1_e4_persistance_comptee_depuis_le_pic(persistance_e4, pi, choc, publier):
+    """I1-e4 (fiche 5, persistance, condition 10 de `jeu` ; P328 : comptée depuis le pic ; source :
+    critères de `macro`, partie J, `17c26c2`), critère recopié : « Chocs : (G) θ_G × 1,01 aux pas
+    0 à 11 ; (Tr) θ_Tr = 0,01 · θ_G aux pas 0 à 11, 0 ensuite (même impulsion nominale que G).
+    Contrôle apparié ; 720 pas ; π* = 2 % (0 et 10 % sont publiés). Grandeur : e_t = y_t/y^c_t − 1
+    (production en volume du pas). t_pic = premier pas où |e_t| est maximal sur [0 ; 719] ;
+    pic = |e_{t_pic}|. Critère, pour chacun des deux chocs : |e_t| ≤ pic/2 pour tout
+    t ∈ [t_pic + 60 ; 719]. Publiés : t_pic, premier pas où |e_t| ≤ pic/2, max sur t ≥ t_pic + 60
+    de |e_t|/pic. »
+
+    y : production en volume du pas (phase 4, u.v. par pas) ; e_t sans dimension, par pas, sur
+    les 720 pas ; « premier pas où |e_t| ≤ pic/2 » compté après t_pic (premier t > t_pic,
+    lecture validée par `macro`). Verdict à π* = 2 %, pour
+    chaque choc ; 0 et 10 % publiés sans verdict. Publié en contrôle du choc : Tr/Tr^lev au pas 0
+    (plafond de E6) et Tr^lev du pas 0 rapporté à 0,01 G_vise du contrôle (impulsion nominale)."""
+    s, c, arret = persistance_e4[pi][choc]
+    titre = (f"I1-e4, persistance, choc ({choc}) aux tours 1 à 12, π* = {100 * pi:g} % "
+             f"({sc.ETIQUETTE} ; table T1 ; {SOURCE})")
+    if arret is not None:
+        publier(titre, ["NON MESURABLE : " + _arret_publie(s, arret, NB_PAS)])
+        assert pi != 0.02, arret
+        return
+    e = [p["variables"]["y"] / q["variables"]["y"] - 1.0 for p, q in zip(s.pas, c.pas,
+                                                                        strict=True)]
+    t_pic, pic, moitie, queue = persistance(e)
+    tenu = queue is None or queue <= 0.5
+    v0, v0c = s.pas[0]["variables"], c.pas[0]["variables"]
+    impulsion = (f"Tr/Tr^lev au pas 0 = {v0['Tr'] / v0['Tr_lev']:.12f} ; Tr^lev du pas 0/(0,01 "
+                 f"G_vise du contrôle) = {v0['Tr_lev'] / (0.01 * v0c['G_vise']):.12f}"
+                 if choc == "Tr" else
+                 f"G_vise du pas 0/G_vise du contrôle − 1 = {v0['G_vise'] / v0c['G_vise'] - 1:+.12f}")
+    publier(titre, [
+        (("verdict : " + ("tenu" if tenu else "NON TENU")) if pi == 0.02
+         else "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
+                                                     else "hors du critère"))
+        + " ; seuil : |e_t| ≤ pic/2 pour tout t ∈ [t_pic + 60 ; 719], e_t = y_t/y^c_t − 1",
+        f"t_pic = {t_pic} ; pic = {pic:.6e} (e_t_pic = {e[t_pic]:+.6e}) ; premier pas où "
+        f"|e_t| ≤ pic/2, compté après t_pic (t > t_pic) : " + (str(moitie) if moitie is not None else "aucun")
+        + " ; max sur t ≥ t_pic + 60 de |e_t|/pic : "
+        + (f"{queue:.6f}" if queue is not None else "fenêtre vide"),
+        f"e_t aux pas 0, 11, 23, 59, 119, 359, 719 : "
+        + " ; ".join(f"{e[t]:+.3e}" for t in (0, 11, 23, 59, 119, 359, 719)),
+        "contrôle du choc : " + impulsion,
+    ])
+    if pi == 0.02:
+        assert tenu, (t_pic, pic, queue)
+
+
+SEUIL_E5 = 1e-3  # (max − min)/(valeur à 2 %), P331 (d), choix de conception déclaré
+
+
+def allocations_de_la_resolution(socle, sentier):
+    """Au pas 0 du socle complet depuis l'état initial résolu : V_H/(n_a Y_o) (années de Y_o) et
+    C/Y_o (sans dimension), Y_o = YD − i_D D_H/n_a (u.m. par pas) ; YD = YD_0 écrit en phase 9,
+    i_D et D_H d'ouverture du pas 0, C = ligne 1 exécutée au pas 0 ; V_H = D_H (B_H ≡ 0, contrôle
+    du banc : `pytest.fail`, jamais pris pour l'échec attendu)."""
+    initial = socle.etat_initial(sentier)
+    if initial.B_H != 0.0:
+        pytest.fail(f"banc de I1-e5 : B_H = {initial.B_H!r} ≠ 0, V_H = D_H ne tient pas")
+    _, r = sc.derouler(socle, sentier, 1)
+    p = r.pas[0]
+    n_a = sc.N_A
+    y_o = p["variables"]["YD_m1_suivant"] - initial.i_D * initial.D_H / n_a
+    return {"V_H/(n_a Y_o)": initial.D_H / (n_a * y_o), "C/Y_o": p["1"] / y_o}
+
+
+def allocations_du_script(e, n_a):
+    """Mêmes grandeurs sur un état du script (`etat_stationnaire`) : V_H/(n_a Y_o), C/Y_o."""
+    y_o = e["YD"] - e["i_D"] * e["V_H"] / n_a
+    return {"V_H/(n_a Y_o)": e["V_H"] / (n_a * y_o), "C/Y_o": e["C"] / y_o}
+
+
+def _etendue_relative(par_pi, cle):
+    valeurs = [par_pi[pi][cle] for pi in POINTS_PI]
+    return (max(valeurs) - min(valeurs)) / par_pi[0.02][cle]
+
+
+CLES_E5 = ("V_H/(n_a Y_o)", "C/Y_o")
+CAUSE_E5 = ("cause écrite dans la spécification (`sec:menages-stationnaire`, « Superneutralité », "
+            "l. 2040) : le ratio vaut ν_H/[1 + ν_H(n_a π^{*,pas} − i_D)], conversion linéaire de "
+            "i_D (M22) contre conversion géométrique de π^{*,pas}, rattachée à #80")
+
+
+@pytest.fixture(scope="module")
+def resolution_e5(socle):
+    """Mise en place de I1-e5, hors du test marqué (une erreur de banc y est une erreur, jamais
+    l'échec attendu) : π* → allocations du moteur au pas 0, du script (sentier) et du script à
+    r_neutre = r̄ du sentier à 2 % ; contrôle du banc : r̂*_0 = r̄ du sentier = r̄ à 2 % aux trois
+    π* (attribution à r̄ sans objet à la résolution)."""
+    es = socle.script()
+    r_2 = socle.sentier(0.02).e["r_neutre"]
+    moteur, script, attribution = {}, {}, {}
+    for pi in POINTS_PI:
+        sentier = socle.sentier(pi)
+        r_hat = socle.etat_initial(sentier).r_hat_etoile
+        if not r_hat == sentier.e["r_neutre"] == r_2:
+            pytest.fail(f"banc de I1-e5 : r̂*_0 = {r_hat!r}, r̄ = {sentier.e['r_neutre']!r} à "
+                        f"π* = {pi!r}, r̄ à 2 % = {r_2!r}")
+        moteur[pi] = allocations_de_la_resolution(socle, sentier)
+        script[pi] = allocations_du_script(sentier.e, sentier.par.n_a)
+        attribution[pi] = allocations_du_script(es.etat_stationnaire(sentier.par, r_neutre=r_2),
+                                                sentier.par.n_a)
+    return r_2, moteur, script, attribution
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="#80 : superneutralité C15 non tenue sur la résolution (I1-e5, P331 (d)) ; étendue "
+           "relative de V_H/(n_a Y_o) et de C/Y_o au-dessus de 1e−3 ; attribution à r̄ sans objet "
+           "(r̂*_0 = r̄ = 0,01 aux trois π*) ; cause écrite (spécification, l. 2040) : conversion "
+           "linéaire de i_D (M22) contre conversion géométrique de π^{*,pas}",
+)
+def test_i1_e5_superneutralite_des_allocations_de_la_resolution(resolution_e5, publier):
+    """I1-e5 (fiche 5, superneutralité C15 ; seuil « fixé avec #49 », jamais fixé ; P331 (d) :
+    1e−3, choix de conception déclaré ; source : critères de `macro`, partie J, `17c26c2`),
+    critère recopié : « Grandeurs, sur la résolution (pas 0) à π* ∈ {0 ; 2 % ; 10 %} :
+    V_H/(n_a·Y_o) et C/Y_o, avec Y_o = YD − i_D·D_H/n_a et V_H = D_H (B_H ≡ 0). Critère :
+    (max − min)/(valeur à 2 %) ≤ 1e−3 pour chacune des deux grandeurs. Si le critère n'est pas
+    tenu : xfail(strict=True) avec #80 ; l'écart recalculé à r̄ tenu à sa valeur de 2 % (script,
+    r_neutre) est publié comme attribution. »
+
+    Grandeurs au pas 0 du moteur (`allocations_de_la_resolution`) ; V_H/(n_a Y_o) en années de
+    Y_o, C/Y_o sans dimension ; étendue relative sur les trois π*, sans dimension. Publiés : les
+    valeurs du moteur et celles du script (`etat_stationnaire`, sentier). Attribution **sans objet
+    à la résolution** : r̂*_0 = r̄ = 0,01 aux trois π* (contrôlé par `resolution_e5`), d'où une
+    attribution nulle par construction (étendue recalculée à r_neutre = 0,01 publiée, identique) ;
+    la cause est écrite dans la spécification (l. 2040) : ratio ν_H/[1 + ν_H(n_a π^{*,pas} − i_D)],
+    conversion linéaire de i_D (M22) contre conversion géométrique de π^{*,pas}, rattachée à #80.
+    Seule une `AssertionError` du critère vaut échec attendu (`raises`) ; mise en place hors du
+    test marqué."""
+    r_2, moteur, script, attribution = resolution_e5
+    etendues = {cle: _etendue_relative(moteur, cle) for cle in CLES_E5}
+    tenu = all(x <= SEUIL_E5 for x in etendues.values())
+    publier(f"I1-e5, superneutralité C15 sur la résolution (pas 0) ({sc.ETIQUETTE} ; table T1 ; "
+            f"{SOURCE})", [
+                "verdict : " + ("tenu" if tenu else "NON TENU (échec attendu strict, #80)")
+                + " ; seuil : (max − min)/(valeur à 2 %) ≤ 1e−3 pour chaque grandeur (P331 (d))",
+                *(f"{cle} (moteur, pas 0) : " + " / ".join(f"{moteur[pi][cle]:.9f}"
+                                                         for pi in POINTS_PI)
+                  + f" à π* = 0 / 2 / 10 % ; étendue relative {etendues[cle]:.4e} ; script : "
+                  + " / ".join(f"{script[pi][cle]:.9f}" for pi in POINTS_PI)
+                  + f" (étendue {_etendue_relative(script, cle):.4e})" for cle in CLES_E5),
+                f"attribution à r̄ : sans objet à la résolution, r̂*_0 = r̄ = {r_2:g} aux trois π* "
+                "(attribution nulle par construction ; étendue recalculée par le script à "
+                f"r_neutre = {r_2:g} : "
+                + " ; ".join(f"{cle} {_etendue_relative(attribution, cle):.4e}" for cle in CLES_E5)
+                + ", identique) ; " + CAUSE_E5,
+            ])
+    for cle in CLES_E5:
+        assert etendues[cle] <= SEUIL_E5, (cle, etendues[cle])
