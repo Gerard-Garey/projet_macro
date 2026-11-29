@@ -1,5 +1,5 @@
 """Bornes sous chocs du socle complet (ligne 14 bis, J3-f2a ; PR #218) : #87 (rang 4), #210
-(rang 5).
+(rang 5), #154 (rang 6).
 
 **Banc commun** (critères écrits avant l'essai au rang 2 de la ligne 14 bis par `macro`, pilote,
 `monnaie` consulté ; historique de la feuille de route, « Complément du rang 2 de la ligne 14
@@ -28,6 +28,7 @@ import dataclasses
 import importlib.util
 import math
 import sys
+import traceback
 from pathlib import Path
 
 import pytest
@@ -117,7 +118,8 @@ SCENARIOS_87 = {
 # colonne de la banque centrale pour la porte ligne par ligne (`secteur = None`).
 REGLES_DE_LA_FAMILLE_195 = ("eq:noyau-cloture-poste", "eq:noyau-variation-monnaie-centrale",
                             "eq:noyau-tolerance-cumulee", "eq:noyau-echelle-bilan")
-LIGNES_DE_LA_BANQUE_CENTRALE = ("11c", "12", "13", "16", "19a-BC", "19b", "20", "21", "22")
+LIGNES_DE_LA_BANQUE_CENTRALE = ("11c", "12", "13", "16", "19a-BC", "19b-ménages", "19b-banque",
+                                "20", "21", "22")
 
 
 def classer_l_arret(arret, s_cb):
@@ -168,6 +170,20 @@ def test_classer_l_arret_sur_des_arrets_fabriques():
                        residu=1.0, echelle=s_cb),
             ArretMoteur("x")):
         assert classer_l_arret(autre, s_cb) == "autre", autre
+
+
+def test_lignes_de_la_banque_centrale_sont_des_identifiants_du_catalogue():
+    """Chaque entrée de `LIGNES_DE_LA_BANQUE_CENTRALE` est un identifiant de ligne du catalogue
+    (`cat.IDENTIFIANTS`, celui que rapporte la porte ligne par ligne ; réserve R1 de `macro`), et
+    la liste est exactement celle des lignes dont un terme porte une colonne de la banque
+    centrale (« une ligne qui porte une colonne de la banque centrale », critères de #154)."""
+    inconnues = [ligne for ligne in LIGNES_DE_LA_BANQUE_CENTRALE if ligne not in cat.IDENTIFIANTS]
+    assert not inconnues, inconnues
+    assert len(set(LIGNES_DE_LA_BANQUE_CENTRALE)) == len(LIGNES_DE_LA_BANQUE_CENTRALE)
+    colonnes_bc = {c for c, s in cat.SECTEUR_DE_COLONNE.items() if s == "banque_centrale"}
+    portees = {ligne.identifiant for ligne in cat.LIGNES
+               if any({t.colonne_plus, t.colonne_moins} & colonnes_bc for t in ligne.termes)}
+    assert set(LIGNES_DE_LA_BANQUE_CENTRALE) == portees, portees
 
 
 def theta_G_lu(socle, sentier, ouverture, p):
@@ -264,14 +280,17 @@ def controles_87(socle):
     return rendus
 
 
-def _arret_publie_87(releve, arret, s_cb, nature):
+def _arret_publie_87(releve, arret, s_cb, nature, nb_pas=NB_PAS):
+    """Arrêt publié (pas atteint sur `nb_pas`, nature, type, champs non None, S^CB d'ouverture du
+    pas de l'arrêt, message), ou « aucun arrêt » ; `nb_pas` : horizon (720 pour #87 et #210, 120
+    pour #154)."""
     if arret is None:
-        return f"aucun arrêt du noyau ni du moteur sur {NB_PAS} pas"
+        return f"aucun arrêt du noyau ni du moteur sur {nb_pas} pas"
     champs = ", ".join(f"{nom} {getattr(arret, nom)!r}" for nom in (
         "t", "phase", "regle", "secteur", "ligne", "terme", "moyen", "echelle", "etape", "bloc",
         "nom")
         if getattr(arret, nom, None) is not None)
-    return (f"ARRÊT au pas {len(releve.pas)} sur {NB_PAS} ({nature}) : {type(arret).__name__} ; "
+    return (f"ARRÊT au pas {len(releve.pas)} sur {nb_pas} ({nature}) : {type(arret).__name__} ; "
             f"{champs or 'aucun champ'} ; S^CB d'ouverture du pas de l'arrêt {s_cb!r} ; "
             f"message : {arret}")
 
@@ -911,3 +930,561 @@ def test_210_plus_petit_choc_qui_active_le_plancher_de_div_f(socle, bornes, cont
                    else " ; état initial différent de la trajectoire choquée"),
                 *([] if composition is None else [composition])])
     assert passe, (famille, pi, f_star, tete)
+
+
+# ==========================================================================
+# #154 (P364, P368, P372) : plafond de E1, rationnement par E6 et levée sous un placement raté
+# ==========================================================================
+
+SOURCE_154 = ("critères de `macro`, historique de la feuille de route, complément du rang 2 de "
+              "la ligne 14 bis ; P364, P368, P372")
+NB_PAS_154 = 120  # fenêtre de 120 pas (au-delà, la dette explose sous θ_Tr permanent, M5)
+ETA_154 = 1e-6  # η, relatif (à G^visé pour E1, à Tr^lev pour E6), déclaré
+FENETRE_154 = range(24)  # A_E1, A_E6 ⊂ [0 ; 23] : levée au plus tard 12 tours après le choc
+SEUIL_D_INJECTION_154 = 1e-12  # |θ_Tr lu − θ_Tr déclaré| (absolu, fraction) ; ς_B au bit
+PAS_EN_REGARD_154 = (23, 59, 119)  # B/(n_a PIB) et y/y^c − 1 face au contrôle apparié
+PAS_DU_CHOC_RESSERRE_154 = range(1, 13)  # [1 ; 12], règle resserrée du témoin (29/11/2026)
+# Grille (P368) : (volet, θ_Tr composé à tous les pas, ς_B aux pas 0 à 11) ; θ_CB = 0 (T1).
+CONFIGURATIONS_154 = (("volet 1", 0.0, 1.0), ("volet 1", 0.1, 1.0), ("volet 2", 0.2, 1.0),
+                      ("volet 2", 0.3, 1.0), ("témoin probant de E6", 0.3, 0.95))
+THETA_TR_DES_CONTROLES_154 = (0.0, 0.1, 0.2, 0.3)  # contrôles appariés : ς_B = 0
+RAISON_DU_VOLET_2 = (
+    "#195 : sous ς_B = 1 et θ_Tr ≥ 0,2, le rationnement par E6 vide M^G et S^CB s'effondre ; "
+    "arrêt de la famille de #195 (règle du noyau, échelle de l'arrêt égale au bit à S^CB "
+    "d'ouverture) ; échec attendu strict par configuration (P368, P372), aucune configuration "
+    "retirée")
+
+
+def _parametres_154():
+    """Configurations × π*, une marque `xfail(strict=True, raises=DefautComptable)` par
+    configuration du volet 2 (renvoi à #195)."""
+    rendus = []
+    for volet, theta_Tr, part in CONFIGURATIONS_154:
+        marques = (pytest.mark.xfail(strict=True, raises=DefautComptable,
+                                     reason=RAISON_DU_VOLET_2),) if volet == "volet 2" else ()
+        rendus += [pytest.param(volet, theta_Tr, part, pi, marks=marques,
+                                id=f"{volet}-theta_Tr={theta_Tr:g}-varsigma_B={part:g}-pi={pi:g}")
+                   for pi in POINTS_PI]
+    return rendus
+
+
+def derouler_154(socle, sentier, theta_Tr, part):
+    """Trajectoire de #154 : θ_Tr composé à tous les pas (`bloc_9_compose`, permanent), ς_B =
+    `part` aux pas 0 à 11 et 0 ensuite, 120 pas : (relevé par phase, arrêt ou None)."""
+    return derouler_par_phase(
+        socle, sentier, NB_PAS_154,
+        bloc_9=sc.bloc_9_compose(lambda t, table: varier(table, theta_Tr=theta_Tr)),
+        varsigma_B=lambda t: part if t in PAS_DU_CHOC else 0.0)
+
+
+def theta_Tr_lu(socle, sentier, ouverture, p):
+    """θ_Tr lu par E6 au pas de `p` : Tr^lev/(P_{t−1}(1 + π^{∗,pas}_t) y^pot_t), membres
+    recalculés sur l'ouverture du pas par les fonctions du bloc 9 (`transferts_vises` à
+    θ_Tr = 1, `production_potentielle`), comme `theta_G_lu` ; sans dimension."""
+    y_pot = bloc_9.production_potentielle(
+        ouverture.pr, socle.parametres_du_sentier(sentier).travail.U_eq, ouverture.N_pa)
+    return p["variables"]["Tr_lev"] / bloc_9.transferts_vises(
+        registre.dernier_prix(ouverture.registre_prix), p["grandeurs"]["pi_etoile_pas"], 1.0,
+        y_pot)
+
+
+def controle_d_injection_154(socle, sentier, ouvertures, pas, theta_Tr, part):
+    """Contrôle d'injection à chaque pas déroulé (exigence de `macro` reconduite ; #213), sur les
+    valeurs telles que consommées : θ_Tr lu par E6 (`theta_Tr_lu`) égal à `theta_Tr` à 1e−12
+    près (absolu) à tous les pas ; ς_B lu (entrée du pas) égal à `part` aux pas 0 à 11 et à 0
+    ensuite, au bit. Rend (injecté, max |θ_Tr lu − θ_Tr|, max |ς_B lu − ς_B déclaré|) ; injecté
+    vaut None sans pas déroulé."""
+    if not pas:
+        return None, math.nan, math.nan
+    ecart_theta = max(abs(theta_Tr_lu(socle, sentier, o, p) - theta_Tr)
+                      for o, p in zip(ouvertures, pas, strict=True))
+    ecart_part = max(abs(p["variables"]["varsigma_B"] - (part if p["t"] in PAS_DU_CHOC else 0.0))
+                     for p in pas)
+    return (ecart_theta <= SEUIL_D_INJECTION_154 and ecart_part == 0.0), ecart_theta, ecart_part
+
+
+def plafonds_154(variables_par_pas):
+    """Activité des plafonds sur une liste de (t, variables du pas) : A_E1 (G^visé − G^plan >
+    η G^visé), A_E6 (Tr^lev − Tr > η Tr^lev), nombre de pas où l'écart est dans ]0 ; η] (à son
+    échelle), E6 « sans objet » si Tr^lev = 0 à tout pas (vrai sans pas). Rend un dictionnaire."""
+    rendu = {"A_E1": [], "A_E6": [], "sous_eta_E1": 0, "sous_eta_E6": 0}
+    for t, v in variables_par_pas:
+        for cle, vise, servi in (("E1", v["G_vise"], v["G_plan"]), ("E6", v["Tr_lev"], v["Tr"])):
+            ecart = vise - servi
+            if ecart > ETA_154 * vise:
+                rendu[f"A_{cle}"].append(t)
+            elif ecart > 0.0:
+                rendu[f"sous_eta_{cle}"] += 1
+    rendu["E6_sans_objet"] = all(v["Tr_lev"] == 0.0 for _, v in variables_par_pas)
+    return rendu
+
+
+def test_plafonds_154_sur_des_variables_fabriquees():
+    """Seuil η relatif (valeurs fabriquées) : écart au-delà de η → actif ; dans ]0 ; η] → compté
+    sous η, non actif ; nul → ni l'un ni l'autre ; E6 sans objet si Tr^lev = 0 à tout pas."""
+    def v(g_vise, g_plan, tr_lev, tr):
+        return {"G_vise": g_vise, "G_plan": g_plan, "Tr_lev": tr_lev, "Tr": tr}
+    rendu = plafonds_154([(0, v(1.0, 1.0 - 2e-6, 2.0, 2.0 - 1e-6)),
+                          (1, v(1.0, 1.0 - 5e-7, 2.0, 1.0)),
+                          (2, v(1.0, 1.0, 2.0, 2.0))])
+    assert (rendu["A_E1"], rendu["sous_eta_E1"]) == ([0], 1)
+    assert (rendu["A_E6"], rendu["sous_eta_E6"]) == ([1], 1)
+    assert not rendu["E6_sans_objet"]
+    nul = plafonds_154([(0, v(1.0, 0.5, 0.0, 0.0)), (1, v(1.0, 1.0, 0.0, 0.0))])
+    assert (nul["A_E1"], nul["A_E6"], nul["E6_sans_objet"]) == ([0], [], True)
+
+
+def critere_12_154(initial, releve):
+    """Critère 12 à chaque pas déroulé par `controler_le_critere_12` (formules exactes de G^plan
+    et Tr, au bit) : (None, marges) s'il est tenu, (défaut publié, None) sinon ; l'assertion du
+    contrôle est captée, aucune exception levée."""
+    if not releve.pas:
+        return "sans pas déroulé", None
+    try:
+        return None, sc.controler_le_critere_12(initial, releve)
+    except AssertionError as e:
+        ligne = traceback.extract_tb(e.__traceback__)[-1].lineno
+        return (f"assertion de `controler_le_critere_12` (test_socle_complet.py, l. {ligne}) : "
+                f"{str(e) or 'sans message'}"), None
+
+
+def _min_publie(couples):
+    """(t, valeur) du minimum d'une liste de (t, valeur ou None), ou None."""
+    return min(((t, x) for t, x in couples if x is not None), key=lambda c: c[1], default=None)
+
+
+def mesures_154(initial, releve):
+    """Grandeurs de #154 publiées sans verdict, sur les pas déroulés (aucune exception levée) :
+    - plafonds (`plafonds_154`) et parts maximales, (G^visé − G^plan)/G^visé et
+      Tr_non_verses/Tr^lev (E13 ; pas où Tr^lev > 0) ;
+    - Σ(G^visé − G^plan)/ΣG^visé et ΣTr_non_verses/ΣTr^lev sur [0 ; 23] (None si le dénominateur
+      est nul) ;
+    - min S^CB de fin de pas (échelle du bilan de la banque centrale à la clôture du pas, u.m.) ;
+      min M^G/S^G (M^G et S^G de clôture du pas) ; min M^G/M^{G*} (M^G de clôture, M^{G*} de E8
+      du pas) ;
+    - volume cumulé d'adjudications non couvertes (redemandes comprises), Σ_{t∈[0;11]} ς_B (Em_t
+      − ΔB^prim_CB,t)/B_0 (ΔB^prim_CB : ligne 19a-BC exécutée ; B_0 = B_H + B_Bk + B_CB de l'état
+      initial ; ancien libellé « émission non placée », formule inchangée, précision 7) ;
+    - aux pas 23, 59 et 119 : B/(n_a PIB), B d'ouverture du pas, PIB = lignes 1 à 4 exécutées du
+      pas (convention de B16), et y du pas (u.vol.) ;
+    - y_t de chaque pas (u.vol., `y` des variables du pas) et les pas où la borne N ≤ N^pa de T4
+      (`eq:travail-emploi`) est active : N_t (N de clôture du pas) égal au bit à N^pa_t (N_pa
+      d'ouverture du pas), précision 4."""
+    pas = releve.pas
+    ouvertures = ([initial] + [p["etat"] for p in pas])[:len(pas)]
+    rendu = plafonds_154([(p["t"], p["variables"]) for p in pas])
+
+    def ratio(a, b):
+        return None if b == 0.0 else a / b
+    v = [p["variables"] for p in pas]
+    rendu["part_E1_max"] = _min_publie(
+        (p["t"], None if x is None else -x)
+        for p, x in zip(pas, (ratio(w["G_vise"] - w["G_plan"], w["G_vise"]) for w in v)))
+    rendu["part_E6_max"] = _min_publie(
+        (p["t"], None if x is None else -x)
+        for p, x in zip(pas, (ratio(w["Tr_non_verses"], w["Tr_lev"]) for w in v)))
+    fen = [w for p, w in zip(pas, v) if p["t"] in FENETRE_154]
+    rendu["somme_E1"] = ratio(sum(w["G_vise"] - w["G_plan"] for w in fen),
+                              sum(w["G_vise"] for w in fen))
+    rendu["somme_E6"] = ratio(sum(w["Tr_non_verses"] for w in fen), sum(w["Tr_lev"] for w in fen))
+    rendu["S_CB_min"] = _min_publie(
+        (p["t"], idt.echelle_bilan(sc._positions(p["etat"]), "banque_centrale")) for p in pas)
+    rendu["M_G_sur_S_G_min"] = _min_publie(
+        (p["t"], ratio(p["etat"].M_G, idt.echelle_bilan(sc._positions(p["etat"]), "etat")))
+        for p in pas)
+    rendu["M_G_sur_M_G_etoile_min"] = _min_publie(
+        (p["t"], ratio(p["etat"].M_G, p["variables"]["M_G_etoile"])) for p in pas)
+    b_0 = initial.B_H + initial.B_Bk + initial.B_CB
+    rendu["adjudications_non_couvertes"] = ratio(
+        sum(p["variables"]["varsigma_B"] * (p["variables"]["Em"] - p["19a-BC"])
+            for p in pas if p["t"] in PAS_DU_CHOC), b_0)
+    rendu["en_regard"] = {
+        p["t"]: (ratio(o.B_H + o.B_Bk + o.B_CB,
+                       sc.N_A * (p["1"] + p["2"] + p["3"] + p["4"])), p["variables"]["y"])
+        for o, p in zip(ouvertures, pas, strict=True) if p["t"] in PAS_EN_REGARD_154}
+    rendu["y"] = {p["t"]: p["variables"]["y"] for p in pas}
+    rendu["borne_N_pa"] = [p["t"] for o, p in zip(ouvertures, pas, strict=True)
+                           if p["etat"].N == o.N_pa]
+    return rendu
+
+
+def effet_reel_154(mes, mes_c):
+    """Effet réel sur [0 ; 23] face au contrôle apparié (précision 4, décision du 29/11/2026),
+    sur les pas de [0 ; 23] déroulés dans l'essai et dans le contrôle : (pas communs,
+    (t, min_t (y/y^c − 1)) ou None, Σ(y − y^c)/Σy^c ou None). Un pas où y^c = 0 est exclu du
+    minimum (rapport non défini) ; aucune exception levée."""
+    communs = [t for t in FENETRE_154 if t in mes["y"] and t in mes_c["y"]]
+    ecarts = [(t, mes["y"][t] / mes_c["y"][t] - 1.0) for t in communs if mes_c["y"][t] != 0.0]
+    somme_c = sum(mes_c["y"][t] for t in communs)
+    return (communs, _min_publie(ecarts),
+            None if not communs or somme_c == 0.0
+            else sum(mes["y"][t] - mes_c["y"][t] for t in communs) / somme_c)
+
+
+def juger_154(bornes, volet, essai, controle):
+    """Verdict de #154 pour une configuration, sur des dictionnaires : `essai` {"injecte" (True,
+    False ou None), "nb_pas", "arrete" (bool), "critere_12" (None si tenu, défaut sinon), "A_E1",
+    "A_E6", "E6_sans_objet"} ; `controle` (contrôle apparié, même θ_Tr, ς_B = 0) {"nb_pas",
+    "arrete", "A_E1", "A_E6"}. Ordre :
+    1. « NON MESURABLE (choc non injecté) » (contrôle du banc, #213) ;
+    2. « NON TENU » si (i) est faux (arrêt ou trajectoire incomplète), puis si (ii) est faux ;
+    2 bis. garde du banc, hors des critères écrits (réserves m1 d'`audit` et R4 de `macro`) :
+       « NON MESURABLE (contrôle apparié incomplet) » si le contrôle s'arrête avant 120 pas ((v)
+       non évaluable) ; placée après (i) et (ii), qui ne lisent pas le contrôle ;
+    3. (iii) pour E1, (iv) pour E6 (sauf « sans objet ») : non jugé si le plafond est actif dans
+       le contrôle apparié à un pas de [24 ; 119] (v) ; sinon A ⊂ [0 ; 23] intervalle d'entiers
+       consécutifs (`bornes.intervalle_dans_la_fenetre`), pas de début non jugé (P372) ; « tenu
+       (A vide, non probant) » si A = ∅ (réserve R3) ; « NON TENU » si l'un des deux jugés est
+       faux ;
+    4. « NON MESURABLE : plafond actif sans placement raté » si l'un est non jugé par (v) ;
+    5. volets 1 et 2 : « tenu » si A_E1 ≠ ∅, « tenu, non probant pour E1 » sinon ; témoin :
+       « tenu, probant pour E6 » si A_E6 ∩ [0 ; 11] ≠ ∅, « tenu, non probant pour E6 » si
+       A_E6 = ∅, « NON TENU » sinon.
+    Témoin seulement, règle resserrée (correction prospective de `monnaie`, décision du
+    29/11/2026) : étapes 1 à 4 identiques ; à l'étape 5, « probant pour E6 » si
+    (A_E6 \\ A_E6^contrôle) ∩ [1 ; 12] ≠ ∅, le reste inchangé.
+    Rend (tête du verdict, verdict passant, statuts {"E1", "E6"} de (iii) et (iv), verdict
+    selon la règle resserrée (tête, passant), None hors du témoin)."""
+    statuts = {"E1": "non évalué", "E6": "non évalué"}
+    temoin = volet == "témoin probant de E6"
+
+    def rendre(tete, passe, tete_r=None, passe_r=None):
+        resserre = ((tete if tete_r is None else tete_r, passe if passe_r is None else passe_r)
+                    if temoin else None)
+        return tete, passe, statuts, resserre
+    if essai["injecte"] is False:
+        return rendre("NON MESURABLE (choc non injecté)", False)
+    if essai["arrete"] or essai["nb_pas"] < NB_PAS_154:
+        return rendre(f"NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas "
+                      f"{essai['nb_pas']} ; rapport au mainteneur)", False)
+    if essai["critere_12"] is not None:
+        return rendre(f"NON TENU ((ii) faux : {essai['critere_12']})", False)
+    if controle["arrete"] or controle["nb_pas"] < NB_PAS_154:
+        return rendre(f"NON MESURABLE (contrôle apparié incomplet : {controle['nb_pas']} pas ; "
+                      "garde du banc, hors des critères écrits)", False)
+    for cle in ("E1", "E6"):
+        actifs_c = [t for t in controle[f"A_{cle}"] if t >= FENETRE_154[-1] + 1]
+        if cle == "E6" and essai["E6_sans_objet"]:
+            statuts[cle] = "sans objet"
+        elif actifs_c:
+            statuts[cle] = ("non jugé (v) : actif dans le contrôle apparié aux pas "
+                            + pas_publies(actifs_c))
+        elif not bornes.intervalle_dans_la_fenetre(essai[f"A_{cle}"], FENETRE_154):
+            statuts[cle] = "non tenu"
+        else:
+            statuts[cle] = (f"tenu (A_{cle} vide, non probant)" if not essai[f"A_{cle}"]
+                            else "tenu")
+    if "non tenu" in statuts.values():
+        return rendre("NON TENU ((iii) ou (iv) faux : A_E1 ou A_E6 hors de [0 ; 23] ou non "
+                      "consécutif ; rapport au mainteneur)", False)
+    non_juges = [cle for cle, s in statuts.items() if s.startswith("non jugé")]
+    if non_juges:
+        return rendre("NON MESURABLE : plafond actif sans placement raté ("
+                      + ", ".join(non_juges) + ")", False)
+    if not temoin:
+        return rendre("tenu" if essai["A_E1"] else "tenu, non probant pour E1", True)
+
+    def etape_5(probant):
+        if probant:
+            return "tenu, probant pour E6", True
+        if not essai["A_E6"]:
+            return "tenu, non probant pour E6", True
+        return None
+    ecrit = etape_5(any(t in PAS_DU_CHOC for t in essai["A_E6"])) or (
+        "NON TENU (témoin : A_E6 non vide sans pas dans [0 ; 11])", False)
+    resserre = etape_5(any(t in PAS_DU_CHOC_RESSERRE_154 for t in essai["A_E6"]
+                           if t not in controle["A_E6"])) or (
+        "NON TENU (témoin : A_E6 non vide sans pas de A_E6 \\ A_E6^contrôle dans [1 ; 12])",
+        False)
+    return rendre(*ecrit, *resserre)
+
+
+def test_juger_154_sur_des_essais_fabriques(bornes):
+    """Verdicts de #154 sur des essais écrits à la main : tenu, non probant pour E1, E6 sans
+    objet ; pas de début non jugé (P372) ; A troué ou débordant : non tenu ; arrêt ou critère 12
+    faux : non tenu, y compris face à un contrôle incomplet (garde placée après (i) et (ii)) ;
+    (v) : non mesurable, un contrôle actif sur [0 ; 23] sans effet ; A vide : « tenu (A vide,
+    non probant) » ; témoin probant, non probant, non tenu (A_E6 sur [12 ; 23] seulement) sous
+    la règle écrite, et sous la règle resserrée ((A_E6 \\ A_E6^contrôle) ∩ [1 ; 12]) ; choc non
+    injecté et contrôle incomplet : non mesurable."""
+    def essai(a1, a6, sans_objet=False, **autres):
+        return {"injecte": True, "nb_pas": NB_PAS_154, "arrete": False, "critere_12": None,
+                "A_E1": a1, "A_E6": a6, "E6_sans_objet": sans_objet, **autres}
+
+    def controle(a1=(), a6=(), **autres):
+        return {"nb_pas": NB_PAS_154, "arrete": False, "A_E1": list(a1), "A_E6": list(a6),
+                **autres}
+    v1 = "volet 1"
+    assert juger_154(bornes, v1, essai([1, 2, 3], [], True), controle())[:2] == ("tenu", True)
+    tete, passe, statuts, resserre = juger_154(bornes, v1, essai([5, 6], [], True),
+                                               controle([0, 1]))
+    assert (tete, passe, statuts["E6"], resserre) == ("tenu", True, "sans objet", None)
+    tete, passe, statuts, _ = juger_154(bornes, v1, essai([], []), controle())
+    assert (tete, passe) == ("tenu, non probant pour E1", True)
+    assert statuts == {"E1": "tenu (A_E1 vide, non probant)",
+                       "E6": "tenu (A_E6 vide, non probant)"}
+    for a in ([1, 3], [20, 24], [5, 30]):
+        assert juger_154(bornes, v1, essai(a, []), controle())[0].startswith("NON TENU ((iii)")
+    assert juger_154(bornes, v1, essai([1], [1, 25]), controle())[0].startswith("NON TENU ((iii)")
+    assert juger_154(bornes, v1, essai([1], [], arrete=True, nb_pas=40),
+                     controle())[0].startswith("NON TENU ((i)")
+    assert juger_154(bornes, v1, essai([1], [], critere_12="x"),
+                     controle())[0].startswith("NON TENU ((ii)")
+    # Garde du contrôle incomplet après (i) et (ii) (m1 d'`audit`, R4 de `macro`).
+    assert juger_154(bornes, v1, essai([1], [], arrete=True, nb_pas=40),
+                     controle(arrete=True, nb_pas=3))[:2] == (
+        "NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas 40 ; rapport au "
+        "mainteneur)", False)
+    assert juger_154(bornes, v1, essai([1], [], critere_12="x"),
+                     controle(arrete=True, nb_pas=3))[0].startswith("NON TENU ((ii)")
+    tete, passe, statuts, _ = juger_154(bornes, v1, essai([1, 50], []), controle([50]))
+    assert (tete, passe) == ("NON MESURABLE : plafond actif sans placement raté (E1)", False)
+    assert statuts["E1"].startswith("non jugé (v)")
+    t = "témoin probant de E6"
+    assert juger_154(bornes, t, essai([], [3, 4]), controle())[1:] == (
+        True, {"E1": "tenu (A_E1 vide, non probant)", "E6": "tenu"},
+        ("tenu, probant pour E6", True))
+    assert juger_154(bornes, t, essai([], [3, 4]), controle())[0] == "tenu, probant pour E6"
+    assert juger_154(bornes, t, essai([], []), controle())[:2] == (
+        "tenu, non probant pour E6", True)
+    assert juger_154(bornes, t, essai([], []), controle())[3] == (
+        "tenu, non probant pour E6", True)
+    assert juger_154(bornes, t, essai([], [13]), controle())[:2] == (
+        "NON TENU (témoin : A_E6 non vide sans pas dans [0 ; 11])", False)
+    # Règle resserrée : le pas 0 seul, ou des pas aussi actifs dans le contrôle, ne suffisent
+    # pas ; le pas 12 suffit (A_E6 \ A_E6^contrôle ∩ [1 ; 12]).
+    tete, passe, _, resserre = juger_154(bornes, t, essai([], [0]), controle())
+    assert (tete, passe) == ("tenu, probant pour E6", True)
+    assert resserre[1] is False and resserre[0].startswith("NON TENU (témoin : A_E6 non vide")
+    tete, passe, _, resserre = juger_154(bornes, t, essai([], [0, 1, 2]), controle(a6=[0, 1, 2]))
+    assert (passe, resserre[1]) == (True, False)
+    tete, passe, _, resserre = juger_154(bornes, t, essai([], [0, 1, 2]), controle(a6=[0, 1]))
+    assert (passe, resserre) == (True, ("tenu, probant pour E6", True))
+    tete, passe, _, resserre = juger_154(bornes, t, essai([], [12, 13]), controle())
+    assert (passe, resserre) == (False, ("tenu, probant pour E6", True))
+    assert juger_154(bornes, t, essai([], [1], arrete=True, nb_pas=5), controle())[3][1] is False
+    assert juger_154(bornes, v1, essai([1], [], injecte=False), controle())[0].startswith(
+        "NON MESURABLE (choc non injecté")
+    assert juger_154(bornes, v1, essai([1], []), controle(arrete=True, nb_pas=3))[0].startswith(
+        "NON MESURABLE (contrôle apparié incomplet")
+
+
+@pytest.fixture(scope="module")
+def controles_154(socle):
+    """(θ_Tr, π*) → (état initial, relevé par phase, arrêt) des contrôles appariés de #154 : même
+    banc, même θ_Tr composé à tous les pas, ς_B = 0, 120 pas."""
+    rendus = {}
+    for theta_Tr in THETA_TR_DES_CONTROLES_154:
+        for pi in POINTS_PI:
+            sentier = socle.sentier(pi)
+            releve, arret = derouler_154(socle, sentier, theta_Tr, 0.0)
+            rendus[theta_Tr, pi] = (socle.etat_initial(sentier), releve, arret)
+    return rendus
+
+
+def _publie(x, format_=".6e"):
+    return "sans objet" if x is None else format(x, format_)
+
+
+def _min_ou_max_publie(couple, signe=1.0, format_=".6e"):
+    return "sans objet" if couple is None else f"{signe * couple[1]:{format_}} (pas {couple[0]})"
+
+
+def _part_maximale_publiee(couple, aucun):
+    """Part maximale (couple (t, −part) de `mesures_154`) : « 0, `aucun` » si elle est nulle
+    (aucun pas où l'écart est positif ; réserve R3 de `macro`), valeur et pas sinon."""
+    if couple is not None and couple[1] == 0.0:
+        return f"0, {aucun}"
+    return _min_ou_max_publie(couple, -1.0)
+
+
+@pytest.mark.parametrize("volet, theta_Tr, part, pi", _parametres_154())
+def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
+        socle, bornes, controles_154, volet, theta_Tr, part, pi, publier):
+    """#154 (P364, P368, P372 ; source : critères de `macro`, historique de la feuille de route,
+    complément du rang 2 de la ligne 14 bis, § « #154 (P364) : plafond de E1, rationnement par E6
+    et levée sous un placement raté »), critères recopiés :
+    - « Grandeurs (η = 1e−6, relatif, déclaré) : E1 est actif au pas t si G^visé_t − G^plan_t >
+      η G^visé_t ; A_E1 ⊂ [0 ; 119] ; part plafonnée (G^visé − G^plan)/G^visé ; E6 rationne au
+      pas t si Tr^lev_t − Tr_t > η Tr^lev_t ; A_E6 ; part non versée Tr_non_verses/Tr^lev (E13).
+      E6 est « sans objet » si Tr^lev = 0 à tout pas (θ_Tr = 0) ; le nombre de pas où l'écart
+      est dans ]0 ; η] est publié ; fenêtre : 120 pas. Au-delà, la dette explose sous θ_Tr
+      permanent (M5). »
+    - « Grille (θ_Tr composé à tous les pas, donc permanent ; θ_CB = 0 ; trois π*) : volet 1 :
+      ς_B = 1 aux pas 0 à 11, θ_Tr ∈ {0 ; 0,1} ; volet 2 : ς_B = 1 aux pas 0 à 11, θ_Tr ∈
+      {0,2 ; 0,3} ; témoin probant de E6 : ς_B = 0,95 aux pas 0 à 11, θ_Tr = 0,3 ; contrôles
+      appariés : θ_Tr ∈ {0 ; 0,1 ; 0,2 ; 0,3}, ς_B = 0. »
+    - « Critère commun : (i) 120 pas sans arrêt ; (ii) critère 12 tenu à chaque pas
+      (`controler_le_critere_12` : postes après chaque phase, aucun découvert implicite, intérêts
+      payés en entier ; G^plan = min(max(0 ; M^G) ; G^visé) et Tr = min(Tr^lev ; max(0 ; M^G +
+      T_H − i_CB B/n_a − G^plan)), où i_CB B/n_a est la somme exécutée des lignes 11a à 11c,
+      égale au bit à E7 : i_CB du tour (i_B ≡ i_CB, M33), converti au pas, sur l'encours
+      d'ouverture B_H + B_Bk + B_CB ; M^G d'ouverture, T_H du tour ; au bit) ; (iii) A_E1 ⊂
+      [0 ; 23], intervalle d'entiers consécutifs : levée au plus tard 12 tours après la fin du
+      choc, sans réactivation sur [24 ; 119] (seuil reconduit du critère 16 (c) de la fiche 9).
+      Le pas de début n'est pas jugé ; (iv) même règle pour A_E6, sauf si E6 est sans objet ;
+      (v) si E1 (resp. E6) est actif dans le contrôle apparié (même θ_Tr, ς_B = 0) à un pas de
+      [24 ; 119], (iii) (resp. (iv)) n'est pas jugé pour la configuration appariée. Le verdict
+      correspondant est « non mesurable : plafond actif sans placement raté », avec les pas du
+      contrôle publiés. Un contrôle actif sur [0 ; 23] est publié sans effet sur le verdict. »
+    - « Verdicts : volet 1 : "tenu" si (i) à (iv) et A_E1 ≠ ∅ ; "tenu, non probant pour E1" si
+      A_E1 = ∅ ; E6 "sans objet" à θ_Tr = 0, jugé par (iv) à 0,1 s'il rationne ; "non tenu"
+      sinon, tout arrêt compris, avec rapport au mainteneur ; volet 2 : même critère, une marque
+      `xfail(strict=True, raises=DefautComptable)` par configuration, renvoi à #195 ; aucune
+      configuration retirée. Avant de relever l'arrêt, le test publie la partie déroulée. Il
+      vérifie ensuite que l'arrêt est un `DefautComptable` de la famille de #195 : règle
+      `eq:noyau-cloture-poste`, `eq:noyau-variation-monnaie-centrale`,
+      `eq:noyau-tolerance-cumulee` ou `eq:noyau-echelle-bilan`, et échelle de l'arrêt
+      (`echelle`) égale au bit à S^CB d'ouverture du pas de l'arrêt (`idt.echelle_bilan`). Le
+      secteur rapporté est `banque_centrale`, sauf pour la porte ligne par ligne, qui ne rapporte
+      aucun secteur et nomme la ligne (une ligne qui porte une colonne de la banque centrale :
+      11c, 12, 13, 16, 19a-BC, 19b, 20, 21 ou 22). Le test publie la règle, le secteur, la
+      ligne, le terme, l'échelle et S^CB. Sinon, il lève `AssertionError` : c'est un échec
+      ordinaire, non masqué ; témoin : "tenu, probant pour E6" si (i) à (iv) et A_E6 ∩ [0 ; 11]
+      ≠ ∅ ; "tenu, non probant pour E6" si A_E6 = ∅ ; "non tenu" sinon ; le verdict "retour" est
+      limité au cas θ_Tr permanent (#219). Il s'entend au sens de (iii) et (iv), comme une levée
+      des plafonds, et non comme un retour des ratios ; #154 reste ouverte, sauf visa exprès. »
+    - « Publié sans verdict : |A_E1|, |A_E6|, parts maximales ; Σ(G^visé − G^plan)/ΣG^visé et
+      ΣTr_non_verses/ΣTr^lev sur [0 ; 23] ; min S^CB de fin de pas ; min M^G/S^G ; émission non
+      placée Σ_{t∈[0;11]} ς_B (Em_t − ΔB^prim_CB,t)/B_0 ; min M^G/M^{G*} ; (B_Bk/B ≡ 1 et
+      B_CB/B ≡ 0 sur la grille, B_H ≡ 0 et θ_CB = 0 : non publiés) ; aux pas 23, 59 et 119,
+      B/(n_a PIB) et y/y^c − 1, face au contrôle apparié au même θ_Tr, sans placement raté. »
+
+    Précisions décidées par le mainteneur le 29/11/2026, prospectives (après le visa du verdict
+    de #154 ; les critères recopiés ci-dessus ne changent pas, l'ancienne publication reste ;
+    numérotation de la reprise du rang 6, réserves de forme 1 à 3, précisions 4 à 7) :
+    4. effet réel sur [0 ; 23] (`macro`) : publier en plus, par configuration,
+       min_{t∈[0;23]}(y/y^c − 1) avec son pas, Σ_{[0;23]}(y − y^c)/Σy^c, les pas où la borne
+       N ≤ N^pa de T4 (`eq:travail-emploi`) est active dans l'essai et dans le contrôle (N =
+       N de clôture du pas égal au bit à N_pa d'ouverture, lu sur les états), et, à côté de chaque y/y^c − 1 publié aux
+       pas 23, 59 et 119 qui vaut 0 au bit, la mention « (borne N ≤ N^pa active dans les
+       deux) » si c'est le cas ;
+    5. A \\ A^contrôle (`macro`) : publier, pour E1 et E6, l'ensemble des pas actifs dans l'essai
+       et non dans le contrôle apparié ;
+    6. critère du témoin resserré (`monnaie`, correction prospective) : en plus du verdict selon
+       le critère écrit, publié et jugé tel quel, publier et juger le verdict selon la règle
+       resserrée « probant pour E6 si (A_E6 \\ A_E6^contrôle) ∩ [1 ; 12] ≠ ∅ », le reste du
+       critère inchangé ; le test du témoin échoue si l'un des deux verdicts n'est pas tenu ;
+    7. libellé (`monnaie`) : la grandeur publiée « émission non placée » s'appelle « volume
+       cumulé d'adjudications non couvertes (redemandes comprises) », formule inchangée.
+
+    Mise en œuvre : `derouler_154` (θ_Tr par `bloc_9_compose`, ς_B par l'entrée de scénario) ;
+    contrôle d'injection à chaque pas, ς_B et θ_Tr tels que consommés
+    (`controle_d_injection_154`, exigence de `macro` reconduite) ; (ii) par `critere_12_154`
+    (assertion captée) ; verdict par `juger_154`, dont deux gardes du banc hors des critères
+    écrits (choc non injecté, contrôle apparié incomplet) ; garde-fou de famille du volet 2 par
+    `classer_l_arret` (forme corrigée de P372 : échelle de l'arrêt = S^CB d'ouverture du pas de
+    l'arrêt ; porte ligne par ligne à `secteur = None`). Volet 2 : un choc non injecté lève
+    `AssertionError` avant le garde-fou ; une configuration du volet 2 qui ne s'arrête pas est
+    jugée par le même critère (succès inattendu : la marque stricte fait échouer la batterie).
+    Tout est publié avant toute exception."""
+    sentier = socle.sentier(pi)
+    initial = socle.etat_initial(sentier)
+    releve, arret = derouler_154(socle, sentier, theta_Tr, part)
+    pas = releve.pas
+    ouvertures = ([initial] + [p["etat"] for p in pas])[:len(pas)]
+    injecte, ecart_theta, ecart_part = controle_d_injection_154(socle, sentier, ouvertures, pas,
+                                                                theta_Tr, part)
+    defaut_12, marges = critere_12_154(initial, releve)
+    mes = mesures_154(initial, releve)
+    initial_c, releve_c, arret_c = controles_154[theta_Tr, pi]
+    mes_c = mesures_154(initial_c, releve_c)
+    s_cb = idt.echelle_bilan(sc._positions(pas[-1]["etat"] if pas else initial),
+                             "banque_centrale")
+    nature = None if arret is None else classer_l_arret(arret, s_cb)
+    tete, passe, statuts, resserre = juger_154(
+        bornes, volet,
+        {"injecte": injecte, "nb_pas": len(pas), "arrete": arret is not None,
+         "critere_12": defaut_12, "A_E1": mes["A_E1"], "A_E6": mes["A_E6"],
+         "E6_sans_objet": mes["E6_sans_objet"]},
+        {"nb_pas": len(releve_c.pas), "arrete": arret_c is not None, "A_E1": mes_c["A_E1"],
+         "A_E6": mes_c["A_E6"]})
+    # Volet 2 : garde-fou de famille de #195 (None hors du volet 2 ou sans arrêt).
+    famille = (nature == "famille de #195") if volet == "volet 2" and arret is not None else None
+    if famille:
+        tete += " ; échec attendu (arrêt de la famille de #195, renvoi à #195)"
+    en_regard = []
+    for t in PAS_EN_REGARD_154:
+        if t not in mes["en_regard"] or t not in mes_c["en_regard"]:
+            en_regard.append(f"pas {t} : pas non atteint")
+            continue
+        (b, y), (b_c, y_c) = mes["en_regard"][t], mes_c["en_regard"][t]
+        # Précision 4 : mention de la borne N ≤ N^pa quand y/y^c − 1 vaut 0 au bit.
+        borne = (" (borne N ≤ N^pa active dans les deux)"
+                 if y / y_c - 1.0 == 0.0 and t in mes["borne_N_pa"] and t in mes_c["borne_N_pa"]
+                 else "")
+        en_regard.append(f"pas {t} : B/(n_a PIB) {_publie(b, '.6f')} (contrôle "
+                         f"{_publie(b_c, '.6f')}), y/y^c − 1 = {y / y_c - 1.0:+.6e}{borne}")
+    communs, ecart_y_min, somme_y = effet_reel_154(mes, mes_c)
+    hors_controle = {cle: [t for t in mes[f"A_{cle}"] if t not in mes_c[f"A_{cle}"]]
+                     for cle in ("E1", "E6")}
+    lignes = [
+        f"verdict : {tete} ; (iii) E1 : {statuts['E1']} ; (iv) E6 : {statuts['E6']} ; seuils : "
+        "(i) aucun arrêt sur 120 pas, (ii) critère 12 à chaque pas, (iii)/(iv) A ⊂ [0 ; 23] "
+        "intervalle d'entiers consécutifs (pas de début non jugé), η = 1e−6 relatif",
+        *([] if resserre is None else [
+            f"verdict (règle resserrée, prospective, décision du 29/11/2026) : {resserre[0]} ; "
+            "seuil : (A_E6 \\ A_E6^contrôle) ∩ [1 ; 12] ≠ ∅, le reste du critère inchangé"]),
+        "(i) " + _arret_publie_87(releve, arret, s_cb, nature, NB_PAS_154),
+        "(ii) critère 12 : " + ("tenu à chaque pas déroulé ; marge minimale du payeur "
+                                "(position/S) : " + " ; ".join(f"{q} {x:.3e}"
+                                                               for q, x in marges.items())
+                                if defaut_12 is None else f"NON TENU : {defaut_12}"),
+        f"plafond de E1 : A_E1 {pas_publies(mes['A_E1'])} ; |A_E1| = {len(mes['A_E1'])} ; pas "
+        f"où l'écart est dans ]0 ; η] : {mes['sous_eta_E1']} ; part plafonnée maximale "
+        + _part_maximale_publiee(mes["part_E1_max"], "aucun pas plafonné")
+        + " ; Σ(G^visé − G^plan)/ΣG^visé sur [0 ; 23] = " + _publie(mes["somme_E1"]),
+        "rationnement par E6 : " + ("sans objet (Tr^lev = 0 à tout pas)" if mes["E6_sans_objet"]
+                                    else f"A_E6 {pas_publies(mes['A_E6'])}")
+        + f" ; |A_E6| = {len(mes['A_E6'])} ; pas où l'écart est dans ]0 ; η] : "
+        f"{mes['sous_eta_E6']} ; part non versée maximale "
+        + _part_maximale_publiee(mes["part_E6_max"], "aucun pas rationné")
+        + " ; ΣTr_non_verses/ΣTr^lev sur [0 ; 23] = " + _publie(mes["somme_E6"]),
+        "min S^CB de fin de pas " + _min_ou_max_publie(mes["S_CB_min"]) + " u.m. ; min M^G/S^G "
+        + _min_ou_max_publie(mes["M_G_sur_S_G_min"]) + " ; min M^G/M^{G*} "
+        + _min_ou_max_publie(mes["M_G_sur_M_G_etoile_min"])
+        + " ; volume cumulé d'adjudications non couvertes (redemandes comprises) "
+        "Σ_{t∈[0;11]} ς_B (Em_t − ΔB^prim_CB,t)/B_0 = "
+        + _publie(mes["adjudications_non_couvertes"]),
+        "face au contrôle apparié (même θ_Tr, ς_B = 0) : " + " ; ".join(en_regard),
+        "effet réel sur [0 ; 23] face au contrôle apparié (précision 4, 29/11/2026) : "
+        "min_t (y/y^c − 1) = " + _min_ou_max_publie(ecart_y_min, format_="+.6e")
+        + " ; Σ(y − y^c)/Σy^c = " + _publie(somme_y, "+.6e")
+        + ("" if len(communs) == len(FENETRE_154)
+           else f" (sur les pas communs {pas_publies(communs)})")
+        + " ; borne N ≤ N^pa (T4), sur tous les pas déroulés : active dans l'essai aux pas "
+        + pas_publies(mes["borne_N_pa"]) + ", dans le contrôle aux pas "
+        + pas_publies(mes_c["borne_N_pa"]),
+        "actifs dans l'essai et non dans le contrôle apparié (précision 5, 29/11/2026) : "
+        f"A_E1 \\ A_E1^contrôle {pas_publies(hors_controle['E1'])} ; A_E6 \\ A_E6^contrôle "
+        + ("sans objet" if mes["E6_sans_objet"] else pas_publies(hors_controle["E6"])),
+        f"contrôle d'injection : max_t |θ_Tr lu − θ_Tr| = {ecart_theta:.3e} (θ_Tr = "
+        f"{theta_Tr:g} à tous les pas, seuil 1e−12) ; max_t |ς_B lu − ς_B déclaré| = "
+        f"{ecart_part:g} (ς_B = {part:g} aux pas 0 à 11, 0 ensuite) ; sur {len(pas)} pas ; "
+        + {True: "injecté", False: "NON INJECTÉ", None: "sans pas déroulé"}[injecte],
+        "contrôle apparié (θ_Tr = " + f"{theta_Tr:g}, ς_B = 0) : "
+        + _arret_publie_87(releve_c, arret_c, math.nan,
+                           None if arret_c is None else "contrôle", NB_PAS_154)
+        + " ; A_E1 " + pas_publies(mes_c["A_E1"]) + " ; A_E6 "
+        + ("sans objet" if mes_c["E6_sans_objet"] else pas_publies(mes_c["A_E6"]))
+        + ("" if initial == initial_c else " ; état initial différent de la trajectoire "
+           "choquée")]
+    if famille is not None:
+        lignes.append(
+            "garde-fou de famille de #195 : " + ("TENU" if famille else "NON TENU")
+            + f" ; type {type(arret).__name__} ; règle {getattr(arret, 'regle', None)!r} ; "
+            f"secteur {getattr(arret, 'secteur', None)!r} ; ligne "
+            f"{getattr(arret, 'ligne', None)!r} ; terme {getattr(arret, 'terme', None)!r} ; "
+            f"échelle {getattr(arret, 'echelle', None)!r} ; S^CB d'ouverture du pas de l'arrêt "
+            f"{s_cb!r} ; échelle = S^CB au bit : {getattr(arret, 'echelle', None) == s_cb}")
+    publier(f"#154, plafond de E1 et rationnement par E6 sous un placement raté, {volet}, "
+            f"θ_Tr = {theta_Tr:g} (tous les pas), ς_B = {part:g} aux pas 0 à 11, π* = "
+            f"{100 * pi:g} % ({sc.ETIQUETTE} ; table T1, θ_CB = 0 ; {NB_PAS_154} pas ; "
+            f"{SOURCE_154})", lignes)
+    if famille is not None:
+        assert injecte is not False, ("choc non injecté", ecart_theta, ecart_part)
+        if famille:
+            raise arret
+        raise AssertionError(f"arrêt hors de la famille de #195 ({nature}) : {arret!r}")
+    assert passe and (resserre is None or resserre[1]), (volet, theta_Tr, part, pi, tete,
+                                                         resserre)
