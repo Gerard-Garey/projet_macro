@@ -1894,6 +1894,14 @@ NB_PAS_DE_L_ENDETTEMENT = 6720
 FENETRE_DE_L_ENDETTEMENT = range(6480, 6720)  # t ∈ [6 480 ; 6 720[
 PAS_DU_CRITERE_D_ORIGINE = 2159  # écart publié sans verdict (critère d'origine, #139)
 SEUIL_DEPOTS = 1e-6  # relatif, max sur la fenêtre (critère de #169, écrit avant l'essai)
+# Contrôle du banc (vacuité), sans verdict sur l'absorption : sans choc, Δr̂*/absorption − 1 = −1 ;
+# 0,5 sépare ce cas de l'arrivée du choc (+3,36e−08 mesuré au pas 6 719) sans juger l'absorption.
+TOLERANCE_D_ARRIVEE_DU_CHOC = 0.5
+
+
+def _en_points(x):
+    """Fraction par an en points, arrondie à l'unité, signe moins typographique (« −2 »)."""
+    return f"{100.0 * x:.0f}".replace("-", "−")
 
 
 class ReleveDeL_Endettement:
@@ -1954,13 +1962,15 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
     distribution (Div_F > 0 ; ΣDiv_F/Σ(Div_F + FU) sur les 12 tours 6 708 à 6 719), Δi_{L,t+1},
     Δi_CB, Δi_{D,t+1} et Δr̂*_{t+1} au pas 6 719 (i_L et i_D du pas suivant, écrits en 8c, i_CB du
     pas, r̂* du pas suivant écrit par le bloc 8, contre leurs valeurs résolues), et l'écart
-    relatif de Δr̂*_{t+1} à −Δϖ_L/(1 + π*). Probance publiée (lecture A de P330, visa du
-    mainteneur du 28/11/2026, formulation de `monnaie`) : tenu ; probant pour le retour sur x* en
-    boucle fermée et pour l'indépendance de x* à un taux des dépôts durablement abaissé avec le
-    taux directeur (Δi_D = Δi_CB = −2 points) ; non probant pour un i_L durablement relevé : sous
-    l'action intégrale de la règle (BC2) et ϱ̄_L constante (P128), le taux neutre retenu absorbe
-    ϖ_L, Δr̂* = −Δϖ_L/(1 + π*) (Δi_{L,t+1} et Δr̂* mesurés au pas 6 719). L'ancien verdict
-    (banc partiel, 2 160 pas) reste publié :
+    relatif de Δr̂*_{t+1} à −Δϖ_L/(1 + π*) (contrôle du banc, vacuité :
+    |Δr̂*_{t+1}/(−Δϖ_L/(1 + π*)) − 1| ≤ 0,5, sans verdict sur l'absorption). Probance publiée
+    (lecture A de P330, visa du mainteneur du 28/11/2026, formulation de `monnaie`) : tenu ;
+    probant pour le retour sur x* en boucle fermée et pour l'indépendance de x* à un taux des
+    dépôts durablement abaissé avec le taux directeur (Δi_D = Δi_CB = −2 points, construits sur
+    les valeurs mesurées) ; non probant pour un i_L durablement relevé : sous l'action intégrale
+    de la règle (BC2) et ϱ̄_L constante (P128), le taux neutre retenu absorbe ϖ_L,
+    Δr̂* = −Δϖ_L/(1 + π*) (Δi_{L,t+1} et Δr̂* mesurés au pas 6 719). L'ancien verdict (banc
+    partiel, 2 160 pas) reste publié :
     `test_investissement.py::test_endettement_depots_sur_leur_forme_fermee_apres_2160_pas`."""
     sentier, tables, r = endettement_sous_varpi_L
     x_etoile = sentier.e["D_F"] / (N_A * sentier.e["PIB"])
@@ -1981,6 +1991,10 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
     delta_r_hat = r.cloture.r_hat_etoile - sentier.s["r_hat_1"]
     # Absorption attendue par le taux neutre retenu : −Δϖ_L/(1 + π*) (lecture A de P330).
     absorption = -(VARPI_L_CHOQUE - tables.banque.varpi_L.valeur) / (1.0 + sentier.pi)
+    arrivee = delta_r_hat / absorption - 1.0
+    points_D, points_CB = _en_points(delta_i_D), _en_points(delta_i_CB)
+    taux_des_depots = (f"Δi_D = Δi_CB = {points_D} points" if points_D == points_CB
+                       else f"Δi_D = {points_D} points, Δi_CB = {points_CB} points")
     publier(f"Fiche 6, endettement (dépôts), ϖ_L + 2 points dès le pas 0, π* = 2 %, 6 720 pas "
             f"({ETIQUETTE} ; #139, critère de #169)", [
         f"x* = {x_etoile:.12f} (résolution) ; max |x_t/x* − 1| sur [6 480 ; 6 720[ : {pire:.2e} "
@@ -1993,16 +2007,18 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
         f"(sans verdict)",
         f"au pas 6 719 : Δi_{{L,t+1}} = {delta_i_L:+.6e}, Δi_CB = {delta_i_CB:+.6e}, "
         f"Δi_{{D,t+1}} = {delta_i_D:+.6e}, Δr̂*_{{t+1}} = {delta_r_hat:+.6e} par an, contre la "
-        f"résolution ; Δr̂*_{{t+1}}/(−Δϖ_L/(1 + π*)) − 1 = {delta_r_hat / absorption - 1.0:+.2e} "
+        f"résolution ; Δr̂*_{{t+1}}/(−Δϖ_L/(1 + π*)) − 1 = {arrivee:+.2e} "
         f"(sans verdict)",
         # Probance du verdict (lecture A de P330), publiée telle quelle si le critère est tenu.
         f"tenu ; probant pour le retour sur x* en boucle fermée et pour l'indépendance de x* à "
-        f"un taux des dépôts durablement abaissé avec le taux directeur (Δi_D = Δi_CB = −2 "
-        f"points) ; non probant pour un i_L durablement relevé : sous l'action intégrale de la "
+        f"un taux des dépôts durablement abaissé avec le taux directeur ({taux_des_depots}) ; "
+        f"non probant pour un i_L durablement relevé : sous l'action intégrale de la "
         f"règle (BC2) et ϱ̄_L constante (P128), le taux neutre retenu absorbe ϖ_L, "
         f"Δr̂* = −Δϖ_L/(1 + π*) (Δi_{{L,t+1}} = {delta_i_L:+.6e}, Δr̂* = {delta_r_hat:+.6e} au "
         f"pas 6 719)" if pire <= SEUIL_DEPOTS
         else "non tenu (probance de la lecture A de P330 sans objet)"])
+    # Contrôle du banc : le choc de ϖ_L est arrivé (sinon x_t = x* par construction, verdict vide).
+    assert abs(arrivee) <= TOLERANCE_D_ARRIVEE_DU_CHOC, ("choc non arrivé", delta_r_hat, absorption)
     assert pire <= SEUIL_DEPOTS
 
 
