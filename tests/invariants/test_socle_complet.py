@@ -2029,6 +2029,7 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
 PART_REFUSEE = 0.5  # ς_L, part refusée de la hausse demandée (C31)
 PAS_DU_REFUS = range(12)  # pas 0 à 11, tours 1 à 12 (tour n = pas n − 1)
 FENETRE_DES_BORNES = range(24)  # A ⊂ [0 ; 23] (critère de #140, écrit avant l'essai)
+SEUIL_DE_R_HAT_REVENU = 1e-8  # fraction par an (= ε_R de #131, 1e−6 point par an), |r̂*^choc − r̂*^c| de clôture
 
 
 def _refus_de_moitie(t):
@@ -2098,6 +2099,9 @@ def _probance_des_bornes(choc, controle):
     ln_p = math.log(choc[fin]["variables"]["p"] / controle[fin]["variables"]["p"])
     ecart_r_hat = choc[fin]["etat"].r_hat_etoile - controle[fin]["etat"].r_hat_etoile
     div_bk = [p["t"] for p in choc if p["15"] == 0.0]
+    lecture = ("écart encore surtout transitoire (r̂* pas encore revenu)"
+               if abs(ecart_r_hat) > SEUIL_DE_R_HAT_REVENU
+               else "r̂* revenu au contrôle à ε_R = 1e−6 point par an près (#131)")
     return [
         *(f"{nom} : {_ensemble_publie(a)}" for nom, a in _pas_actifs(choc).items()),
         f"ligne 14 (Div_F) : min {choc[t_div]['14']:.6e} u.m. par pas (pas {t_div}) ; "
@@ -2114,9 +2118,8 @@ def _probance_des_bornes(choc, controle):
         f"même dénominateur (pas {t_l})",
         f"écart relatif de stock (L^c_t − L^choc_t)/L^c_t : max {relatifs[t_r]:.4e} (pas {t_r}) ; "
         f"au pas {fin} {relatifs[fin]:.4e}, ln(p^choc/p^c) {ln_p:.4e}, r̂*^choc − r̂*^c de "
-        f"clôture {ecart_r_hat:.4e} (fraction par an) : écart encore surtout transitoire (r̂* pas "
-        f"encore revenu) ; à l'arrivée subsiste un résidu de niveau des prix d'ordre deux sous la "
-        f"forme (A) de BC2 (#131), continuum du niveau des prix porté par la racine nominale "
+        f"clôture {ecart_r_hat:.4e} (fraction par an) : {lecture} ; à l'arrivée subsiste un "
+        f"résidu de niveau des prix d'ordre deux sous la forme (A) de BC2 (#131), continuum du niveau des prix porté par la racine nominale "
         f"(exigences § 2.7), nul à la précision flottante près sous (L) (mesuré hors test)",
         "Div_Bk = 0 (ligne 15, fiche 7) aux pas : " + (str(div_bk) if div_bk else "aucun")]
 
