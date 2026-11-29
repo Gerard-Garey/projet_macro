@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à J et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 29/11/2026, rang 0 de la ligne 14 bis (`architect`) — `main` = `191de21` (PR #217 ; PR #208 en `2c8919a` ; § 7) ; branche `claude/j3-f2a-bornes-sous-chocs`, PR brouillon #218 (§ 1) ; point d'étape après la fusion de la PR #208 : P355 à P366 (§ 4) ; 70 issues ouvertes (§ 3) ; extraits sortis : historique, partie J, complément du point d'étape après la fusion de la PR #208. Mises à jour antérieures : même lieu, puis partie J et ses compléments, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
+**Dernière mise à jour** : 29/11/2026, rangs 1 et 2 de la ligne 14 bis (`architect`) — `main` = `191de21` (§ 7) ; branche `claude/j3-f2a-bornes-sous-chocs` à `575298c`, PR brouillon #218 (§ 1) ; P367 à P372 (§ 4) ; 71 issues ouvertes (§ 3) ; extraits sortis : historique, partie J, complément du rang 1 de la ligne 14 bis. Mises à jour antérieures : même lieu, puis partie J et ses compléments, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
 
 ## 1. Branche de travail en cours
 
@@ -13,8 +13,8 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | Rang | Issue | Travail | Agent, circuit |
 |---|---|---|---|
 | 0 | — | Consignation, PR brouillon | `architect`, session |
-| 1 | #195, #200 | Instruction : sous ς_B = 1, tout rationnement par E6 vide le Trésor ; arrêts sur `eq:noyau-tolerance-cumulee` et `eq:noyau-cloture-poste` (S^CB effondrée) ; quelle règle tient un dénominateur valable sans constante absolue ni historique dans l'état (ADR 0005, pt 14 ; ADR 0002 ; ADR 0016) ? #200 : terme ou cellule nette. Options et coût, sans code | `monnaie-approfondi` (P316), `macro` consulté (pilote du bloc 1) ; point de décision du mainteneur |
-| 2 | #87, #210, #154 | Critères écrits avant l'essai ; grilles déclarées avant l'essai (#210 : familles et tailles de chocs ; #154 : θ_Tr) ; mesures antérieures déclarées (corps de #195, docstring de `test_socle_complet.py`, sondes Fable) ; #87 : P358, lecture « A = θ_G », durées, fenêtre, table T1, lecture de P216 | `macro-approfondi` pilote, `monnaie` consulté (#87 option (b), #154) ; le mainteneur approuve |
+| 1 | #195, #200 | Instruction : **fait** (P367 à P369 ; #219) ; avis : historique, partie J | `monnaie-approfondi`, `macro-approfondi` consulté |
+| 2 | #87, #210, #154 | Critères et grilles avant l'essai : **fait** (P370 à P372) ; critères : historique, partie J | `macro-approfondi`, `monnaie` consulté |
 | 3 | — | `_pas_actifs`, `_intervalle_dans_la_fenetre` (fenêtre en paramètre) et `_ensemble_publie` en module d'aide de `tests/invariants/`, chargé par une fixture de session de `conftest.py` ; `_probance_des_bornes` reste en place ; `tests:` renvoyant à #210 ; publications identiques à l'octet, décompte inchangé | `coder` → `audit` (circuit 3) |
 | 4 | #87 | Marge de D_F (q1) par phase et par tour, scénarios de la fiche 9, trois π\* | circuit 2 : `coder` → `audit` → `macro` ; visa du verdict ; marge négative : arrêt de l'issue, options (a) à (d) bornées par P216 |
 | 5 | #210 | Plus petit choc de la grille déclarée qui active le plancher de Div_F, sinon « sans objet sur la grille déclarée », commentaire sur #57 (J6) | idem |
@@ -31,6 +31,13 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 **Sortie du brouillon** : contrôles de la PR cochés ; CI verte à la tête ; `git log --format=%B main..HEAD | grep -iE '(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+'` ne rend rien (P366) ; fusion par le mainteneur en commit de fusion ; puis vérifier que #210 et #87 sont fermées, et elles seules (#154, #195 et #200 restent ouvertes).
 
 **Vigilance** : `git stash` interdit ; clone superficiel : `git log -S` peut désigner une fausse racine ; **aucun mot-clé de fermeture dans un message de commit, pas même nié** (#216, P366) : écrire « #N reste ouverte » ; #163 (condition de M34) : § 4.
+
+**Escalades** (rangs 1 et 2) :
+- `monnaie-approfondi`, instruction du rang 1 ;
+- `macro-approfondi`, consulté au rang 1 ;
+- `macro-approfondi`, critères du rang 2 ;
+- `monnaie`, consulté au rang 2 ;
+- désaccord léger `macro` / `monnaie` sur le témoin de #154, tranché par P368.
 
 ## 2. Branches suivantes
 
@@ -56,7 +63,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 
 ## 3. Issues hors plan
 
-*Relevé du 29/11/2026, point d'étape après la fusion de la PR #208* : **70 issues ouvertes** (`list_issues`, état ouvert, `totalCount` = 70, `architect`, 29/11/2026) : 75 au second complément du rang 9 de la ligne 14, − 6 fermées par la PR #208 (#139, #140, #169, #187, #209 et, par erreur, #114 : « Pas de Closes #114 » dans `17c26c2`, commit porté par l'événement de fermeture), + #114 rouverte le même jour, − #213 (PR #217), + #216 (P363) = 70. Relevés antérieurs et lignes alors modifiées : historique, partie J, complément du point d'étape après la fusion de la PR #208, et compléments antérieurs. La colonne « Branche prévue » n'est pas reportée sur GitHub.
+*Relevé du 29/11/2026, rangs 1 et 2 de la ligne 14 bis* : **71 issues ouvertes** (`list_issues`, état ouvert, `totalCount` = 71, `architect`) : 70 au point d'étape après la fusion de la PR #208, + #219 (P369). Relevés antérieurs : historique, partie J, compléments. La colonne « Branche prévue » n'est pas reportée sur GitHub.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -113,6 +120,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 | #214 | Délai de consommation sous φ = 1 « par l'investissement », contredit par E-7b | ligne 16 (P359) | documentaire ; mêmes passages que #111 ; `monnaie`, `macro` |
 | #215 | Superneutralité : libellé du critère 13 (fiche 8) contre L2 ; seuil de C15 absent de `docs/blocs/menages.md` | ligne 15 (P359) | documentaire ; avec #190 (fiche 8) ; V_H = D_H à mesurer ; `macro`, `monnaie` |
 | #216 | Mots-clés de fermeture dans les messages de commit | J3-g2a, règle et script (P366) | créée le 29/11/2026 (P363) ; d'ici là, vigilance et contrôle de sortie du brouillon du § 1 |
+| #219 | E8 négative, cliquet de E1 après un compte du Trésor vidé | hors plan, circuit 1 (P369) | #219 → #154 |
 
 **Points ouverts sans issue** :
 - mutant équivalent B_Bk/Res dans B5, à rouvrir avec le corridor (J6, P116) ;
@@ -120,10 +128,9 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 - divergences du texte de l'ADR 0013 relevées par l'ADR 0014 (n5.1, n1.5, n6.3, n1.4, n7.5 ; compte rendu du rang 9, PR #151), sans effet sur les règles : non traitées par l'annotation du 26/11/2026, limitée aux contrats de J3-e1 ; elles restent à porter dans une annotation de l'ADR 0014.
 - exception au contrat F3 (« seules fonctions qui indexent le registre ») : `SerieDuTestZero` lit `registre_prix[0]` et `registre_prix[n_a − 1]` (`2c31301`) ; exception déclarée (P265 ; ADR 0014, annotation F3 du 26/11/2026) ; une seconde lectrice dans `observation/` rouvre la forme ;
 
-**Dépendances** (29/11/2026, point d'étape après la fusion de la PR #208 ; version du rang 9 de la ligne 14 : historique, partie J, complément du point d'étape après la fusion de la PR #208).
-- **Levées** (fusions des PR #208 et #217) : #139 ↔ #169 ; #140 → #210 ; #213 ↔ #139 ; #213 ↔ #114 ; #213 → ligne 14 bis (mêmes fichiers de test).
+**Dépendances** (29/11/2026, rangs 1 et 2 de la ligne 14 bis ; levées et modifiées au point d'étape après la fusion de la PR #208, et versions antérieures : historique, partie J, compléments du rang 1 de la ligne 14 bis et du point d'étape après la fusion de la PR #208).
+- **Ajoutée aux rangs 1 et 2** : #219 → #154 (retour sous θ_Tr temporaire).
 - **Ajoutées** : #195 → #154 (partie E6, mesurée ; P364) ; #87 → #210 (marge de D_F, ordre des rangs) ; #87 ↔ #154 (placement raté) ; #87 ↔ P216 ↔ #57 (J6) : refus de caisse des entreprises voulu au socle ; instruction de #195 et #200 → ligne « échelle effondrée » (P364) ; #131 (points 1 et 3) → S2 (P359) ; #211 ↔ S2 ; #214 ↔ #111 ; #215 ↔ #190 ; #216 → J3-g2a (P366).
-- **Modifiées** : « J3-f1 → J3-f2 » restreinte à J3-f2b (P355) ; ligne 14 → ligne 15 devient ligne 14 → ligne 14 bis → ligne 15 (P355) ; #210 → J3-f2 devient #210 → ligne 14 bis (P356, qui remplace P348) ; instruction de #195 et #200 par `monnaie` → J3-f2 devient → rang 1 de la ligne 14 bis (P364).
 - **Maintenues** : lignes (s) de I1 → S1 et F2 (ligne 15), S2 (ligne 16) ; #80 ↔ #114 ; #211 → C46 ; C43 ↔ #214 ; C15 ↔ #215 ↔ #80 ; #114 ↔ #163 ; S1 → #163 → démonstration J4 (M34) ; #116 → #111 ; #204 ↔ #191 (lien historique) ; #205 ↔ #204 ; #205 ↔ #206 ; #207 ↔ #185 ; décision du mainteneur → #204 → J3-g2 (P326) ; #192 → J3-g2, avec #189 (P316) ; #195 ↔ #200 ; #197 ↔ #199 ↔ Q-a, avec #201, #202 et #194 (ligne J4, P316) ; ADR 0016, II → #194 ; #180 → F2 (P296) ; décision du mainteneur → #190 → J3-f1.
 
 ## 4. Décisions du mainteneur
@@ -195,6 +202,14 @@ Décisions du mainteneur du 29/11/2026, sur la proposition d'`architect` corrig�
 - **P365** : corrections de la relecture Fable du plan (29/11/2026) acceptées en bloc ; leur effet est porté par la présente consignation ;
 - **P366** : #216 entière (règle et script) en J3-g2a ; d'ici là, la fiche de la branche porte la vigilance et le contrôle de sortie du brouillon (§ 1).
 
+### Décisions P367 à P372 (ligne 14 bis, rangs 1 et 2), 29/11/2026 (index)
+
+Texte : historique, partie J, décisions P367 et suivantes.
+- **P367** : règle du noyau et #200 renvoyées à l'ADR « échelle effondrée » ;
+- **P368** : grille de #154 (témoin ς_B = 0,95, η = 1e−6) ;
+- **P369** : #219 créée, hors ligne 14 bis ;
+- **P370** à **P372** : critères de #210, #87 et #154.
+
 **Questions au mainteneur, non bloquantes** : Q-b à Q-d (texte : historique, partie J, § 4) ; Q-a : ligne J4 « refus typés hors du sentier » (P316). Ouvertes au rang 9 de la ligne 14, placées par P359 :
 - **#131, points 1 et 3** : (A), dérive du second ordre du niveau des prix déclarée, ou (L) (une équation ; transitions changées au second ordre ; état stationnaire inchangé) ; `monnaie` instruit, le mainteneur tranche avant la ligne 15 ;
 - **E-8a, (c)** : arrivée lue en rapport ou en différence, sans effet sur le verdict ; `monnaie` tranche à la ligne 16, avec #211.
@@ -203,7 +218,7 @@ Décisions du mainteneur du 29/11/2026, sur la proposition d'`architect` corrig�
 - correctif rapide #213 fusionné (PR #217, `191de21`) ; fermetures de la PR #208 vérifiées ; #114 rouverte (§ 3) ;
 - seuils et horizons des lignes (s) de I1, dont 720 pas → H : à la rédaction de S1 et S2 (P331 (b)) ; #114 ouverte jusqu'à la ligne 16 (P361) ;
 - condition de M34 : **#163 traitée avant la démonstration J4** (ligne 15) ;
-- ligne « échelle effondrée » (#195, #200 ; P364) : à placer au point d'étape qui suit la ligne 14 bis ;
+- ligne « échelle effondrée » (#195, #200 ; P364, P367) : à placer au point d'étape qui suit la ligne 14 bis ;
 - extraction plus profonde du banc du socle complet (`derouler`, compositions, trois chargeurs par chemin) : issue à proposer (J3-g1) ;
 - identité au bit des sorties du script et de la maquette : aucune batterie (#179, J3-g2) ; maquette dépendante des numéros de ligne du `.tex` (#189, J3-g2) ;
 - marge du noyau seul sur l'exécuteur lent (#110, J3-g1) ; refus typés hors du sentier : ligne J4 (P316) ; catégorie « placement raté » de C1 (J6) ;
