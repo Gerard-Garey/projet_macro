@@ -184,7 +184,7 @@ def _f_etoile(par_f):
                  if any(t in PAS_DU_CHOC_E2 for t in par_f[f][2])), None)
 
 
-def _ligne_de_f(f, rendu):
+def _ligne_de_f(bornes, f, rendu):
     releve, arret, actifs, rapports = rendu
     n = len(rapports)
     if n == 0:
@@ -192,13 +192,14 @@ def _ligne_de_f(f, rendu):
     t_12 = max(range(min(n, len(PAS_DU_CHOC_E2))), key=lambda t: rapports[t])
     t_tout = max(range(n), key=lambda t: rapports[t])
     return (f"f = {f:.2f} : {_arret_publie(releve, arret, NB_PAS)} ; borne N ≤ N^pa : "
-            + sc._ensemble_publie(actifs) + f" ; max N_suivant/N^pa sur les pas 0 à 11 = "
+            + bornes.ensemble_publie(actifs) + f" ; max N_suivant/N^pa sur les pas 0 à 11 = "
             f"{rapports[t_12]:.6f} (pas {t_12}), sur les {n} pas = {rapports[t_tout]:.6f} "
             f"(pas {t_tout})")
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
-def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, pi, publier):
+def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bornes, pi,
+                                                         publier):
     """I1-e2 (fiche 3, instabilité 15, critère 7 (c) ; source : critères de `macro`, partie J,
     `17c26c2`), critère recopié : « Dimensionnement : f* est le plus petit f ∈ {1,05 ; 1,10 ;
     1,15 ; 1,20} tel que, sous θ_G × f aux pas 0 à 11, la borne N ≤ N^pa soit active à au moins
@@ -216,7 +217,7 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, pi,
     f_etoile = _f_etoile(par_f)
     titre = (f"I1-e2, borne N ≤ N^pa sous θ_G × f aux tours 1 à 12, π* = {100 * pi:g} % "
              f"({sc.ETIQUETTE} ; table T1 ; {SOURCE})")
-    lignes = [_ligne_de_f(f, par_f[f]) for f in FACTEURS_E2]
+    lignes = [_ligne_de_f(bornes, f, par_f[f]) for f in FACTEURS_E2]
     if f_etoile is None:
         publier(titre, [
             ("verdict : NON PROBANTE (aucun f de {1,05 ; 1,10 ; 1,15 ; 1,20} n'active la borne aux "

@@ -102,6 +102,13 @@ def socle():
 
 
 @pytest.fixture(scope="session")
+def bornes():
+    """Module `tests/invariants/bornes_sous_chocs.py`, aides génériques des essais de bornes sous
+    chocs (#140, puis #87, #210 et #154 ; P365)."""
+    return _charger("bornes_sous_chocs", Path(__file__).with_name("bornes_sous_chocs.py"))
+
+
+@pytest.fixture(scope="session")
 def linearisation():
     """Module `outils/linearisation.py`, linéarisation de la carte d'un pas (#112, point 4)."""
     return _charger("linearisation", RACINE / "outils" / "linearisation.py")

@@ -2066,32 +2066,10 @@ def refus_de_moitie(socle):
     return rendus
 
 
-def _intervalle_dans_la_fenetre(actifs):
-    """Critère de #140 : A vide, ou A ⊂ [0 ; 23] intervalle d'entiers consécutifs."""
-    return not actifs or (actifs[0] >= FENETRE_DES_BORNES[0]
-                          and actifs[-1] <= FENETRE_DES_BORNES[-1]
-                          and actifs == list(range(actifs[0], actifs[-1] + 1)))
-
-
-def _pas_actifs(choc):
-    """Borne → liste des pas où elle est active (plancher de Div_F ; D_F ≥ 0 en lecture nette)."""
-    return {"plancher de Div_F (ligne 14 = 0)": [p["t"] for p in choc if p["14"] == 0.0],
-            "D_F ≥ 0 (D_F de clôture ≤ 0)": [p["t"] for p in choc if p["etat"].D_F <= 0.0]}
-
-
-def _ensemble_publie(a):
-    """« actif à aucun pas » ; « actif aux pas a à b (n pas) » si A est un intervalle d'entiers
-    consécutifs ; la liste exacte sinon."""
-    if not a:
-        return "actif à aucun pas"
-    if a == list(range(a[0], a[-1] + 1)):
-        return f"actif aux pas {a[0]} à {a[-1]} ({len(a)} pas)"
-    return f"actif aux pas {a} ({len(a)} pas)"
-
-
-def _probance_des_bornes(choc, controle):
+def _probance_des_bornes(bornes, choc, controle):
     """Lignes de probance de #140, sans seuil, sur les n = len(choc) pas déroulés (720 hors
-    arrêt), appariés pas à pas au contrôle."""
+    arrêt), appariés pas à pas au contrôle ; `bornes` : module des aides génériques (fixture
+    `bornes`)."""
     n = len(choc)
     if n == 0:
         return ["aucun pas déroulé : probance sans objet"]
@@ -2116,7 +2094,7 @@ def _probance_des_bornes(choc, controle):
                if abs(ecart_r_hat) > _seuil_de_r_hat_revenu()
                else "r̂* revenu au contrôle à ε_R = 1e−6 point par an près (#131)")
     return [
-        *(f"{nom} : {_ensemble_publie(a)}" for nom, a in _pas_actifs(choc).items()),
+        *(f"{nom} : {bornes.ensemble_publie(a)}" for nom, a in bornes.pas_actifs(choc).items()),
         f"ligne 14 (Div_F) : min {choc[t_div]['14']:.6e} u.m. par pas (pas {t_div}) ; "
         f"min ligne 14/contrôle {choc[t_rap]['14'] / controle[t_rap]['14']:.6f} (pas {t_rap})",
         f"D_F/S^F de clôture : min {d_f[t_df]:.6f} (pas {t_df})",
@@ -2137,17 +2115,18 @@ def _probance_des_bornes(choc, controle):
         "Div_Bk = 0 (ligne 15, fiche 7) aux pas : " + (str(div_bk) if div_bk else "aucun")]
 
 
-def test_critere_des_bornes_de_140_sur_des_ensembles_synthetiques():
+def test_critere_des_bornes_de_140_sur_des_ensembles_synthetiques(bornes):
     """Prédicat du critère de #140 sur des ensembles de pas actifs écrits à la main : vide,
     intervalles inclus dans [0 ; 23] admis ; trou (réactivation), débordement après 23 refusés."""
     admis = ([], [0], [23], list(range(24)), list(range(3, 9)))
     refuses = ([0, 2], [5, 6, 8], [23, 24], [24], list(range(10, 30)))
-    assert all(_intervalle_dans_la_fenetre(a) for a in admis)
-    assert not any(_intervalle_dans_la_fenetre(a) for a in refuses)
+    assert all(bornes.intervalle_dans_la_fenetre(a, FENETRE_DES_BORNES) for a in admis)
+    assert not any(bornes.intervalle_dans_la_fenetre(a, FENETRE_DES_BORNES) for a in refuses)
 
 
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
-def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, pi, publier):
+def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, bornes, pi,
+                                                       publier):
     """Fiche 6, § 9.6, « Bornes » (c), partie refus de crédit (C31), sur le socle complet (#140,
     critère de P150, écrit avant l'essai) : ς_L,t = 0,5 aux pas 0 à 11 (tours 1 à 12), 0 ensuite ;
     contrôle apparié (même banc sans choc, `banc`) ; 720 pas. Bornes surveillées : plancher du
@@ -2186,7 +2165,7 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, pi
         publier(f"Fiche 6, bornes (c), refus de la moitié du crédit, π* = {100 * pi:g} % : "
                 f"arrêt capté ({ETIQUETTE} ; #140)", [
             f"pas atteint : {len(releve.pas)} sur {NB_PAS} ; arrêt : {arret!r}",
-            *_probance_des_bornes(releve.pas, banc[pi][2].pas)])
+            *_probance_des_bornes(bornes, releve.pas, banc[pi][2].pas)])
     assert arret is None, f"arrêt au pas {len(releve.pas)} : {arret!r}"
     controle = banc[pi][2].pas
     choc = releve.pas
@@ -2194,12 +2173,12 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, pi
     for p in choc:
         assert p["18"] == bloc_6.credit_servi(_refus_de_moitie(p["t"]),
                                               p["variables"]["Delta_L_d"]), p["t"]
-    actifs = _pas_actifs(choc)
-    tenu = all(_intervalle_dans_la_fenetre(a) for a in actifs.values())
+    actifs = bornes.pas_actifs(choc)
+    tenu = all(bornes.intervalle_dans_la_fenetre(a, FENETRE_DES_BORNES) for a in actifs.values())
     nb_actifs = sum(len(a) for a in actifs.values())
     publier(f"Fiche 6, bornes (c), refus de la moitié du crédit aux pas 0 à 11 (tours 1 à 12), "
             f"π* = {100 * pi:g} %, 720 pas ({ETIQUETTE} ; #140, critère de P150)", [
-        *_probance_des_bornes(choc, controle),
+        *_probance_des_bornes(bornes, choc, controle),
         f"pas actifs (deux bornes) : {nb_actifs} ; verdict : "
         + ("non tenu" if not tenu else "tenu" if nb_actifs
            else "tenu, non probant pour le délai de désactivation")])
