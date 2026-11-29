@@ -421,7 +421,7 @@ I1-e4 (fiche 5, persistance, condition 10 de jeu)
 - Critère, pour chacun des deux chocs : |e_t| ≤ pic/2 pour tout t ∈ [t_pic + 60 ; 719].
 - Publiés : t_pic, premier pas où |e_t| ≤ pic/2, max sur t ≥ t_pic + 60 de |e_t|/pic.
 
-I1-e5 (fiche 5, superneutralité C15 ; seuil « fixé avec #49 », jamais fixé)
+I1-e5 (fiche 5, superneutralité C15 ; seuil « fixé avec #49 », jamais fixé) *[annotation du 29/11/2026 (P354, #215) : « jamais fixé » erroné ; seuil de 0,1 point adopté le 04/10/2026, l. 2608 ; seulement non reporté dans la fiche ménages]*
 - Grandeurs, sur la résolution (pas 0) à π\* ∈ {0 ; 2 % ; 10 %} : V_H/(n_a·Y_o) et C/Y_o, avec Y_o = YD − i_D·D_H/n_a et V_H = D_H (B_H ≡ 0).
 - Critère : (max − min)/(valeur à 2 %) ≤ 1e−3 pour chacune des deux grandeurs.
 - Si le critère n'est pas tenu : xfail(strict=True) avec #80 ; l'écart recalculé à r̄ tenu à sa valeur de 2 % (script, r_neutre) est publié comme attribution.
@@ -441,7 +441,7 @@ Sources : #114 (corps et quatre commentaires), I1 (`.tex` l. 3964), tableaux § 
 | 7 | 4 | Boucle prix–stocks–demande 5 (f) | rayon < 1 (l. 1329) | (s) S1 |
 | 8 | 4 | Alternance étendue au m effectif | ≤ 2 changements de signe pour (a) et pour (b) (l. 1330) | (e) I1-e3 |
 | 9 | 5 | Test zéro | bandes du critère 7 (menages.md l. 1833) | (t) B10, B11, C1, F1 ; P261 (`test_zero.py`) |
-| 10 | 5 | Superneutralité C15 | « seuil fixé avec #49 » (l. 1832), jamais fixé ; #49 close | (c) → (e) I1-e5 |
+| 10 | 5 | Superneutralité C15 | « seuil fixé avec #49 » (l. 1832), jamais fixé ; #49 close | (c) → (e) I1-e5 *[annotation du 29/11/2026 (P354, #215) : « jamais fixé » erroné, seuil adopté le 04/10/2026, l. 2608]* |
 | 11 | 5 | Boucle conjointe | rayon < 1 hors de la racine nominale (l. 1825) | (s) S1 |
 | 12 | 5 | Persistance (condition 10 de `jeu`) | sous la moitié du pic en ≤ 60 tours (l. 1834) ; « critère à écrire avant l'essai » (l. 1471) | (c) → (e) I1-e4 |
 | 13 | 5 | Instabilité 15, scénario adverse (« J3 ou J4 ») | scénario non défini (`.tex` l. 2104) | (c) → renvoyée à J4 (#53), P331 (c) |
