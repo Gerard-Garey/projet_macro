@@ -1897,11 +1897,16 @@ SEUIL_DEPOTS = 1e-6  # relatif, max sur la fenêtre (critère de #169, écrit av
 # Contrôle du banc (vacuité), sans verdict sur l'absorption : sans choc, Δr̂*/absorption − 1 = −1 ;
 # 0,5 sépare ce cas de l'arrivée du choc (+3,36e−08 mesuré au pas 6 719) sans juger l'absorption.
 TOLERANCE_D_ARRIVEE_DU_CHOC = 0.5
+# Égalité publiée de Δi_D et Δi_CB (« Δi_D = Δi_CB »), jugée sur les valeurs avant l'arrondi en
+# points : |Δi_D − Δi_CB| ≤ tolérance × max(|Δi_D|, |Δi_CB|), relatif, sans verdict (choix de
+# conception déclaré, à l'échelle du seuil du critère de #169 ; 0 au bit mesuré au pas 6 719).
+TOLERANCE_DES_TAUX_EGAUX = 1e-6
 
 
 def _en_points(x):
-    """Fraction par an en points, arrondie à l'unité, signe moins typographique (« −2 »)."""
-    return f"{100.0 * x:.0f}".replace("-", "−")
+    """Fraction par an en points, arrondie à l'unité (entier, donc jamais « −0 »), signe moins
+    typographique (« −2 »)."""
+    return f"{round(100.0 * x):d}".replace("-", "−")
 
 
 class ReleveDeL_Endettement:
@@ -1992,8 +1997,12 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
     # Absorption attendue par le taux neutre retenu : −Δϖ_L/(1 + π*) (lecture A de P330).
     absorption = -(VARPI_L_CHOQUE - tables.banque.varpi_L.valeur) / (1.0 + sentier.pi)
     arrivee = delta_r_hat / absorption - 1.0
+    # Contrôle du banc : le choc de ϖ_L est arrivé (sinon x_t = x* par construction, verdict vide).
+    arrive = abs(arrivee) <= TOLERANCE_D_ARRIVEE_DU_CHOC
+    taux_egaux = (abs(delta_i_D - delta_i_CB)
+                  <= TOLERANCE_DES_TAUX_EGAUX * max(abs(delta_i_D), abs(delta_i_CB)))
     points_D, points_CB = _en_points(delta_i_D), _en_points(delta_i_CB)
-    taux_des_depots = (f"Δi_D = Δi_CB = {points_D} points" if points_D == points_CB
+    taux_des_depots = (f"Δi_D = Δi_CB = {points_D} points" if taux_egaux
                        else f"Δi_D = {points_D} points, Δi_CB = {points_CB} points")
     publier(f"Fiche 6, endettement (dépôts), ϖ_L + 2 points dès le pas 0, π* = 2 %, 6 720 pas "
             f"({ETIQUETTE} ; #139, critère de #169)", [
@@ -2009,7 +2018,10 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
         f"Δi_{{D,t+1}} = {delta_i_D:+.6e}, Δr̂*_{{t+1}} = {delta_r_hat:+.6e} par an, contre la "
         f"résolution ; Δr̂*_{{t+1}}/(−Δϖ_L/(1 + π*)) − 1 = {arrivee:+.2e} "
         f"(sans verdict)",
-        # Probance du verdict (lecture A de P330), publiée telle quelle si le critère est tenu.
+        # Probance du verdict (lecture A de P330), publiée telle quelle si le critère est tenu et
+        # le choc arrivé ; choc non arrivé : non mesurable, jamais « tenu » (comme I1-e3, I1-e4).
+        "NON MESURABLE (choc non arrivé ; probance de la lecture A de P330 sans objet)"
+        if not arrive else
         f"tenu ; probant pour le retour sur x* en boucle fermée et pour l'indépendance de x* à "
         f"un taux des dépôts durablement abaissé avec le taux directeur ({taux_des_depots}) ; "
         f"non probant pour un i_L durablement relevé : sous l'action intégrale de la "
@@ -2017,8 +2029,7 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
         f"Δr̂* = −Δϖ_L/(1 + π*) (Δi_{{L,t+1}} = {delta_i_L:+.6e}, Δr̂* = {delta_r_hat:+.6e} au "
         f"pas 6 719)" if pire <= SEUIL_DEPOTS
         else "non tenu (probance de la lecture A de P330 sans objet)"])
-    # Contrôle du banc : le choc de ϖ_L est arrivé (sinon x_t = x* par construction, verdict vide).
-    assert abs(arrivee) <= TOLERANCE_D_ARRIVEE_DU_CHOC, ("choc non arrivé", delta_r_hat, absorption)
+    assert arrive, ("choc non arrivé", delta_r_hat, absorption)
     assert pire <= SEUIL_DEPOTS
 
 
@@ -2029,7 +2040,10 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
 PART_REFUSEE = 0.5  # ς_L, part refusée de la hausse demandée (C31)
 PAS_DU_REFUS = range(12)  # pas 0 à 11, tours 1 à 12 (tour n = pas n − 1)
 FENETRE_DES_BORNES = range(24)  # A ⊂ [0 ; 23] (critère de #140, écrit avant l'essai)
-SEUIL_DE_R_HAT_REVENU = 1e-8  # fraction par an (= ε_R de #131, 1e−6 point par an), |r̂*^choc − r̂*^c| de clôture
+# |r̂*^choc − r̂*^c| de clôture, fraction par an : ε_R de #131 (`EPSILON_R`, point de % par an) / 100,
+# lu à l'exécution (`EPSILON_R` est défini plus bas dans le module).
+def _seuil_de_r_hat_revenu():
+    return EPSILON_R / 100.0
 
 
 def _refus_de_moitie(t):
@@ -2100,7 +2114,7 @@ def _probance_des_bornes(choc, controle):
     ecart_r_hat = choc[fin]["etat"].r_hat_etoile - controle[fin]["etat"].r_hat_etoile
     div_bk = [p["t"] for p in choc if p["15"] == 0.0]
     lecture = ("écart encore surtout transitoire (r̂* pas encore revenu)"
-               if abs(ecart_r_hat) > SEUIL_DE_R_HAT_REVENU
+               if abs(ecart_r_hat) > _seuil_de_r_hat_revenu()
                else "r̂* revenu au contrôle à ε_R = 1e−6 point par an près (#131)")
     return [
         *(f"{nom} : {_ensemble_publie(a)}" for nom, a in _pas_actifs(choc).items()),

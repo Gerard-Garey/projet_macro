@@ -104,22 +104,25 @@ def test_i1_e1_depense_accrue_de_cinq_pour_cent_sur_douze_tours(socle, pi, publi
     hausse = pas[0]["variables"]["G_vise"] / sentier.s["G_plan"] - 1.0
     injecte = (abs(hausse) > SEUIL_D_INJECTION_E1
                and abs(hausse - (FACTEUR_E1 - 1.0)) <= SEUIL_D_INJECTION_E1)
-    tenu = arret is None and len(pas) == NB_PAS and not plafond and ecarts[t_max] <= SEUIL_E1
+    # Contrôle du banc (vacuité) : un choc non injecté rendrait le critère vide ; il entre dans la
+    # tête publiée (« NON MESURABLE », comme I1-e3 et I1-e4), jamais « tenu » sans choc.
+    tenu = (injecte and arret is None and len(pas) == NB_PAS and not plafond
+            and ecarts[t_max] <= SEUIL_E1)
+    tete = ("verdict : " + ("tenu" if tenu else "NON TENU") if injecte
+            else "NON MESURABLE (choc non injecté)")
     publier(titre, [
-                "verdict : " + ("tenu" if tenu else "NON TENU")
-                + " ; seuils : (i) aucun arrêt sur 720 pas, (ii) |ligne 2/G_vise − 1| ≤ 1e−12 à "
+                tete + " ; seuils : (i) aucun arrêt sur 720 pas, (ii) |ligne 2/G_vise − 1| ≤ 1e−12 à "
                 "chaque pas, G_plan = G_vise au bit",
                 "(i) " + _arret_publie(releve, arret, NB_PAS),
                 f"(ii) max_t |ligne 2/G_vise − 1| = {ecarts[t_max]:.3e} (pas {t_max}) ; plafond de "
                 "E1 actif aux pas : " + (str(plafond) if plafond else "aucun"),
                 f"contrôle du choc : G_vise du pas 0 / G^plan du sentier − 1 = {hausse:+.6f}",
             ])
+    assert injecte, ("choc non injecté", hausse, FACTEUR_E1 - 1.0)
     assert arret is None, arret
     assert len(pas) == NB_PAS
     assert not plafond, plafond[:5]
     assert ecarts[t_max] <= SEUIL_E1, (t_max, ecarts[t_max])
-    # Contrôle du banc : un choc non injecté rendrait le critère vide (« tenu » sans choc).
-    assert injecte, ("choc non injecté", hausse, FACTEUR_E1 - 1.0)
 
 
 # ==========================================================================
@@ -460,7 +463,11 @@ def test_i1_e4_persistance_comptee_depuis_le_pic(persistance_e4, pi, choc, publi
         tete = "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
                                                       else "hors du critère")
     v0, v0c = s.pas[0]["variables"], c.pas[0]["variables"]
-    impulsion = (f"Tr/Tr^lev au pas 0 = {v0['Tr'] / v0['Tr_lev']:.12f} ; Tr^lev du pas 0/(0,01 "
+    # Choc (Tr) nul (Tr^lev = 0) : rapport sans objet, pour que « aucune réponse, pic = 0 » soit
+    # publié au lieu d'une division par zéro.
+    rapport_tr = (f"{v0['Tr'] / v0['Tr_lev']:.12f}" if choc == "Tr" and v0["Tr_lev"] != 0.0
+                  else "sans objet (Tr^lev = 0)")
+    impulsion = (f"Tr/Tr^lev au pas 0 = {rapport_tr} ; Tr^lev du pas 0/(0,01 "
                  f"G_vise du contrôle) = {v0['Tr_lev'] / (0.01 * v0c['G_vise']):.12f}"
                  if choc == "Tr" else
                  f"G_vise du pas 0/G_vise du contrôle − 1 = {v0['G_vise'] / v0c['G_vise'] - 1:+.12f}")
