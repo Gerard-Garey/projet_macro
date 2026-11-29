@@ -1904,9 +1904,8 @@ TOLERANCE_DES_TAUX_EGAUX = 1e-6
 
 
 def _en_points(x):
-    """Fraction par an en points, arrondie à l'unité (entier, donc jamais « −0 »), signe moins
-    typographique (« −2 »)."""
-    return f"{round(100.0 * x):d}".replace("-", "−")
+    """Fraction par an en points, arrondie à l'unité, signe moins typographique (« −2 »)."""
+    return f"{100.0 * x:.0f}".replace("-", "−")
 
 
 class ReleveDeL_Endettement:
