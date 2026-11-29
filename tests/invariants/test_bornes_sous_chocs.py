@@ -242,18 +242,22 @@ def mesures_87(bornes, initial, releve):
         d_f = {phase: x["D_F"] for phase, x in postes}
         if d_f["9"] != p["etat"].D_F:
             rendu["pas_9_invalides"].append(p["t"])
-        rendu["ecart_4"] = max(rendu["ecart_4"],
-                               abs(d_f["4"] - (o.D_F + p["18"] - p["5"])) / s_f)
+        # Échelle nulle : écart nul s'il est nul, infini sinon (reconstruction invalide).
+        ecart = abs(d_f["4"] - (o.D_F + p["18"] - p["5"]))
+        rendu["ecart_4"] = max(rendu["ecart_4"], ecart / s_f if s_f > 0.0
+                               else (0.0 if ecart == 0.0 else math.inf))
         if o.D_F > 0.0:
             rendu["q1"].append(d_f["4"] / o.D_F)
         else:
             rendu["q1"].append(None)
             rendu["q1_sans_objet"].append(p["t"])
         phase_min = min(cat.PHASES, key=lambda phase: d_f[phase])
-        rendu["m"].append(d_f[phase_min] / s_f)
+        # Échelle nulle : m_t sans objet (None, ignoré par `_minimum`) ; un D_F^(φ) < 0 y
+        # reste sous zéro (rapport −∞), sans exception.
+        rendu["m"].append(_rapport(d_f[phase_min], s_f))
         rendu["phase_min"].append(phase_min)
-        rendu["sous_zero"].extend((p["t"], phase, d_f[phase] / s_f) for phase in cat.PHASES
-                                  if d_f[phase] < 0.0)
+        rendu["sous_zero"].extend((p["t"], phase, d_f[phase] / s_f if s_f > 0.0 else -math.inf)
+                                  for phase in cat.PHASES if d_f[phase] < 0.0)
     rendu["ligne_14_nulle"] = bornes.pas_actifs(releve.pas)["plancher de Div_F (ligne 14 = 0)"]
     rendu["E1_actif"] = [p["t"] for p in releve.pas if sc._actif(p)]
     rendu["valide"] = (not rendu["pas_phases_invalides"] and not rendu["pas_9_invalides"]
@@ -261,11 +265,26 @@ def mesures_87(bornes, initial, releve):
     return rendu
 
 
+def _rapport(x, echelle):
+    """x/échelle, ou None (« sans objet ») si l'échelle est nulle."""
+    return None if echelle == 0.0 else x / echelle
+
+
 def _minimum(serie):
     """(indice, valeur) du premier minimum des termes non None de `serie`, ou (None, None)."""
     t = min((t for t, x in enumerate(serie) if x is not None), key=lambda t: serie[t],
             default=None)
     return t, (None if t is None else serie[t])
+
+
+def test_rapport_a_echelle_nulle_sans_objet_et_ignore_par_le_minimum():
+    """Garde des échelles nulles de `mesures_87` et `probance_210` (valeurs fabriquées) : un
+    rapport à une échelle nulle vaut None, sans exception, et `_minimum` l'ignore ; une série
+    entièrement sans objet n'a pas de minimum."""
+    assert _rapport(1.0, 0.0) is None
+    assert _rapport(-1.0, 4.0) == -0.25
+    assert _minimum([_rapport(3.0, 4.0), _rapport(-5.0, 0.0), _rapport(1.0, 2.0)]) == (2, 0.5)
+    assert _minimum([_rapport(1.0, 0.0)]) == (None, None)
 
 
 @pytest.fixture(scope="module")
@@ -417,9 +436,9 @@ def test_87_depots_des_entreprises_par_phase_sous_chocs(socle, bornes, controles
             "plafond de E1 actif (G^plan < G^vise) aux pas : " + pas_publies(mes["E1_actif"])
             + ("" if not mes["q1_sans_objet"] else " ; q1 sans objet (D_F,t ≤ 0) aux pas : "
                + pas_publies(mes["q1_sans_objet"])),
-            f"contrôle du choc : max_t |θ_G lu/θ_G déclaré − 1| = {ecart_theta:.3e} (θ_G de T1 × "
-            f"{facteur:g} aux pas 0 à 11, T1 ensuite) ; max_t |ς_B lu − ς_B déclaré| = "
-            f"{ecart_part:g} (ς_B = {part:g} aux pas 0 à 11, 0 ensuite) ; sur {n} pas",
+            (f"contrôle du choc : max_t |θ_G lu/θ_G déclaré − 1| = {ecart_theta:.3e} (θ_G de T1 × "
+             f"{facteur:g} aux pas 0 à 11, T1 ensuite) ; max_t |ς_B lu − ς_B déclaré| = "
+             f"{ecart_part:g} (ς_B = {part:g} aux pas 0 à 11, 0 ensuite) ; sur {n} pas"),
             "validité de la reconstruction : "
             + ("" if not mes["pas_phases_invalides"] else
                f"phases hors de l'ordre de cat.PHASES aux pas {mes['pas_phases_invalides']} ; ")
@@ -446,8 +465,8 @@ def test_87_depots_des_entreprises_par_phase_sous_chocs(socle, bornes, controles
                 + ("" if q1_c_min is None else f" ; min q1^c = {q1_c_min:.6f}")
                 + ("" if initial == initial_c else " ; état initial différent de la trajectoire "
                    "choquée"),
-                "ν_F,min à n_a ∈ {4 ; 12 ; 52} : publiée par le script d'état stationnaire (#84), "
-                "hors de ce test"])
+                ("ν_F,min à n_a ∈ {4 ; 12 ; 52} : publiée par le script d'état stationnaire "
+                 "(#84), hors de ce test")])
     assert injecte is not False, ("choc non injecté", ecart_theta, ecart_part)
     assert arret is None, f"{nature} : arrêt au pas {len(pas)} : {arret!r}"
     assert mes["valide"], (mes["pas_phases_invalides"], mes["pas_9_invalides"], mes["ecart_4"])
@@ -693,9 +712,9 @@ def arrets_hors_f_star_210(essais, f_star):
     (`essais` porte "x", "nb_pas", "nature" et "arret", l'arrêt ou None ; `f_star` : taille ou
     None), séparés par « ; », ou « aucun ». Le pas est celui de l'arrêt (pas déroulés, comme
     `_arret_publie_87`) ; le type de l'arrêt précède ses champs, et un champ absent (un
-    `ArretMoteur` ne porte ni règle, ni secteur, ni moyen) est publié None. Un arrêt classé « autre »
-    sur `eq:noyau-caisse-nette`, secteur `etat`, porte le renvoi « (publié sans verdict ; famille
-    de #219 selon `macro`, rang 5) » ; aucun autre arrêt ne porte de renvoi."""
+    `ArretMoteur` ne porte ni règle, ni secteur, ni moyen) est publié None. Un arrêt classé
+    « autre » sur `eq:noyau-caisse-nette`, secteur `etat`, porte le renvoi « (publié sans
+    verdict ; famille de #219 selon `macro`, rang 5) » ; aucun autre arrêt ne porte de renvoi."""
     mentions = []
     for e in essais:
         if e["arret"] is None or e["x"] == f_star:
@@ -749,7 +768,7 @@ def probance_210(bornes, initial, releve, arret, s_cb, nature, releve_c, famille
         rapports = [None if controle[t]["14"] == 0.0 else choc[t]["14"] / controle[t]["14"]
                     for t in range(commun)]
         t_r, r_min = _minimum(rapports)
-        d_f = [p["etat"].D_F / idt.echelle_bilan(sc._positions(p["etat"]), "entreprises")
+        d_f = [_rapport(p["etat"].D_F, idt.echelle_bilan(sc._positions(p["etat"]), "entreprises"))
                for p in choc]
         t_df, df_min = _minimum(d_f)
         t_q1, q1_min = _minimum(mesures_87(bornes, initial, releve)["q1"])
@@ -758,7 +777,9 @@ def probance_210(bornes, initial, releve, arret, s_cb, nature, releve_c, famille
             f"ligne 14 (Div_F) : min {choc[t_14]['14']:.6e} u.m. par pas (pas {t_14}) ; min "
             "ligne 14/contrôle "
             + ("sans objet" if t_r is None else f"{r_min:.6f} (pas {t_r})"),
-            f"D_F/S^F de clôture : min {df_min:.6f} (pas {t_df}) ; min q1 = D_F^(4)/D_F "
+            "D_F/S^F de clôture : min "
+            + ("sans objet" if t_df is None else f"{df_min:.6f} (pas {t_df})")
+            + " ; min q1 = D_F^(4)/D_F "
             + ("sans objet" if t_q1 is None else f"{q1_min:.6f} (pas {t_q1})")
             + f" ; ligne 18 (crédit servi) : min {choc[t_18]['18']:.6e} u.m. par pas (pas {t_18})"]
         if famille == "L":
@@ -901,7 +922,8 @@ def test_210_plus_petit_choc_qui_active_le_plancher_de_div_f(socle, bornes, cont
             + ("oui" if any(t in PAS_DU_CHOC for t in a) else "non")
             + " ; contrôle d'injection : valeur lue au pas 0 " + publier_valeur_lue_210(lues, 0)
             + ", au pas 12 " + publier_valeur_lue_210(lues, 12)
-            + f" ; écart max {ecart:.3e} (seuil {SEUIL_D_INJECTION_210:g}) ; pas à base nulle : " + pas_publies(sans_base) + " ; "
+            + f" ; écart max {ecart:.3e} (seuil {SEUIL_D_INJECTION_210:g}) ; pas à base nulle : "
+            + pas_publies(sans_base) + " ; "
             + {True: "injecté", False: "NON INJECTÉ", None: "sans pas déroulé"}[injecte],
             *probance_210(bornes, initial, releve, arret, s_cb, nature, releve_c, famille)])
     f_star, tete, passe = juger_210(bornes, essais)
@@ -949,10 +971,10 @@ CONFIGURATIONS_154 = (("volet 1", 0.0, 1.0), ("volet 1", 0.1, 1.0), ("volet 2", 
                       ("volet 2", 0.3, 1.0), ("témoin probant de E6", 0.3, 0.95))
 THETA_TR_DES_CONTROLES_154 = (0.0, 0.1, 0.2, 0.3)  # contrôles appariés : ς_B = 0
 RAISON_DU_VOLET_2 = (
-    "#195 : sous ς_B = 1 et θ_Tr ≥ 0,2, le rationnement par E6 vide M^G et S^CB s'effondre ; "
-    "arrêt de la famille de #195 (règle du noyau, échelle de l'arrêt égale au bit à S^CB "
-    "d'ouverture) ; échec attendu strict par configuration (P368, P372), aucune configuration "
-    "retirée")
+    "#195 : sous ς_B = 1 et θ_Tr ≥ 0,2, le plafond de E1 et le rationnement par E6, actifs tous "
+    "deux au dernier pas déroulé avant l'arrêt, vident M^G et S^CB s'effondre ; arrêt de la "
+    "famille de #195 (règle du noyau, échelle de l'arrêt égale au bit à S^CB d'ouverture) ; échec "
+    "attendu strict par configuration (P368, P372), aucune configuration retirée")
 
 
 def _parametres_154():
@@ -1121,6 +1143,35 @@ def effet_reel_154(mes, mes_c):
             else sum(mes["y"][t] - mes_c["y"][t] for t in communs) / somme_c)
 
 
+def _en_regard_publie_154(t, mes, mes_c):
+    """Ligne « pas t » face au contrôle apparié, pas t atteint dans les deux : B/(n_a PIB) et
+    y/y^c − 1, « sans objet » si y^c = 0 (rapport non défini ; aucune exception levée). Précision
+    4 : mention de la borne N ≤ N^pa quand y/y^c − 1 vaut 0 au bit et que la borne est active au
+    pas t dans les deux."""
+    (b, y), (b_c, y_c) = mes["en_regard"][t], mes_c["en_regard"][t]
+    ecart = None if y_c == 0.0 else y / y_c - 1.0
+    borne = (" (borne N ≤ N^pa active dans les deux)"
+             if ecart == 0.0 and t in mes["borne_N_pa"] and t in mes_c["borne_N_pa"] else "")
+    return (f"pas {t} : B/(n_a PIB) {_publie(b, '.6f')} (contrôle {_publie(b_c, '.6f')}), "
+            f"y/y^c − 1 = {_publie(ecart, '+.6e')}{borne}")
+
+
+def test_en_regard_publie_154_sans_objet_si_y_c_nul():
+    """Ligne « pas t » face au contrôle apparié (valeurs fabriquées) : y^c = 0 publie « sans
+    objet » sans exception ; un écart nul au bit porte la mention de la borne N ≤ N^pa si elle
+    est active au pas t dans les deux, et seulement alors."""
+    def mes(y, borne):
+        return {"en_regard": {23: (0.5, y)}, "borne_N_pa": borne}
+    assert _en_regard_publie_154(23, mes(1.0, [23]), mes(0.0, [23])) == (
+        "pas 23 : B/(n_a PIB) 0.500000 (contrôle 0.500000), y/y^c − 1 = sans objet")
+    assert _en_regard_publie_154(23, mes(2.0, [23]), mes(2.0, [23])).endswith(
+        "y/y^c − 1 = +0.000000e+00 (borne N ≤ N^pa active dans les deux)")
+    assert _en_regard_publie_154(23, mes(2.0, [23]), mes(2.0, [])).endswith(
+        "y/y^c − 1 = +0.000000e+00")
+    assert _en_regard_publie_154(23, mes(3.0, [23]), mes(2.0, [23])).endswith(
+        "y/y^c − 1 = +5.000000e-01")
+
+
 def juger_154(bornes, volet, essai, controle):
     """Verdict de #154 pour une configuration, sur des dictionnaires : `essai` {"injecte" (True,
     False ou None), "nb_pas", "arrete" (bool), "critere_12" (None si tenu, défaut sinon), "A_E1",
@@ -1233,8 +1284,8 @@ def test_juger_154_sur_des_essais_fabriques(bornes):
     # Garde du contrôle incomplet après (i) et (ii) (m1 d'`audit`, R4 de `macro`).
     assert juger_154(bornes, v1, essai([1], [], arrete=True, nb_pas=40),
                      controle(arrete=True, nb_pas=3))[:2] == (
-        "NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas 40 ; rapport au "
-        "mainteneur)", False)
+        ("NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas 40 ; rapport au "
+         "mainteneur)"), False)
     assert juger_154(bornes, v1, essai([1], [], critere_12="x"),
                      controle(arrete=True, nb_pas=3))[0].startswith("NON TENU ((ii)")
     tete, passe, statuts, _ = juger_154(bornes, v1, essai([1, 50], []), controle([50]))
@@ -1356,9 +1407,9 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
     4. effet réel sur [0 ; 23] (`macro`) : publier en plus, par configuration,
        min_{t∈[0;23]}(y/y^c − 1) avec son pas, Σ_{[0;23]}(y − y^c)/Σy^c, les pas où la borne
        N ≤ N^pa de T4 (`eq:travail-emploi`) est active dans l'essai et dans le contrôle (N =
-       N de clôture du pas égal au bit à N_pa d'ouverture, lu sur les états), et, à côté de chaque y/y^c − 1 publié aux
-       pas 23, 59 et 119 qui vaut 0 au bit, la mention « (borne N ≤ N^pa active dans les
-       deux) » si c'est le cas ;
+       N de clôture du pas égal au bit à N_pa d'ouverture, lu sur les états), et, à côté de
+       chaque y/y^c − 1 publié aux pas 23, 59 et 119 qui vaut 0 au bit, la mention « (borne
+       N ≤ N^pa active dans les deux) » si c'est le cas ;
     5. A \\ A^contrôle (`macro`) : publier, pour E1 et E6, l'ensemble des pas actifs dans l'essai
        et non dans le contrôle apparié ;
     6. critère du témoin resserré (`monnaie`, correction prospective) : en plus du verdict selon
@@ -1408,23 +1459,17 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
         if t not in mes["en_regard"] or t not in mes_c["en_regard"]:
             en_regard.append(f"pas {t} : pas non atteint")
             continue
-        (b, y), (b_c, y_c) = mes["en_regard"][t], mes_c["en_regard"][t]
-        # Précision 4 : mention de la borne N ≤ N^pa quand y/y^c − 1 vaut 0 au bit.
-        borne = (" (borne N ≤ N^pa active dans les deux)"
-                 if y / y_c - 1.0 == 0.0 and t in mes["borne_N_pa"] and t in mes_c["borne_N_pa"]
-                 else "")
-        en_regard.append(f"pas {t} : B/(n_a PIB) {_publie(b, '.6f')} (contrôle "
-                         f"{_publie(b_c, '.6f')}), y/y^c − 1 = {y / y_c - 1.0:+.6e}{borne}")
+        en_regard.append(_en_regard_publie_154(t, mes, mes_c))
     communs, ecart_y_min, somme_y = effet_reel_154(mes, mes_c)
     hors_controle = {cle: [t for t in mes[f"A_{cle}"] if t not in mes_c[f"A_{cle}"]]
                      for cle in ("E1", "E6")}
     lignes = [
-        f"verdict : {tete} ; (iii) E1 : {statuts['E1']} ; (iv) E6 : {statuts['E6']} ; seuils : "
-        "(i) aucun arrêt sur 120 pas, (ii) critère 12 à chaque pas, (iii)/(iv) A ⊂ [0 ; 23] "
-        "intervalle d'entiers consécutifs (pas de début non jugé), η = 1e−6 relatif",
+        (f"verdict : {tete} ; (iii) E1 : {statuts['E1']} ; (iv) E6 : {statuts['E6']} ; seuils : "
+         "(i) aucun arrêt sur 120 pas, (ii) critère 12 à chaque pas, (iii)/(iv) A ⊂ [0 ; 23] "
+         "intervalle d'entiers consécutifs (pas de début non jugé), η = 1e−6 relatif"),
         *([] if resserre is None else [
-            f"verdict (règle resserrée, prospective, décision du 29/11/2026) : {resserre[0]} ; "
-            "seuil : (A_E6 \\ A_E6^contrôle) ∩ [1 ; 12] ≠ ∅, le reste du critère inchangé"]),
+            (f"verdict (règle resserrée, prospective, décision du 29/11/2026) : {resserre[0]} ; "
+             "seuil : (A_E6 \\ A_E6^contrôle) ∩ [1 ; 12] ≠ ∅, le reste du critère inchangé")]),
         "(i) " + _arret_publie_87(releve, arret, s_cb, nature, NB_PAS_154),
         "(ii) critère 12 : " + ("tenu à chaque pas déroulé ; marge minimale du payeur "
                                 "(position/S) : " + " ; ".join(f"{q} {x:.3e}"
