@@ -19,8 +19,11 @@ entrées ς_L = ς_B = 0 sauf mention) :
 - `socle complet D` (P184, choisi par `macro`), « dépense au-delà de la
   marge » : bloc 9 réel composé `bloc_9_compose(choc_de_theta_G(
   AU_DELA_DE_LA_MARGE[π*]))` (θ_G × 1,25 à 0 et 2 %, × 1,60 à 10 %, pas 0 à
-  11), scénario de `test_caisse_sur_le_moteur` ; lie le plafond de E1, Π^CB < 0
-  en phase 8 (b) à π* = 0 et le plancher de F3 ;
+  11), scénario de `test_caisse_sur_le_moteur` ; lie le plafond de E1 et le
+  plancher de F3. Il ne lie pas la branche Π^CB < 0 de la phase 8 (b) :
+  Π^CB > 0 sur tout le banc aux trois π* (minimum au pas 0, 2,0e−4 à π* = 0,
+  mesuré le 30/11/2026, #225) ; cette branche est couverte par les scénarios
+  T1, T1' et T2 de C219 à π* = 0 et 2 % (#219), pas par un banc d'empreintes ;
 - `socle complet BF` (P184, choisi par `macro`), « placement raté puis
   transferts, titres à la banque centrale » : variante à θ_CB = 0,5 (P184) du
   second déroulé de `test_placement_rate_de_moitie_sur_un_tour` (le test joue
