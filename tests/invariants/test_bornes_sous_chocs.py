@@ -970,24 +970,15 @@ PAS_DU_CHOC_RESSERRE_154 = range(1, 13)  # [1 ; 12], règle resserrée du témoi
 CONFIGURATIONS_154 = (("volet 1", 0.0, 1.0), ("volet 1", 0.1, 1.0), ("volet 2", 0.2, 1.0),
                       ("volet 2", 0.3, 1.0), ("témoin probant de E6", 0.3, 0.95))
 THETA_TR_DES_CONTROLES_154 = (0.0, 0.1, 0.2, 0.3)  # contrôles appariés : ς_B = 0
-RAISON_DU_VOLET_2 = (
-    "#195 : sous ς_B = 1 et θ_Tr ≥ 0,2, le plafond de E1 et le rationnement par E6, actifs tous "
-    "deux au dernier pas déroulé avant l'arrêt, vident M^G et S^CB s'effondre ; arrêt de la "
-    "famille de #195 (règle du noyau, échelle de l'arrêt égale au bit à S^CB d'ouverture) ; échec "
-    "attendu strict par configuration (P368, P372), aucune configuration retirée")
 
 
 def _parametres_154():
-    """Configurations × π*, une marque `xfail(strict=True, raises=DefautComptable)` par
-    configuration du volet 2 (renvoi à #195)."""
-    rendus = []
-    for volet, theta_Tr, part in CONFIGURATIONS_154:
-        marques = (pytest.mark.xfail(strict=True, raises=DefautComptable,
-                                     reason=RAISON_DU_VOLET_2),) if volet == "volet 2" else ()
-        rendus += [pytest.param(volet, theta_Tr, part, pi, marks=marques,
-                                id=f"{volet}-theta_Tr={theta_Tr:g}-varsigma_B={part:g}-pi={pi:g}")
-                   for pi in POINTS_PI]
-    return rendus
+    """Configurations × π*, sans marque : les échecs attendus stricts du volet 2 (renvoi à
+    #195) sont retirés sous la règle de l'ADR 0017 (M35), le volet 2 étant jugé sur les
+    critères réécrits avant l'essai (P396)."""
+    return [pytest.param(volet, theta_Tr, part, pi,
+                         id=f"{volet}-theta_Tr={theta_Tr:g}-varsigma_B={part:g}-pi={pi:g}")
+            for volet, theta_Tr, part in CONFIGURATIONS_154 for pi in POINTS_PI]
 
 
 def derouler_154(socle, sentier, theta_Tr, part):
@@ -1401,6 +1392,19 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
       B_CB/B ≡ 0 sur la grille, B_H ≡ 0 et θ_CB = 0 : non publiés) ; aux pas 23, 59 et 119,
       B/(n_a PIB) et y/y^c − 1, face au contrôle apparié au même θ_Tr, sans placement raté. »
 
+    Critères du volet 2 réécrits sous M35 (P396 ; feuille de route, § 1), approuvés le
+    30/11/2026 avant l'essai, pour un noyau qui ne s'arrête plus (ADR 0017) ; ils remplacent,
+    pour le volet 2, la marque `xfail` stricte et le garde-fou de famille ci-dessus :
+    - « grille P368 (θ_Tr ∈ {0,2 ; 0,3} tenu à tous les pas, ς_B = 1 aux pas 0 à 11, θ_CB = 0,
+      trois π*, 120 pas) ; (i) aucun arrêt sur 120 pas, toutes natures (un arrêt non arrondi
+      est une condition d'arrêt, fait versé à #219) ; (ii) critère 12 tenu ; (iii) A_E1, A_E6
+      ⊂ [0 ; 23], consécutifs (fenêtre de P364 et P372, inchangée) ; contrôle (v) apparié et
+      étape 5 de `juger_154` inchangés ; (iv) publiés sans verdict : part maximale
+      (G^visé − G^plan)/G^visé et son pas ; part maximale Tr_non_versés/Tr^lev ; Σ des parts
+      sur [0 ; 23] ; minimum de S^CB de fin de pas (u.m.) ; minimum de M^G/S^G de clôture ;
+      B/(n_a PIB) aux pas 23, 59 et 119. »
+    Le volet 2 est donc jugé par `juger_154`, comme le volet 1 ; tout arrêt y rend (i) faux.
+
     Précisions décidées par le mainteneur le 29/11/2026, prospectives (après le visa du verdict
     de #154 ; les critères recopiés ci-dessus ne changent pas, l'ancienne publication reste ;
     numérotation de la reprise du rang 6, réserves de forme 1 à 3, précisions 4 à 7) :
@@ -1423,12 +1427,9 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
     contrôle d'injection à chaque pas, ς_B et θ_Tr tels que consommés
     (`controle_d_injection_154`, exigence de `macro` reconduite) ; (ii) par `critere_12_154`
     (assertion captée) ; verdict par `juger_154`, dont deux gardes du banc hors des critères
-    écrits (choc non injecté, contrôle apparié incomplet) ; garde-fou de famille du volet 2 par
-    `classer_l_arret` (forme corrigée de P372 : échelle de l'arrêt = S^CB d'ouverture du pas de
-    l'arrêt ; porte ligne par ligne à `secteur = None`). Volet 2 : un choc non injecté lève
-    `AssertionError` avant le garde-fou ; une configuration du volet 2 qui ne s'arrête pas est
-    jugée par le même critère (succès inattendu : la marque stricte fait échouer la batterie).
-    Tout est publié avant toute exception."""
+    écrits (choc non injecté, contrôle apparié incomplet), pour les trois volets (P396 pour le
+    volet 2) ; la nature d'un arrêt éventuel (`classer_l_arret`) est publiée avec lui. Tout est
+    publié avant toute exception."""
     sentier = socle.sentier(pi)
     initial = socle.etat_initial(sentier)
     releve, arret = derouler_154(socle, sentier, theta_Tr, part)
@@ -1450,10 +1451,6 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
          "E6_sans_objet": mes["E6_sans_objet"]},
         {"nb_pas": len(releve_c.pas), "arrete": arret_c is not None, "A_E1": mes_c["A_E1"],
          "A_E6": mes_c["A_E6"]})
-    # Volet 2 : garde-fou de famille de #195 (None hors du volet 2 ou sans arrêt).
-    famille = (nature == "famille de #195") if volet == "volet 2" and arret is not None else None
-    if famille:
-        tete += " ; échec attendu (arrêt de la famille de #195, renvoi à #195)"
     en_regard = []
     for t in PAS_EN_REGARD_154:
         if t not in mes["en_regard"] or t not in mes_c["en_regard"]:
@@ -1514,23 +1511,10 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
         + ("sans objet" if mes_c["E6_sans_objet"] else pas_publies(mes_c["A_E6"]))
         + ("" if initial == initial_c else " ; état initial différent de la trajectoire "
            "choquée")]
-    if famille is not None:
-        lignes.append(
-            "garde-fou de famille de #195 : " + ("TENU" if famille else "NON TENU")
-            + f" ; type {type(arret).__name__} ; règle {getattr(arret, 'regle', None)!r} ; "
-            f"secteur {getattr(arret, 'secteur', None)!r} ; ligne "
-            f"{getattr(arret, 'ligne', None)!r} ; terme {getattr(arret, 'terme', None)!r} ; "
-            f"échelle {getattr(arret, 'echelle', None)!r} ; S^CB d'ouverture du pas de l'arrêt "
-            f"{s_cb!r} ; échelle = S^CB au bit : {getattr(arret, 'echelle', None) == s_cb}")
     publier(f"#154, plafond de E1 et rationnement par E6 sous un placement raté, {volet}, "
             f"θ_Tr = {theta_Tr:g} (tous les pas), ς_B = {part:g} aux pas 0 à 11, π* = "
             f"{100 * pi:g} % ({sc.ETIQUETTE} ; table T1, θ_CB = 0 ; {NB_PAS_154} pas ; "
             f"{SOURCE_154})", lignes)
-    if famille is not None:
-        assert injecte is not False, ("choc non injecté", ecart_theta, ecart_part)
-        if famille:
-            raise arret
-        raise AssertionError(f"arrêt hors de la famille de #195 ({nature}) : {arret!r}")
     assert passe and (resserre is None or resserre[1]), (volet, theta_Tr, part, pi, tete,
                                                          resserre)
 
