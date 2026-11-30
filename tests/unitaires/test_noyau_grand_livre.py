@@ -1786,12 +1786,12 @@ def test_echelle_alpha_exclut_le_secteur_d_un_terme_nul(monkeypatch):
     assert erreur.value.regle == "eq:noyau-variation-monnaie"
     assert (erreur.value.ligne, erreur.value.phase) == ("7", "6")
     assert erreur.value.echelle == echelle_ligne
-    # Même propriété sur la fonction isolée : cellule nulle de la BC ignorée.
+    # Même propriété sur la fonction isolée : terme nul de la BC ignoré.
     echelles = {s: gl.echelle(s) for s in cat.SECTEURS}
-    cellules = {"menages": -1.0, "etat": 1.0, "banque_centrale": 0.0}
-    assert gl_module._echelle_de_ligne(cellules, echelles) == echelle_ligne
+    termes = [("etat", "menages", 1.0), ("etat", "banque_centrale", 0.0)]
+    assert gl_module._echelle_de_ligne(termes, echelles) == echelle_ligne
     # Aucun montant non nul : repli sur le plus petit S des colonnes de la ligne (ADR 0016, I).
-    assert gl_module._echelle_de_ligne({"banque_centrale": -0.0, "etat": 0.0}, echelles) == s_cb
+    assert gl_module._echelle_de_ligne([("etat", "banque_centrale", -0.0)], echelles) == s_cb
 
 
 # --------------------------------------------------------------------------
@@ -1805,17 +1805,18 @@ def secteurs_de_la_ligne(ligne):
                                                                          t.colonne_moins)}
 
 
-def cellules_nulles(ligne):
-    """Cellules d'une ligne à montants tous nuls, une par colonne du catalogue."""
-    return {c: 0.0 for t in ligne.termes for c in (t.colonne_plus, t.colonne_moins)}
+def termes_nuls(ligne):
+    """Termes d'une ligne à montants tous nuls : (secteur +, secteur −, 0) par terme du
+    catalogue, forme lue par `_echelle_de_ligne`."""
+    return [(t.secteur_plus, t.secteur_moins, 0.0) for t in ligne.termes]
 
 
 def test_toute_ligne_du_catalogue_porte_un_terme():
     """Précondition de `_echelle_de_ligne` (ADR 0016, I) : une ligne sans terme donnerait des
-    cellules vides et une échelle infinie, qui rendrait sa porte muette sans rien signaler."""
+    termes vides et une échelle infinie, qui rendrait sa porte muette sans rien signaler."""
     assert [l.identifiant for l in cat.LIGNES if not l.termes] == []
     assert [l.identifiant for l in cat.CONTREPARTIES if not l.termes] == []
-    assert gl_module._echelle_de_ligne({}, {}) == math.inf
+    assert gl_module._echelle_de_ligne([], {}) == math.inf
 
 
 def test_echelle_de_repli_des_contreparties_lue_au_catalogue():
@@ -1830,7 +1831,7 @@ def test_echelle_de_repli_des_contreparties_lue_au_catalogue():
         echelles = {s: (1e-3 if s == petit else 10.0 + i) for i, s in enumerate(cat.SECTEURS)}
         for ligne in cat.LIGNES:
             attendu = min(echelles[s] for s in secteurs_de_la_ligne(ligne))
-            assert gl_module._echelle_de_ligne(cellules_nulles(ligne), echelles) == attendu
+            assert gl_module._echelle_de_ligne(termes_nuls(ligne), echelles) == attendu
 
 
 def test_echelle_de_ligne_jamais_nulle_sous_des_echelles_de_secteur_positives():
@@ -1844,13 +1845,11 @@ def test_echelle_de_ligne_jamais_nulle_sous_des_echelles_de_secteur_positives():
         echelles = {s: float(10.0 ** e) for s, e in zip(cat.SECTEURS, exposants, strict=True)}
         assert all(v > 0.0 for v in echelles.values())
         for ligne in cat.LIGNES:
-            cellules = cellules_nulles(ligne)
-            for c in cellules:
-                if rng.random() < 0.3:
-                    cellules[c] = float(rng.choice([-1.0, 1.0]) * 10.0 ** rng.uniform(-320, 300))
-            touches = {cat.SECTEUR_DE_COLONNE[c] for c, v in cellules.items() if v != 0.0}
+            termes = [(plus, moins, float(rng.choice([-1.0, 1.0]) * 10.0 ** rng.uniform(-320, 300))
+                       if rng.random() < 0.3 else 0.0) for plus, moins, _ in termes_nuls(ligne)]
+            touches = {s for plus, moins, x in termes if x != 0.0 for s in (plus, moins)}
             attendu = min(echelles[s] for s in (touches or secteurs_de_la_ligne(ligne)))
-            obtenu = gl_module._echelle_de_ligne(cellules, echelles)
+            obtenu = gl_module._echelle_de_ligne(termes, echelles)
             assert obtenu > 0.0 and obtenu == attendu
             tirages += 1
     assert tirages == 400 * len(cat.LIGNES)
@@ -1922,3 +1921,74 @@ def test_rapport_a_l_echelle_garde_sur_une_echelle_nulle():
     assert rapport_a_l_echelle(-2.0, 4.0) == 0.5
     erreur = DefautComptable("essai", residu=1e-17, echelle=0.0)
     assert erreur.rapport == math.inf
+
+
+# --------------------------------------------------------------------------
+# #200 : échelle (α) lue par terme (ADR 0017, point 14 ; ADR 0016, annotation
+# du 30/11/2026, point 1)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("identifiant, secteur", [("7", "etat"), ("10", "banque"),
+                                                   ("17", "banque")])
+def test_echelle_alpha_lue_par_terme_cellule_nette_nulle(identifiant, secteur):
+    """Deux termes non nuls de signes opposés sur une même colonne : la cellule nette du
+    secteur est nulle, le secteur est retenu (le plus petit S, ici). Lignes 7, 10 et 17, les
+    seules du catalogue où deux termes partagent une colonne."""
+    ligne = cat.LIGNE[identifiant]
+    t_1, t_2 = ligne.termes
+    colonne_commune = ({t_1.colonne_plus, t_1.colonne_moins}
+                       & {t_2.colonne_plus, t_2.colonne_moins}).pop()
+    assert cat.SECTEUR_DE_COLONNE[colonne_commune] == secteur
+    echelles = {s: (1e-3 if s == secteur else 10.0 + i) for i, s in enumerate(cat.SECTEURS)}
+    montants = (7.5, -7.5)
+    cellules = {}
+    for t, x in zip(ligne.termes, montants, strict=True):
+        cellules[t.colonne_plus] = cellules.get(t.colonne_plus, 0.0) + x
+        cellules[t.colonne_moins] = cellules.get(t.colonne_moins, 0.0) - x
+    assert cellules[colonne_commune] == 0.0
+    termes = [(t.secteur_plus, t.secteur_moins, x)
+              for t, x in zip(ligne.termes, montants, strict=True)]
+    assert gl_module._echelle_de_ligne(termes, echelles) == echelles[secteur]
+
+
+def test_echelle_alpha_secteur_aux_termes_tous_nuls_non_retenu():
+    """Ligne 7 : T_F nul, seul terme qui porte la colonne des entreprises (plus petit S) ;
+    les entreprises ne sont pas retenues, S_ℓ = min(S^H, S^G). Repli inchangé quand tous
+    les termes sont nuls : plus petit S des secteurs de la ligne, entreprises comprises."""
+    echelles = {"menages": 30.0, "entreprises": 1e-3, "banque": 1e-4, "banque_centrale": 1e-5,
+                "etat": 20.0}
+    assert gl_module._echelle_de_ligne(
+        [("etat", "menages", 4.0), ("etat", "entreprises", 0.0)], echelles) == 20.0
+    assert gl_module._echelle_de_ligne(
+        [("etat", "menages", 0.0), ("etat", "entreprises", -0.0)], echelles) == 1e-3
+
+
+def test_echelle_alpha_par_terme_dans_le_grand_livre(monkeypatch):
+    """Les deux sites d'appel lisent les termes exécutés : en phase 6, iD_DH = a et
+    iD_DF = −a (ligne 10) annulent la cellule de la banque, et la contrepartie 17, routée
+    depuis D_H (+a) et D_F (−a), aussi. S^Bk étant le plus petit des S des ménages, des
+    entreprises et de la banque, la somme de ligne et les deux portes de 10 et de 17 sont
+    contrôlées à S^Bk (lecture par cellule nette : min(S^H, S^F))."""
+    controles = []
+    origine = idt.verifier_identites
+
+    def espion(regle, residus, echelles, objets, epsilon, *, t, phase):
+        controles.extend((phase, regle.nom, o[1], s)
+                         for s, o in zip(echelles, objets, strict=True))
+        return origine(regle, residus, echelles, objets, epsilon, t=t, phase=phase)
+    monkeypatch.setattr(idt, "verifier_identites", espion)
+    gl = ouvrir_pas(etat(B_H=2000.0), CADRE)
+    s_bk = gl.echelle("banque")
+    assert s_bk < min(gl.echelle("menages"), gl.echelle("entreprises"))
+    plan = plan_nul()
+    plan["10"] = flux("10", COMPENSE, -COMPENSE)
+    clotures, _ = derouler(gl, plan)
+    montants_6 = dict(next(c for c in clotures if c.phase == "6").montants)
+    assert montants_6["17"] == (("Delta_DH", COMPENSE), ("Delta_DF", -COMPENSE))
+    regles = ("eq:noyau-somme-ligne", "eq:noyau-variation-monnaie",
+              "eq:noyau-variation-monnaie-centrale")
+    for identifiant in ("10", "17"):
+        echelles = [s for ph, regle, ligne, s in controles
+                    if ph == "6" and ligne == identifiant and regle in regles]
+        assert echelles == [s_bk] * 3, identifiant

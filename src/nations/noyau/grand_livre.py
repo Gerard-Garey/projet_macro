@@ -34,7 +34,7 @@ en u.m. par pas, convertis par les blocs.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
@@ -54,7 +54,6 @@ from nations.noyau.catalogue import (
     POSTES,
     POSTES_MONNAIE,
     POSTES_MONNAIE_CENTRALE,
-    SECTEUR_DE_COLONNE,
     SECTEURS,
     SIGNATURE_DU_MOYEN,
     VALEUR_NETTE_FLUX,
@@ -82,27 +81,37 @@ def _sans_ligne(phase: str) -> bool:
     return not LIGNES_DE_LA_PHASE[phase]
 
 
-def _echelle_de_ligne(cellules: Mapping[str, float], echelles: Mapping[str, float]) -> float:
+def _echelle_de_ligne(termes: Iterable[tuple[str, str, float]],
+                      echelles: Mapping[str, float]) -> float:
     """Échelle S_ℓ d'une ligne exécutée (ADR 0016, I ; ADR 0012, point 9, lecture (α)).
 
-    Plus petit S des secteurs qui ont un montant non nul sur la ligne ; si aucun, **échelle
-    de repli** : plus petit S des secteurs dont la ligne porte une colonne au catalogue (les
-    deux sous-colonnes des entreprises comptent pour un secteur). `cellules` porte une entrée
-    par colonne de la ligne au catalogue, montants nuls compris (colonnes + et − de chaque
-    terme : les deux sites d'appel de `GrandLivre._executer` la construisent ainsi). Les S
-    sont ceux de l'ouverture (`eq:noyau-echelle-bilan`), contrôlés > 0 : S_ℓ n'est jamais
-    nulle, et aucune constante n'y entre. Précondition : toute ligne du catalogue porte au
-    moins un terme (`cellules` non vide ; sinon la fonction rendrait math.inf, porte muette),
-    ce que contrôle `test_toute_ligne_du_catalogue_porte_un_terme`. Dénominateur de la somme de ligne et des deux
-    portes.
+    Plus petit S des secteurs qui ont un montant non nul sur la ligne, lu **par terme** : un
+    secteur est retenu dès qu'un terme exécuté de montant non nul porte une de ses colonnes,
+    même si sa cellule nette est nulle (ADR 0017, point 14 ; ADR 0016, annotation du
+    30/11/2026, point 1) ; si aucun, **échelle de repli** : plus petit S des secteurs dont la
+    ligne porte une colonne au catalogue (les deux sous-colonnes des entreprises comptent pour
+    un secteur). `termes` porte un triplet (secteur de la colonne +, secteur de la colonne −,
+    montant exécuté) par terme de la ligne au catalogue, montants nuls compris : les secteurs
+    sont ceux que le catalogue dérive une fois pour chaque terme (`Terme.secteur_plus`,
+    `Terme.secteur_moins`) ; pour une contrepartie, le montant d'un terme est la somme des
+    mouvements routés de la phase (`reglement_phase`). Seules les S, qui dépendent de
+    l'ouverture, sont lues ici : ce sont celles de l'ouverture (`eq:noyau-echelle-bilan`),
+    contrôlées > 0, si bien que S_ℓ n'est jamais nulle, et aucune constante n'y entre.
+    Précondition : toute ligne du catalogue porte au moins un terme (`termes` non vide ;
+    sinon la fonction rendrait math.inf, porte muette), ce que contrôle
+    `test_toute_ligne_du_catalogue_porte_un_terme`. Dénominateur de la somme de ligne et des
+    deux portes.
     """
     # eq:noyau-echelle-ligne
     echelle = repli = math.inf
-    for colonne, v in cellules.items():
-        s = echelles[SECTEUR_DE_COLONNE[colonne]]
+    for secteur_plus, secteur_moins, x in termes:
+        s = echelles[secteur_plus]
+        s_moins = echelles[secteur_moins]
+        if s_moins < s:
+            s = s_moins
         if s < repli:
             repli = s
-        if v != 0.0 and s < echelle:
+        if x != 0.0 and s < echelle:
             echelle = s
     return repli if echelle == math.inf else echelle
 
@@ -121,10 +130,12 @@ def _cellules_de_resultat(ligne: Ligne) -> tuple[tuple[str, tuple[tuple[str, flo
 
 
 # Contreparties de règlement, décrites une fois : identifiant, et pour chaque
-# terme (nom, moyen de paiement réglé, colonnes + et −, signature du moyen).
+# terme (nom, moyen de paiement réglé, colonnes + et −, signature du moyen,
+# secteurs des colonnes + et −).
 _TERMES_DES_CONTREPARTIES = tuple(
     (ligne.identifiant, tuple((t.nom, t.poste_regle, t.colonne_plus, t.colonne_moins,
-                               SIGNATURE_DU_MOYEN[t.poste_regle]) for t in ligne.termes))
+                               SIGNATURE_DU_MOYEN[t.poste_regle], t.secteur_plus,
+                               t.secteur_moins) for t in ligne.termes))
     for ligne in CONTREPARTIES)
 
 # Cellules de résultat des lignes 1 à 16, dans l'ordre canonique : V^flux s'en
@@ -554,12 +565,14 @@ class GrandLivre:
             else:
                 executes = {t_.nom: proposes[t_.nom] for t_ in ligne.termes}
             cellules: dict[str, float] = {}
+            termes_executes = []
             mouvements: dict[str, float] = {}
             montant = 0.0
             for terme in ligne.termes:
                 x = executes[terme.nom]
                 montant += x
                 plus, moins = terme.colonne_plus, terme.colonne_moins
+                termes_executes.append((terme.secteur_plus, terme.secteur_moins, x))
                 cellules[plus] = cellules[plus] + x if plus in cellules else x
                 cellules[moins] = cellules[moins] - x if moins in cellules else -x
                 for poste, c in terme.variations:
@@ -574,7 +587,7 @@ class GrandLivre:
             montants_phase.append((identifiant, tuple(executes.items())))
             mouvements_par_ligne[identifiant] = mouvements
             r_ligne.append(idt.residu_somme_ligne(cellules))
-            s_ligne.append(_echelle_de_ligne(cellules, echelles))
+            s_ligne.append(_echelle_de_ligne(termes_executes, echelles))
             o_ligne.append((None, identifiant, None))
             # Portes à l'exécution, ligne par ligne, montant signé (M95-2).
             signe_et_montant = ((ligne.signature, montant),)
@@ -596,22 +609,24 @@ class GrandLivre:
                     executes_du_pas[identifiant] = {nom: 0.0 for nom, *_ in termes}
                 cumuls = executes_du_pas[identifiant]
                 cellules = {}
+                termes_executes = []
                 du_pas = []
                 signes_et_montants = []
                 variations = {}
-                for nom, poste, plus, moins, signature in termes:
+                for nom, poste, plus, moins, signature, secteur_plus, secteur_moins in termes:
                     m = reglement_phase[poste]
                     cumuls[nom] += m
                     du_pas.append((nom, m))
                     signes_et_montants.append((signature, m))
                     variations[poste] = positions[poste] - debut[poste]
+                    termes_executes.append((secteur_plus, secteur_moins, m))
                     cellules[plus] = cellules[plus] + m if plus in cellules else m
                     cellules[moins] = cellules[moins] - m if moins in cellules else -m
                     colonnes[plus] += m
                     colonnes[moins] -= m
                 montants_phase.append((identifiant, tuple(du_pas)))
                 r_ligne.append(idt.residu_somme_ligne(cellules))
-                s_ligne.append(_echelle_de_ligne(cellules, echelles))
+                s_ligne.append(_echelle_de_ligne(termes_executes, echelles))
                 o_ligne.append((None, identifiant, None))
                 r_porte_m.append(idt.residu_variation_monnaie(signes_et_montants, variations))
                 r_porte_h.append(idt.residu_variation_monnaie_centrale(signes_et_montants, variations))
