@@ -215,13 +215,13 @@ class EtatStationnaire(NamedTuple):
     C: float  # consommation, u.m. par pas
     G: float  # dépense publique, u.m. par pas
     theta_G: float  # θ_G, part de la dépense publique résolue, fraction de la production potentielle
-    a: float  # i_CB/(n_a Γ̄), par pas
-    X: float  # paiements hors intérêts sur l'encaisse, u.m. par pas
+    a: float  # |i_CB|/(n_a Γ̄), par pas (E8, forme RD : branche sur le signe de i_CB)
+    X: float  # paiements hors terme proportionnel à l'encaisse, u.m. par pas
     D2: float  # existence de l'encaisse, sans dimension
     M_G: float  # compte du Trésor, u.m. d'ouverture
     M_G_star: float  # compte du Trésor visé, u.m.
     B: float  # dette brute, u.m. d'ouverture
-    PB: float  # paiements bruts, u.m. par pas
+    PB: float  # paiements dus de E8 (forme RD), u.m. par pas
     B_CB: float  # titres de la banque centrale, u.m. d'ouverture
     B_Bk: float  # titres de la banque, u.m. d'ouverture
     L_CB: float  # avances de la banque centrale, u.m. d'ouverture
@@ -449,15 +449,24 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     theta_G = G / (p * y_pot)
     # 7. Dette (bloc 9, C42) : forme fermée linéaire de l'encaisse.
     # sec:finances_publiques-stationnaire, sec:banque_centrale-stationnaire
-    a = i_CB / (n * Gam)
-    X = G + Tr + i_CB * D_c / n
+    # E8, forme RD (M36) : PB = G + Tr + max(0 ; i_CB B/n_a) + max(0 ; −Π^CB), parts non payées
+    # nulles. À l'état stationnaire B > 0 et M^G > 0 : i_CB B/n_a et Π^CB = i_CB M^G/n_a ont le
+    # signe de i_CB, d'où deux branches sans itération. i_CB ≥ 0 : PB = G + Tr + i_CB B/n_a
+    # (arithmétique de la forme antérieure, au bit) ; i_CB < 0 : PB = G + Tr − i_CB M^G/n_a.
+    # Dans les deux, a = |i_CB|/(n_a Γ̄) et D2 = 1 − ν_G |i_CB|/(n_a Γ̄).
+    if i_CB >= 0:
+        a = i_CB / (n * Gam)
+        X = G + Tr + i_CB * D_c / n
+    else:
+        a = -i_CB / (n * Gam)
+        X = G + Tr
     D2 = 1 - entrees.nu_G * a
     if D2 == 0:
         anterieures = () if D1 > 0 else (_violee("D1", D1),)
         raise EtatStationnaireInexistant(anterieures + (_violee("D2", D2),))
     M_G = entrees.nu_G * X / (Gam * D2)
     B = D_c + M_G  # E^CB = 0
-    PB = G + Tr + i_CB * B / n
+    PB = G + Tr + i_CB * B / n if i_CB >= 0 else G + Tr - i_CB * M_G / n
     B_CB = entrees.theta_CB * B
     L_CB = max(M_G - B_CB, 0.0)
     Res = max(B_CB - M_G, 0.0)

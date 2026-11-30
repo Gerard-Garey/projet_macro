@@ -70,7 +70,7 @@ Règles des tests :
 
 Moteur v3 en couches. La justification et les options écartées sont dans l'ADR 0002.
 
-- **`src/nations/noyau/`** : comptes (bilans, flux, grand livre). C'est le **seul endroit où un flux monétaire s'exécute**. Après chaque phase, il vérifie les identités stock-flux avec une tolérance **relative à l'échelle du bilan**, jamais une constante absolue.
+- **`src/nations/noyau/`** : comptes (bilans, flux, grand livre). C'est le **seul endroit où un flux monétaire s'exécute**. Après chaque phase, il vérifie les identités stock-flux avec une tolérance **relative à l'échelle du bilan, augmentée des flux bruts de l'identité** (ADR 0017), jamais une constante absolue.
 - **`src/nations/blocs/`** : un module par bloc de la spécification (production, travail, prix, ménages, investissement, banque, banque centrale, État…).
   - Un bloc lit l'état d'ouverture et rend des flux proposés et des variables nouvelles.
   - **Aucun état caché** : ni attribut créé à la volée, ni `getattr` avec valeur par défaut.

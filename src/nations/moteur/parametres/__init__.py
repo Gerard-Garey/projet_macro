@@ -15,7 +15,7 @@ deux conversions de `nations.moteur.conversions` n'accepte que le sien :
 aucune fonction ne prend la nature en argument.
 
 Modules :
-- `cadre` : les quatre paramètres du cadre (n_a, n_m, ε, ε_V) et `CADRE`,
+- `cadre` : les trois paramètres du cadre (n_a, n_m, ε) et `CADRE`,
   valeur immuable qui les porte sous leur nom (lue par le noyau) ;
 - un module par bloc (`nations.moteur.parametres.<radical>` : `production`,
   `travail`, `prix`, et `investissement` réduit à δ en J3-b ; ADR 0012,

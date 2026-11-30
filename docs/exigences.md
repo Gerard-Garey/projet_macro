@@ -187,7 +187,7 @@ Moteur en couches (`CLAUDE.md`, « Architecture » ; ADR 0002) :
 
 ### 4.5 Invariances multi-pays (jalon J5)
 
-- Tolérances relatives à l'échelle du bilan, jamais constantes absolues.
+- Tolérances relatives à l'échelle du bilan, augmentée des flux bruts de l'identité contrôlée (ADR 0017), jamais constantes absolues.
 - Aucun solde de bilan calculé comme résidu sans justification.
 
 ## 5. Interface

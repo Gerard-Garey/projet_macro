@@ -206,3 +206,29 @@ Rédigée par `architect-approfondi` avec l'ADR 0016, qui porte les motifs, les 
 4. **H1.2, `prix`** (ADR 0016, pt 18.1). `mu_tilde` passe de « fini » à **|μ̃| ≤ ln(DBL_MAX)**, borne calculée par `math.log(sys.float_info.max)`, domaine de représentabilité (e^{±μ̃} finis). Il est contrôlé à la construction (`ValueError`), à la reprise (`SauvegardeRefusee`) et à l'écriture en phase 5 (`RefusDuMoteur`). Il étend la liste de l'ADR 0012, annotation du 13/11/2026, point 1.7.
 5. **H3.2, `production`** (ADR 0016, pt 18.2). σ > 0 se lit **σ ≥ DBL_MIN**, et κ > 0 se lit **κ ≥ DBL_MIN** (`sys.float_info.min`), domaines de représentabilité (flottants normaux), à l'identique dans `outils/etat_stationnaire.py`. « 1/κ fini » en découle.
 6. **G, laissés ouverts.** S'ajoute l'identité cumulée jugée contre une échelle effondrée (#195), que le repli du point 1 ne règle pas.
+
+### Annotation du 30/11/2026 (rang 1b de la ligne 14 ter, PR #221 ; M35 ; ADR 0017)
+
+Rédigée par `architect-approfondi` avec l'ADR 0017, qui porte les motifs, les mesures et les options écartées, et versée par `architect` à son acceptation (M35, 30/11/2026). **Ses points sont en vigueur.** Elle modifie A5 au-delà d'une précision : c'est l'ADR 0017 qui le décide (Décision 3) ; elle en consigne l'effet sur l'état consolidé.
+
+1. **A5, tolérances** (ADR 0012, point 9 ; ADR 0017, points 1 à 7). « Tolérances relatives ε × S et ε_V × S » se lit : **une tolérance, ε × (S + F)**, pour toutes les identités jugées à une tolérance (S2 (a)). S est inchangée, à l'ouverture (S_s ; plus petit des deux S d'un poste ; S_ℓ et son repli). F est la somme des valeurs absolues des montants élémentaires exécutés depuis l'ouverture du pas qui entrent dans l'identité (flux seuls, S1 (a)). « Dans tous les cas une échelle de bilan, jamais un flux » (point 9) vaut pour S ; la tolérance y ajoute F. La caisse nette, x + ε × S_payeur ≥ 0, et les contrôles de signe sont inchangés.
+2. **A5, phase 9** (ADR 0017, points 8 à 11). « Tolérance cumulée (ε_V × S) » se lit : incrément de l'identité cumulée, |e_{s,t+1} − e_{s,t}| ≤ ε × (S_s + F). Le niveau |e_{s,t+1}| / S_s est publié dans les rapports de la clôture ; il n'est jamais jugé par le noyau ni tenu dans l'état. V^flux reste la variable d'état du noyau.
+3. **A5, échelle d'une ligne** (#200 ; ADR 0017, point 14 ; complète le point 1 de l'annotation du 27/11/2026). « Secteurs à montant non nul » se lit par terme.
+4. **A3.1.** `ouvrir_pas` reçoit une seule tolérance. Le domaine « S finie et > 0 » (point 11) est **inchangé** (S5 (a)).
+5. **A3.3 et A6.** Les rapports de `ClotureDePhase` restent résidu / S (S3 (a)) ; F n'est calculée qu'en cas d'échec de |r| ≤ ε × S ; `DefautComptable` porte F.
+6. **D, reprise** (ADR 0017, point 12 ; S4 (G1)). Contrat déclaré : une sauvegarde est écrite par `etat/sauvegarde.py` et relue exactement ; la modifier est hors contrat. Aucun champ ni version nouvelle du schéma.
+7. **F1.** Trois paramètres du cadre : n_a, n_m, ε.
+8. **G, laissés ouverts.** Le point 6 de l'annotation du 27/11/2026 (#195) est réglé par l'ADR 0017. S'ajoutent : S_s exactement nulle à une ouverture sur un état légitime, non observée (ADR 0017, « Ce que l'ADR ne règle pas ») ; l'intégrité des fichiers de sauvegarde (G3), issue distincte approuvée le 30/11/2026 (#222), jalons J5 et J7.
+
+Labels `eq:noyau-*` : treize, inchangés.
+
+### Annotation du 30/11/2026 (rang 4 de la ligne 14 ter, PR #221 ; M36 ; `a319c5b`)
+
+Rédigée par `architect` à la consignation du rang 4, à la demande de la surface d'impact documentaire du commit `a319c5b`. Elle consigne l'effet de la décision M36 du mainteneur du 30/11/2026 (forme RD de E8, citant et révisant M33) sur les lectures du bloc 9. C'est une précision : aucun contrat partagé n'est modifié, `PHASES` ne change pas.
+
+1. **H2.5, lectures du bloc 9 en phase 7.** Le siège de la phase 7 de `finances_publiques` lit, en plus de ses lectures antérieures, quatre variables du pas que le bloc écrit lui-même en phase 2 : `G_vise` (G^visé_t) et `G_plan` (G^plan_t), de E1 ; `Tr_lev` (Tr^lev_t) et `Tr` (Tr_t), de E6 (`src/nations/blocs/finances_publiques.py`, déclaration du siège « 7 », à `a319c5b`). E8 en forme les parts non payées du pas, G^visé − G^plan et Tr^lev − Tr. Π^CB (phase 1) est lu une fois et passé à E8 et à E9. La colonne « Lisent » de la phase 7 (1, 2, 4, 5, 6 ; `src/nations/moteur/phases.py`) est inchangée, la phase 2 y figurant déjà. La transcription de `tab:finances_publiques-phases`, tenue par test (H2.5), porte ces quatre lectures depuis `a319c5b` ; le texte de la spécification suit au rang 7 (`docwriter`).
+2. **Table du bloc 9 consolidée de l'ADR 0013** (annotation du 15/11/2026, rang 1b de J3-d2, point 1, ligne de la phase 7). Elle se lit avec ces quatre lectures. L'ADR 0013 ne reçoit plus d'annotation (point 3 ci-dessus) : la présente annotation en tient lieu.
+3. **Localité et lectures de M^G** (ADR 0013, même annotation, point 4). Les deux max de E8, max(i_CB B/n_a ; 0) (lecture de signe déclarée, propre à E8) et max(−Π^CB ; 0), écrits sous une forme qui propage un NaN (P407), sont appliqués dans la fonction balisée `encaisse_visee` ; la méthode de phase n'en contient aucun. Ce ne sont pas des lectures de M^G : la liste fermée des lectures brutes de M^G est inchangée.
+4. **Un seul calcul par pas** (H2.5) : E8 et E9 restent calculés une fois en phase 7, sur les mêmes lectures ; la règle est inchangée.
+
+Décisions liées : M36 ; P402 à P410 (`docs/feuille-de-route.md` § 4). Issues : #219, #154.

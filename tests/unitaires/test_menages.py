@@ -258,7 +258,6 @@ OUVERTURE_DU_CAS = {"D_H": 1200.0, "D_F": 400.0, "L": 500.0, "B_H": 0.0, "B_Bk":
 @dataclasses.dataclass(frozen=True)
 class _Cadre:
     tolerance_identite_pas: float = EPSILON
-    tolerance_identite_cumulee: float = PARAMETRES_DE_REFERENCE.cadre.tolerance_identite_cumulee
 
 
 def _etat_du_cas():

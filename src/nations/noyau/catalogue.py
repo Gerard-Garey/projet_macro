@@ -28,7 +28,7 @@ ci-dessous.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # --------------------------------------------------------------------------
 # Secteurs, colonnes, postes
@@ -188,7 +188,10 @@ class Terme:
     - `reglement` : mouvements des moyens de paiement par unité de montant,
       dérivés de l'arbre des comptes (vide pour une contrepartie de règlement) ;
     - `poste_regle` : pour une contrepartie de règlement (17, 20, 22), le
-      moyen de paiement dont la variation fait le montant ; `None` sinon.
+      moyen de paiement dont la variation fait le montant ; `None` sinon ;
+    - `secteur_plus` et `secteur_moins` : secteurs des deux colonnes, dérivés
+      de `SECTEUR_DE_COLONNE` à la construction (non saisis), lus par l'échelle
+      de ligne du grand livre sans recherche à chaque pas.
     """
 
     nom: str
@@ -198,6 +201,12 @@ class Terme:
     variations: tuple[tuple[str, float], ...]
     reglement: tuple[tuple[str, float], ...]
     poste_regle: str | None
+    secteur_plus: str = field(init=False)
+    secteur_moins: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "secteur_plus", SECTEUR_DE_COLONNE[self.colonne_plus])
+        object.__setattr__(self, "secteur_moins", SECTEUR_DE_COLONNE[self.colonne_moins])
 
 
 @dataclass(frozen=True, slots=True)

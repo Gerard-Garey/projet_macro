@@ -10,15 +10,19 @@ clôture de phase, et en phase 9 pour la couche noyau.
 - `echelle_bilan` : S d'un secteur, somme des valeurs absolues de ses postes,
   valeur nette comprise, évaluée **à l'ouverture du pas** (P33 (a)) ;
 - `valeur_nette_stock`, `valeur_nette_flux` : V calculée deux fois ;
-- `dans_la_tolerance` : forme commune des contrôles par pas, |r| ≤ ε × S,
-  jamais |r| / S ≤ ε (une échelle nulle ne divise pas) ;
+- `dans_la_tolerance` : forme commune des identités à tolérance,
+  |r| ≤ ε × (S + F), F étant les flux bruts de l'identité (ADR 0017, points 1
+  à 4), évaluée en deux temps : |r| ≤ ε × S d'abord, F demandée seulement si ce
+  premier test échoue ; jamais |r| / S ≤ ε (une échelle nulle ne divise pas) ;
 - `residu_somme_ligne`, `residu_somme_colonne`, `residu_cloture_poste` : les
   résidus des identités par pas ;
 - `residu_variation_monnaie` (ΔM) et `residu_variation_monnaie_centrale` (ΔH) :
   une fonction par identité, qui sert à la fois la porte ligne par ligne et le
   contrôle du pas en phase 9 ;
-- `verifier_identite` : contrôle d'un résidu à ε × S, défaut sinon ;
-- `verifier_tolerance_cumulee` : |V^stock − V^flux| ≤ ε_V × S ;
+- `verifier_identite` : contrôle d'un résidu à ε × (S + F), défaut sinon ;
+- `verifier_tolerance_cumulee` : incrément de l'identité cumulée sur le pas,
+  |e_{t+1} − e_t| ≤ ε × (S + F), e = V^stock − V^flux (ADR 0017, point 8) ; le
+  niveau |e_{t+1}| / S est publié sous `NIVEAU_CUMULE`, jamais jugé ici ;
 - `verifier_reserves_cloture` : Res_{t+1} ≥ 0, strict ;
 - `verifier_caisse` : lecture nette des moyens de paiement des payeurs non
   bancaires, x + ε × S_payeur ≥ 0.
@@ -38,7 +42,8 @@ qu'aucune autre comparaison de signe n'existe dans `src/nations/noyau/`.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import math
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
@@ -68,13 +73,23 @@ class Regle:
     domaine: Domaine | None
 
 
-# Identités par pas (forme |r| ≤ ε × S) et cumulée (ε_V × S).
+# Identités à tolérance, toutes de la forme |r| ≤ ε × (S + F) (ADR 0017, point 1) ;
+# l'identité cumulée est jugée sur son incrément du pas (point 8).
 SOMME_LIGNE = Regle("eq:noyau-somme-ligne", None)
 SOMME_COLONNE = Regle("eq:noyau-somme-colonne", None)
 CLOTURE_POSTE = Regle("eq:noyau-cloture-poste", None)
 VARIATION_MONNAIE = Regle("eq:noyau-variation-monnaie", None)
 VARIATION_MONNAIE_CENTRALE = Regle("eq:noyau-variation-monnaie-centrale", None)
 TOLERANCE_CUMULEE = Regle("eq:noyau-tolerance-cumulee", None)
+# Niveau de l'identité cumulée, |e_{s,t+1}| / S_s, publié dans les rapports de la phase 9
+# sous ce nom, distinct de celui de l'incrément ; jamais jugé par le noyau (ADR 0017,
+# point 9) : ce n'est pas une règle de contrôle.
+NIVEAU_CUMULE = "niveau de l'identité cumulée"
+
+# Flux bruts F d'une instance, demandés au second temps seulement : fonction de l'objet
+# (secteur, ligne, terme) du diagnostic de l'instance, rendant F en u.m. (ADR 0017,
+# points 2 à 4).
+FluxBruts = Callable[[tuple[str | None, str | None, str | None]], float]
 
 # Contrôles de signe, chacun avec son domaine déclaré (ADR 0012, A5 et point 8).
 # Res_{t+1} : une seule ligne (21) la touche dans la phase contrôlée, forme
@@ -128,10 +143,26 @@ def controle_de_signe(x: float, regle: Regle, epsilon: float, echelle: float) ->
     raise ValueError(f"règle sans domaine de signe : {regle.nom}")
 
 
-def dans_la_tolerance(residu: float, echelle: float, epsilon: float) -> bool:
-    """Forme commune des identités par pas : |résidu| ≤ ε × S (NaN : faux)."""
+def dans_la_tolerance(residu: float, echelle: float, epsilon: float, flux_bruts: FluxBruts,
+                      objet: tuple[str | None, str | None, str | None]) -> bool:
+    """Forme commune des identités à tolérance : |résidu| ≤ ε × (S + F) (NaN : faux).
+
+    ADR 0017, points 1 à 4. S est l'échelle de bilan de l'identité, évaluée à
+    l'ouverture du pas ; F, les flux bruts de l'identité, somme des valeurs
+    absolues des montants élémentaires exécutés depuis l'ouverture du pas qui
+    entrent dans l'un ou l'autre de ses membres. Évaluation en deux temps :
+    |r| ≤ ε × S d'abord ; si ce test échoue, et seulement alors,
+    `flux_bruts(objet)` calcule F et le test devient |r| ≤ ε × (S + F). F ≥ 0
+    et l'arrondi est monotone : le verdict est exactement celui de la forme
+    unique, sans seconde règle. Contrôle de domaine (non une borne) : un résidu
+    ou un seuil ε × (S + F) non fini (F infini ou NaN, ou S + F qui déborde) est
+    hors tolérance : un seuil infini ne couvre aucun résidu.
+    """
     # eq:noyau-tolerance-pas
-    return abs(residu) <= epsilon * echelle
+    if abs(residu) <= epsilon * echelle:
+        return True
+    seuil = epsilon * (echelle + flux_bruts(objet))
+    return math.isfinite(residu) and math.isfinite(seuil) and abs(residu) <= seuil
 
 
 def valeur_nette_stock(positions: Mapping[str, float], secteur: str) -> float:
@@ -220,33 +251,44 @@ def residu_variation_monnaie_centrale(
     return recompose - variation
 
 
-def verifier_identite(residu: float, echelle: float, epsilon: float, regle: Regle, *,
-                      t: int, phase: str, secteur: str | None = None,
+def verifier_identite(residu: float, echelle: float, epsilon: float, regle: Regle,
+                      flux_bruts: FluxBruts, *, t: int, phase: str, secteur: str | None = None,
                       ligne: str | None = None, terme: str | None = None) -> float:
-    """Contrôle |résidu| ≤ ε × S ; rend résidu / S, ou lève `DefautComptable`."""
+    """Contrôle |résidu| ≤ ε × (S + F) ; rend résidu / S, ou lève `DefautComptable`."""
     return verifier_identites(regle, [residu], [echelle], [(secteur, ligne, terme)], epsilon,
-                              t=t, phase=phase)[1]
+                              flux_bruts, t=t, phase=phase)[1]
 
 
 def verifier_identites(regle: Regle, residus: list[float], echelles: list[float],
                        objets: list[tuple[str | None, str | None, str | None]],
-                       epsilon: float, *, t: int, phase: str) -> tuple[str, float]:
-    """Contrôle une famille d'instances d'une identité, chacune à |r| ≤ ε × S.
+                       epsilon: float, flux_bruts: FluxBruts, *, t: int,
+                       phase: str) -> tuple[str, float]:
+    """Contrôle une famille d'instances d'une identité, chacune à |r| ≤ ε × (S + F).
 
     `objets` donne, pour chaque instance, (secteur, ligne, terme) du
-    diagnostic. Rend l'instance la plus éloignée de zéro et son résidu / S,
-    ou lève `DefautComptable` à la première instance hors tolérance. Un appel
-    par famille et par clôture : le coût du noyau seul reste sous son seuil.
+    diagnostic ; `flux_bruts(objet)` rend F de l'instance, demandée seulement
+    au second temps (`dans_la_tolerance`). Rend l'instance la plus éloignée de
+    zéro et son résidu / S (S3 (a) de l'ADR 0017 : le rapport publié reste
+    rapporté à S), ou lève `DefautComptable`, qui porte F, à la première
+    instance hors tolérance. Un appel par famille et par clôture : le coût du
+    noyau seul reste sous son seuil.
     """
     pire_objet = ""
     pire = 0.0
     for residu, echelle, objet in zip(residus, echelles, objets, strict=True):
-        if not dans_la_tolerance(residu, echelle, epsilon):
+        # Premier temps de `dans_la_tolerance` évalué ici, en ligne : une instance qui passe à
+        # ε × S ne paie pas l'appel (coût du noyau seul, #110) ; le verdict est celui de
+        # `dans_la_tolerance`, qui reprend les deux temps. Négation exacte du prédicat
+        # (`not … <=`, jamais `>`) : un résidu NaN échoue au premier temps et va au second.
+        if not abs(residu) <= epsilon * echelle and not dans_la_tolerance(
+                residu, echelle, epsilon, flux_bruts, objet):
             secteur, ligne, terme = objet
             raise DefautComptable(
-                "identité violée au-delà de la tolérance relative à l'échelle du bilan",
+                "identité violée au-delà de la tolérance relative à l'échelle du bilan "
+                "augmentée des flux bruts de l'identité",
                 t=t, phase=phase, regle=regle.nom, secteur=secteur, ligne=ligne, terme=terme,
-                residu=residu, echelle=echelle, tolerance=epsilon)
+                residu=residu, echelle=echelle, tolerance=epsilon,
+                flux_bruts=flux_bruts(objet))
         # Échelles reçues > 0 (ouverture ; repli de ligne, ADR 0016, I) : un résidu nul a un
         # rapport nul.
         rapport = 0.0 if residu == 0.0 else abs(residu) / echelle
@@ -255,12 +297,28 @@ def verifier_identites(regle: Regle, residus: list[float], echelles: list[float]
     return pire_objet, pire
 
 
-def verifier_tolerance_cumulee(v_stock: float, v_flux: float, echelle: float,
-                               epsilon_v: float, *, t: int, secteur: str) -> float:
-    """|V^stock − V^flux| ≤ ε_V × S, S à l'ouverture du pas ; rend l'écart / S."""
+def verifier_tolerance_cumulee(niveau: float, niveau_ouverture: float, echelle: float,
+                               epsilon: float, flux_bruts: FluxBruts, *, t: int,
+                               secteur: str) -> float:
+    """Incrément de l'identité cumulée : |e_{t+1} − e_t| ≤ ε × (S + F) ; rend |incrément| / S.
+
+    ADR 0017, point 8. Le niveau e = V^stock − V^flux est `niveau` à la clôture
+    de la phase 9 (e_{t+1}) et `niveau_ouverture` recalculé de l'état
+    d'ouverture (e_t, aucun stockage) ; S est l'échelle du secteur à
+    l'ouverture du pas ; F, la ligne « incrément » du tableau du point 3.
+    """
     # eq:noyau-tolerance-cumulee
-    return verifier_identite(v_stock - v_flux, echelle, epsilon_v, TOLERANCE_CUMULEE,
-                             t=t, phase="9", secteur=secteur)
+    return verifier_identite(niveau - niveau_ouverture, echelle, epsilon, TOLERANCE_CUMULEE,
+                             flux_bruts, t=t, phase="9", secteur=secteur)
+
+
+def niveau_rapporte(niveau: float, echelle: float) -> float:
+    """Niveau publié de l'identité cumulée, |e| / S, jamais jugé (ADR 0017, point 9).
+
+    Même expression que le rapport d'une instance (`verifier_identites`) : un
+    niveau nul a un rapport nul ; S, échelle d'ouverture, est > 0.
+    """
+    return 0.0 if niveau == 0.0 else abs(niveau) / echelle
 
 
 def verifier_reserves_cloture(reserves: float, echelle_banque: float, *, t: int) -> None:

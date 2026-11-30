@@ -92,7 +92,8 @@ def regles_du_pas_0(par, e, o):
     T_F = bloc.impot_des_entreprises(par.tau_F, e["C"], G, e["I"], e["dIN"], e["WB"],
                                      par.delta / n * o["K"], o["i_L"] / n * o["L"], o["i_D"] / n,
                                      o["D_F"])
-    M_G_etoile = bloc.encaisse_visee(par.nu_G, G, Tr, interets)
+    M_G_etoile = bloc.encaisse_visee(par.nu_G, G, Tr, interets, e["Pi_CB"], G_vise, G_plan,
+                                     Tr_lev, Tr)
     Em = bloc.besoin_d_emission(G, Tr, interets, T_H + T_F, e["Pi_CB"], M_G_etoile, o["M_G"])
     dB_CB, dB_H = bloc.souscriptions_banque_centrale_et_menages(par.theta_CB, Em)
     dB_Bk = bloc.souscription_banque(par.varsigma_B, Em, dB_CB)
@@ -408,6 +409,59 @@ def test_part_non_payee_contrainte_de_conservation():
 
 
 # --------------------------------------------------------------------------
+# E8, forme RD (M36 ; critères C219 (ii) et (vii), P395)
+# --------------------------------------------------------------------------
+
+
+def test_encaisse_visee_nulle_sous_interets_negatifs_sans_paiement():
+    """C219 (ii), appel direct : i_CB B/n_a < 0 et G = Tr = 0, sans part non payée ni perte de la
+    banque centrale → M^{G*} = 0 exactement (lecture de signe max(0 ; i_CB B/n_a), propre à E8 ;
+    l'ancienne forme ν_G (G + Tr + i_CB B/n_a) rendait −ν_G × 3 < 0) ; E9 garde les intérêts
+    signés : sur les mêmes montants, le besoin d'émission compte −3."""
+    for Pi_CB in (2.0, 0.0):
+        assert bloc.encaisse_visee(NU_G, 0.0, 0.0, -3.0, Pi_CB, 0.0, 0.0, 0.0, 0.0) == 0.0
+    assert bloc.besoin_d_emission(0.0, 0.0, -3.0, 0.0, 0.0, 0.0, 0.0) == -3.0
+    # M^{G*} ≥ 0 quels que soient les signes de i_CB B/n_a et de Π^CB (montants exécutés ≥ 0,
+    # parts non payées ≥ 0).
+    for interets in (-50.0, -0.5, 0.0, 0.5):
+        for Pi_CB in (-7.0, 0.0, 7.0):
+            assert bloc.encaisse_visee(NU_G, 1.0, 0.0, interets, Pi_CB, 1.0, 1.0, 0.0,
+                                       0.0) >= 0.0
+
+
+def test_encaisse_visee_couvre_la_perte_de_la_banque_centrale():
+    """C219 (vii), appel direct : Π^CB < 0 entre dans les paiements bruts par max(0 ; −Π^CB)
+    (couverture de la ligne 16) ; un résultat positif n'y entre pas ; parts non payées (G^visé −
+    G^plan, Tr^lev − Tr) ajoutées ; sans plafond, sous i_CB ≥ 0 et Π^CB ≥ 0, forme d'avant M36 au
+    bit."""
+    G, Tr, interets = 100.0, 4.0, 1.0
+    assert bloc.encaisse_visee(NU_G, G, Tr, interets, -5.0, 0.0, 0.0, 0.0, 0.0) == (
+        NU_G * (G + Tr + interets + 5.0))
+    assert bloc.encaisse_visee(NU_G, G, Tr, interets, 5.0, 0.0, 0.0, 0.0, 0.0) == (
+        NU_G * (G + Tr + interets))
+    assert bloc.encaisse_visee(NU_G, G, Tr, interets, 5.0, 120.0, 80.0, 10.0, 4.0) == (
+        NU_G * (G + Tr + interets + 40.0 + 6.0))
+    for G, Tr, interets, Pi_CB in ((1234.5678, 0.0, 9.87654321, 0.0),
+                                   (0.1, 0.2, 0.3, 1e-9), (7.0e8, 3.3e7, 1.1e6, 2.0e5)):
+        assert bloc.encaisse_visee(NU_G, G, Tr, interets, Pi_CB, G * 1.1, G * 1.1, Tr, Tr) == (
+            NU_G * (G + Tr + interets))
+
+
+def test_encaisse_visee_propage_un_nan_des_termes_sous_max():
+    """Garde NaN de E8 (rang 4 de la ligne 14 ter, reprise ; choix déclaré : propagation, pas
+    d'erreur) : un NaN dans i_CB B/n_a ou dans Π^CB rend M^{G*} = NaN, là où max(0 ; NaN) = 0
+    l'aurait masqué ; un NaN de tout autre terme se propage par l'addition."""
+    nan = math.nan
+    assert max(0.0, nan) == 0.0  # le défaut gardé
+    assert math.isnan(bloc.encaisse_visee(NU_G, 1.0, 1.0, nan, 0.1, 1.0, 1.0, 0.0, 0.0))
+    assert math.isnan(bloc.encaisse_visee(NU_G, 1.0, 1.0, 0.1, nan, 1.0, 1.0, 0.0, 0.0))
+    for i in range(1, 9):
+        entrees = [1.0, 1.0, 0.1, 0.1, 1.0, 1.0, 0.0, 0.0]
+        entrees[i - 1] = nan
+        assert math.isnan(bloc.encaisse_visee(NU_G, *entrees)), i
+
+
+# --------------------------------------------------------------------------
 # Phases, déclaration, empreinte
 # --------------------------------------------------------------------------
 
@@ -425,7 +479,10 @@ def _lignes_executees(*lignes):
 # #132 qui suit (écritures `G_vise` en phase 2 et `T_F` en phase 6, que le tableau omet). Sources :
 # OUVERTURE, REGISTRE, GRAND_LIVRE (montants exécutés, ou M^{G,8a} en 8 (b)), ou la phase de
 # l'écriture lue (« 0 » : grandeurs du moteur et entrées de scénario). Paramètres des tables :
-# non déclarés comme lectures. Phase 6, « ses calculs de la phase 2 » : T_H, Tr^lev, Tr et les
+# non déclarés comme lectures. Phase 7, « ses calculs de la phase 2 » : T^cou (E12), et G^visé,
+# G^plan, Tr^lev et Tr, parts non payées de E8 sous la forme RD (M36), lectures que le tableau
+# porte depuis le commit `docs:` 1dbc31b (rang 7 de la ligne 14 ter). Phase 6, « ses calculs de la
+# phase 2 » : T_H, Tr^lev, Tr et les
 # trois termes de E7 (ADR 0013, annotation du 16/11/2026, point 4 ; #150, point 1). Phase 6, δ :
 # lu en δ/n_a, grandeur du moteur `delta_pas` (même annotation, point 2 ; #144, point 2).
 TABLEAU_DES_PHASES = {
@@ -443,7 +500,8 @@ TABLEAU_DES_PHASES = {
           {"T_F", "Tr_non_verses"}),
     "7": (_ouvertures("M_G", "D_H")
           | {Lecture("0", "varsigma_B"), Lecture("0", "pi_etoile_pas"), Lecture("1", "theta_CB"),
-             Lecture("1", "Pi_CB"), Lecture("2", "T_cou")}
+             Lecture("1", "Pi_CB"), Lecture("2", "T_cou"), Lecture("2", "G_vise"),
+             Lecture("2", "G_plan"), Lecture("2", "Tr_lev"), Lecture("2", "Tr")}
           | _lignes_executees("2", "5", "6", "7", "10", "11a", "11b", "11c", "14", "15"),
           {"M_G_etoile", "Em"}),
     "8b": ({Lecture("1", "Pi_CB"), Lecture(GRAND_LIVRE, "M_G")}, {"perte_non_couverte"}),

@@ -193,3 +193,13 @@ Rédigée par `architect` à la consignation de J3-e2. Elle ne change aucune rè
    - issue proposée N3 (`docs/feuille-de-route.md`, § 3, non créée) : à μ̃ = −ln(DBL_MAX) et μ̄ très grand, `math.log` de T3 reçoit 0,0 et lève une `ValueError`.
 5. **Point 10.4, hypothèse non gardée par un test** : issue proposée N6 (non créée).
 6. **#181** (P311) ne touche pas cet ADR : B_Bk ≥ 0 et B_CB ≥ 0 n'ont qu'un lieu d'écriture, `sec:finances_publiques-conditions`.
+
+### Annotation du 30/11/2026 (M35 ; ADR 0017)
+
+Rédigée par `architect` à l'acceptation de l'ADR 0017. Le texte d'origine n'est pas réécrit.
+
+1. **I, point 1.** « Le secteur s a un montant non nul sur ℓ » se lit **par terme** : s est retenu dès qu'un terme exécuté de montant non nul porte une de ses colonnes, même si sa cellule nette est nulle (#200 ; ADR 0017, point 14). Le repli est inchangé.
+2. **I, point 2.** « La forme du contrôle reste |r| ≤ ε × S_ℓ » se lit |r| ≤ ε × (S_ℓ + F) (ADR 0017, point 1). S_ℓ reste une échelle de bilan à l'ouverture, jamais nulle, jamais absolue, sans constante ni `max(1, ·)` ; « ni flux » vaut pour S_ℓ, non plus pour la tolérance.
+3. **I, point 3.** « Les autres échelles ne changent pas » reste vrai des échelles S. La tolérance de chacune de ces identités reçoit F, et l'identité cumulée de la phase 9 est jugée sur son incrément (ADR 0017, points 3 et 8).
+4. **I, points 4 et 7.** Le repli reste le dénominateur du premier temps du contrôle et des rapports publiés (S3 (a)). Sous l'ADR 0017, F couvre aussi une contrepartie à montant nul et à mouvements non nuls : le repli n'y décide plus seul du verdict. Il n'est pas retiré (S5 (a)).
+5. **« Ce que l'ADR ne règle pas », #195 (P308)** : réglé par l'ADR 0017.

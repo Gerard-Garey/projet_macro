@@ -484,7 +484,7 @@ CORRESPONDANCE_DES_ENTREES: dict[str, str] = {
 # Message du refus `HorsDomaine` de chaque condition d'existence (`resolveur.CONDITIONS_D_EXISTENCE`).
 MESSAGES_DES_CONDITIONS = {
     "D1": lambda v: f"D1 = {v!r} : 1 − ν_H n_a (1 − τ_H) c > 0 attendu (pôle de la richesse)",
-    "D2": lambda v: f"D2 = {v!r} : 1 − ν_G i_CB/(n_a Γ̄) > 0 attendu (existence de l'encaisse)",
+    "D2": lambda v: f"D2 = {v!r} : 1 − ν_G |i_CB|/(n_a Γ̄) > 0 attendu (existence de l'encaisse)",
     "existence_dividende_banque": lambda v: (f"condition d'existence du dividende de la banque : n_a Π^Bk − n_a γ̄ "
                                              f"E^Bk = {v!r} < 0 (sec:banque-stationnaire)"),
     "Div_F": lambda v: f"Div_F = {v!r} < 0 : dividende stationnaire ≥ 0 attendu (plancher de F3 non contraignant)",
@@ -739,7 +739,10 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     s.update(amort=amort, l9=l9, l10_H=l10_H, l10_F=l10_F, Pi_av=Pi_av, T_F=T_F, D_F_star=D_F_star, T_F_e=T_F_e,
              Div_F=Div_F, Pi_Bk=Pi_Bk, Div_Bk=Div_Bk, l11a=l11a, l11b=l11b, l11c=l11c, L_1=L_1)
     # Phase 7 : titres publics (E8 à E12).
-    PB = G + Tr + i_CB * B / n  # E8
+    # E8, forme RD (M36) : paiements dus, parts non payées comprises (nulles sur le sentier) ;
+    # max(x, 0.0) propage un NaN, comme `encaisse_visee`.
+    PB = (G + Tr + max(i_CB * B / n, 0.0) + max(0.0 - Pi_CB, 0.0)
+          + (P[0] * (1 + pis) * o["theta_G"] * y_pot - G_plan) + (Tr_lev - Tr))  # E8
     M_G_star = par.nu_G * PB
     Em = G + Tr + i_CB * B / n - T_H - T_F - Pi_CB + M_G_star - o["M_G"]  # E9
     dB_CB = theta_CB * Em  # E10
@@ -1373,11 +1376,11 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "un tour", "propriété J-ν (décision du 05/10/2026, point 7)"),
     Grandeur("marge_J_nu", "marge J-ν m_ν = 1 − 1,10 Γ̄ (G/PB)/ν_G, à ν_G du point", "sans dimension", "—", "un tour",
              "propriété J-ν"),
-    Grandeur("a", "a = i_CB/(Γ̄ n_a), coefficient de la forme fermée en ν_G", "sans dimension", "—", "—",
+    Grandeur("a", "a = |i_CB|/(Γ̄ n_a), coefficient de la forme fermée en ν_G", "sans dimension", "—", "—",
              "part de `monnaie`, § 2"),
     Grandeur("x", "x = (G + Tr)/PIB, coefficient de la forme fermée en ν_G", "fraction du PIB", "PIB du pas", PAS,
              "part de `monnaie`, § 2"),
-    Grandeur("nu_G_max_D2", "ν_G maximal de D2 : 1/a (inf si a ≤ 0 : D2 sans borne)", "sans dimension", "—", "—", "part de `macro`, § 4 (D2)"),
+    Grandeur("nu_G_max_D2", "ν_G maximal de D2 : 1/a (inf si a = 0, soit i_CB = 0 : D2 sans borne)", "sans dimension", "—", "—", "part de `macro`, § 4 (D2)"),
     Grandeur("multiplicateur_nu", "effet de ν_G sur le refinancement ν_G(1 − a)/(1 − ν_G a)", "sans dimension",
              "refinancement à ν_G = 1", "—", "sec:banque-stationnaire (K22)"),
     # Caisse, domaine
