@@ -10,10 +10,18 @@ citées par leur label ; les règles (N1 à N11, T1 à T6, P1 à P4, H2 à H7, S
 S7, F1 à F4, B1 à B7, BC1 à BC9, E1 à E13) sont celles des encadrés des
 sections des blocs, repérées par leur identifiant.
 
-**Indépendance.** Le script n'importe ni `src/` ni `archive/` : il est la
-contre-épreuve du moteur (au jalon J3, le moteur à t = 0 l'égalera à 1e−9
-près, ADR 0005, point 20). Bibliothèque standard seulement. Il est
-déterministe : deux exécutions donnent une sortie identique à l'octet.
+**Imports.** Le script importe la bibliothèque standard et, de `nations`, le
+seul module feuille `nations.scenarios.stationnaire`, maison unique des formes
+fermées (ADR 0015, points 1 et 14 ; décisions P247 et S2) : `facteurs`,
+`rho_IN`, `rho_K`, `etat_stationnaire`, `controler_etat` et `ouverture` en
+sont les adaptateurs, à signatures inchangées. Il n'importe ni `archive/` ni
+aucun autre module de `nations`. Ce qui reste indépendant du résolveur et
+hors de `src/` : `un_pas`, `residus_des_regles`, `matrices` et la table des
+valeurs publiées ; la stationnarité exacte du moteur depuis l'état résolu
+(critère A2) contrôle l'équilibre des règles, et la comparaison du moteur à
+t = 0 au script (critère A1) la transcription (ADR 0015, point 2 ; ADR 0005,
+point 20, annoté). Il est déterministe : deux exécutions donnent une sortie
+identique à l'octet.
 
 **Aucune simulation.** L'état stationnaire est calculé en formes fermées,
 dans un ordre triangulaire (part de `macro`, § 3) : cadre et taux, offre,
@@ -77,11 +85,31 @@ import math
 import sys
 from dataclasses import dataclass, fields, replace
 
+from nations.scenarios import stationnaire as resolveur
+
 # --- Paramètres ---------------------------------------------------------------
 
 
 class HorsDomaine(ValueError):
     """Refus explicite d'un paramètre ou d'un état hors de son domaine (jamais d'écrêtage)."""
+
+
+class MinimumNonEncadre(HorsDomaine):
+    """Refus de `minimum_delta_r_alpha_en_zeta` (#173, P273) : r̄_α(0) − r̄_α(2 %) ne change pas de signe sur
+    l'intervalle de ζ ou n'y est pas fini (point anguleux non encadré ; minimum non localisé par cette méthode), le
+    croisement trouvé n'est pas minimal, Δr̄_α n'y est pas plus bas qu'aux deux bornes (minimum aux bornes, P281),
+    un r̄_α n'est pas fini là où Δr̄_α est évaluée, ou (#191, P320) la lecture (α) refuse un ζ évalué, la bissection
+    s'arrête avant la largeur demandée (précision de la machine, itérations) ou un voisin du contrôle de minimum local
+    sort de l'intervalle. `motif` décrit le refus.
+
+    `table_publiees` publie la ligne « refusée », motif à l'appui, au lieu d'interrompre la table : une variante de
+    paramètres (bords du domaine, rachat net) se calcule en entier, sans valeur NaN silencieuse. Comme « état non
+    publié », c'est un constat publié et non un refus de domaine des paramètres : le code de sortie n'en dépend pas.
+    """
+
+    def __init__(self, motif: str) -> None:
+        super().__init__(f"minimum de Δr̄_α en ζ : {motif}")
+        self.motif = motif
 
 
 class ReferenceNonPubliee(Exception):
@@ -299,6 +327,8 @@ TOL_IDENTITE = 1e-12  # ε de `sec:cadre-identites`, relatif à l'échelle S
 TOL_F = 1e-12  # résidu de F en lecture (α), fraction de la production
 LARGEUR_BISSECTION = 1e-14  # fraction par an
 ITERATIONS_MAX = 200
+ZETA_MINIMUM_BORNES = (2.0, 200.0)  # intervalle de recherche du minimum de Δr̄_α en ζ (#173, P273)
+TOL_ZETA_MINIMUM = 1e-3  # largeur finale de la bissection en ζ (#173, P273)
 SEUIL_SUPERNEUTRALITE = 0.001  # 0,1 point (critère 13 de la fiche 8) ; allocations : liste L2, après `mesure_alpha`
 
 POINTS_PI = (0.0, 0.02, 0.10)
@@ -379,9 +409,19 @@ def controler_domaine(par: Parametres) -> list[str]:
         raise HorsDomaine(f"δ/n_a = {par.delta / n!r} : 0 < δ/n_a < 1 attendu (sec:investissement-conditions)")
     if not 0 <= par.lv < 1:
         raise HorsDomaine(f"lv = {par.lv!r} : 0 ≤ lv* < 1 attendu (sec:investissement-conditions)")
-    for nom in ("nu_F", "tu_bar", "kappa", "sigma"):
+    for nom in ("nu_F", "tu_bar"):
         if not getattr(par, nom) > 0:
             raise HorsDomaine(f"{nom} = {getattr(par, nom)!r} : > 0 attendu")
+    # κ ≥ DBL_MIN et σ ≥ DBL_MIN : domaines de représentabilité (flottants normaux, sans contenu économique),
+    # borne calculée depuis `sys.float_info.min`, à l'identique de la table du bloc 2
+    # (`nations.moteur.parametres.production`), de sorte que script et table refusent le même ensemble (ADR 0016,
+    # points 17.3 et 18.2 ; #125, points 5 et 6). Ils contiennent κ > 0, σ > 0 et 1/κ fini (1/DBL_MIN ≈ 4,49e307).
+    if not par.kappa >= sys.float_info.min:
+        raise HorsDomaine(f"kappa = {par.kappa!r} : κ ≥ DBL_MIN attendu (domaine de représentabilité : κ normal, "
+                          "d'où 1/κ fini ; y^cap = K^vol/(n_a κ), N11)")
+    if not par.sigma >= sys.float_info.min:
+        raise HorsDomaine(f"sigma = {par.sigma!r} : σ ≥ DBL_MIN attendu (domaine de représentabilité : σ normal ; "
+                          "IN^vol* = n_a σ v^e, dénominateur de ξ)")
     # Borne haute 20 de η_r et ζ (P139) : refusée ici comme dans la table du bloc 6
     # (`nations.moteur.parametres.investissement`), de sorte que script et table refusent le même ensemble.
     for nom in ("eta_r", "zeta"):
@@ -425,30 +465,86 @@ def controler_domaine(par: Parametres) -> list[str]:
     return declares
 
 
-# --- Formes fermées ------------------------------------------------------------
+# --- Formes fermées : adaptateurs du résolveur ----------------------------------
+#
+# Les formes fermées ont une seule maison, le module feuille `nations.scenarios.stationnaire` (ADR 0015, points 1
+# et 14 ; P247). Les fonctions ci-dessous gardent les signatures du script et ses refus (`HorsDomaine`, mêmes
+# messages) : `Parametres` → `EntreesStationnaires` par `CORRESPONDANCE_DES_ENTREES`, appel du module, résultat
+# remis en dictionnaire dans l'ordre des champs, qui est l'ordre d'origine des clés.
+
+# Champ d'`EntreesStationnaires` (nom des tables du moteur) → champ de `Parametres` (nom du script).
+CORRESPONDANCE_DES_ENTREES: dict[str, str] = {
+    "pas_par_an": "n_a", "g_pr": "g_pr", "sigma": "sigma", "kappa": "kappa", "g_N": "g_N", "U_eq": "U_eq",
+    "mu_bar": "mu_bar", "nu_H": "nu_H", "delta": "delta", "tu_bar": "tu_bar", "lv_etoile": "lv", "nu_F": "nu_F",
+    "zeta": "zeta", "eta_r": "eta_r", "varpi_L": "varpi_L", "varpi_D": "varpi_D", "vartheta": "vartheta",
+    "pi_etoile": "pi_cible", "r_bar": "rbar", "theta_CB": "theta_CB", "tau_H": "tau_H", "tau_F": "tau_F",
+    "theta_Tr": "theta_Tr", "phi": "phi", "nu_G": "nu_G", "p_0": "p_0", "pr_0": "pr_0", "N_pa_0": "N_pa_0",
+}
+
+# Message du refus `HorsDomaine` de chaque condition d'existence (`resolveur.CONDITIONS_D_EXISTENCE`).
+MESSAGES_DES_CONDITIONS = {
+    "D1": lambda v: f"D1 = {v!r} : 1 − ν_H n_a (1 − τ_H) c > 0 attendu (pôle de la richesse)",
+    "D2": lambda v: f"D2 = {v!r} : 1 − ν_G |i_CB|/(n_a Γ̄) > 0 attendu (existence de l'encaisse)",
+    "existence_dividende_banque": lambda v: (f"condition d'existence du dividende de la banque : n_a Π^Bk − n_a γ̄ "
+                                             f"E^Bk = {v!r} < 0 (sec:banque-stationnaire)"),
+    "Div_F": lambda v: f"Div_F = {v!r} < 0 : dividende stationnaire ≥ 0 attendu (plancher de F3 non contraignant)",
+    "theta_G": lambda v: (f"θ_G = {v!r} : θ_G > 0 attendu (demande autonome A = θ_G > 0, part de `macro`, § 6 ; "
+                          "sec:finances_publiques-conditions)"),
+    "marge_plafond_E1": lambda v: (f"plafond de E1 : ν_G PB − Γ̄ G = {v!r} ≤ 0 attendu > 0 (marge 1 − Γ̄ (G/PB)/ν_G "
+                                   "≤ 0, sec:finances_publiques-conditions)"),
+    "B": lambda v: f"B = {v!r} : dette brute ≥ 0 attendue (sec:finances_publiques-conditions)",
+    "B_Bk": lambda v: f"B_Bk = {v!r} : titres de la banque ≥ 0 attendus (sec:finances_publiques-conditions)",
+    "B_CB": lambda v: f"B_CB = {v!r} : titres de la banque centrale ≥ 0 attendus (sec:finances_publiques-conditions)",
+    "B_H": lambda v: f"B_H = {v!r} : titres des ménages nuls attendus au socle (C42)",
+}
+
+
+def entrees_stationnaires(par: Parametres) -> resolveur.EntreesStationnaires:
+    """Entrées du résolveur lues sur les paramètres du script (`CORRESPONDANCE_DES_ENTREES`)."""
+    return resolveur.EntreesStationnaires(**{champ: getattr(par, nom)
+                                             for champ, nom in CORRESPONDANCE_DES_ENTREES.items()})
+
+
+def _en_dictionnaire(valeur: resolveur.Facteurs | resolveur.EtatStationnaire | resolveur.Ouverture
+                     ) -> dict[str, object]:
+    """Valeur immuable du résolveur (n-uplet nommé) remise en dictionnaire, dans l'ordre de ses champs."""
+    return valeur._asdict()
+
+
+def _etat_du_dictionnaire(e: dict[str, float]) -> resolveur.EtatStationnaire:
+    """État du résolveur reconstruit d'un dictionnaire d'état (clés en surnombre ignorées)."""
+    return resolveur.EtatStationnaire(**{nom: e[nom] for nom in resolveur.EtatStationnaire._fields})
+
+
+def _refuser(conditions: tuple[resolveur.ConditionViolee, ...], par: Parametres,
+             ecartees: frozenset[str] = frozenset()) -> None:
+    """Lève `HorsDomaine` sur la première condition violée, hors des conditions écartées.
+
+    Au point de référence ν_G = 1, hors du domaine ν_G > 1 de la table, le plafond de E1 n'est pas un refus :
+    sa marge est rendue (`marge_E1_montant`) et `calculer` publie le point comme constat déclaré, sans valeur
+    d'état (décision de `macro`, option (b)). Ce cas reste dans le script (ADR 0015, point 6.3).
+    """
+    for condition in conditions:
+        if condition.identifiant in ecartees:
+            continue
+        if condition.identifiant == "marge_plafond_E1" and par.nu_G == 1.0:
+            continue
+        raise HorsDomaine(MESSAGES_DES_CONDITIONS[condition.identifiant](condition.valeur))
 
 
 def facteurs(par: Parametres, pi: float | None = None) -> dict[str, float]:
-    """Facteurs du cadre (`sec:cadre-calendrier`) : G_r, Π_p, Γ̄, γ̄, π^pas, g."""
-    n = par.n_a
-    pi = par.pi_cible if pi is None else pi
-    g = (1 + par.g_pr) * (1 + par.g_N) - 1
-    Gr = (1 + g) ** (1 / n)
-    Pp = (1 + pi) ** (1 / n)
-    Gam = ((1 + g) * (1 + pi)) ** (1 / n)
-    return {"g": g, "Gr": Gr, "Pp": Pp, "Gam": Gam, "gam": Gam - 1, "pis": Pp - 1}
+    """Facteurs du cadre (`sec:cadre-calendrier`) : G_r, Π_p, Γ̄, γ̄, π^pas, g (`resolveur.facteurs`)."""
+    return _en_dictionnaire(resolveur.facteurs(par.n_a, par.g_pr, par.g_N, par.pi_cible if pi is None else pi))
 
 
 def rho_IN(n: int, sigma: float, g: float, pi: float) -> float:
-    """ρ̄_IN, valeur comptable des stocks rapportée au coût du pas (`sec:production-stationnaire`)."""
-    Gr = (1 + g) ** (1 / n)
-    Pp = (1 + pi) ** (1 / n)
-    return 1 / (1 + (Pp - 1) * (1 + n * sigma / (1 + n * sigma * (Gr - 1))))
+    """ρ̄_IN, valeur comptable des stocks rapportée au coût du pas (`resolveur.rho_IN`)."""
+    return resolveur.rho_IN(n, sigma, g, pi)
 
 
 def rho_K(n: int, delta: float, g: float, pi: float) -> float:
-    """ρ̄_K, valeur comptable du capital rapportée au prix courant (`sec:production-capital`)."""
-    return (n * ((1 + g) ** (1 / n) - 1) + delta) / (n * (((1 + g) * (1 + pi)) ** (1 / n) - 1) + delta)
+    """ρ̄_K, valeur comptable du capital rapportée au prix courant (`resolveur.rho_K`)."""
+    return resolveur.rho_K(n, delta, g, pi)
 
 
 def facteur_restitue(n: int, x: float) -> float:
@@ -458,195 +554,64 @@ def facteur_restitue(n: int, x: float) -> float:
 
 def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L: float | None = None,
                       controler: bool = True) -> dict[str, float]:
-    """État stationnaire en formes fermées, ordre triangulaire de la part de `macro` (§ 3).
+    """État stationnaire en formes fermées (`resolveur.etat_stationnaire`), ordre triangulaire de `macro` (§ 3).
 
     `r_neutre` : taux réel neutre de l'état (r̂* = r̄ de BC1) ; par défaut le
     paramètre r̄ (lecture (e)). Le taux de référence de E4 lit toujours le
     paramètre `par.rbar` (lecture A). `rho_bar_L` : norme ϱ̄_L de S2 ; par
-    défaut ϱ_L de l'état (Δϱ = 0, état initial résolu). Rend les niveaux
-    d'ouverture du pas 0 et les flux du pas 0, en u.m., u.v. et personnes.
-    `controler` : lever `HorsDomaine` sur les conditions des formes fermées
-    (D1, D2, existence du dividende de la banque, Div_F ≥ 0, θ_G > 0, marge
-    du plafond de E1 > 0 pour ν_G > 1, B ≥ 0, B_Bk ≥ 0, B_CB ≥ 0, B_H = 0).
-    Au point de référence ν_G = 1, hors du domaine ν_G > 1 de la table, le
-    plafond de E1 n'est pas un refus : sa marge est rendue
-    (`marge_E1_montant`) et `calculer` publie le point comme constat déclaré,
-    sans valeur d'état (décision de `macro`, option (b)) ; les autres
-    conditions y restent des refus. Em ≤ 0 n'est pas un refus : Em = γ̄ B a
-    le signe de γ̄ (rachat net si γ̄ < 0).
+    défaut ϱ_L de l'état (`resolveur.taux`, Δϱ = 0, état initial résolu). Rend
+    les niveaux d'ouverture du pas 0 et les flux du pas 0, en u.m., u.v. et
+    personnes. `controler` : lever `HorsDomaine` sur les conditions des formes
+    fermées (`resolveur.relever_conditions` : D1, D2, existence du dividende de
+    la banque, Div_F ≥ 0, θ_G > 0, marge du plafond de E1 > 0 pour ν_G > 1,
+    B ≥ 0, B_Bk ≥ 0, B_CB ≥ 0, B_H = 0). Au point de référence ν_G = 1, le
+    plafond de E1 n'est pas un refus (`_refuser`) ; les autres conditions y
+    restent des refus. Un pôle exact (D1 = 0 ou D2 = 0) est refusé quel que soit
+    `controler`. Deux changements de type hors domaine depuis l'extraction (#175,
+    commit 1), déclarés : (i) au pôle exact sous `controler=False`, `HorsDomaine`
+    au lieu de `ZeroDivisionError` ; (ii) sous `controler=True`, si D1 ≤ 0 (ou
+    NaN) et p·y_pot = 0, `ZeroDivisionError` au lieu de `HorsDomaine` sur D1 : le
+    résolveur calcule θ_G = G/(p·y_pot) avant le relevé des conditions, alors que
+    l'ancien code refusait D1 avant ce calcul. Les deux cas sont hors du domaine
+    de `controler_domaine` (p_0, pr_0 > 0, U^eq < 1 ; aucun pôle sur la grille).
+    Em ≤ 0 n'est pas un refus : Em = γ̄ B a le signe de γ̄ (rachat
+    net si γ̄ < 0).
     """
-    n = par.n_a
-    f = facteurs(par)
-    g, Gr, Gam, gam, pis = f["g"], f["Gr"], f["Gam"], f["gam"], f["pis"]
-    pi = par.pi_cible
+    entrees = entrees_stationnaires(par)
     r = par.rbar if r_neutre is None else r_neutre
-    e: dict[str, float] = dict(f)
-    # 1. Cadre et taux (BC1 au point fixe, B1, B2, E4, S1).
-    i_CB = (1 + r) * (1 + pi) - 1
-    i_ref = (1 + par.rbar) * (1 + pi) - 1
-    i_L = i_CB + par.varpi_L
-    i_D = i_CB - par.varpi_D
-    rho_L = (1 + i_L) / (1 + pi) - 1
-    rho_bar = rho_L if rho_bar_L is None else rho_bar_L
-    d_rho = rho_L - rho_bar
-    e.update(r_neutre=r, i_CB=i_CB, i_ref=i_ref, i_L=i_L, i_D=i_D, rho_L=rho_L, rho_bar_L=rho_bar, d_rho=d_rho)
-    # 2. Offre (blocs 2, 3, 4).
-    p = par.p_0
-    N_pa = par.N_pa_0
-    N = (1 - par.U_eq) * N_pa
-    pr = par.pr_0
-    y = pr * N
-    y_pot = pr * (1 - par.U_eq) * N_pa
-    y_sur_v = 1 + n * par.sigma * (Gr - 1)
-    v = y / y_sur_v
-    UC = p / (1 + par.mu_bar)
-    W = UC * pr
-    WB = W * N
-    IN_vol = n * par.sigma * v
-    rIN = rho_IN(n, par.sigma, g, pi)
-    IN = rIN * UC * IN_vol
-    dIN = gam * IN
-    tu = par.tu_bar * math.exp(par.zeta * d_rho)
-    K_vol = n * par.kappa * y / tu
-    rK = rho_K(n, par.delta, g, pi)
-    K = rK * p * K_vol
-    I_vol = (Gr - 1 + par.delta / n) * K_vol
-    I = p * I_vol
-    ti = (I_vol / y) * math.exp(par.eta_r * d_rho)
-    PIB = p * v + dIN
-    e.update(p=p, N_pa=N_pa, N=N, pr=pr, y=y, y_pot=y_pot, y_sur_v=y_sur_v, v=v, ve=v, UC=UC, W=W, WB=WB,
-             IN_vol=IN_vol, rho_IN=rIN, IN=IN, dIN=dIN, tu=tu, K_vol=K_vol, rho_K=rK, K=K, I_vol=I_vol, I=I,
-             ti=ti, PIB=PIB, U=par.U_eq, y_cap=K_vol / (n * par.kappa))
-    # 3. Financement des entreprises (bloc 6) : indépendant de G et de θ_G.
-    L = par.lv * K
-    D_F = par.nu_F * n * p * v
-    V_F = K + IN + D_F - L
-    Pi_av = p * v + dIN - WB - par.delta * K / n - i_L * L / n + i_D * D_F / n
-    T_F = par.tau_F * Pi_av
-    FU = gam * V_F
-    Div_F = Pi_av - T_F - FU
-    e.update(L=L, D_F=D_F, V_F=V_F, Pi_av=Pi_av, T_F=T_F, FU=FU, Div_F=Div_F, dL=gam * L)
-    # 4. Banque (bloc 7) ; 5. ménages et impôt (blocs 5 et 9) : forme fermée linéaire de D_H.
-    E_Bk = par.vartheta * L
-    Tr = p * par.theta_Tr * y_pot
-    t_cou = par.phi * (i_CB - i_ref)
-    X0 = -L + D_F + E_Bk  # D_c = D_H + X0 (C42, E^CB = 0, B_H = 0)
-    A0 = WB + Div_F + (i_CB * E_Bk + par.varpi_L * L + par.varpi_D * D_F) / n - gam * E_Bk
-    c = i_CB / n - pis  # rendement marginal de la richesse (C43), net de l'érosion visée
-    A0p = A0 - t_cou * X0 / n
-    cp = c - t_cou / n
-    k = par.nu_H * n * (1 - par.tau_H)
-    D1 = 1 - k * cp
-    e["D1"] = D1
-    if controler and not D1 > 0:
-        raise HorsDomaine(f"D1 = {D1!r} : 1 − ν_H n_a (1 − τ_H) c > 0 attendu (pôle de la richesse)")
-    D_H = par.nu_H * n * ((1 - par.tau_H) * A0p + Tr) / D1
-    Y_HS = A0p + cp * D_H
-    D_c = D_H + X0
-    T_cou = t_cou * D_c / n
-    T_H = par.tau_H * Y_HS + T_cou
-    Pi_Bk = (i_CB * E_Bk + par.varpi_L * L + par.varpi_D * (D_H + D_F)) / n
-    Div_Bk = Pi_Bk - gam * E_Bk
-    YD = WB + Tr - T_H + i_D * D_H / n + Div_F + Div_Bk
-    C = YD - gam * D_H
-    e.update(E_Bk=E_Bk, Tr=Tr, t_cou=t_cou, A0=A0, c=c, k=k, D_H=D_H, V_H=D_H, B_H=0.0, Y_HS=Y_HS, D_c=D_c,
-             T_cou=T_cou, T_H=T_H, Pi_Bk=Pi_Bk, Div_Bk=Div_Bk, YD=YD, YD_HS=YD - pis * D_H, C=C)
-    # 6. Fermeture (#44, lecture (e)) : équilibre du marché des biens, puis E1.
-    G = p * v - C - I
-    theta_G = G / (p * y_pot)
-    e.update(G=G, theta_G=theta_G)
-    # 7. Dette (bloc 9, C42) : forme fermée linéaire de l'encaisse.
-    a = i_CB / (n * Gam)
-    X = G + Tr + i_CB * D_c / n
-    D2 = 1 - par.nu_G * a
-    e.update(a=a, X=X, D2=D2)
-    if controler and not D2 > 0:
-        raise HorsDomaine(f"D2 = {D2!r} : 1 − ν_G i_CB/(n_a Γ̄) > 0 attendu (existence de l'encaisse)")
-    M_G = par.nu_G * X / (Gam * D2)
-    B = D_c + M_G  # E^CB = 0
-    PB = G + Tr + i_CB * B / n
-    B_CB = par.theta_CB * B
-    L_CB = max(M_G - B_CB, 0.0)
-    Res = max(B_CB - M_G, 0.0)
-    B_Bk = B - B_CB
-    Pi_CB = i_CB * M_G / n
-    interets = i_CB * B / n
-    Em = G + Tr + interets - T_H - T_F - Pi_CB + par.nu_G * PB - M_G
-    e.update(M_G=M_G, M_G_star=par.nu_G * PB, B=B, PB=PB, B_CB=B_CB, B_Bk=B_Bk, L_CB=L_CB, Res=Res, E_CB=0.0,
-             Pi_CB=Pi_CB, interets=interets, Em=Em, r_hat=r, pi_e=pi)
-    # Conditions des formes fermées, écrites en montants (aucune division par un encours qui peut être nul).
-    # Existence du dividende de la banque : n_a Π^Bk − n_a γ̄ E^Bk ≥ 0 ; la marge publiée la rapporte à L
-    # (« par an », sec:banque-stationnaire), sans objet si L = 0 (lv* = 0, domaine fermé).
-    existence_montant = n * Pi_Bk - n * gam * E_Bk
-    e["existence_Bk_montant"] = existence_montant
-    e["existence_Bk"] = existence_montant / L if L != 0 else math.nan
-    # Plafond de E1 : ν_G PB − Γ̄ G > 0, soit une marge 1 − Γ̄ (G/PB)/ν_G > 0 quand PB > 0.
-    marge_E1_montant = par.nu_G * PB - Gam * G
-    e["marge_E1_montant"] = marge_E1_montant
+    rho_bar = resolveur.taux(entrees, r).rho_L if rho_bar_L is None else rho_bar_L
+    try:
+        etat = resolveur.etat_stationnaire(entrees, r, rho_bar)
+    except resolveur.EtatStationnaireInexistant as refus:
+        _refuser(refus.conditions, par)
+        raise
     if controler:
-        controler_etat(e, par)
-    return e
+        _refuser(resolveur.relever_conditions(etat), par)
+    return _en_dictionnaire(etat)
 
 
 def controler_etat(e: dict[str, float], par: Parametres) -> None:
     """Conditions de l'état résolu `e` (formes fermées, en montants) ; lève `HorsDomaine`.
 
-    Appelée par `etat_stationnaire` (contrôle activé) ; appelable seule sur un état donné.
+    Appelée seule sur un état donné ; `etat_stationnaire` (contrôle activé) juge les mêmes conditions. D1 et D2
+    n'y sont pas jugées (elles le sont par `etat_stationnaire`, à la résolution).
     """
-    if not e["existence_Bk_montant"] >= 0:
-        raise HorsDomaine(f"condition d'existence du dividende de la banque : n_a Π^Bk − n_a γ̄ E^Bk = "
-                          f"{e['existence_Bk_montant']!r} < 0 (sec:banque-stationnaire)")
-    # Inégalité large, comme l'existence du dividende de la banque : Div_F = 0 est encore un état stationnaire,
-    # le plancher max(0, ·) de F3 y est atteint sans être contraignant (réponse (b) de `macro`, rang 7).
-    if not e["Div_F"] >= 0:
-        raise HorsDomaine(f"Div_F = {e['Div_F']!r} < 0 : dividende stationnaire ≥ 0 attendu (plancher de F3 "
-                          "non contraignant)")
-    if not e["theta_G"] > 0:
-        raise HorsDomaine(f"θ_G = {e['theta_G']!r} : θ_G > 0 attendu (demande autonome A = θ_G > 0, part de "
-                          "`macro`, § 6 ; sec:finances_publiques-conditions)")
-    if par.nu_G != 1.0 and not e["marge_E1_montant"] > 0:
-        raise HorsDomaine(f"plafond de E1 : ν_G PB − Γ̄ G = {e['marge_E1_montant']!r} ≤ 0 attendu > 0 "
-                          "(marge 1 − Γ̄ (G/PB)/ν_G ≤ 0, sec:finances_publiques-depense)")
-    if not e["B"] >= 0:
-        raise HorsDomaine(f"B = {e['B']!r} : dette brute ≥ 0 attendue (sec:finances_publiques-conditions)")
-    # Contrôles de cohérence, inatteignables sous θ_CB ∈ [0 ; 1] (contrôlé au chargement) et B ≥ 0 : B_Bk =
-    # (1 − θ_CB) B ≥ 0, B_CB = θ_CB B ≥ 0 et B_H = 0 par construction (C42). Ils gardent les formes contre
-    # une modification ultérieure de l'ordre triangulaire.
-    if not e["B_Bk"] >= 0:
-        raise HorsDomaine(f"B_Bk = {e['B_Bk']!r} : titres de la banque ≥ 0 attendus (sec:banque-conditions)")
-    if not e["B_CB"] >= 0:
-        raise HorsDomaine(f"B_CB = {e['B_CB']!r} : titres de la banque centrale ≥ 0 attendus "
-                          "(sec:banque_centrale-conditions)")
-    if e["B_H"] != 0.0:
-        raise HorsDomaine(f"B_H = {e['B_H']!r} : titres des ménages nuls attendus au socle (C42)")
+    _refuser(resolveur.relever_conditions(_etat_du_dictionnaire(e)), par, ecartees=frozenset({"D1", "D2"}))
 
 
 # --- Une évaluation des règles sur l'état d'ouverture --------------------------
 
 
 def ouverture(e: dict[str, float], par: Parametres) -> dict[str, object]:
-    """État d'ouverture du pas 0, tel que les sections le résolvent (« État initial résolu »).
+    """État d'ouverture du pas 0, tel que les sections le résolvent (« État initial résolu » ; `resolveur.ouverture`).
 
     `mu_tilde_m1` est la marge en logarithme d'ouverture μ̃_{−1} = ln(1 + μ̄), variable d'état du bloc 4 du
     schéma v2 (ADR 0012, annotation du 13/11/2026, point 1.4 ; P54, #112) ; `un_pas` ne la lit pas (P2 y garde
-    ln(P_{t−1}/UC_{t−1}), égal à 1e−15 près).
+    ln(P_{t−1}/UC_{t−1}), égal à 1e−15 près). Le registre est rendu en liste.
     """
-    n = par.n_a
-    Gr, Gam = e["Gr"], e["Gam"]
-    pr_m1 = e["pr"] * (1 + par.g_pr) ** (-1 / n)
-    P = [e["p"] * (1 + par.pi_cible) ** (-u / n) for u in range(1, n + 2)]  # P_{t−u} = P_t (1 + π̄)^{−u/n_a}
-    return {
-        "registre": P,
-        "pr": e["pr"], "N_pa": e["N_pa"], "N_m1": e["N"] * (1 + par.g_N) ** (-1 / n), "U_m1": par.U_eq,
-        "W_m1": P[0] * pr_m1 / (1 + par.mu_bar), "mu_tilde_m1": math.log(1 + par.mu_bar),
-        "ve": e["ve"], "IN_vol": e["IN_vol"], "IN": e["IN"], "K_vol": e["K_vol"], "K": e["K"],
-        "ti": e["ti"], "y_m1": e["y"] / Gr, "T_F_m1": e["T_F"] / Gam, "rho_bar_L": e["rho_bar_L"],
-        "L": e["L"], "D_F": e["D_F"], "YD_m1": e["YD"] / Gam, "D_H": e["D_H"], "B_H": 0.0,
-        "i_L": e["i_L"], "i_D": e["i_D"], "E_Bk": e["E_Bk"], "L_CB": e["L_CB"], "Res": e["Res"],
-        "B_Bk": e["B_Bk"], "B_CB": e["B_CB"], "M_G": e["M_G"], "E_CB": 0.0,
-        "r_hat": e["r_hat"], "pi_e": par.pi_cible, "pi_cible": par.pi_cible, "Y_HS_m1": e["Y_HS"] / Gam,
-        "theta_G": e["theta_G"],
-    }
+    o = _en_dictionnaire(resolveur.ouverture(_etat_du_dictionnaire(e), entrees_stationnaires(par)))
+    o["registre"] = list(o["registre"])
+    return o
 
 
 def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
@@ -668,7 +633,7 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     # Phase 1 : salaires (T2, T3), banque centrale (BC1 à BC6).
     pi_prec = P[0] / P[n] - 1  # π_{t−1} = P_{t−1}/P_{t−1−n_a} − 1
     pr_m1 = o["pr"] * (1 + par.g_pr) ** (-1 / n)
-    omega_m1 = o["W_m1"] / (P[0] * pr_m1)  # T2
+    omega_m1 = o["W_m1"] / (P[0] * pr_m1)  # T2, forme (i) déclarée (voir P2, phase 5)
     omega_c = 1 / (1 + par.mu_bar)
     lnW = (math.log(o["W_m1"]) + (math.log(1 + par.g_pr) + math.log(1 + o["pi_e"])) / n
            + par.lambda_w / n * (math.log(omega_c / omega_m1) - par.beta * (o["U_m1"] - par.U_eq)))  # T3
@@ -725,12 +690,20 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     s.update(N=N, U=U, WB=WB, y=y, y_cap=y_cap, tu=tu)
     # Phase 5 : prix (P1 à P4), puis production (N1, N6 à N10), puis acheteurs (H6, S5, E2), S6.
     xi = 1 - o["IN_vol"] / IN_star  # P1
+    # P2 et T2 sous la forme (i) : marge d'ouverture ln(P_{t−1}/UC_{t−1}) tirée du registre et de W_{t−1},
+    # forme indépendante déclarée (#125, point 3) ; le moteur lit l'état μ̃_{t−1} (P54, option (ii)). Égales
+    # à l'arrondi près sur l'état résolu, les deux formes divergent sur un état où μ̃ ≠ ln(P/UC).
     UC_m1 = o["W_m1"] / pr_m1
     mu_t = ((1 - par.lambda_mu / n) * math.log(P[0] / UC_m1)
             + par.lambda_mu / n * (math.log(1 + par.mu_bar) + par.psi_xi * xi))  # P2
     p = UC * math.exp(mu_t)  # P3 ; P4 : P_t ≡ p
     d_H, d_F, d_G = C_plan / p, I_plan / p, G_plan / p  # N6
     d = d_H + d_F + d_G
+    if d == 0.0:
+        # Le moteur rend des ventes et des volumes servis nuls à d = 0 (`nations.blocs.production.ventes`) ;
+        # le script, qui sert chaque acheteur au taux v/d, refuse ce point au lieu de le couvrir (#125, point 4).
+        raise HorsDomaine("N6 : demande adressée d = 0, taux de service v/d non défini (le moteur rend des "
+                          "volumes servis nuls ; état hors du domaine du script)")
     disponible = o["IN_vol"] + y  # calculé une fois : v et IN^vol_{t+1} sur la même valeur
     v = min(d, disponible)
     v_H, v_F, v_G = v / d * d_H, v / d * d_F, v / d * d_G
@@ -766,7 +739,10 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     s.update(amort=amort, l9=l9, l10_H=l10_H, l10_F=l10_F, Pi_av=Pi_av, T_F=T_F, D_F_star=D_F_star, T_F_e=T_F_e,
              Div_F=Div_F, Pi_Bk=Pi_Bk, Div_Bk=Div_Bk, l11a=l11a, l11b=l11b, l11c=l11c, L_1=L_1)
     # Phase 7 : titres publics (E8 à E12).
-    PB = G + Tr + i_CB * B / n  # E8
+    # E8, forme RD (M36) : paiements dus, parts non payées comprises (nulles sur le sentier) ;
+    # max(x, 0.0) propage un NaN, comme `encaisse_visee`.
+    PB = (G + Tr + max(i_CB * B / n, 0.0) + max(0.0 - Pi_CB, 0.0)
+          + (P[0] * (1 + pis) * o["theta_G"] * y_pot - G_plan) + (Tr_lev - Tr))  # E8
     M_G_star = par.nu_G * PB
     Em = G + Tr + i_CB * B / n - T_H - T_F - Pi_CB + M_G_star - o["M_G"]  # E9
     dB_CB = theta_CB * Em  # E10
@@ -1400,11 +1376,11 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "un tour", "propriété J-ν (décision du 05/10/2026, point 7)"),
     Grandeur("marge_J_nu", "marge J-ν m_ν = 1 − 1,10 Γ̄ (G/PB)/ν_G, à ν_G du point", "sans dimension", "—", "un tour",
              "propriété J-ν"),
-    Grandeur("a", "a = i_CB/(Γ̄ n_a), coefficient de la forme fermée en ν_G", "sans dimension", "—", "—",
+    Grandeur("a", "a = |i_CB|/(Γ̄ n_a), coefficient de la forme fermée en ν_G", "sans dimension", "—", "—",
              "part de `monnaie`, § 2"),
     Grandeur("x", "x = (G + Tr)/PIB, coefficient de la forme fermée en ν_G", "fraction du PIB", "PIB du pas", PAS,
              "part de `monnaie`, § 2"),
-    Grandeur("nu_G_max_D2", "ν_G maximal de D2 : 1/a (inf si a ≤ 0 : D2 sans borne)", "sans dimension", "—", "—", "part de `macro`, § 4 (D2)"),
+    Grandeur("nu_G_max_D2", "ν_G maximal de D2 : 1/a (inf si a = 0, soit i_CB = 0 : D2 sans borne)", "sans dimension", "—", "—", "part de `macro`, § 4 (D2)"),
     Grandeur("multiplicateur_nu", "effet de ν_G sur le refinancement ν_G(1 − a)/(1 − ν_G a)", "sans dimension",
              "refinancement à ν_G = 1", "—", "sec:banque-stationnaire (K22)"),
     # Caisse, domaine
@@ -1577,8 +1553,10 @@ ALLOCATIONS_MESUREES = (
 )
 TOL_INVARIANCE = 1e-12  # invariance exacte, relative
 # Sensibilité à ζ (décision de `macro`, complément de #84) : le verdict reste jugé à ζ du paramètre (8, M34) ; l'étendue
-# des allocations de la liste L2 est publiée en mesure sur la plage de la table, ζ ∈ {4 ; 8}, et à ζ = 2 en
-# illustration, sans verdict. Les allocations qui en dépendent (par r̄_α) sont mesurées, non supposées.
+# des allocations de la liste L2 est publiée en mesure sur ζ ∈ {4 ; 8}, et à ζ = 2 en illustration, sans verdict. Les
+# allocations qui en dépendent (par r̄_α) sont mesurées, non supposées. `ZETA_PLAGE` n'est pas une plage de la table :
+# la table T1 retient le seul ζ = 8 (M34, #55) ; (4 ; 8) réunit la valeur de la calibration indicative et celle de T1.
+# La sortie le dit : « calibration indicative ; table T1 » (libellé visé par `macro`, #172).
 ZETA_PLAGE = (4.0, 8.0)
 ZETA_ILLUSTRATION = 2.0
 
@@ -1631,6 +1609,16 @@ def allocations_alpha(e: dict[str, float], n_a: int) -> dict[str, float]:
     }
 
 
+def _etendue(vals) -> float:
+    """Étendue max − min ; NaN dès qu'une valeur n'est pas finie (#188). `max` et `min` ignorent un NaN qui n'est pas
+    en tête : la valeur non finie serait masquée, comme dans `_delta_r_alpha` avant `94246ac`. Sur des valeurs
+    finies, identique bit à bit à `max(vals) - min(vals)`."""
+    vals = list(vals)
+    if not all(math.isfinite(x) for x in vals):
+        return math.nan
+    return max(vals) - min(vals)
+
+
 def superneutralite(par: Parametres) -> dict[str, object]:
     """Critère 13 de la fiche 8 (#80), lecture (α) pour le verdict, (β) en mesure (part de `monnaie`, § 7).
 
@@ -1641,12 +1629,12 @@ def superneutralite(par: Parametres) -> dict[str, object]:
 
     def ecart(d, quoi=None):
         vals = [d[pi]["r_alpha"] if quoi is None else d[pi]["allocations"][quoi] for pi in POINTS_PI]
-        return max(vals) - min(vals)
+        return _etendue(vals)
 
     beta = {pi: etat_stationnaire(replace(par, pi_cible=pi, n_a=12, rbar=0.01)) for pi in POINTS_PI}
     theta_beta = [beta[pi]["theta_G"] for pi in POINTS_PI]
     alloc_b = {pi: allocations_alpha(b, 12) for pi, b in beta.items()}
-    alloc_beta = {q: max(a[q] for a in alloc_b.values()) - min(a[q] for a in alloc_b.values())
+    alloc_beta = {q: _etendue(a[q] for a in alloc_b.values())
                   for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES + ALLOCATIONS_MESUREES}
     profil = [grille[pi]["r_alpha"] for pi in PROFIL_PI]
     toutes = ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES + ALLOCATIONS_MESUREES
@@ -1664,14 +1652,14 @@ def superneutralite(par: Parametres) -> dict[str, object]:
         "delta_r_alpha_n_a": {n: ecart(autres[n]) for n in (4, 52)},
         "alpha_n_a": autres,
         "ecart_bornes": grille[0.10]["r_alpha"] - grille[0.0]["r_alpha"],
-        "ecart_profil": max(profil) - min(profil),
+        "ecart_profil": _etendue(profil),
         "marche_2_3": grille[0.03]["r_alpha"] - grille[0.02]["r_alpha"],
         "allocations": {q: ecart(grille, q) for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES
                         + ALLOCATIONS_MESUREES},
         "invariance": {q: ecart(grille, q) / abs(grille[0.02]["allocations"][q]) for q in ALLOCATIONS_INVARIANTES},
         "C_PIB_relatif_2": {pi: grille[pi]["allocations"]["C/PIB"] - grille[0.02]["allocations"]["C/PIB"]
                             for pi in (0.0, 0.10)},
-        "beta_theta_G": max(theta_beta) - min(theta_beta),
+        "beta_theta_G": _etendue(theta_beta),
         "beta_allocations": alloc_beta,
     }
 
@@ -2241,6 +2229,8 @@ ENTREES_D_ORIGINE: dict[str, float] = {
     "mu_bar": 0.25,  # μ̄ avant la décision M34 (#92) : valeur des publications barrées
     "vartheta": 0.10,  # ϑ avant la décision M34 (#130) : valeur des publications barrées
     "nu_H": 1.0,  # ν_H avant la décision M34 (#62) : valeur des publications barrées
+    "zeta": 4.0,  # ζ avant la décision M34 (#55) : valeur des publications barrées
+    "lambda_w": 1.0,  # λ_w avant la décision M34 (#45) : valeur des publications barrées
 }
 VALEURS_CONTRE_EPREUVE: tuple[tuple[str, str, str, object, str], ...] = tuple(
     ("sec:banque-stationnaire", f"illustration : {nom} à {int(round(100 * pi))} %", pub,
@@ -2342,9 +2332,114 @@ def _derivee_norme_tenue(calc: Calculs, phi: float, zeta: float, h: float = 1e-4
 
 
 def _delta_r_alpha(calc: Calculs, zeta: float) -> float:
-    """Δr̄_α = max − min de r̄_α sur {0 ; 2 % ; 10 %} à ζ donné, en point."""
+    """Δr̄_α = max − min de r̄_α sur {0 ; 2 % ; 10 %} à ζ donné, en point ; NaN dès qu'un r̄_α n'est pas fini (`max`
+    et `min` ignorent un NaN qui n'est pas en tête : la valeur non finie serait masquée, constat M1 de l'audit de
+    #173). Une ligne publiée qui lit cette valeur sort alors en écart (« script sans objet ; écart +nan »)."""
     r = [calc.r_alpha(pi, zeta) for pi in POINTS_PI]
+    if not all(math.isfinite(x) for x in r):
+        return math.nan
     return 100 * (max(r) - min(r))
+
+
+def minimum_delta_r_alpha_en_zeta(calc: Calculs, bornes: tuple[float, float] = ZETA_MINIMUM_BORNES,
+                                  tol: float = TOL_ZETA_MINIMUM) -> tuple[float, float]:
+    """(ζ*, Δr̄_α(ζ*)) : minimum de Δr̄_α en ζ sur `bornes`, Δ en point (#173, forme P273, lecture de `monnaie`).
+
+    Δr̄_α = max − min de r̄_α sur {0 ; 2 % ; 10 %}, r̄_α(2 %) étant r̄ (à quelques 1e−18 près). À la table T1, le
+    point le plus haut est r̄_α(0) de ζ = 2 à 7, puis r̄_α(10 %) ; le plus bas est r̄_α(2 %) = r̄ jusqu'au point
+    anguleux où r̄_α(0) le rejoint (ζ ≈ 63), puis r̄_α(0). Le minimum est ce point anguleux, artefact de la
+    statistique max − min et non optimum économique. ζ* est localisé par bissection de r̄_α(0 ; ζ) − r̄_α(2 % ; ζ)
+    jusqu'à une largeur `tol` (milieu de l'intervalle final ; ⌈log₂(largeur/tol)⌉ itérations, 18 sur [2 ; 200] à
+    1e−3), puis contrôlé comme minimum local : avec [a ; b] l'intervalle final et w = b − a, Δr̄_α décroît de a − w à
+    a et croît de b à b + w. Ces deux paires restent chacune d'un côté du point anguleux ; comparer Δr̄_α(ζ*) aux seules
+    extrémités a et b refuserait un vrai minimum quand ζ* tombe au-delà du point anguleux plus loin que l'extrémité
+    restée en deçà (mesuré : ν_H = 1 seul, ζ* = 64,384, écart de 1e−7 point). Ce contrôle est local ; Δr̄_α(ζ*) est
+    enfin comparé à Δr̄_α aux deux bornes de recherche (P281, constat R1 de l'audit de #173, deux évaluations de plus),
+    pour que le libellé « minimum sur [2 ; 200] » ne repose pas sur le seul voisinage de ζ*.
+
+    Refus d'argument, par `HorsDomaine`, avant toute évaluation : bornes non finies ou non croissantes, `tol` non
+    finie ou ≤ 0, borne basse ≤ 0 (ζ > 0, terme en 1/ζ de r̄_α), `tol` ≥ largeur de `bornes` (aucune bissection,
+    voisins hors de l'intervalle). Refus par `MinimumNonEncadre` (#191, P320), que `table_publiees` publie
+    « refusée » : différence de même signe (ou nulle) aux deux bornes, ou non finie (point anguleux non encadré ;
+    minimum non localisé par cette méthode) ; refus de domaine (`HorsDomaine`) de `calc.r_alpha` en un ζ évalué,
+    converti avec son message ; milieu hors de ]a ; b[ (précision de la machine, ou a + b qui déborde) ou
+    `ITERATIONS_MAX` dépassé avant la largeur `tol` ; voisin a − w ou b + w hors de `bornes`, refusé sans écrêtage
+    ni évaluation ; croisement trouvé mais Δr̄_α non décroissante à gauche ou non croissante à droite (croisement
+    non minimal) ; Δr̄_α à l'une des bornes inférieure ou égale à Δr̄_α(ζ*) (minimum aux bornes) ; un r̄_α non fini
+    à l'un des sept ζ où Δr̄_α est évaluée (r̄_α non fini), avant la comparaison qui le lirait. Chaque refus porte
+    son motif ; tout ζ passé à `calc.r_alpha` est dans `bornes`, donc > 0."""
+    a, b = bornes
+    if not (math.isfinite(a) and math.isfinite(b) and a < b and math.isfinite(tol) and tol > 0):
+        raise HorsDomaine(f"minimum de Δr̄_α en ζ : bornes [{a!r} ; {b!r}] finies et croissantes, tolérance {tol!r} "
+                          "finie et > 0 attendues")
+    if a <= 0:
+        raise HorsDomaine(f"minimum de Δr̄_α en ζ : borne basse {a!r} ≤ 0 ; ζ > 0 attendu (terme en 1/ζ de r̄_α)")
+    if tol >= b - a:
+        raise HorsDomaine(f"minimum de Δr̄_α en ζ : tolérance {tol!r} ≥ largeur {b - a!r} de [{a!r} ; {b!r}] ; "
+                          "tolérance inférieure à la largeur attendue")
+
+    def evaluer(fonction, zeta: float) -> float:
+        """`fonction(zeta)`, son refus de domaine (lecture (α) en ζ) converti en constat publié (#191)."""
+        try:
+            return fonction(zeta)
+        except MinimumNonEncadre:
+            raise
+        except HorsDomaine as refus:
+            raise MinimumNonEncadre(f"refus de domaine à ζ = {zeta!r} ({refus}) : minimum non localisé par cette "
+                                    "méthode") from refus
+
+    def ecart(zeta: float) -> float:
+        return evaluer(lambda z: calc.r_alpha(0.0, z) - calc.r_alpha(0.02, z), zeta)
+
+    fa, fb = ecart(a), ecart(b)
+    if not (math.isfinite(fa) and math.isfinite(fb) and fa * fb < 0):
+        raise MinimumNonEncadre(f"r̄_α(0) − r̄_α(2 %) vaut {fa!r} à ζ = {a!r} et {fb!r} à ζ = {b!r}, aucun "
+                                f"changement de signe sur [{a!r} ; {b!r}] : point anguleux non encadré ; minimum "
+                                "non localisé par cette méthode")
+    iterations = 0
+    while b - a > tol:
+        if iterations >= ITERATIONS_MAX:
+            raise MinimumNonEncadre(f"bissection en ζ non convergée en {ITERATIONS_MAX} itérations sur [{a!r} ; "
+                                    f"{b!r}], largeur {tol!r} non atteinte : minimum non localisé par cette méthode")
+        m = (a + b) / 2
+        if not (a < m < b):  # milieu égal à une extrémité (précision) ou non fini (a + b déborde)
+            raise MinimumNonEncadre(f"milieu {m!r} hors de ]{a!r} ; {b!r}[ (précision de la machine ou dépassement) "
+                                    f"avant la largeur {tol!r} : minimum non localisé par cette méthode")
+        fm = ecart(m)
+        iterations += 1
+        if not math.isfinite(fm):
+            raise MinimumNonEncadre(f"r̄_α(0) − r̄_α(2 %) non fini ({fm!r}) à ζ = {m!r} : minimum non localisé par "
+                                    "cette méthode")
+        if (fa < 0) == (fm < 0):
+            a, fa = m, fm
+        else:
+            b = m
+
+    def delta_fini(z: float) -> float:
+        d = evaluer(lambda x: _delta_r_alpha(calc, x), z)
+        if not math.isfinite(d):
+            raise MinimumNonEncadre(f"r̄_α non fini à ζ = {z!r} (Δr̄_α = {d!r}) : minimum non localisé par cette "
+                                    "méthode")
+        return d
+
+    zeta, w = (a + b) / 2, b - a
+    borne_basse, borne_haute = bornes
+    hors = [z for z, dedans in ((a - w, borne_basse <= a - w), (b + w, b + w <= borne_haute)) if not dedans]
+    if hors:
+        raise MinimumNonEncadre(f"voisin du contrôle de minimum local hors de [{borne_basse!r} ; {borne_haute!r}] : "
+                                f"ζ = {' et '.join(repr(z) for z in hors)} ; croisement trop près d'une borne, "
+                                "minimum non localisé par cette méthode")
+    gauche, delta_a, delta_b, droite = (delta_fini(z) for z in (a - w, a, b, b + w))
+    if not (gauche > delta_a and droite > delta_b):
+        raise MinimumNonEncadre(f"croisement trouvé mais non minimal : Δr̄_α vaut {gauche!r}, {delta_a!r}, "
+                                f"{delta_b!r} et {droite!r} à ζ = {a - w!r}, {a!r}, {b!r} et {b + w!r}")
+    delta = delta_fini(zeta)
+    delta_basse, delta_haute = delta_fini(borne_basse), delta_fini(borne_haute)
+    if not (delta_basse > delta and delta_haute > delta):
+        raise MinimumNonEncadre(f"minimum aux bornes : Δr̄_α vaut {delta!r} à ζ* = {zeta!r}, {delta_basse!r} à "
+                                f"ζ = {borne_basse!r} et {delta_haute!r} à ζ = {borne_haute!r} : le minimum sur "
+                                f"[{borne_basse!r} ; {borne_haute!r}] n'est pas au croisement")
+    return zeta, delta
 
 
 def _canal_ecarts_nominaux(calc: Calculs, zeta: float) -> float:
@@ -2526,8 +2621,9 @@ VALEURS_PUBLIEES += tuple(
      lambda c: 100 * c.alpha()["allocations"]["tu"], "D"),
     ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point", "1,197", lambda c: _delta_r_alpha(c, 2.0), "D"),
     ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point", "0,278", lambda c: _delta_r_alpha(c, 8.0), "D"),
-    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ (ζ = 68), point", "0,1614",
-     lambda c: _delta_r_alpha(c, 68.0), "D"),
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point", "0,1614", lambda c: _delta_r_alpha(c, 68.0), "D"),
+    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point", "0,1598",
+     lambda c: minimum_delta_r_alpha_en_zeta(c)[1], "D"),
     ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point", "-0,33",
      lambda c: 100 * (c.r_alpha(0.03, 2.0) - c.r_alpha(0.02, 2.0)), "D"),
     ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point", "-0,07",
@@ -2565,6 +2661,15 @@ VALEURS_PUBLIEES += tuple(
     ("sec:finances_publiques-emission", f"hausse admissible à {round(100 * pi)} %, ν_G = 1,15, %", pub,
      (lambda c, pi=pi: c.v(pi=pi, nu=_NU)["hausse_admissible"]), "A")
     for pi, pub in zip(POINTS_PI, ("15,99", "20,52", "49,77"), strict=True)
+) + tuple(
+    # Besoin d'émission stationnaire de E9 (#198, P321), rubrique « Limites » de E9 : Em = (Γ̄ − 1) B, rapporté au
+    # PIB du pas, à π̄ = 0, 2 et 10 %, ν_G retenu, n_a = 12 (grandeur « Em »). Valeurs republiées par #181 à la
+    # table T1 ; les anciennes (0,2376, 1,1048 et 6,2050 %, sortie du script au commit 1aaba84, barrées dans la
+    # source) sont dans `ANCIENNES_M34_92` du test.
+    ("sec:finances_publiques-emission",
+     f"besoin d'émission Em/PIB = (Γ̄ − 1) B/PIB (E9) à {round(100 * pi)} %, ν_G = 1,15, % du PIB du pas", pub,
+     (lambda c, pi=pi: c.v(pi=pi, nu=_NU)["Em"]), "A")
+    for pi, pub in zip(POINTS_PI, ("0,4473", "1,4902", "7,1818"), strict=True)
 ) + (
     ("sec:finances_publiques-emission", "ν_G,min au pire point (n_a = 4, 0 %)", "1,0923",
      lambda c: c.v(pi=0.0, na=4, nu=_NU)["nu_G_min"], "A"),
@@ -2708,6 +2813,12 @@ def table_publiees(calc: Calculs, liste: tuple = VALEURS_PUBLIEES,
                            "verdict": "non publiée", "categorie": categorie, "libelle": str(constat),
                            "explication": ""})
             continue
+        except MinimumNonEncadre as refus:  # minimum de Δr̄_α en ζ non encadré (#173) : refus publié, motif à l'appui
+            lignes.append({"section": section, "grandeur": description, "publie": publie, "script": math.nan,
+                           "ecart": math.nan, "seuil": 0.0 if publie == AUCUNE else comparer(publie, 0.0)[1],
+                           "verdict": "refusée", "categorie": categorie, "libelle": f"refus ({refus.motif})",
+                           "explication": ""})
+            continue
         if publie == AUCUNE:
             ecart, seuil, ok = math.nan, 0.0, math.isnan(script)
         else:
@@ -2786,11 +2897,25 @@ def plus_grand_residu(r: dict[str, object]) -> float:
     return math.inf if any(math.isnan(v) for v in valeurs_) else max(valeurs_)
 
 
+def nu_g_mesure(nu_g_retenu: float | None) -> float:
+    """ν_G de la fermeture, de la mesure de #80 et du relevé : la valeur retenue, `NU_G_RETENU` si elle vaut None
+    (colonne retirée).
+
+    La valeur 1 est refusée : elle dupliquerait la colonne du point de référence.
+    """
+    if nu_g_retenu == 1.0:
+        raise HorsDomaine("ν_G retenu = 1 : la colonne ν_G = 1 est déjà le point de référence de la grille")
+    return NU_G_RETENU if nu_g_retenu is None else nu_g_retenu
+
+
 def calculer(base: Parametres, nu_g_retenu: float | None = NU_G_RETENU) -> dict[str, object]:
-    """Calcule la grille, les contrôles, la fermeture, la mesure de #80 et la comparaison aux valeurs publiées.
+    """Calcule la grille, les contrôles, la fermeture et la mesure de #80 de la table `base`.
 
     `nu_g_retenu` : troisième colonne ν_G (1,15 par défaut, décision du 05/10/2026) ; None la retire. La valeur 1
     est refusée : elle dupliquerait la colonne du point de référence.
+
+    La comparaison aux valeurs publiées (relevé, historique, contre-épreuve) n'est pas calculée ici : elle porte sur
+    la table de référence seule (`publier`, #185, option (a) de P313), et une variante de `base` n'y est pas soumise.
 
     Les colonnes de la table (ν_G > 1) sont calculées d'abord, la colonne de référence ν_G = 1 ensuite : un refus
     porte le nom de la colonne et du point où il survient. Sur la colonne de référence, un plafond de E1 actif
@@ -2803,9 +2928,7 @@ def calculer(base: Parametres, nu_g_retenu: float | None = NU_G_RETENU) -> dict[
     `nu_g_retenu` vaut None (voir `Calculs` et `nu_g_mesure`).
     """
     declares = controler_domaine(base)
-    if nu_g_retenu == 1.0:
-        raise HorsDomaine("ν_G retenu = 1 : la colonne ν_G = 1 est déjà le point de référence de la grille")
-    calc = Calculs(base, NU_G_RETENU if nu_g_retenu is None else nu_g_retenu)
+    calc = Calculs(base, nu_g_mesure(nu_g_retenu))
     points = [(pi, na) for pi in POINTS_PI for na in POINTS_NA]
     nus = ([nu_g_retenu] if nu_g_retenu is not None else []) + [1.0]
     grille, ctrl, niveaux, hors_reference = {}, {}, {}, {}
@@ -2844,17 +2967,24 @@ def calculer(base: Parametres, nu_g_retenu: float | None = NU_G_RETENU) -> dict[
         "parametres": base, "declares": declares, "nu_g_retenu": nu_g_retenu, "grille": grille, "controles": ctrl,
         "reference_hors_domaine": hors_reference,
         "niveaux": niveaux, "propositions": propositions, "republication": republication,
-        "fermeture": calc.fermeture(), "superneutralite": calc.alpha(), "publiees": table_publiees(calc),
-        "historique": table_historique(calc),
-        "contre_epreuve": table_publiees(Calculs(replace(base, **ENTREES_D_ORIGINE), calc.nu_g_retenu),
-                                         VALEURS_CONTRE_EPREUVE),
+        "fermeture": calc.fermeture(), "superneutralite": calc.alpha(),
         "cf": {pi: calc.v(pi, 12, 1.0, "C-F") for pi in POINTS_PI},
     }
 
 
-def nu_g_mesure(r: dict[str, object]) -> float:
-    """ν_G de la fermeture et de la mesure de #80 : la valeur retenue, `NU_G_RETENU` si la colonne est retirée."""
-    return NU_G_RETENU if r["nu_g_retenu"] is None else r["nu_g_retenu"]
+def publier(nu_g_retenu: float | None = NU_G_RETENU) -> dict[str, object]:
+    """Relevé des valeurs publiées en vigueur, historique et contre-épreuve, sur la table de référence `Parametres()`.
+
+    Les valeurs publiées sont celles de la table de référence : la fonction ne prend pas de table en argument, et une
+    variante ne peut pas y être soumise (#185, option (a) de P313). La contre-épreuve lit `ENTREES_D_ORIGINE` sur
+    cette même table. `nu_g_retenu` : comme pour `calculer` (ν_G de la mesure de #80 et de la fermeture).
+    """
+    calc = Calculs(Parametres(), nu_g_mesure(nu_g_retenu))
+    return {
+        "publiees": table_publiees(calc), "historique": table_historique(calc),
+        "contre_epreuve": table_publiees(Calculs(replace(calc.base, **ENTREES_D_ORIGINE), calc.nu_g_retenu),
+                                         VALEURS_CONTRE_EPREUVE),
+    }
 
 
 def _f(x: float, chiffres: int = 10) -> str:
@@ -2878,8 +3008,24 @@ def _titre_nu(nu: float) -> str:
     return f"ν_G = {_f(nu)} (valeur retenue)"
 
 
+SANS_OBJET_NON_FINI = "sans objet (valeur non finie)"  # verdict du rendu sur une mesure non finie (#188)
+
+
+def _verdict_seuil(valeurs, seuil: float, tenu: str = "tenu", non_tenu: str = "non tenu (défaut connu, #80)") -> str:
+    """Verdict « max(valeurs) ≤ seuil » du rendu ; « sans objet (valeur non finie) » dès qu'une valeur n'est pas
+    finie (#188) : une comparaison à NaN est fausse et rendrait « non tenu », et `max` ignore un NaN hors de tête."""
+    valeurs = list(valeurs)
+    if not all(math.isfinite(v) for v in valeurs):
+        return SANS_OBJET_NON_FINI
+    return tenu if max(valeurs) <= seuil else non_tenu
+
+
 def afficher(r: dict[str, object], sortie=None) -> None:
-    """Publie la grille complète, les contrôles et la comparaison aux valeurs publiées (texte déterministe)."""
+    """Publie la grille complète, les contrôles et la comparaison aux valeurs publiées (texte déterministe).
+
+    La comparaison (relevé, historique, contre-épreuve) n'est imprimée que si `r` porte le résultat de `publier` :
+    un résultat de `calculer` seul (variante de la table) s'arrête à la configuration de contrôle C-F.
+    """
     out = sortie or sys.stdout
 
     def p(texte: str = "") -> None:
@@ -2975,7 +3121,8 @@ def afficher(r: dict[str, object], sortie=None) -> None:
         p(f"- ν_G = 1, π̄ = {_f(100 * pi)} %, n_a = {na} : {constat_reference(marge)}")
     p()
     fe = r["fermeture"]
-    p(f"## Fermeture (#44, lecture (e)) : sensibilité de θ_G à r̄ (π̄ = 2 %, n_a = 12, ν_G = {_f(nu_g_mesure(r))} ; "
+    nu_mesure = nu_g_mesure(r["nu_g_retenu"])  # ν_G de la fermeture et de la mesure de #80
+    p(f"## Fermeture (#44, lecture (e)) : sensibilité de θ_G à r̄ (π̄ = 2 %, n_a = 12, ν_G = {_f(nu_mesure)} ; "
       "identique bit à bit à ν_G = 1, C59)")
     p(f"- dθ_G/dr̄ = {_f(fe['dtheta_G_dr'], 6)} (% de la production par point de r̄ ; différence centrée, "
       f"pas {fe['pas']:g} ; erreur déclarée {_f(fe['erreur'], 3)})")
@@ -2995,11 +3142,11 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     for n, d in sn["alpha_n_a"].items():
         p(f"- n_a = {n} : r̄_α = " + " | ".join(f"{100 * d[pi]['r_alpha']:.6f} %" for pi in POINTS_PI)
           + f" ; Δr̄_α = {100 * sn['delta_r_alpha_n_a'][n]:.6f} point")
-    p(f"- verdict : Δr̄_α = max − min sur {{0 ; 2 ; 10 %}}, n_a = 12, ν_G = {_f(nu_g_mesure(r))} (identique bit à bit à "
+    p(f"- verdict : Δr̄_α = max − min sur {{0 ; 2 ; 10 %}}, n_a = 12, ν_G = {_f(nu_mesure)} (identique bit à bit à "
       "ν_G = 1, C59) : "
       f"{100 * sn['delta_r_alpha']:.6f} point ; "
       f"seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : "
-      f"{'tenu' if sn['delta_r_alpha'] <= SEUIL_SUPERNEUTRALITE else 'non tenu (défaut connu, #80)'}")
+      f"{_verdict_seuil([sn['delta_r_alpha']], SEUIL_SUPERNEUTRALITE)}")
     p(f"- écart entre les bornes r̄_α(10 %) − r̄_α(0) : {100 * sn['ecart_bornes']:+.6f} point ; écart maximal sur le "
       f"profil : {100 * sn['ecart_profil']:.6f} point ; marche de 2 à 3 % : {100 * sn['marche_2_3']:+.6f} point")
     al = sn["allocations"]
@@ -3007,23 +3154,25 @@ def afficher(r: dict[str, object], sortie=None) -> None:
         p(f"- allocations (α) à π* = {_f(100 * pi)} % : " + " ; ".join(
             f"{q} {_f(a['allocations'][q], 9)}" for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES
             + ALLOCATIONS_MESUREES))
-    verdict = max(al[q] for q in ALLOCATIONS_VERDICT) <= SEUIL_SUPERNEUTRALITE
-    invariance = max(sn["invariance"].values()) <= TOL_INVARIANCE
+    verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
+    invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
     p("- verdict des allocations (liste L2), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
-      + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {'tenu' if verdict else 'non tenu (défaut connu, #80)'}")
+      + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
     p("- invariance exacte (écart relatif max − min, seuil " + f"{TOL_INVARIANCE:g}) : " + " ; ".join(
-        f"{q} {_f(v, 3)}" for q, v in sn["invariance"].items()) + f" : {'tenue' if invariance else 'NON TENUE'}")
+        f"{q} {_f(v, 3)}" for q, v in sn["invariance"].items()) + f" : {invariance}")
     p("- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_MESUREES))
     p("- lecture (β) (r̄ = 1 % à chaque π*, mesure sans verdict) : "
       f"écart de θ_G {100 * sn['beta_theta_G']:.6f} point ; "
       + " ; ".join(f"{q} {100 * v:.6f}" for q, v in sn["beta_allocations"].items()))
     p(f"- sensibilité à ζ (mesure, décision de `macro`) : verdict jugé à ζ = {_f(base.zeta)} ; étendue max − min sur "
-      "{0 ; 2 ; 10 %}, n_a = 12, ν_G = " + _f(nu_g_mesure(r)) + ", en point, sur la plage de la table ζ ∈ {"
-      + " ; ".join(_f(z) for z in ZETA_PLAGE) + f"}} et à ζ = {_f(ZETA_ILLUSTRATION)} en illustration, sans verdict")
+      "{0 ; 2 ; 10 %}, n_a = 12, ν_G = " + _f(nu_mesure) + ", en point, sur ζ ∈ {"
+      + " ; ".join(_f(z) for z in ZETA_PLAGE) + "} (calibration indicative ; table T1) et à ζ = "
+      + f"{_f(ZETA_ILLUSTRATION)} en illustration, sans verdict")
     for z, d in sn["zeta"].items():
-        statut = "plage de la table" if z in ZETA_PLAGE else "illustration, sans verdict"
+        statut = ("table T1" if z == base.zeta else "calibration indicative" if z in ZETA_PLAGE
+                  else "illustration, sans verdict")
         p(f"  - ζ = {_f(z)} ({statut}) : Δr̄_α {100 * d['delta_r_alpha']:.6f} ; " + " ; ".join(
             f"{q} {100 * v:.6f}" for q, v in d["allocations"].items()))
     p("  - allocations dépendantes de ζ (par r̄_α ; écart relatif > " + f"{TOL_INVARIANCE:g} entre ζ ∈ "
@@ -3036,8 +3185,11 @@ def afficher(r: dict[str, object], sortie=None) -> None:
           f"distribution {_f(v['distribution'], 6)} ; "
           f"dividendes/ventes {_f(v['Div_F_sur_ventes'], 6)} %")
     p()
+    if "publiees" not in r:  # résultat de `calculer` seul : aucune comparaison aux valeurs publiées (#185)
+        return
+
     def ligne(l: dict[str, object]) -> None:
-        comparaison = ("" if l["publie"] == AUCUNE
+        comparaison = ("" if l["publie"] == AUCUNE or l["verdict"] == "refusée"
                        else f"écart {l['ecart']:+.3g} (seuil {l['seuil']:.1g}) : ")
         p(f"- [{l['categorie']}] {l['section']} — {l['grandeur']} : publié {l['publie']} ; "
           f"script {l['libelle'] or _f(l['script'], 9)} ; {comparaison}{l['verdict']}"
@@ -3047,16 +3199,19 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     p("## Valeurs publiées en vigueur : comparaison à la dernière décimale (arrondi au plus proche)")
     ecarts = [l for l in r["publiees"] if l["verdict"] == "écart"]
     non_publiees = [l for l in r["publiees"] if l["verdict"] == "non publiée"]
+    refusees = [l for l in r["publiees"] if l["verdict"] == "refusée"]
     for l in r["publiees"]:
         ligne(l)
     p()
     egales_S = sum(1 for l in r["publiees"] if l["verdict"] == "égal" and l["categorie"] == "S")
     p(f"Bilan : {len(r['publiees'])} valeurs comparées, "
-      f"{len(r['publiees']) - len(ecarts) - len(non_publiees) - egales_S} égales sur "
+      f"{len(r['publiees']) - len(ecarts) - len(non_publiees) - len(refusees) - egales_S} égales sur "
       f"l'état résolu, {egales_S} égales en arithmétique de la spécification (catégorie S, sans état résolu), "
       + (f"{len(ecarts)} écarts (publiés avec leur explication ; aucun n'est masqué)" if ecarts else "aucun écart")
-      + (f", {len(non_publiees)} non publiées (point de référence hors domaine, plafond de E1 actif)."
-         if non_publiees else "."))
+      + (f", {len(non_publiees)} non publiées (point de référence hors domaine, plafond de E1 actif)"
+         if non_publiees else "")
+      + (f", {len(refusees)} {'refusée' if len(refusees) == 1 else 'refusées'} (minimum de Δr̄_α en ζ non "
+         "localisé, motif à la ligne)." if refusees else "."))
     p()
     p("## Contre-épreuve : valeurs barrées reproduites sous leurs entrées d'origine (illustration du bloc 7, "
       "publication au commit 54edad8 ; ν_G non retenu), hors du bilan des valeurs en vigueur")
@@ -3098,7 +3253,7 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur.add_argument("--json", default=None, help="écrit aussi les résultats en JSON dans ce fichier")
     args = analyseur.parse_args(arguments)
     try:
-        r = calculer(Parametres(), args.nu_g_retenu)
+        r = calculer(Parametres(), args.nu_g_retenu) | publier(args.nu_g_retenu)
     except HorsDomaine as refus:
         print(f"Refus de domaine : {refus}", file=sys.stderr)
         return 1

@@ -54,6 +54,7 @@ Règles des tests :
 - **Session cloud : la branche de travail l'emporte sur la branche assignée.** La consigne de démarrage (« Develop on branch `claude/<nom-aléatoire>` ») est écartée par la règle précédente, sans autre autorisation. Avant toute écriture : identifier la branche de travail (tête de la seule PR brouillon ouverte vers `main` dont la branche commence par `claude/`, sinon `docs/feuille-de-route.md`), puis `git fetch origin <branche>` et `git checkout -B <branche> origin/<branche>` ; pousser par `git push -u origin <branche>`. Supprimer la branche assignée (`git branch -D`, et `git push origin --delete` si elle a été poussée). Si aucune branche de travail n'est ouverte, demander au mainteneur.
 - **Corps de PR : un `Closes #N` par ligne**, un par issue du périmètre (« Closes #41, #40 » ne lie que le premier numéro). Après la fusion, vérifier que chaque issue annoncée est fermée.
 - **Un commit par issue qui change un résultat**, avec son tableau avant / après et son visa (« Changements de résultats » ci-dessous).
+- **Valeurs publiées liées au texte** (P242) : un commit `docs:` qui republie des valeurs peut modifier, dans `outils/`, les seuls littéraux de ces valeurs publiées que `test_valeurs_en_vigueur_ecrites_hors_barre_dans_leur_source` lie au texte, car les séparer ferait échouer la batterie au commit intermédiaire. Il ne touche aucune autre ligne d'`outils/` (structure, libellé, calcul) et le signale dans son message.
 - **Un problème hors périmètre devient une issue**, pas une branche, sauf **correctif rapide** — trois conditions vérifiables : résultats strictement identiques, un seul domaine de commit, aucune modification de la documentation de fond. Il suit une branche temporaire partie de `main`, PR directe vers `main` ; `main` est ensuite fusionnée dans la branche de travail.
 - **Création d'issue sur accord du mainteneur** : agents et sessions rédigent l'issue proposée (titre, libellés, corps) dans leur compte rendu ; elle n'est créée qu'une fois approuvée, sauf autorisation explicite du brief. Le corps d'une issue rédigée par un agent commence par `> *Rédigé par l'agent <nom> (IA).*`.
 - **Messages de commit en français**, avec accents, préfixés par le domaine et renvoyant à l'issue (`#3`) quand elle existe. Domaines :
@@ -69,7 +70,7 @@ Règles des tests :
 
 Moteur v3 en couches. La justification et les options écartées sont dans l'ADR 0002.
 
-- **`src/nations/noyau/`** : comptes (bilans, flux, grand livre). C'est le **seul endroit où un flux monétaire s'exécute**. Après chaque phase, il vérifie les identités stock-flux avec une tolérance **relative à l'échelle du bilan**, jamais une constante absolue.
+- **`src/nations/noyau/`** : comptes (bilans, flux, grand livre). C'est le **seul endroit où un flux monétaire s'exécute**. Après chaque phase, il vérifie les identités stock-flux avec une tolérance **relative à l'échelle du bilan, augmentée des flux bruts de l'identité** (ADR 0017), jamais une constante absolue.
 - **`src/nations/blocs/`** : un module par bloc de la spécification (production, travail, prix, ménages, investissement, banque, banque centrale, État…).
   - Un bloc lit l'état d'ouverture et rend des flux proposés et des variables nouvelles.
   - **Aucun état caché** : ni attribut créé à la volée, ni `getattr` avec valeur par défaut.

@@ -3,13 +3,15 @@
 `ReleveDesResidus` est un observateur (E1) : il tient, hors de l'état, pour
 chaque clôture de phase, le rapport résidu / S de chaque identité vérifiée
 (instance la plus éloignée de zéro, `ClotureDePhase.rapports`) et, en phase 9,
-l'écart |V^stock − V^flux| / S de chaque secteur. Il publie deux grandeurs,
-chacune avec sa définition, son unité, son dénominateur et sa fenêtre
-(`grandeurs`) :
+pour chaque secteur, le rapport de l'incrément de l'identité cumulée
+(`eq:noyau-tolerance-cumulee`, jugé par le noyau) et le niveau
+|V^stock − V^flux| / S (`NIVEAU_IDENTITE_CUMULEE`, publié sans jugement ;
+ADR 0017, points 8 et 9). Il publie deux grandeurs, chacune avec sa
+définition, son unité, son dénominateur et sa fenêtre (`grandeurs`) :
 
 - le **maximum sur la fenêtre** du rapport résidu / S, par identité ;
-- la **trajectoire de l'accumulation** de l'identité cumulée
-  (`eq:noyau-tolerance-cumulee`), par secteur, un point par pas.
+- la **trajectoire de l'accumulation** de l'identité cumulée, son niveau, par
+  secteur, un point par pas.
 
 Unité : sans dimension (résidu / S). Dénominateur : S, échelle du bilan
 évaluée à l'ouverture du pas (P33 (a)) ; pour une identité de ligne, le plus
@@ -28,10 +30,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from nations.noyau.grand_livre import ClotureDePhase
+from nations.noyau.identites import NIVEAU_CUMULE
 from nations.observation.observateur import Evenement, FinDePas
 
-# Règle de l'identité cumulée, telle que la nomment les rapports de la phase 9.
+# Règle de l'incrément de l'identité cumulée, telle que la nomment les rapports de la phase 9.
 IDENTITE_CUMULEE = "eq:noyau-tolerance-cumulee"
+# Nom du niveau de l'identité cumulée dans les mêmes rapports, distinct de celui de l'incrément.
+NIVEAU_IDENTITE_CUMULEE = NIVEAU_CUMULE
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,7 +93,7 @@ class ReleveDesResidus:
     def accumulation(self, secteur: str) -> tuple[tuple[int, float], ...]:
         """Trajectoire de |V^stock − V^flux| / S du secteur : (t, rapport), un point par pas."""
         return tuple((t, rapport) for t, phase, nom, objet, rapport in self._releves
-                     if nom == IDENTITE_CUMULEE and objet == secteur)
+                     if nom == NIVEAU_IDENTITE_CUMULEE and objet == secteur)
 
     def accumulation_maximale(self) -> tuple[float, int | None, str | None]:
         """Accumulation de la fenêtre : max, sur les secteurs et les pas, de |V^stock − V^flux| / S.
@@ -98,7 +103,7 @@ class ReleveDesResidus:
         C'est, pour une graine, la grandeur A du jalon J2 (#98) : sans
         dimension, S à l'ouverture du pas, fenêtre des pas relevés.
         """
-        rapport, t, _, secteur = self.maximum(IDENTITE_CUMULEE)
+        rapport, t, _, secteur = self.maximum(NIVEAU_IDENTITE_CUMULEE)
         return rapport, t, secteur
 
     def grandeurs(self) -> tuple[Grandeur, Grandeur]:

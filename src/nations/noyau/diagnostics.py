@@ -22,9 +22,16 @@ import math
 def rapport_a_l_echelle(residu: float, echelle: float) -> float:
     """|résidu| / S, sans division par une échelle nulle.
 
-    Une échelle nulle ne survient que pour une ligne dont aucun montant n'est
-    non nul (ADR 0012, point 9) : le résidu y est alors nul par construction,
-    et le rapport vaut 0 ; un résidu non nul sur une échelle nulle vaut l'infini.
+    Le noyau ne passe jamais d'échelle nulle : les S des secteurs sont
+    contrôlés > 0 à l'ouverture, avant tout diagnostic qui porte un résidu, et
+    l'échelle d'une ligne retombe, quand aucun montant n'est non nul, sur le
+    plus petit S des secteurs de la ligne au catalogue (ADR 0016, I). Une
+    échelle nulle n'implique donc pas un résidu nul : l'hypothèse « résidu nul
+    par construction » est démentie pour une contrepartie de règlement, dont
+    la porte compare deux calculs flottants d'une même variation (ADR 0016,
+    point 7). La garde reste pour tout autre constructeur d'`ArretNoyau` :
+    un diagnostic ne lève pas en se construisant (ADR 0016, V6). Un résidu
+    nul sur une échelle nulle vaut 0, un résidu non nul l'infini.
     """
     try:
         return abs(residu) / echelle
@@ -38,7 +45,8 @@ class ArretNoyau(Exception):
     Champs : pas `t` ; `phase` (sous-phase comprise : `"8b"`) ; `regle`
     (label `eq:` de l'identité ou nom de la règle) ; `secteur` (ou payeur) ;
     `ligne` et `terme` s'il y a lieu ; `residu`, `echelle` (S), `rapport`
-    (résidu / S) et `tolerance` (ε ou ε_V) pour une identité ; `moyen`
+    (résidu / S), `tolerance` (ε) et `flux_bruts` (F, flux bruts de l'identité,
+    en u.m. ; ADR 0017, point 16) pour une identité ; `moyen`
     (moyen de paiement), `position_debut` et `position_fin` de phase
     rapportées à S, et `lignes_debitrices` (lignes de la phase qui débitent
     le moyen) pour un défaut de caisse. Un champ sans objet vaut `None`.
@@ -57,6 +65,7 @@ class ArretNoyau(Exception):
         residu: float | None = None,
         echelle: float | None = None,
         tolerance: float | None = None,
+        flux_bruts: float | None = None,
         moyen: str | None = None,
         position_debut: float | None = None,
         position_fin: float | None = None,
@@ -73,6 +82,7 @@ class ArretNoyau(Exception):
         self.rapport = (None if residu is None or echelle is None
                         else rapport_a_l_echelle(residu, echelle))
         self.tolerance = tolerance
+        self.flux_bruts = flux_bruts
         self.moyen = moyen
         self.position_debut = position_debut
         self.position_fin = position_fin
@@ -114,6 +124,8 @@ class ArretNoyau(Exception):
             details.append(f"résidu/S {self.rapport!r}")
         if self.tolerance is not None:
             details.append(f"tolérance {self.tolerance!r}")
+        if self.flux_bruts is not None:
+            details.append(f"flux bruts F {self.flux_bruts!r}")
         texte = self.message
         if tete:
             texte = f"{tete} : {texte}"

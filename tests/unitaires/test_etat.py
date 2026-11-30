@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nations.etat import schema, unites
+from nations.etat import prix, schema, unites
 from nations.etat.sauvegarde import SauvegardeRefusee, charger, sauvegarder
 from nations.etat.schema import (
     CHAMPS,
@@ -30,6 +30,7 @@ from nations.etat.schema import (
     Invariance,
     VariableEtat,
 )
+from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
 from nations.noyau.grand_livre import FluxPropose, ouvrir_pas
@@ -51,10 +52,10 @@ VARIABLES_DES_BLOCS = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W":
 
 @dataclasses.dataclass(frozen=True)
 class CadreDouble:
-    """Double des paramètres du cadre (#97) : les deux tolérances, sans dimension."""
+    """Double des paramètres du cadre (#97) : la tolérance ε, sans dimension (ε_V fusionnée
+    dans ε, ADR 0017, point 13)."""
 
     tolerance_identite_pas: float = EPS
-    tolerance_identite_cumulee: float = EPS
 
 
 def etat_pays(identifiant="A", graine=1, t=0, registre=None, **positions):
@@ -106,6 +107,20 @@ def etats_tires(rng, n=3):
             return float(rng.uniform(-0.999, 10.0))
         if nom in ("IN_vol", "N") and rng.integers(0, 4) == 0:
             return (0.0, -0.0)[int(rng.integers(0, 2))]
+        if nom == "mu_tilde":
+            # |μ̃| ≤ ln(DBL_MAX) (#158) : signe quelconque, −0,0, sous-normaux et bornes compris ;
+            # petits normaux par la loi de `tirage` à exposant ≤ 8 (|μ̃| < 2^9 < ln(DBL_MAX)),
+            # que le tirage uniforme sur [−L ; L] ne produit presque jamais.
+            choix = int(rng.integers(0, 5))
+            if choix == 0:
+                return (prix.BORNE_MU_TILDE, -prix.BORNE_MU_TILDE)[int(rng.integers(0, 2))]
+            if choix == 1:
+                sous_normal = math.ulp(0.0) * float(rng.integers(1, 1000))
+                return (-0.0, 0.0, sous_normal, -sous_normal)[int(rng.integers(0, 4))]
+            if choix == 2:
+                signe = -1.0 if rng.integers(0, 2) else 1.0
+                return signe * float(rng.uniform(1.0, 2.0)) * 2.0 ** float(rng.integers(-1000, 9))
+            return float(rng.uniform(-prix.BORNE_MU_TILDE, prix.BORNE_MU_TILDE))
         if nom in schema.DOMAINES_DES_BLOCS:
             return tirage_positif()
         return tirage()
@@ -116,6 +131,10 @@ def etats_tires(rng, n=3):
                           else int(rng.integers(0, 10**6)) if v.type is int
                           else tirage_du_domaine(v.nom))
                   for v in VARIABLES}
+        # Condition jointe `stock_vide_sans_valeur` (#122) : IN tiré dans {0,0 ; −0,0} quand
+        # IN^vol est nul.
+        if champs["IN_vol"] == 0.0:
+            champs["IN"] = (0.0, -0.0)[int(rng.integers(0, 2))]
         etats.append(EtatPays(identifiant=f"pays-{k:02d}", graine=int(rng.integers(0, 2**63)),
                               **champs))
     return tuple(etats)
@@ -257,11 +276,11 @@ def test_variables_des_blocs_du_schema_v5():
                                           + investissement.VARIABLES
                                           + banque.VARIABLES + banque_centrale.VARIABLES
                                           + finances_publiques.VARIABLES)
-    # μ̃, r̂*, i_L, i_D, YD_{t−1}, T_{F,t−1} et ϱ̄_L : finitude seule, sans domaine propre (point
-    # 1.4 de l'annotation du 13/11/2026 ; ADR 0013, annotation du 14/11/2026, point 4 ;
-    # annotation du 14/11/2026 (rang 1b de J3-d1), point 1).
+    # r̂*, i_L, i_D, YD_{t−1}, T_{F,t−1}, ϱ̄_L et Y^HS_{t−1} : finitude seule, sans domaine propre
+    # (ADR 0013, annotation du 14/11/2026, point 4 ; annotation du 14/11/2026 (rang 1b de
+    # J3-d1), point 1). μ̃ a un domaine de représentabilité depuis #158 (ADR 0016, point 18.1).
     assert set(schema.DOMAINES_DES_BLOCS) == {v[0] for v in blocs} - {
-        "mu_tilde", "r_hat_etoile", "i_L", "i_D", "YD_m1", "T_F_m1", "varrho_bar_L", "Y_HS_m1"}
+        "r_hat_etoile", "i_L", "i_D", "YD_m1", "T_F_m1", "varrho_bar_L", "Y_HS_m1"}
 
 
 def test_cloture_du_noyau_couvre_exactement_ses_variables_d_etat():
@@ -306,8 +325,8 @@ def test_echelle_hors_de_l_etat_recalculee_a_la_reprise():
 
 def test_etat_pays_satisfait_l_etat_d_ouverture_du_noyau():
     """Le noyau ouvre un pas sur le vrai schéma : t entier, positions et V^flux en float."""
-    # V^flux décalées de quelques ulp de V^stock (sous ε_V) : le noyau les lit
-    # dans l'état, il ne les recalcule pas des positions.
+    # V^flux décalées de quelques ulp de V^stock : le noyau les lit dans l'état,
+    # il ne les recalcule pas des positions.
     base = etat_pays(t=5)
     decalees = {}
     for k, s in enumerate(cat.SECTEURS, start=1):
@@ -375,6 +394,13 @@ HORS_DOMAINE = [
     # Schéma v3 (ADR 0013, annotation du 14/11/2026, point 4 ; #61).
     ("pi_etoile", -1.0, "hors du domaine 1 \\+ π\\* > 0"),
     ("pi_etoile", -1.5, "1 \\+ π\\* > 0"),
+    # μ̃ : domaine de représentabilité |μ̃| ≤ ln(DBL_MAX) (ADR 0016, point 18.1 ; #158) ; les
+    # trois valeurs de l'issue au-delà de la borne, et le flottant voisin de chaque borne.
+    ("mu_tilde", 745.0, "hors du domaine \\|μ̃\\| ≤ ln\\(DBL_MAX\\)"),
+    ("mu_tilde", 746.0, "hors du domaine \\|μ̃\\| ≤ ln\\(DBL_MAX\\)"),
+    ("mu_tilde", -710.0, "hors du domaine \\|μ̃\\| ≤ ln\\(DBL_MAX\\)"),
+    ("mu_tilde", math.nextafter(prix.BORNE_MU_TILDE, math.inf), "\\|μ̃\\| ≤ ln\\(DBL_MAX\\)"),
+    ("mu_tilde", math.nextafter(-prix.BORNE_MU_TILDE, -math.inf), "\\|μ̃\\| ≤ ln\\(DBL_MAX\\)"),
 ]
 
 # Valeurs non finies des variables des blocs : refusées à la construction par le domaine
@@ -436,13 +462,15 @@ def test_etat_non_fini_refuse_a_la_construction(nom):
 
 
 def test_plus_l_infini_d_une_variable_a_domaine_ouvert_est_non_fini():
-    """v^e > 0, K^vol > 0, W > 0 admettaient `+inf` avant le contrôle de finitude ; μ̃, sans
-    domaine propre, admettait `NaN` : refusés désormais sous le motif « non fini »."""
+    """v^e > 0, K^vol > 0, W > 0 admettaient `+inf` avant le contrôle de finitude : refusés
+    désormais sous le motif « non fini ». μ̃, qui admettait `NaN` sans domaine propre, est
+    refusé depuis #158 par son domaine de représentabilité, qui refuse aussi `NaN`."""
     for nom in ("v_e", "K_vol", "W", "IN_vol", "N"):
         with pytest.raises(ValueError, match=f"EtatPays.{nom} : inf non fini"):
             dataclasses.replace(etat_pays(), **{nom: math.inf})
-    with pytest.raises(ValueError, match="EtatPays.mu_tilde : nan non fini"):
-        dataclasses.replace(etat_pays(), mu_tilde=math.nan)
+    for x in NON_FINIS:
+        with pytest.raises(ValueError, match="EtatPays.mu_tilde : .* hors du domaine \\|μ̃\\|"):
+            dataclasses.replace(etat_pays(), mu_tilde=x)
 
 
 def _registre_avec(u, niveau):
@@ -474,8 +502,11 @@ def test_registre_hors_domaine_refuse_a_la_construction(u, niveau):
     {"t": 0}, {"t": 10**6}, {"t": schema.T_EXCLU - 1},
     {"identifiant": "x"}, {"identifiant": "État-α"}, {"identifiant": "A B"},
     {"identifiant": "\U0001F30D"}, {"identifiant": "\u00e9"},
-    {"U": 0.0}, {"U": 1.0}, {"U": -0.0}, {"IN_vol": 0.0}, {"N": 0.0}, {"pi_e": -0.999},
-    {"mu_tilde": -3.0}, {"mu_tilde": 0.0}, {"W": 5e-324}, {"v_e": 1e300},
+    {"U": 0.0}, {"U": 1.0}, {"U": -0.0}, {"IN_vol": 0.0, "IN": 0.0}, {"N": 0.0},
+    {"pi_e": -0.999},
+    {"mu_tilde": -3.0}, {"mu_tilde": 0.0}, {"mu_tilde": -0.0},
+    {"mu_tilde": prix.BORNE_MU_TILDE}, {"mu_tilde": -prix.BORNE_MU_TILDE},
+    {"W": 5e-324}, {"v_e": 1e300},
     {"pi_etoile": -0.999}, {"pi_etoile": 0.0}, {"pi_etoile": -0.05},
     # r̂* : finitude seule, sans condition de signe (ADR 0013, annotation du 14/11/2026,
     # point 4 ; #91).
@@ -491,6 +522,27 @@ def test_valeurs_aux_bornes_du_domaine_admises(champs):
     e = dataclasses.replace(etat_pays(), **champs)
     assert all(getattr(e, nom) == valeur for nom, valeur in champs.items())
     assert charger(sauvegarder([e])) == (e,)
+
+
+def test_domaine_de_mu_tilde_garde_e_puissance_plus_et_moins_mu_finis():
+    """Critère 1 de `macro` (#158 ; ADR 0016, points 17 et 18.1) : la borne L du domaine de μ̃
+    est ln(DBL_MAX), calculée ; sa propriété est vérifiée, non un littéral : exp(±L) est fini,
+    exp(±μ̃) déborde au flottant suivant. Le prédicat du domaine admet −L, −0,0, 0,0,
+    ln(1 + μ̄) et +L, et refuse le flottant voisin de chaque borne, ±∞ et NaN, par la seule
+    fonction de domaine du schéma."""
+    borne = prix.BORNE_MU_TILDE
+    assert borne == math.log(sys.float_info.max)
+    for x in (borne, -borne):
+        assert math.isfinite(math.exp(x)) and math.isfinite(math.exp(-x))
+        with pytest.raises(OverflowError):
+            math.exp(abs(math.nextafter(x, math.copysign(math.inf, x))))
+    mu_stationnaire = math.log(1.0 + PARAMETRES_DE_REFERENCE.prix.mu_bar)
+    for x in (-borne, -0.0, 0.0, mu_stationnaire, borne):
+        assert schema.defaut_de_domaine("mu_tilde", x) is None, x
+    for x in (math.nextafter(borne, math.inf), math.nextafter(-borne, -math.inf),
+              math.inf, -math.inf, math.nan):
+        motif = schema.defaut_de_domaine("mu_tilde", x)
+        assert motif is not None and "|μ̃| ≤ ln(DBL_MAX)" in motif, x
 
 
 def test_bornes_declarees():
@@ -1096,6 +1148,12 @@ _ACCES_DYNAMIQUES = {"getattr", "setattr", "delattr", "attrgetter", "methodcalle
 # Accès dynamiques dont le nom d'attribut est le premier argument (`attrgetter(nom)`,
 # `methodcaller(nom, *args)`), et non le deuxième (`getattr(objet, nom)`).
 _NOM_EN_PREMIER = {"attrgetter", "methodcaller"}
+# Méthodes d'accès qui, passées à `methodcaller`, prennent le nom d'attribut en deuxième argument
+# (`methodcaller("__getattribute__", "etat_suivant")`, R2 de #157).
+_METHODES_D_ACCES = {"__getattribute__", "__setattr__", "__delattr__"}
+# Attributs que nul accès dynamique ne nomme par un littéral, segment par segment d'un chemin
+# pointé (`attrgetter("_pas.etat_suivant")`, R2 de #157).
+_NOMS_PROTEGES = {"etat_suivant", "_pas"}
 # Références à un accès dynamique qui ne sont pas appelées directement (alias, argument, valeur
 # rendue ; réserve r1 de l'audit du rang 2) : (fichier, fonction, instruction), liste fermée.
 # Seule admise : `poser = object.__setattr__` dans `_construire`, constructeur privé de
@@ -1129,12 +1187,43 @@ def _reference_dynamique(n, parent):
             and not (isinstance(parent, ast.Call) and parent.func is n))
 
 
-def _nom_litteral(n):
-    f = n.func
-    nom = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-    arguments = n.args[:1] if nom in _NOM_EN_PREMIER else n.args[1:2]
+def _litteral(arguments):
+    """Chaîne littérale du premier des `arguments` (liste de nœuds), sinon None."""
     return (arguments[0].value if arguments and isinstance(arguments[0], ast.Constant)
             and type(arguments[0].value) is str else None)
+
+
+def _nom_litteral(n):
+    """Nom d'attribut littéral d'un accès dynamique, sinon None ; `methodcaller` d'une méthode
+    d'accès (`__getattribute__`, `__setattr__`, `__delattr__`) : son deuxième argument."""
+    f = n.func
+    nom = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+    litteral = _litteral(n.args[:1] if nom in _NOM_EN_PREMIER else n.args[1:2])
+    if nom == "methodcaller" and litteral in _METHODES_D_ACCES:
+        return _litteral(n.args[1:2])
+    return litteral
+
+
+def _segments_litteraux(n):
+    """Segments des noms d'attribut d'un accès dynamique, chemins pointés décomposés et chaque nom
+    d'`attrgetter` compris (`attrgetter("_pas.etat_suivant", "x")` : {`_pas`, `etat_suivant`,
+    `x`}), ou None si un des noms n'est pas un littéral (R2 de #157)."""
+    f = n.func
+    nom = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+    noms = ([_litteral([a]) for a in n.args] or [None]) if nom == "attrgetter" else [
+        _nom_litteral(n)]
+    return None if None in noms else {s for x in noms for s in x.split(".")}
+
+
+def _acces_a_nom_calcule(n):
+    """Accès dynamique dont un nom d'attribut n'est pas un littéral (liste fermée des sites)."""
+    return _acces_dynamique(n) and _segments_litteraux(n) is None
+
+
+def _acces_a_nom_protege(n):
+    """Accès dynamique qui nomme par un littéral, en un segment quelconque, `etat_suivant` ou
+    `_pas` (jamais admis)."""
+    return _acces_dynamique(n) and bool((_segments_litteraux(n) or set()) & _NOMS_PROTEGES)
 
 
 def test_acces_dynamique_detecte():
@@ -1169,6 +1258,36 @@ def test_acces_dynamique_detecte():
     assert appels("operator.itemgetter(0)(x)") == []
 
 
+def test_acces_dynamique_a_chemin_pointe_ou_par_methode_d_acces_detecte():
+    """R2 de #157 : un chemin pointé est examiné segment par segment, chaque nom d'`attrgetter`
+    compris ; `methodcaller` de `__getattribute__`, `__setattr__` ou `__delattr__` nomme
+    l'attribut par son deuxième argument. Témoins : noms littéraux ordinaires, deuxième argument
+    d'une méthode ordinaire."""
+    def acces(source):
+        appel, = [n for n in ast.walk(ast.parse(source)) if _acces_dynamique(n)]
+        return appel
+
+    for source in ('operator.attrgetter("_pas.etat_suivant")(vue)',
+                   'attrgetter("x.etat_suivant")(vue)', 'attrgetter("a", "_pas")(vue)',
+                   'methodcaller("__getattribute__", "etat_suivant")(vue)',
+                   'operator.methodcaller("__setattr__", "_pas", 0.0)(vue)',
+                   'methodcaller("__delattr__", "etat_suivant")(vue)',
+                   'methodcaller("__getattribute__", "_pas.etat_suivant")(vue)'):
+        n = acces(source)
+        assert _acces_a_nom_protege(n) and not _acces_a_nom_calcule(n), source
+    for source in ('methodcaller("__getattribute__", nom)(vue)',
+                   'methodcaller("__setattr__")(vue)', 'attrgetter("a", nom)(vue)',
+                   "attrgetter(*noms)(vue)", 'attrgetter("_pas.x", nom)(vue)'):
+        n = acces(source)
+        assert _acces_a_nom_calcule(n), source
+    for source in ('attrgetter("a.b", "c")(vue)', 'methodcaller("ecrire", "etat_suivant")(vue)',
+                   'getattr(vue, "etat")', 'methodcaller("__getattribute__", "etat")(vue)'):
+        n = acces(source)
+        assert not _acces_a_nom_calcule(n) and not _acces_a_nom_protege(n), source
+    assert _segments_litteraux(acces('attrgetter("_pas.etat_suivant", "x")(vue)')) == {
+        "_pas", "etat_suivant", "x"}
+
+
 def test_acces_dynamiques_aux_attributs_liste_fermee():
     """M1 de l'audit du rang 2 (#144, point 1) : un accès dynamique à nom calculé n'existe que
     sur une liste fermée de sites, sans `_Pas` ; un nom littéral `etat_suivant` ou `_pas` n'est
@@ -1176,10 +1295,8 @@ def test_acces_dynamiques_aux_attributs_liste_fermee():
     référence à un accès dynamique qui n'est pas appelée directement (alias) est sur une liste
     fermée, `poser` de `_construire`, dont chaque appel nomme par un littéral un attribut privé
     de l'objet neuf `livre`."""
-    assert _sites(lambda n: _acces_dynamique(n) and _nom_litteral(n) is None) == (
-        ACCES_DYNAMIQUES_ADMIS)
-    assert _sites(lambda n: _acces_dynamique(n)
-                  and _nom_litteral(n) in ("etat_suivant", "_pas")) == set()
+    assert _sites(_acces_a_nom_calcule) == ACCES_DYNAMIQUES_ADMIS
+    assert _sites(_acces_a_nom_protege) == set()
     references = {(fichier, nom, ast.unparse(parent))
                   for fichier, nom, n, parent in _noeuds_de_src()
                   if _reference_dynamique(n, parent)}
@@ -1205,12 +1322,17 @@ def test_acces_dynamiques_aux_attributs_liste_fermee():
 # `builtins`), les tables d'espaces de noms (`globals`, `vars`, `sys.modules`, sous son nom,
 # importé de `sys` ou pris sur un alias de `sys` ; attributs `__globals__` d'une fonction,
 # `f_globals`, `f_builtins` et `f_locals` d'un cadre, P196) et l'importation dynamique
-# (`importlib`, `import_module`).
+# (`importlib`, `import_module`). P202 (m1 de #157) : `sys` et `os` (modules de rebond, dont
+# l'espace atteint `sys.modules` ou les primitives) ne s'emploient que pour lire un attribut
+# ordinaire (`sys.float_info`) : ni importation étoilée, ni alias lié par affectation ou passé
+# en valeur, ni `__dict__`, ni `sys` ou `os` pris comme attribut d'un objet (`os.sys`).
 EXECUTIONS_DE_TEXTE = {"eval", "exec", "compile", "__import__"}
 _ESPACES_DES_PRIMITIVES = {"builtins", "__builtins__"}
 _TABLES_D_ESPACES = {"globals", "vars"}
 _ATTRIBUTS_D_ESPACES = {"__globals__", "f_globals", "f_builtins", "f_locals"}
 _IMPORTATION_DYNAMIQUE = {"importlib", "import_module"}
+_MODULES_DE_REBOND = {"sys", "os"}
+_ATTRIBUTS_DE_REBOND = {"modules", "__dict__"}
 
 
 def _noms_importes_d_ailleurs(arbre):
@@ -1221,44 +1343,52 @@ def _noms_importes_d_ailleurs(arbre):
             for a in n.names}
 
 
-def _alias_de_sys(arbre):
-    """Noms sous lesquels le module lie `sys` (`import sys`, `import sys as s`), `sys` compris
-    dans tous les cas (au plus strict)."""
-    return {"sys"} | {a.asname or a.name for n in ast.walk(arbre) if isinstance(n, ast.Import)
-                      for a in n.names if a.name == "sys"}
+def _alias_de_rebond(arbre):
+    """Noms sous lesquels le module lie `sys` ou `os` (`import sys`, `import sys as s`,
+    `from os import sys`), `sys` et `os` compris dans tous les cas (au plus strict)."""
+    return _MODULES_DE_REBOND | {a.asname or a.name for n in ast.walk(arbre)
+                                 if isinstance(n, ast.Import | ast.ImportFrom)
+                                 for a in n.names if a.name in _MODULES_DE_REBOND}
 
 
-def _execution_de_texte(n, parent, importes=frozenset(), alias_de_sys=frozenset({"sys"})):
+def _execution_de_texte(n, parent, importes=frozenset(), alias_de_rebond=_MODULES_DE_REBOND):
     """Chemin vers une exécution de texte (voir ci-dessus) :
 
     - nom (appelé ou non, alias compris) : `eval`, `exec`, `compile`, `__import__` des
       primitives (non liés par `from <autre module> import`), `builtins`, `__builtins__`,
-      `globals`, `vars`, `importlib`, `import_module` ;
+      `globals`, `vars`, `importlib`, `import_module` ; `sys`, `os` ou un de leurs alias
+      (`alias_de_rebond`) lu autrement que pour en prendre un attribut (`m = s`, `f(sys)`) ;
     - attribut : `__self__`, `__builtins__`, `builtins`, `import_module`, `__globals__`,
-      `f_globals`, `f_builtins`, `f_locals`, `modules` pris sur `sys` ou sur un de ses alias
-      (`alias_de_sys`, `import sys as s` puis `s.modules`), ou une des quatre primitives prise
-      sur `builtins` ou `__builtins__` (`builtins.exec`) ; `re.compile`, `x.eval()` ne sont pas
-      visés ;
+      `f_globals`, `f_builtins`, `f_locals`, `sys` et `os` pris sur un objet quelconque
+      (`os.sys`), `modules` ou `__dict__` pris sur `sys`, `os` ou un de leurs alias
+      (`import sys as s` puis `s.modules`, `os.__dict__`), ou une des quatre primitives prise
+      sur `builtins` ou `__builtins__` (`builtins.exec`) ; `re.compile`, `x.eval()`,
+      `x.__dict__` ne sont pas visés ;
     - importation : de `builtins` ou d'`importlib` (`import builtins`, `from builtins import
-      eval as e`, `import importlib.util`, `from importlib import import_module`), ou de
-      `modules` depuis `sys` (`from sys import modules`).
+      eval as e`, `import importlib.util`, `from importlib import import_module`), ou, depuis
+      `sys` ou `os`, de tout leur espace (`from sys import *`), de `modules` ou de `__dict__`
+      (`from sys import modules`).
     """
     if isinstance(n, ast.Name):
         if n.id in EXECUTIONS_DE_TEXTE:
             return n.id not in importes
+        if n.id in alias_de_rebond:
+            return isinstance(n.ctx, ast.Load) and not (
+                isinstance(parent, ast.Attribute) and parent.value is n)
         return n.id in _ESPACES_DES_PRIMITIVES | _TABLES_D_ESPACES | _IMPORTATION_DYNAMIQUE
     if isinstance(n, ast.Attribute):
-        return (n.attr in _ESPACES_DES_PRIMITIVES | _ATTRIBUTS_D_ESPACES
+        return (n.attr in _ESPACES_DES_PRIMITIVES | _ATTRIBUTS_D_ESPACES | _MODULES_DE_REBOND
                 | {"__self__", "import_module"}
-                or (n.attr == "modules" and isinstance(n.value, ast.Name)
-                    and n.value.id in alias_de_sys)
+                or (n.attr in _ATTRIBUTS_DE_REBOND and isinstance(n.value, ast.Name)
+                    and n.value.id in alias_de_rebond)
                 or (n.attr in EXECUTIONS_DE_TEXTE and isinstance(n.value, ast.Name)
                     and n.value.id in _ESPACES_DES_PRIMITIVES))
     if isinstance(n, ast.alias):
         racines = _ESPACES_DES_PRIMITIVES | {"importlib"}
         if isinstance(parent, ast.ImportFrom):
             return ((parent.module or "").split(".")[0] in racines
-                    or (parent.module == "sys" and n.name == "modules"))
+                    or (parent.module in _MODULES_DE_REBOND
+                        and n.name in _ATTRIBUTS_DE_REBOND | {"*"}))
         return n.name.split(".")[0] in racines
     return False
 
@@ -1270,27 +1400,30 @@ def test_aucune_execution_de_texte_dans_src():
     arbres = {chemin.relative_to(SOURCE).as_posix(): ast.parse(
         chemin.read_text(encoding="utf-8")) for chemin in SOURCE.rglob("*.py")}
     importes = {fichier: _noms_importes_d_ailleurs(arbre) for fichier, arbre in arbres.items()}
-    alias_de_sys = {fichier: _alias_de_sys(arbre) for fichier, arbre in arbres.items()}
+    alias_de_rebond = {fichier: _alias_de_rebond(arbre) for fichier, arbre in arbres.items()}
     sites = {(fichier, nom, ast.unparse(parent if isinstance(n, ast.alias) else n))
              for fichier, nom, n, parent in _noeuds_de_src()
-             if _execution_de_texte(n, parent, importes[fichier], alias_de_sys[fichier])}
+             if _execution_de_texte(n, parent, importes[fichier], alias_de_rebond[fichier])}
     assert sites == set()
 
 
 def test_execution_de_texte_detectee():
     """Le prédicat de `test_aucune_execution_de_texte_dans_src` reconnaît chaque forme visée
     (dont les formes de l'audit du rang 4, et celles de P196 : `__globals__`, `f_globals`,
-    `f_builtins`, `f_locals`, `modules` importé de `sys`, `sys` sous alias) et ignore `compile`
-    importé d'un autre module, `re.compile`, `x.eval()`, `x.evaluer(1)`, `modules` importé d'un
-    autre module ou pris sur un autre objet."""
+    `f_builtins`, `f_locals`, `modules` importé de `sys`, `sys` sous alias ; et celles de P202 :
+    `from sys import *`, alias de `sys` lié par affectation, `os.__dict__`, `sys.__dict__`,
+    `os.sys`) et ignore `compile` importé d'un autre module, `re.compile`, `x.eval()`,
+    `x.evaluer(1)`, `modules` importé d'un autre module ou pris sur un autre objet,
+    `from re import *`, `x.__dict__` hors de `sys` et `os`, attribut ordinaire de `sys` ou
+    d'`os`."""
     def trouves(source):
         arbre = ast.parse(source)
         importes = _noms_importes_d_ailleurs(arbre)
-        alias_de_sys = _alias_de_sys(arbre)
+        alias_de_rebond = _alias_de_rebond(arbre)
         parents = {id(e): p for p in ast.walk(arbre) for e in ast.iter_child_nodes(p)}
         return [ast.unparse(parents[id(n)] if isinstance(n, ast.alias) else n)
                 for n in ast.walk(arbre)
-                if _execution_de_texte(n, parents.get(id(n)), importes, alias_de_sys)]
+                if _execution_de_texte(n, parents.get(id(n)), importes, alias_de_rebond)]
     for source in ('eval("pas.etat_" + "suivant")', "exec(texte)", "c = compile",
                    '__import__("os")', "import builtins", "from builtins import eval as e",
                    "x = __builtins__", "m.__builtins__", "builtins.exec(t)",
@@ -1306,8 +1439,24 @@ def test_execution_de_texte_detectee():
                    'import sys as s\ns.modules["builtins"]'):
         assert trouves(source), source
     assert trouves('import sys as s\ns.modules["builtins"]') == ['s.modules']
+    # P202 (m1 de #157) : importation étoilée de `sys`, alias de `sys` lié par affectation,
+    # `__dict__` de `os` ou de `sys`, `sys` pris sur `os` ; chaque forme, au site attendu.
+    for source, attendu in (
+            ('from sys import *\nmodules["builtins"]', ["from sys import *"]),
+            ("import sys as s\nm = s\nm.modules", ["s"]),
+            ("import os\nos.__dict__['__builtins__']", ["os.__dict__"]),
+            ("import sys\nsys.__dict__['modules']", ["sys.__dict__"]),
+            ("import os\nos.sys.modules['builtins']", ["os.sys"]),
+            ("from os import *", ["from os import *"]),
+            ("from os import sys as t\nt.modules", ["t.modules"]),
+            ("import sys\nf(sys)", ["sys"])):
+        assert trouves(source) == attendu, (source, trouves(source))
     for source in ("from re import compile", 'from re import compile\ncompile("a")',
                    're.compile("a")', "x.eval()", "x.evaluer(1)", "from paquet import modules",
+                   # P202 : témoins négatifs.
+                   "from re import *", "x.__dict__", 'classe.__dict__.get("__slots__", ())',
+                   "import sys\nsys.float_info.min", "import os\nos.path.join(a, b)",
+                   "from os import path", "import sys",
                    "x.modules", "import sys as s\ns.argv"):
         assert trouves(source) == [], (source, trouves(source))
 
@@ -1364,3 +1513,96 @@ def test_vue_ecrire_etat_seul_site_qui_remplit_etat_suivant():
     controle = min(n.lineno for n in ast.walk(ecrire_etat) if _nomme(n, "defaut_de_domaine"))
     enregistrement = max(n.lineno for n in ast.walk(ecrire_etat) if rempli(n))
     assert controle < enregistrement
+
+
+# --------------------------------------------------------------------------
+# Conditions jointes de l'état (#122 ; ADR 0015, point 12, S5 et S6 ; avis de `macro`)
+# --------------------------------------------------------------------------
+
+# IN^vol = 0 avec IN ≠ 0 : refusé (critère 2 de #122, écrit avant l'essai), (IN^vol, IN) ;
+# IN^vol = −0,0 compris (M1 de l'audit léger : égalité au sens `==`, non par le texte).
+STOCK_VIDE_AVEC_VALEUR = [(0.0, 100.0), (0.0, 5e-324), (0.0, -1.0), (-0.0, 100.0),
+                          (-0.0, -1.0)]
+# Bornes admises (critère 3) : (IN^vol, IN), −0,0 admis des deux côtés.
+STOCK_AUX_BORNES = [(0.0, 0.0), (0.0, -0.0), (-0.0, 0.0), (1e-12, 0.0), (5e-324, 1.0)]
+_MOTIF_C1 = "EtatPays : condition jointe stock_vide_sans_valeur violée \\(IN_vol = .*, IN = .*\\)"
+
+
+def test_liste_fermee_des_conditions_jointes():
+    """Une seule entrée (avis de `macro`) : nom, champs lus, texte ; champs déclarés ; prédicat
+    au sens `==` (vrai hors du cas IN^vol = 0, IN ≠ 0)."""
+    assert [(c.nom, c.champs, c.texte) for c in schema.CONDITIONS_JOINTES] == [
+        ("stock_vide_sans_valeur", ("IN_vol", "IN"),
+         "IN^vol = 0 ⇒ IN = 0 (N7, N8 : IN_{t+1} = cm·IN^vol_{t+1})")]
+    assert all(set(c.champs) <= set(schema.VARIABLE) for c in schema.CONDITIONS_JOINTES)
+    (c1,) = schema.CONDITIONS_JOINTES
+    assert [c1.predicat(x, y) for x, y in STOCK_AUX_BORNES] == [True] * 5
+    assert [c1.predicat(x, y) for x, y in STOCK_VIDE_AVEC_VALEUR] == [False] * 5
+    assert not c1.predicat(-0.0, 100.0) and not c1.predicat(-0.0, 5e-324)
+    # Réciproque exclue (IN = 0 avec IN^vol > 0, produit par le moteur) : admise.
+    assert c1.predicat(1.4, 0.0)
+
+
+def test_conditions_jointes_evaluees_par_la_construction_et_la_reprise_seules():
+    """Test textuel : dans `src/`, `defaut_des_conditions_jointes` n'est nommée que par
+    `_verifier_types` (`__post_init__` de `EtatPays`) et par `charger` ; ni par
+    `etat_de_cloture` ni par l'ordonnanceur (S6)."""
+    assert EtatPays.__post_init__ is schema._verifier_types
+    assert _sites(lambda n: _nomme(n, "defaut_des_conditions_jointes")) == {
+        ("nations/etat/schema.py", "_verifier_types"),
+        ("nations/etat/sauvegarde.py", "charger"),
+    }
+
+
+@pytest.mark.parametrize("stock_vol, valeur", STOCK_VIDE_AVEC_VALEUR)
+def test_stock_vide_avec_valeur_refuse_a_la_construction(stock_vol, valeur):
+    """IN^vol = 0 (ou −0) avec IN ≠ 0 : `ValueError` nommant la condition, IN_vol et IN, par
+    le constructeur comme par `dataclasses.replace`, sans réparation."""
+    champs = _champs(etat_pays())
+    champs.update(IN_vol=stock_vol, IN=valeur)
+    with pytest.raises(ValueError, match=_MOTIF_C1):
+        EtatPays(**champs)
+    with pytest.raises(ValueError, match=_MOTIF_C1):
+        dataclasses.replace(etat_pays(), IN_vol=stock_vol, IN=valeur)
+    # Depuis un état au stock vide admis, `replace` du seul IN.
+    with pytest.raises(ValueError, match=_MOTIF_C1):
+        dataclasses.replace(dataclasses.replace(etat_pays(), IN_vol=stock_vol, IN=0.0),
+                            IN=valeur)
+
+
+@pytest.mark.parametrize("stock_vol, valeur", STOCK_VIDE_AVEC_VALEUR)
+def test_stock_vide_avec_valeur_refuse_a_la_reprise(stock_vol, valeur):
+    """Un document qui porte IN^vol = 0 (ou −0) avec IN ≠ 0 est refusé à `charger`
+    (`SauvegardeRefusee`, pays nommé), donc avant tout pas."""
+    def modifier(racine):
+        racine["pays"][1]["IN_vol"] = stock_vol
+        racine["pays"][1]["IN"] = valeur
+    with pytest.raises(SauvegardeRefusee,
+                       match="condition jointe stock_vide_sans_valeur violée") as refus:
+        charger(document_modifie(modifier))
+    assert refus.value.pays == "B"
+    assert (f"IN_vol = {stock_vol!r}," in refus.value.message
+            and f"IN = {valeur!r}" in refus.value.message)
+
+
+@pytest.mark.parametrize("stock_vol, stock", STOCK_AUX_BORNES)
+def test_stock_aux_bornes_admis_aller_retour(stock_vol, stock):
+    """(0, 0), (0, −0), (−0, 0), (1e−12, 0), (5e−324, 1) : admis, et l'aller-retour rend
+    l'état bit à bit."""
+    e = dataclasses.replace(etat_pays(), IN_vol=stock_vol, IN=stock)
+    assert schema.defaut_des_conditions_jointes(_champs(e)) is None
+    repris = charger(sauvegarder([e]))
+    assert [bits(x) for x in repris] == [bits(e)]
+
+
+def test_etat_de_cloture_n_evalue_pas_les_conditions_jointes():
+    """S6 (ADR 0015, point 12.3) : appelée directement, `etat_de_cloture` construit un état
+    IN^vol = 0, IN ≠ 0 que le constructeur, `replace` et la reprise refusent ; à la clôture,
+    la condition tient par la forme de N8 (tests du socle)."""
+    champs = _champs(etat_pays())
+    champs.update(IN_vol=0.0, IN=100.0)
+    cloture = schema.etat_de_cloture(champs)
+    assert (cloture.IN_vol, cloture.IN) == (0.0, 100.0)
+    assert schema.defaut_des_conditions_jointes(champs) is not None
+    with pytest.raises(ValueError, match=_MOTIF_C1):
+        dataclasses.replace(cloture, t=1)

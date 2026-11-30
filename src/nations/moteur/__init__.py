@@ -17,7 +17,7 @@ Modules (ADR 0012, Conséquences) :
 - `registre` : avance et lectures du registre de l'indice des prix, seules
   fonctions qui l'indexent ;
 - `parametres` : `Parametre`, `TauxDeFlux`, `TauxDeCroissance` ;
-  `parametres.cadre` : n_a, n_m, ε, ε_V et `CADRE` ;
+  `parametres.cadre` : n_a, n_m, ε et `CADRE` ;
 - `diagnostics` : `DefautDeDeclaration`, `RefusDuMoteur`.
 
 `moteur` importe de `nations` le noyau, l'état et, de l'observation, son seul

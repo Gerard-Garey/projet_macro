@@ -11,6 +11,7 @@ deux tests séparés, en échec attendu strict, avec renvoi à #80.
 """
 
 import ast
+import inspect
 import io
 import math
 import re
@@ -19,6 +20,7 @@ import sys
 from dataclasses import fields, replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -80,7 +82,8 @@ def base(stationnaire):
 
 @pytest.fixture(scope="module")
 def resultat(stationnaire, base):
-    return stationnaire.calculer(base)
+    """Résultat publié par `main` : grille de `calculer` et relevé de `publier` (table de référence, #185)."""
+    return stationnaire.calculer(base) | stationnaire.publier()
 
 
 def aux_entrees_des_cas_adverses(stationnaire, base):
@@ -106,16 +109,36 @@ def relatif(a, b):
 # --- Indépendance et déterminisme (P9 ; propriété 11) -----------------------------
 
 
-def test_n_importe_que_la_bibliotheque_standard():
+def test_n_importe_que_la_bibliotheque_standard_et_le_module_feuille():
+    """Bibliothèque standard, plus le seul module feuille `nations.scenarios.stationnaire` ; jamais
+    `archive` (ADR 0015, point 14.1 ; décision S2)."""
     arbre = ast.parse(SCRIPT.read_text(encoding="utf-8"))
-    modules = set()
+    modules, de_nations = set(), set()
     for noeud in ast.walk(arbre):
         if isinstance(noeud, ast.Import):
             modules.update(a.name.split(".")[0] for a in noeud.names)
+            de_nations.update(a.name for a in noeud.names if a.name.split(".")[0] == "nations")
         elif isinstance(noeud, ast.ImportFrom):
+            assert noeud.level == 0
             modules.add((noeud.module or "").split(".")[0])
-    assert modules <= {"__future__", "argparse", "dataclasses", "json", "math", "sys"}
-    assert not modules & {"nations", "archive", "src"}
+            if (noeud.module or "").split(".")[0] == "nations":
+                de_nations.update(f"{noeud.module}.{a.name}" for a in noeud.names)
+    assert modules <= {"__future__", "argparse", "dataclasses", "json", "math", "sys", "nations"}
+    assert de_nations == {"nations.scenarios.stationnaire"}
+    assert not modules & {"archive", "src"}
+
+
+def test_le_script_ne_charge_de_nations_que_le_module_feuille():
+    """À l'exécution, importer le script ne charge de `nations` que le paquet, `scenarios` et le module
+    feuille (les `__init__` de `nations` et de `scenarios` n'importent rien)."""
+    code = ("import importlib.util, sys\n"
+            f"spec = importlib.util.spec_from_file_location('etat_stationnaire', {str(SCRIPT)!r})\n"
+            "module = importlib.util.module_from_spec(spec)\n"
+            "sys.modules['etat_stationnaire'] = module\n"
+            "spec.loader.exec_module(module)\n"
+            "print(sorted(m for m in sys.modules if m == 'nations' or m.startswith('nations.')))\n")
+    sortie = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert sortie.strip() == "['nations', 'nations.scenarios', 'nations.scenarios.stationnaire']"
 
 
 def test_deux_executions_identiques_a_l_octet(tmp_path):
@@ -185,6 +208,26 @@ def test_marge_en_logarithme_publiee_a_l_ouverture(stationnaire, base):
         assert abs(stationnaire.un_pas(o, p)["mu_tilde"] - o["mu_tilde_m1"]) <= 1e-15
 
 
+def test_marge_de_p2_et_t2_sous_la_forme_i_declaree(stationnaire, base):
+    """#125, point 3 : `un_pas` évalue P2 et T2 sous la forme (i), ln(P_{t−1}/UC_{t−1}) tirée du
+    registre et de W_{t−1}, forme indépendante déclarée (le moteur lit μ̃_{t−1}, P54, option (ii)) :
+    une ouverture où μ̃_{−1} ≠ ln(P_{−1}/UC_{−1}) donne le même pas, au bit."""
+    for p in points(stationnaire, base):
+        o = stationnaire.ouverture(stationnaire.etat_stationnaire(p), p)
+        s = stationnaire.un_pas(o, p)
+        assert stationnaire.un_pas({**o, "mu_tilde_m1": o["mu_tilde_m1"] + 0.1}, p) == s
+
+
+def test_n6_refuse_une_demande_adressee_nulle(stationnaire, base):
+    """#125, point 4 : à l'état résolu, à d = 0 (C^plan = I^plan = G^plan = 0 : D_H = 0, ti = 0, M_G = 0), N6 du
+    script donne un refus explicite au lieu d'une division par zéro ; le moteur, lui, rend des
+    volumes servis nuls (`nations.blocs.production.ventes`)."""
+    for p in points(stationnaire, base):
+        o = stationnaire.ouverture(stationnaire.etat_stationnaire(p), p)
+        with pytest.raises(stationnaire.HorsDomaine, match="N6 : demande adressée d = 0"):
+            stationnaire.un_pas({**o, "D_H": 0.0, "ti": 0.0, "M_G": 0.0}, p)
+
+
 def test_taux_directeur_fisher_sur_la_cible(stationnaire, base):
     for p in points(stationnaire, base):
         e = stationnaire.etat_stationnaire(p)
@@ -226,12 +269,17 @@ def test_aucune_vitesse_n_entre_dans_l_etat_un_a_un(stationnaire, base, facteur)
 
 
 @pytest.mark.parametrize("facteur", [0.5, 2.0])
-def test_aucune_vitesse_n_entre_dans_les_sorties_toutes_ensemble(stationnaire, base, resultat, facteur):
+def test_aucune_vitesse_n_entre_dans_les_sorties_toutes_ensemble(stationnaire, base, resultat, monkeypatch,
+                                                               facteur):
+    """Grille de `calculer` sur la variante ; relevé de `publier`, qui ne lit que `Parametres()` (#185), sur la
+    variante substituée à la table de référence."""
     varie = replace(base, **{nom: getattr(base, nom) * facteur for nom in stationnaire.VITESSES})
     r = stationnaire.calculer(varie)
     for cle in ("grille", "niveaux", "propositions", "republication", "fermeture", "superneutralite", "cf"):
         assert r[cle] == resultat[cle], cle
-    assert [l["script"] for l in r["publiees"]] == [l["script"] for l in resultat["publiees"]]
+    monkeypatch.setattr(stationnaire, "Parametres", lambda: varie)
+    releve = stationnaire.publier()
+    assert [l["script"] for l in releve["publiees"]] == [l["script"] for l in resultat["publiees"]]
     # Les résidus des règles, qui lisent les vitesses, restent sous le seuil.
     assert max(max(c.values()) for c in r["controles"].values()) <= TOL
 
@@ -699,8 +747,11 @@ def test_plafond_de_E1_refuse_a_nu_G_superieur_a_un_a_la_table_calibree(stationn
 
 def test_reference_hors_domaine_publiee_comme_constat(stationnaire, base, monkeypatch, capsys):
     """`macro` : lv* = 0,45 : plafond de E1 actif à ν_G = 1 en (0, 4) et (0, 12), toutes les colonnes ν_G > 1
-    admissibles ; code 0, constat publié, aucune valeur d'état ni résidu pour ces points de référence. Cas construit
-    à ϑ = 0,10 et ν_H = 1 (`aux_entrees_des_cas_adverses`)."""
+    admissibles ; constat publié, aucune valeur d'état ni résidu pour ces points de référence ; le constat seul ne
+    change pas le code de sortie. Cas construit à ϑ = 0,10 et ν_H = 1 (`aux_entrees_des_cas_adverses`). Sous ce cas,
+    r̄_α(10 %) croît avec ζ et le croisement de r̄_α(0) et r̄ (ζ ≈ 77,57) n'est pas un minimum de Δr̄_α : la ligne du
+    minimum (#173) est refusée, seule, constat publié comme « état non publié » : code 0. Le relevé ne porte que sur
+    la table de référence (`publier`, #185) : la variante y est substituée à `Parametres()`, comme pour `main`."""
     variante = replace(aux_entrees_des_cas_adverses(stationnaire, base), lv=0.45)
     hors = {(0.0, 4), (0.0, 12)}
     for p in points(stationnaire, variante):
@@ -718,6 +769,9 @@ def test_reference_hors_domaine_publiee_comme_constat(stationnaire, base, monkey
         assert (1.15, pi, na) in r["grille"] and (1.15, pi, na) in r["niveaux"]
     assert (1.0, 0.0) not in r["republication"] and (1.15, 0.0) in r["republication"]
     assert stationnaire.plus_grand_residu(r) <= TOL
+    assert "publiees" not in r  # aucune comparaison aux valeurs publiées par `calculer` (#185)
+    monkeypatch.setattr(stationnaire, "Parametres", lambda: variante)
+    r = r | stationnaire.publier()
     non_publiees = [l for l in r["publiees"] if l["verdict"] == "non publiée"]
     assert non_publiees and all(math.isnan(l["script"]) for l in non_publiees)
     tampon = io.StringIO()
@@ -725,9 +779,13 @@ def test_reference_hors_domaine_publiee_comme_constat(stationnaire, base, monkey
     texte = tampon.getvalue()
     assert "point de référence hors domaine : plafond de E1 actif (marge = -0.00202929), état non publié" in texte
     assert f"{len(non_publiees)} non publiées (point de référence hors domaine" in texte
-    monkeypatch.setattr(stationnaire, "Parametres", lambda: variante)
+    refusees = [l for l in r["publiees"] if l["verdict"] == "refusée"]
+    assert [l["grandeur"] for l in refusees] == ["Δr̄_α au minimum en ζ sur [2 ; 200], point"]
+    assert "croisement trouvé mais non minimal" in refusees[0]["libelle"]
     assert stationnaire.main([]) == 0
-    assert "état non publié" in capsys.readouterr().out
+    sortie = capsys.readouterr()
+    assert "état non publié" in sortie.out
+    assert "1 refusée (minimum de Δr̄_α en ζ non localisé, motif à la ligne)." in sortie.out
 
 
 # Équivalent du cas adverse lv* = 0,6 à la table calibrée, ajouté de façon prospective après l'audit léger de #130
@@ -736,7 +794,8 @@ def test_reference_hors_domaine_publiee_comme_constat(stationnaire, base, monkey
 # aucun plafond de E1 seul), et lv* = 0,70 en reproduit le motif (mesuré sur lv* ∈ {0,65 ; 0,70 ; 0,72 ; 0,74 ; 0,75}
 # avant l'écriture ; 0,72 et au-delà : six refus). Le cas lv* = 0,45 n'a pas d'équivalent mesuré à E2 sur
 # [0,450 ; 0,500] (pas de 0,005) : à lv* = 0,475, le plafond de E1 n'agit qu'en (0, 4) et (0, 12) à ν_G = 1, mais
-# `calculer` refuse une valeur publiée (B < 0) dès lv* = 0,47 ; il n'a pas été recherché à E3.
+# `calculer` refusait une valeur publiée (B < 0) dès lv* = 0,47 (avant #185) ; à E3 (table T1), sa recherche selon le
+# critère de `macro` est `test_cas_lv_0_45_a_la_table_t1_critere_de_macro` (#170).
 
 
 @pytest.mark.parametrize("nu_H, lv, temoin", [(1.0, 0.65, 0.0224), (1.1, 0.70, 0.0228)],
@@ -771,6 +830,416 @@ def test_refus_a_lv_equivalent_a_la_table_calibree(stationnaire, base, nu_H, lv,
                 stationnaire.etat_stationnaire(p)
     with pytest.raises(stationnaire.HorsDomaine):
         stationnaire.calculer(variante)
+
+
+# Recherche de l'équivalent du cas lv* = 0,45 à la table T1 (#170), critère écrit par `macro` avant l'essai (feuille de
+# route, § 1, rang 4) : lv* ∈ [0,30 ; 0,47] balayé au pas 0,005, puis bissection à 1e−4 sur chaque changement de
+# l'indicateur « E1 refusé à ν_G = 1 » ; T1, n_a = 12, π̄ ∈ {0 ; 2 ; 10 %}. Formulation d'origine : cas trouvé si,
+# « aux trois π̄ », E1 est refusé à ν_G = 1, admis à ν_G = 1,001 et 1,15, et B ≥ 0. Elle était mal posée : le cas
+# d'origine lui-même (lv* = 0,45, entrées d'origine) n'est refusé qu'à π̄ = 0. Correction prospective du mainteneur
+# (P277, 26/11/2026) : « à au moins un π̄ » ; le verdict publié sous l'ancienne formulation, aucun cas sur
+# [0,30 ; 0,47], est inchangé, et la nouvelle lecture le reproduit (mesuré par ce test). « Admis » à ν_G > 1 se lit
+# comme l'admission complète (`etat_stationnaire(..., controler=True)` sans `HorsDomaine`). Sinon, les deux
+# frontières mesurées (E1 à ν_G = 1, B < 0) et l'absence sont publiées. La frontière de E1, hors de l'intervalle, est
+# cherchée au-delà au même pas, jusqu'à `LV_170_EXTENSION` (borne déclarée de cette seule mesure, sans effet sur le
+# verdict) ; aucune recherche de cas au-delà de 0,47 (P278) : la frontière de E1 à ν_G = 1,001 (π̄ = 0) n'y est
+# imprimée qu'en constat. La contre-épreuve reste aux entrées d'origine, sur la table de référence seule (`publier`) :
+# `calculer` ne l'applique plus aux variantes de lv* (#185, option (a) de P313).
+LV_170_INTERVALLE = (0.30, 0.47)
+LV_170_PAS = 0.005
+LV_170_TOL = 1e-4
+LV_170_NU = (1.0, 1.001, 1.15)
+LV_170_EXTENSION = 0.70
+# Constat de #185 : la ligne de #173 (« Δr̄_α au minimum en ζ sur [2 ; 200] ») refusée hors d'un intervalle de lv*.
+# Balayage grossier mesuré avant l'écriture (`minimum_delta_r_alpha_en_zeta`, T1) : refus « croisement non minimal »
+# en lv* ∈ {0,30 ; 0,31 ; … ; 0,34 ; 0,345} et {0,46 ; 0,47}, admission en {0,35 ; 0,36 ; … ; 0,45 ; 0,455}. Seules
+# les quatre bornes des deux couples encadrants ci-dessous sont gardées en assertion (P282, constat N2 de l'audit :
+# une évaluation coûte environ 1,5 s). Mesure ponctuelle du commit `6c810dd` (#185), par bissection à 1e−4, citée
+# sans être remesurée : frontières [0,346094 ; 0,346172] et [0,458437 ; 0,458516], refus hors de
+# lv* ∈ [0,346172 ; 0,458437].
+LV_173_ENCADRANTS = ((0.345, 0.35), (0.455, 0.46))
+
+
+def _bissection_lv(predicat, a, b, tol=LV_170_TOL):
+    """[a ; b] de largeur ≤ `tol` encadrant le changement de `predicat` (valeurs différentes aux deux bornes)."""
+    pa = predicat(a)
+    assert pa != predicat(b)
+    while b - a > tol:
+        m = (a + b) / 2
+        if predicat(m) == pa:
+            a = m
+        else:
+            b = m
+    return a, b
+
+
+def _balayage_lv(debut, fin, pas=LV_170_PAS):
+    """Points du balayage de `debut` à `fin` inclus (arrondis au pas : aucun cumul d'erreur)."""
+    return [round(debut + k * pas, 6) for k in range(round((fin - debut) / pas) + 1)]
+
+
+# Critère de #170, paramétré par la table `b` (constat N1 de l'audit : les conjoints de `_cas_en_170`, faute de cas
+# sur la grille, sont gardés par `test_cas_en_170_conjoints_gardes` et `test_cas_en_170_table_de_verite`).
+def _etat_170(stationnaire, b, lv, pi, nu, n_a=12):
+    return stationnaire.etat_stationnaire(replace(b, lv=lv, pi_cible=pi, n_a=n_a, nu_G=nu), controler=False)
+
+
+def _e1_refuse_170(stationnaire, b, lv, pi, nu=1.0, n_a=12):
+    return not _etat_170(stationnaire, b, lv, pi, nu, n_a)["marge_E1_montant"] > 0  # test de `Calculs.etat`
+
+
+def _admis_170(stationnaire, b, lv, pi, nu, n_a=12):
+    """Admission complète à ν_G > 1 : toutes les conditions de `etat_stationnaire`, plafond de E1 compris. À
+    ν_G = 1, le plafond de E1 n'est pas un refus : toutes les autres conditions (S1 de #186)."""
+    try:
+        stationnaire.etat_stationnaire(replace(b, lv=lv, pi_cible=pi, n_a=n_a, nu_G=nu), controler=True)
+    except stationnaire.HorsDomaine:
+        return False
+    return True
+
+
+def _cas_en_170(stationnaire, b, lv, pi, n_a=12):  # n_a paramétré pour #186 (P314), 12 pour #170
+    return (_e1_refuse_170(stationnaire, b, lv, pi, n_a=n_a) and _etat_170(stationnaire, b, lv, pi, 1.0, n_a)["B"] >= 0
+            and all(_admis_170(stationnaire, b, lv, pi, nu, n_a) for nu in LV_170_NU[1:]))
+
+
+def _cas_170(stationnaire, b, lv):  # « à au moins un π̄ » (P277)
+    return any(_cas_en_170(stationnaire, b, lv, pi) for pi in stationnaire.POINTS_PI)
+
+
+def _cas_ancienne_lecture_170(stationnaire, b, lv):  # « aux trois π̄ » (formulation d'origine, verdict publié)
+    return all(_cas_en_170(stationnaire, b, lv, pi) for pi in stationnaire.POINTS_PI)
+
+
+def test_cas_en_170_conjoints_gardes(stationnaire, base):
+    """N1 de l'audit de #170 : gardes mesurées du critère (n_a = 12), que la grille de T1, sans aucun cas, ne donne
+    pas. Aux entrées des cas adverses (ϑ = 0,10, ν_H = 1) : lv* = 0,45, π̄ = 0, cas vrai (seul π̄ où E1 est refusé à
+    ν_G = 1 : vrai « à au moins un π̄ », faux « aux trois π̄ ») ; lv* = 0,515, π̄ = 0, faux, B < 0 et refus aux deux
+    ν_G > 1 ensemble. À T1, lv* = 0,53, π̄ = 0 : faux par le refus à ν_G = 1,001 seul. Les gardes à T1 en lv* = 0,515
+    ou 0,52 sont écartées : elles tombent dans la fenêtre de #186. Aucun point mesuré ne rend B < 0 seul décisif
+    (balayage d'`audit` au pas 0,001 sur [0,30 ; 0,70], deux tables, π̄ ∈ {0 ; 2 ; 10 %} : le refus à ν_G = 1,001
+    accompagne toujours B < 0) ; ce conjoint est gardé par `test_cas_en_170_table_de_verite`."""
+    adverse = aux_entrees_des_cas_adverses(stationnaire, base)
+    assert _cas_en_170(stationnaire, adverse, 0.45, 0.0)
+    assert _cas_170(stationnaire, adverse, 0.45) and not _cas_ancienne_lecture_170(stationnaire, adverse, 0.45)
+
+    # lv* = 0,515 : E1 refusé à ν_G = 1 et B < 0, refusé aussi à ν_G = 1,001 (plafond de E1) et 1,15 (dette brute).
+    assert _e1_refuse_170(stationnaire, adverse, 0.515, 0.0)
+    assert _etat_170(stationnaire, adverse, 0.515, 0.0, 1.0)["B"] < 0
+    assert not any(_admis_170(stationnaire, adverse, 0.515, 0.0, nu) for nu in LV_170_NU[1:])
+    assert not _cas_en_170(stationnaire, adverse, 0.515, 0.0)
+
+    # T1, lv* = 0,53 : E1 refusé à ν_G = 1, B ≥ 0, admis à ν_G = 1,15, refusé à ν_G = 1,001.
+    assert base.nu_H == 1.1 and base.vartheta == 0.15  # table T1
+    assert _e1_refuse_170(stationnaire, base, 0.53, 0.0)
+    assert _etat_170(stationnaire, base, 0.53, 0.0, 1.0)["B"] >= 0
+    assert _admis_170(stationnaire, base, 0.53, 0.0, LV_170_NU[2])
+    assert not _admis_170(stationnaire, base, 0.53, 0.0, LV_170_NU[1])
+    assert not _cas_en_170(stationnaire, base, 0.53, 0.0)
+
+
+@pytest.mark.parametrize("e1, b_valeur, admis_1001, admis_115",
+                         [(e1, bv, a1, a2) for e1 in (False, True) for bv in (-1.0, 0.0, 1.0)
+                          for a1 in (False, True) for a2 in (False, True)])
+def test_cas_en_170_table_de_verite(stationnaire, base, monkeypatch, e1, b_valeur, admis_1001, admis_115):
+    """N1 de l'audit de #170 : `_cas_en_170` est la conjonction de ses quatre conjoints (E1 refusé à ν_G = 1, B ≥ 0,
+    admis à ν_G = 1,001 et à 1,15), `_cas_170` leur disjonction sur π̄ et `_cas_ancienne_lecture_170` leur
+    conjonction. Prédicats substitués : logique du critère seule, dont le conjoint B ≥ 0 qu'aucun point mesuré ne
+    rend seul décisif (`test_cas_en_170_conjoints_gardes`), à B = 0 compris (B ≥ 0, m3 de l'audit)."""
+    module = sys.modules[__name__]
+    monkeypatch.setattr(module, "_e1_refuse_170", lambda stationnaire, b, lv, pi, nu=1.0, n_a=12: e1)
+    monkeypatch.setattr(module, "_etat_170",
+                        lambda stationnaire, b, lv, pi, nu, n_a=12: {"B": b_valeur})
+    monkeypatch.setattr(module, "_admis_170",
+                        lambda stationnaire, b, lv, pi, nu, n_a=12: {LV_170_NU[1]: admis_1001,
+                                                                     LV_170_NU[2]: admis_115}[nu])
+    attendu = e1 and b_valeur >= 0 and admis_1001 and admis_115
+    assert _cas_en_170(stationnaire, base, 0.45, 0.0) is attendu
+    vrais = {0.0: attendu, 0.02: False, 0.10: True}  # π̄ = 10 % toujours vrai, 2 % toujours faux
+    monkeypatch.setattr(module, "_cas_en_170", lambda stationnaire, b, lv, pi: vrais[pi])
+    assert _cas_170(stationnaire, base, 0.45) and not _cas_ancienne_lecture_170(stationnaire, base, 0.45)
+    vrais.update({0.02: True})
+    assert _cas_ancienne_lecture_170(stationnaire, base, 0.45) is attendu
+    vrais.update({0.0: False, 0.02: False, 0.10: False})
+    assert not _cas_170(stationnaire, base, 0.45)
+
+
+def test_cas_lv_0_45_a_la_table_t1_critere_de_macro(stationnaire, base):
+    """#170 : verdict du critère de `macro` (ci-dessus, lecture corrigée P277) à la table T1, et frontières mesurées.
+
+    Propriétés : (i) sur [0,30 ; 0,47], l'indicateur « E1 refusé à ν_G = 1 » ne change à aucun π̄ (aucune bissection
+    à faire) et ne vaut jamais vrai : aucun cas « à au moins un π̄ » (P277), donc aucun sous l'ancienne lecture
+    « aux trois π̄ » ; (ii) la frontière de E1 à ν_G = 1 (π̄ = 0) est au-delà de 0,47, et elle recule quand π̄ monte
+    (celle de π̄ = 0 est sous celle de 2 %, aucune à 10 % jusqu'à `LV_170_EXTENSION`) : sens de variation mesuré,
+    qui contrôle l'indicateur aux trois π̄ ; (iii) la frontière B < 0 de `calculer` est celle des seuls points T1 de
+    la grille, au-delà de l'intervalle, encadrée à 1e−4 : `calculer` admet la borne gauche et refuse la borne droite
+    (« dette brute ») ; la contre-épreuve n'est plus appliquée aux variantes de lv* (#185, option (a) de P313) :
+    `calculer` admet, sans relevé, les deux bornes de l'ancienne frontière, dans l'intervalle, où B < 0 venait de
+    la seule contre-épreuve (`ENTREES_D_ORIGINE` sur le lv* de la variante, n_a = 12, ν_G = 1). L'indicateur est
+    validé sur le cas d'origine (lv* = 0,45, ϑ = 0,10, ν_H = 1 : E1 refusé à ν_G = 1 en π̄ = 0, n_a = 12).
+    Constats imprimés sans verdict : frontière de E1 à ν_G = 1,001 (π̄ = 0, P278) et intervalle de lv* hors duquel
+    la ligne de #173 est refusée, encadré par les quatre bornes de `LV_173_ENCADRANTS` (#185, P282).
+    Verdict et frontières imprimés (`pytest -s`)."""
+    assert base.nu_H == 1.1 and base.vartheta == 0.15  # table T1
+
+    def etat(b, lv, pi, nu, n_a=12):
+        return _etat_170(stationnaire, b, lv, pi, nu, n_a)
+
+    def e1_refuse(b, lv, pi, nu=1.0):
+        return _e1_refuse_170(stationnaire, b, lv, pi, nu)
+
+    # L'indicateur reconnaît le cas d'origine (garde contre une recherche vide).
+    assert e1_refuse(aux_entrees_des_cas_adverses(stationnaire, base), 0.45, 0.0)
+
+    # (i) Balayage et bissections du critère.
+    grille = _balayage_lv(*LV_170_INTERVALLE)
+    assert grille[0] == LV_170_INTERVALLE[0] and grille[-1] == LV_170_INTERVALLE[1] and len(grille) == 35
+    indicateur = {pi: [e1_refuse(base, lv, pi) for lv in grille] for pi in stationnaire.POINTS_PI}
+    changements = {pi: [_bissection_lv(lambda x, pi=pi: e1_refuse(base, x, pi), a, b)
+                        for a, b, ia, ib in zip(grille, grille[1:], ind, ind[1:]) if ia != ib]
+                   for pi, ind in indicateur.items()}
+    candidats = grille + [x for encadrements in changements.values() for ab in encadrements for x in ab]
+    trouves = sorted(lv for lv in candidats if _cas_170(stationnaire, base, lv))
+    trouves_ancienne = sorted(lv for lv in candidats if _cas_ancienne_lecture_170(stationnaire, base, lv))
+    marge_min = min((etat(base, lv, pi, 1.0)["marge_E1_montant"], lv, pi)
+                    for lv in grille for pi in stationnaire.POINTS_PI)
+    print(f"\n#170, T1, n_a = 12, lv* ∈ [{LV_170_INTERVALLE[0]} ; {LV_170_INTERVALLE[1]}], pas {LV_170_PAS} : "
+          f"changements de « E1 refusé à ν_G = 1 » : {changements} ; marge minimale de E1 à ν_G = 1 : "
+          f"{marge_min[0]:.6g} (lv* = {marge_min[1]}, π̄ = {marge_min[2]}) ; verdict « à au moins un π̄ » (P277) : "
+          f"{'cas trouvé ' + str(trouves) if trouves else 'aucun cas'} ; ancienne lecture « aux trois π̄ » : "
+          f"{'cas trouvé ' + str(trouves_ancienne) if trouves_ancienne else 'aucun cas'}")
+    assert all(not any(ind) for ind in indicateur.values())
+    assert all(not c for c in changements.values()) and not trouves and not trouves_ancienne
+
+    # (ii) Frontières de E1 au-delà de l'intervalle (même pas, même précision) : à ν_G = 1 aux trois π̄, et, en constat
+    # sans verdict (P278), à ν_G = 1,001 en π̄ = 0.
+    extension = _balayage_lv(LV_170_INTERVALLE[1], LV_170_EXTENSION)
+
+    def frontiere(pi, nu):
+        ind = [e1_refuse(base, lv, pi, nu) for lv in extension]
+        premier = next((k for k in range(1, len(ind)) if ind[k] != ind[0]), None)
+        return (None if premier is None else
+                _bissection_lv(lambda x: e1_refuse(base, x, pi, nu), extension[premier - 1], extension[premier]))
+
+    def encadrement(f):
+        return "aucune" if f is None else f"[{f[0]:.6f} ; {f[1]:.6f}]"
+
+    frontieres_e1 = {pi: frontiere(pi, 1.0) for pi in stationnaire.POINTS_PI}
+    frontiere_e1_1001 = frontiere(0.0, LV_170_NU[1])
+    print(f"#170, frontière de E1 à ν_G = 1 (n_a = 12) sur [{LV_170_INTERVALLE[1]} ; {LV_170_EXTENSION}] : "
+          + " ; ".join(f"π̄ = {pi} : {encadrement(f)}" for pi, f in frontieres_e1.items()))
+    print(f"#170, constat sans verdict (P278) : frontière de E1 à ν_G = {LV_170_NU[1]} (π̄ = 0, n_a = 12) sur "
+          f"[{LV_170_INTERVALLE[1]} ; {LV_170_EXTENSION}] : {encadrement(frontiere_e1_1001)}")
+    assert frontieres_e1[0.0] is not None and frontieres_e1[0.0][0] > LV_170_INTERVALLE[1]
+    assert frontieres_e1[0.02] is not None and frontieres_e1[0.0][1] < frontieres_e1[0.02][0]
+    assert frontieres_e1[0.10] is None
+
+    # (iii) Frontière B < 0 de `calculer` : B minimal sur les points que `calculer` résout (grille T1 aux colonnes
+    # ν_G), encadrée à 1e−4, puis confirmée par `calculer`. Ancienne frontière (avant #185) : B minimal de la grille
+    # T1 et de la contre-épreuve aux entrées d'origine (n_a = 12, ν_G = 1), que `calculer` n'applique plus.
+    origine = replace(base, **stationnaire.ENTREES_D_ORIGINE)
+    colonnes = (1.0, *stationnaire.NU_G_PROPOSES)
+
+    def b_t1(lv):
+        return min(etat(base, lv, pi, nu, na)["B"] for pi in stationnaire.POINTS_PI
+                   for na in stationnaire.POINTS_NA for nu in colonnes)
+
+    def b_origine(lv):
+        return min(etat(origine, lv, pi, 1.0)["B"] for pi in stationnaire.POINTS_PI)
+
+    signe_b = [min(b_t1(lv), b_origine(lv)) < 0 for lv in grille]
+    assert not signe_b[0] and signe_b[-1]
+    k = signe_b.index(True)
+    a, b = _bissection_lv(lambda x: min(b_t1(x), b_origine(x)) < 0, grille[k - 1], grille[k])
+    assert b_t1(b) >= 0 and b_origine(b) < 0  # B < 0 de la seule contre-épreuve, points T1 admis
+    for lv in (a, b):  # admis, sans relevé : ni contre-épreuve ni ligne de #173 sur la variante (#185)
+        assert "publiees" not in stationnaire.calculer(replace(base, lv=lv))
+    signe_t1 = [b_t1(lv) < 0 for lv in extension]
+    assert not signe_t1[0] and signe_t1[-1]
+    j = signe_t1.index(True)
+    a1, b1 = _bissection_lv(lambda x: b_t1(x) < 0, extension[j - 1], extension[j])
+    stationnaire.calculer(replace(base, lv=a1))  # admis
+    with pytest.raises(stationnaire.HorsDomaine, match="dette brute"):
+        stationnaire.calculer(replace(base, lv=b1))
+    print(f"#170, ancienne frontière B < 0 de `calculer` (contre-épreuve, ENTREES_D_ORIGINE, n_a = 12, ν_G = 1 ; "
+          f"points T1 : B ≥ 0), admise depuis #185 : [{a:.6f} ; {b:.6f}]")
+    print(f"#170, frontière B < 0 de `calculer`, celle des seuls points T1 (grille, colonnes {colonnes} ; #185) : "
+          f"[{a1:.6f} ; {b1:.6f}] ; absence publiée")
+    assert LV_170_INTERVALLE[0] < a < b <= LV_170_INTERVALLE[1] < a1
+
+    # Constat sans verdict (#185) : intervalle de lv* hors duquel la ligne de #173 est refusée.
+    def ligne_173_refusee(lv):
+        try:
+            stationnaire.minimum_delta_r_alpha_en_zeta(stationnaire.Calculs(replace(base, lv=lv)))
+        except stationnaire.MinimumNonEncadre:
+            return True
+        return False
+
+    (g_refus, g_admis), (d_admis, d_refus) = LV_173_ENCADRANTS
+    assert [ligne_173_refusee(lv) for lv in (g_refus, g_admis, d_admis, d_refus)] == [True, False, False, True]
+    print(f"#170, constat sans verdict (#185) : ligne de #173 « Δr̄_α au minimum en ζ sur [2 ; 200] » refusée en "
+          f"lv* = {g_refus} et {d_refus}, admise en {g_admis} et {d_admis} (frontières à 1e−4 : mesure ponctuelle de "
+          "`6c810dd`, en commentaire de `LV_173_ENCADRANTS`)")
+
+
+# #186 (critère P314 de `macro`, consigné avant l'essai : § 1 de la feuille de route, paragraphe #186) : fenêtre de lv*
+# où E1, refusé à ν_G = 1, est admis à ν_G = 1,001 et à 1,15 ; π̄ = 0 seulement, colonnes n_a = 4 et 12. Indicateurs par
+# appel direct d'`etat_stationnaire` : R1 = E1 refusé à ν_G = 1 ; S1 = à ν_G = 1, E1 seule condition violée
+# (`controler=True` aboutit : à ν_G = 1, le plafond de E1 n'est pas un refus) ; A(ν) = admission complète à ν.
+# Prédicat C = R1 ∧ S1 ∧ A(1,001) ∧ A(1,15) ; verdict « artefact de la marge de E1 » si chaque composante de
+# {lv* : C} vérifie N1 (bornes = frontières de E1 à ν_G = 1 et 1,001, à `LV_186_ECART_N1`) et N2 (largeur divisée par
+# un facteur dans `LV_186_RAPPORT_N2` avec la sonde `LV_186_SONDE_N2` à la place de 1,001). La grille du cas d'origine
+# n'est pas fixée par P314 : celle de l'essai de `macro` (27/11/2026), [0,43 ; 0,46] au pas 0,001.
+LV_186_GRILLE = [round(0.47 + k * 0.001, 6) for k in range(54)] + [0.5236]
+LV_186_GRILLE_ORIGINE = [round(0.43 + k * 0.001, 6) for k in range(31)]
+LV_186_TOL = 1e-6
+LV_186_ECART_N1 = 2e-6
+LV_186_SONDE_N2 = 1.0001
+LV_186_RAPPORT_N2 = (9.0, 11.0)
+
+
+def _indicateurs_186(stationnaire, b, lv, n_a, sonde):
+    """Conjoints de C à π̄ = 0 : R1, S1, A(sonde), A(1,15)."""
+    return {"R1": _e1_refuse_170(stationnaire, b, lv, 0.0, 1.0, n_a),
+            "S1": _admis_170(stationnaire, b, lv, 0.0, 1.0, n_a),
+            "A(sonde)": _admis_170(stationnaire, b, lv, 0.0, sonde, n_a),
+            "A(1,15)": _admis_170(stationnaire, b, lv, 0.0, LV_170_NU[2], n_a)}
+
+
+def _cas_186(stationnaire, b, lv, n_a, sonde=LV_170_NU[1]):
+    return all(_indicateurs_186(stationnaire, b, lv, n_a, sonde).values())
+
+
+def _composante_186(stationnaire, b, n_a, grille, sonde=LV_170_NU[1]):
+    """Encadrements à `LV_186_TOL` des deux bouts de {lv* : C} sur `grille`, qui doit en avoir exactement une
+    composante, sans toucher les bouts de la grille (sinon « non encadrée », P314)."""
+    cas = [_cas_186(stationnaire, b, lv, n_a, sonde) for lv in grille]
+    vrais = [k for k, c in enumerate(cas) if c]
+    assert vrais, f"P314, « aucun cas » : W vide sur la grille (sonde {sonde})"
+    assert vrais == list(range(vrais[0], vrais[-1] + 1)), (
+        f"plusieurs composantes de W (sonde {sonde}) : le test n'en suppose qu'une, chacune est à classer (P314)")
+    assert not cas[0] and not cas[-1], (
+        f"P314, « non encadrée » : W touche un bout de la grille (sonde {sonde}) ; rapport sans verdict")
+    i, j = vrais[0], vrais[-1]
+
+    def predicat(x):
+        return _cas_186(stationnaire, b, x, n_a, sonde)
+
+    return (_bissection_lv(predicat, grille[i - 1], grille[i], LV_186_TOL),
+            _bissection_lv(predicat, grille[j], grille[j + 1], LV_186_TOL))
+
+
+def _frontiere_e1_186(stationnaire, b, n_a, grille, nu):
+    """Encadrement à `LV_186_TOL` de l'unique frontière de E1 (`marge_E1_montant > 0`) à ν_G = `nu` sur `grille`."""
+    refus = [_e1_refuse_170(stationnaire, b, lv, 0.0, nu, n_a) for lv in grille]
+    changements = [k for k in range(1, len(grille)) if refus[k] != refus[k - 1]]
+    assert len(changements) == 1, (
+        f"frontière de E1 à ν_G = {nu} non unique sur la grille ({len(changements)} changements) : "
+        "N1 non tenu, P314 « cas adverse »")
+    k = changements[0]
+    return _bissection_lv(lambda x: _e1_refuse_170(stationnaire, b, x, 0.0, nu, n_a), grille[k - 1], grille[k],
+                          LV_186_TOL)
+
+
+def _classer_186(stationnaire, b, n_a, grille):
+    """Propriétés de P314 sur `grille` (π̄ = 0) : C = C170 en chaque point de grille et aux deux points de chaque
+    encadrement ; S1 et A(1,15) vrais en chaque point de grille (jamais seuls décisifs : constat de `macro`) ; une
+    composante encadrée ; bout bas fermé par R1 seul, bout haut par A(1,001) seul ; N1 ; N2 ; marge_E1 ≤ 0 sur la
+    composante. Rend les mesures."""
+    assert ([_cas_186(stationnaire, b, lv, n_a) for lv in grille]
+            == [_cas_en_170(stationnaire, b, lv, 0.0, n_a) for lv in grille]), (
+        "P314 : C ≠ C170 en un point de grille, arrêt et rapport sans verdict")
+    for lv in grille:
+        indicateurs = _indicateurs_186(stationnaire, b, lv, n_a, LV_170_NU[1])
+        assert indicateurs["S1"] and indicateurs["A(1,15)"], (
+            f"lv* = {lv} : S1 ou A(1,15) faux, seul décisif en un point de grille (constat publié de `macro` démenti)")
+    bas, haut = _composante_186(stationnaire, b, n_a, grille)
+    for (x_dehors, x_dedans), ferme in ((bas, {"R1"}), (haut[::-1], {"A(sonde)"})):
+        assert all(_cas_186(stationnaire, b, x, n_a) == _cas_en_170(stationnaire, b, x, 0.0, n_a)
+                   for x in (x_dehors, x_dedans)), (
+            f"P314 : C ≠ C170 à l'encadrement [{x_dehors} ; {x_dedans}], arrêt et rapport sans verdict")
+        dehors = _indicateurs_186(stationnaire, b, x_dehors, n_a, LV_170_NU[1])
+        dedans = _indicateurs_186(stationnaire, b, x_dedans, n_a, LV_170_NU[1])
+        assert all(dedans.values()) and {cle for cle in dehors if dehors[cle] != dedans[cle]} == ferme, (
+            f"bout [{x_dehors} ; {x_dedans}] fermé par {dehors} et non par {ferme} seul : N1 ne peut tenir, "
+            "P314 « cas adverse »")
+
+    # N1 : bornes de la composante sur les frontières de E1 à ν_G = 1 (bas) et 1,001 (haut).
+    f_1 = _frontiere_e1_186(stationnaire, b, n_a, grille, 1.0)
+    f_1001 = _frontiere_e1_186(stationnaire, b, n_a, grille, LV_170_NU[1])
+    assert max(abs(x - y) for x, y in zip(bas + haut, f_1 + f_1001)) <= LV_186_ECART_N1, (
+        f"N1 non tenu (W {bas}, {haut} ; frontières de E1 {f_1}, {f_1001}) : P314 « cas adverse »")
+
+    # N2 : avec la sonde 1,0001, largeur divisée par un facteur dans `LV_186_RAPPORT_N2`, encadrements compris
+    # (rapport minimal : largeur intérieure sur largeur extérieure de la sonde ; maximal : l'inverse).
+    bas_s, haut_s = _composante_186(stationnaire, b, n_a, grille, sonde=LV_186_SONDE_N2)
+    rapports = ((haut[0] - bas[1]) / (haut_s[1] - bas_s[0]), (haut[1] - bas[0]) / (haut_s[0] - bas_s[1]))
+    assert LV_186_RAPPORT_N2[0] <= rapports[0] <= rapports[1] <= LV_186_RAPPORT_N2[1], (
+        f"N2 non tenu (rapport des largeurs {rapports} hors de {LV_186_RAPPORT_N2}) : P314 « cas adverse »")
+
+    # marge_E1 (grandeur publiée, ν_G = 1) ≤ 0 sur la composante : bornes intérieures et points de grille entre elles.
+    def marge(lv):
+        p = replace(b, lv=lv, pi_cible=0.0, n_a=n_a, nu_G=1.0)
+        return stationnaire.valeurs(stationnaire.etat_stationnaire(p, controler=False), p)["marge_E1"]
+
+    marges = [marge(lv) for lv in [bas[1], *(x for x in grille if bas[1] < x < haut[0]), haut[0]]]
+    assert max(marges) <= 0, (
+        f"marge_E1 > 0 sur W (max {max(marges)}) : contradiction avec R1 (contrôle, hors des branches de P314)")
+    return {"bas": bas, "haut": haut, "sonde": (bas_s, haut_s), "rapports": rapports, "marges": marges}
+
+
+def _imprimer_186(titre, mesure):
+    (a, b), (c, d) = mesure["bas"], mesure["haut"]
+    (a_s, b_s), (c_s, d_s) = mesure["sonde"]
+    print(f"{titre} : W = {{lv* : C}}, bas [{a:.7f} ; {b:.7f}] fermé par R1, haut [{c:.7f} ; {d:.7f}] fermé par "
+          f"A(1,001) ; N1 tenu ; sonde {LV_186_SONDE_N2} : [{a_s:.7f} ; {b_s:.7f}] à [{c_s:.7f} ; {d_s:.7f}], "
+          f"rapport des largeurs [{mesure['rapports'][0]:.4f} ; {mesure['rapports'][1]:.4f}] ; marge_E1 à ν_G = 1 "
+          f"sur W : min {min(mesure['marges']):.6g}, max {max(mesure['marges']):.6g} ; "
+          "verdict : artefact de la marge de E1")
+
+
+@pytest.mark.parametrize("r1, s1, a_sonde, a_115",
+                         [(r1, s1, a1, a2) for r1 in (False, True) for s1 in (False, True)
+                          for a1 in (False, True) for a2 in (False, True)])
+def test_cas_186_table_de_verite(stationnaire, base, monkeypatch, r1, s1, a_sonde, a_115):
+    """`_cas_186` est la conjonction de ses quatre conjoints (R1, S1, A(sonde), A(1,15)), à la sonde passée en
+    argument. Prédicats substitués : logique du critère seule, dont S1 et A(1,15), qu'aucun point des grilles de
+    #186 ne rend seul décisif (vrais en chaque point : `_classer_186`) ; la table garde aussi le ν_G de chaque
+    conjoint (1, sonde, 1,15)."""
+    module = sys.modules[__name__]
+    monkeypatch.setattr(module, "_e1_refuse_170", lambda stationnaire, b, lv, pi, nu=1.0, n_a=12: r1)
+    for sonde in (LV_170_NU[1], LV_186_SONDE_N2):
+        admis = {1.0: s1, sonde: a_sonde, LV_170_NU[2]: a_115}
+        monkeypatch.setattr(module, "_admis_170", lambda stationnaire, b, lv, pi, nu, n_a=12: admis[nu])
+        assert _cas_186(stationnaire, base, 0.5, 12, sonde) is (r1 and s1 and a_sonde and a_115)
+
+
+@pytest.mark.parametrize("n_a", [4, 12])
+def test_fenetre_186_artefact_de_la_marge_de_E1(stationnaire, base, n_a):
+    """#186, critère P314 de `macro` (ci-dessus) à la table T1, π̄ = 0, colonne `n_a` : grille de 55 points
+    (0,47 + k·0,001, k = 0..53, puis 0,5236) ; C = C170 (prédicat de #170 restreint à π̄ = 0) en chaque point ;
+    S1 et A(1,15) vrais en chaque point de grille (aucune condition autre que E1 violée à ν_G = 1, admission à 1,15 :
+    jamais seuls décisifs) ; exactement une composante de {lv* : C}, C faux en 0,47 et en 0,5236 (encadrée) ; à la
+    bissection à 1e−6, C = C170 aux deux points de chaque encadrement, bout bas fermé par R1 seul, bout haut par
+    A(1,001) seul ; N1 et N2 vérifiés, d'où le verdict « artefact de la marge de E1 » ; marge_E1 ≤ 0 sur la
+    composante. Chaque assertion nomme, en cas d'échec, la branche de P314 en cause. Bornes, rapports et marges
+    imprimés (`pytest -s`)."""
+    assert base.nu_H == 1.1 and base.vartheta == 0.15  # table T1
+    assert len(LV_186_GRILLE) == 55 and LV_186_GRILLE[0] == 0.47 and LV_186_GRILLE[-2:] == [0.523, 0.5236]
+    assert LV_186_GRILLE == sorted(LV_186_GRILLE)
+    _imprimer_186(f"\n#186, T1, π̄ = 0, n_a = {n_a}", _classer_186(stationnaire, base, n_a, LV_186_GRILLE))
+
+
+def test_fenetre_186_garde_du_classifieur_sur_le_cas_d_origine(stationnaire, base):
+    """#186, garde du classifieur (P314) : aux entrées des cas adverses (lv* = 0,45, ϑ = 0,10, ν_H = 1), n_a = 12,
+    π̄ = 0, C est vrai, et la composante qui contient 0,45, encadrée sur `LV_186_GRILLE_ORIGINE`, vérifie les mêmes
+    propriétés que la fenêtre de T1 (N1 et N2 compris) : le cas d'origine est dans la classe « artefact de la marge
+    de E1 »."""
+    adverse = aux_entrees_des_cas_adverses(stationnaire, base)
+    assert _cas_186(stationnaire, adverse, 0.45, 12)
+    mesure = _classer_186(stationnaire, adverse, 12, LV_186_GRILLE_ORIGINE)
+    assert mesure["bas"][1] <= 0.45 <= mesure["haut"][0]
+    _imprimer_186("\n#186, cas d'origine (ϑ = 0,10, ν_H = 1), π̄ = 0, n_a = 12", mesure)
 
 
 def test_etat_initial_publie_a_nu_G_retenu_puis_a_la_reference(stationnaire, resultat):
@@ -970,8 +1439,8 @@ def test_seuil_derniere_decimale(stationnaire):
 
 
 # Calibration du socle (M34) : valeurs republiées au rang 9 (`docwriter`, commits 9cb6ab9 à 1f86f0a), liste exacte
-# des clés (section, grandeur), chacune avec son ancienne valeur, figée en littéral et barrée dans sa source. Ces 309
-# valeurs étaient publiées à l'état E0 (μ̄ = 0,25, ϑ = 0,10, ν_H = 1 : `ENTREES_D_ORIGINE`), et à ζ = 4 ; la table T1
+# des clés (section, grandeur), chacune avec son ancienne valeur, figée en littéral et barrée dans sa source. Ces 313
+# valeurs étaient publiées à l'état E0 (μ̄ = 0,25, ϑ = 0,10, ν_H = 1), et à ζ = 4 (`ENTREES_D_ORIGINE`) ; la table T1
 # les a déplacées au-delà de leur dernière décimale publiée. Toute autre valeur en vigueur est inchangée. Une
 # ancienne valeur ne se modifie pas sans échec (`test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine`,
 # `test_anciennes_valeurs_de_M34_barrees_dans_leur_source`).
@@ -992,7 +1461,7 @@ ANCIENNES_M34_55 = {
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 4 %, %"): "0,706",
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 6 %, %"): "0,656",
 }
-# #92 (μ̄ = 0,25 → 0,60) : 173 valeurs, dont T_H, YD^HS et Y^HS sur le PIB à π̄ = 0, qui retombaient sur la décimale
+# #92 (μ̄ = 0,25 → 0,60) : 176 valeurs, dont T_H, YD^HS et Y^HS sur le PIB à π̄ = 0, qui retombaient sur la décimale
 # publiée sous ϑ = 0,15 (#130) et en sortent sous ν_H = 1,1 (#62).
 ANCIENNES_M34_92 = {
     ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point"): "0,487",
@@ -1051,6 +1520,15 @@ ANCIENNES_M34_92 = {
     ("sec:banque_centrale-restitution", "refinancement restitué à 2 %"): "0,02222",
     ("sec:banque_centrale-restitution", "résultat de la banque centrale à 10 %, ν_G = 1, % du PIB"): "0,2537",
     ("sec:banque_centrale-restitution", "résultat de la banque centrale à 10 %, ν_G = 1,15, % du PIB"): "0,2922",
+    # Besoin d'émission de E9 (#198, P321) : valeurs en vigueur republiées par #181 ; anciennes = sortie du script au
+    # commit 1aaba84 (calibration indicative). Sous `ENTREES_D_ORIGINE` sauf μ̄ (0,60), l'ancienne valeur à π̄ = 0
+    # sort de sa décimale de 6,1e-5 seulement (seuil 5e-5) : classée sous #92.
+    ("sec:finances_publiques-emission",
+     "besoin d'émission Em/PIB = (Γ̄ − 1) B/PIB (E9) à 0 %, ν_G = 1,15, % du PIB du pas"): "0,2376",
+    ("sec:finances_publiques-emission",
+     "besoin d'émission Em/PIB = (Γ̄ − 1) B/PIB (E9) à 2 %, ν_G = 1,15, % du PIB du pas"): "1,1048",
+    ("sec:finances_publiques-emission",
+     "besoin d'émission Em/PIB = (Γ̄ − 1) B/PIB (E9) à 10 %, ν_G = 1,15, % du PIB du pas"): "6,2050",
     ("sec:finances_publiques-impots", "dette consolidée, 10 % moins 2 %"): "0,253",
     ("sec:finances_publiques-restitution", "charge brute à 10 %, ν_G = 1,15, % du PIB"): "5,9546",
     ("sec:finances_publiques-restitution", "charge brute à 2 %, ν_G = 1,15, % du PIB"): "0,8410",
@@ -1169,8 +1647,9 @@ ANCIENNES_M34_92 = {
     ("tab:etat-stationnaire", "taux d'investissement, % à 10 %"): "13,849",
     ("tab:etat-stationnaire", "taux d'investissement, % à 2 %"): "13,945",
 }
-# #130 (ϑ = 0,10 → 0,15) : 100 valeurs de l'effet (ϑ) (E^Bk = ϑL, dette consolidée par C42, θ_G résolu, résultat et
-# rendement de la banque ; Δr̄_α par θ_G) ; ϖ_L, ϖ_D et r̄ sont inchangés. Deux autres (θ_G(r̄ + 1 point) − θ_G(r̄),
+# #130 (ϑ = 0,10 → 0,15) : 101 valeurs de l'effet (ϑ) (E^Bk = ϑL, dette consolidée par C42, θ_G résolu, résultat et
+# rendement de la banque ; Δr̄_α par θ_G, dont son minimum en ζ, ligne de #173 contrôlée contre son ancienne valeur
+# barrée) ; ϖ_L, ϖ_D et r̄ sont inchangés. Deux autres (θ_G(r̄ + 1 point) − θ_G(r̄),
 # φ = 1, à ζ = 4 et 8 : « +0,308 » et « +0,157 ») s'écartaient sous ϑ = 0,15 et retombent sur leur décimale publiée
 # sous ν_H = 1,1 : en vigueur inchangées, elles ne figurent pas ici.
 ANCIENNES_M34_130 = {
@@ -1221,7 +1700,12 @@ ANCIENNES_M34_130 = {
     ("sec:banque_centrale-conditions", "(α) : écart de tu, point"): "2,178",
     ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point"): "-0,38",
     ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point"): "-0,08",
-    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ (ζ = 68), point"): "0,1428",
+    # Les deux clés Δr̄_α suivantes dépendent à la fois de #130 (ϑ) et de #62 (ν_H) : 0,1428 n'est retrouvé qu'avec
+    # les deux ensemble (mesuré à la reprise de #173 : à ζ = 68, 0,152557 sous ϑ = 0,10 seul, 0,151300 sous ν_H = 1
+    # seul, 0,142804 sous les deux ; au point anguleux, 0,152196, 0,149586 et 0,142803). Rangées avec #130 (accord de
+    # `monnaie`).
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point"): "0,1428",
+    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point"): "0,1428",
     ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point"): "1,304",
     ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point"): "0,297",
     ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %"): "0,8185",
@@ -1311,7 +1795,7 @@ def test_valeurs_publiees_toutes_egales(stationnaire, resultat):
     à la dernière décimale publiée, sans exception ; aucune valeur barrée n'y figure (catégories B-1 et N en
     contre-épreuve)."""
     lignes = resultat["publiees"]
-    assert len(lignes) == 449
+    assert len(lignes) == 453
     assert {l["categorie"] for l in lignes} == {"A", "S", "B-2", "D"}
     assert sum(1 for l in lignes if l["categorie"] == "S") == 20
     assert [l for l in lignes if l["verdict"] != "égal"] == []
@@ -1323,16 +1807,17 @@ def test_valeurs_publiees_toutes_egales(stationnaire, resultat):
 
 
 def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(stationnaire, base):
-    """R3 de l'audit de #130, après la republication du rang 9 : les 309 anciennes valeurs (`ANCIENNES_M34`), mises à
+    """R3 de l'audit de #130, après la republication du rang 9 : les 313 anciennes valeurs (`ANCIENNES_M34`), mises à
     la place des valeurs en vigueur, sont égales à la dernière décimale publiée sous `ENTREES_D_ORIGINE` complètes
-    (état E0) et ζ = 4, valeur des publications de la mesure (α) de #80 (ζ n'entre pas dans l'état stationnaire) :
-    chaque republication s'explique par un paramètre déclaré de M34. Sans ζ = 4, seules les 12 de #55 restent en
-    écart. Sous les mêmes entrées, les valeurs en vigueur sont en écart exactement sur les 309 clés : une valeur
-    republiée ne retombe pas sur sa décimale à l'état E0, une valeur non republiée ne dépend pas de M34."""
+    (état E0, ζ = 4, valeur des publications de la mesure (α) de #80, et λ_w = 1 ; ni ζ ni λ_w n'entrent dans l'état
+    stationnaire) : chaque republication s'explique par un paramètre déclaré de M34. À ζ = 8 (T1), seules les 12 de
+    #55 restent en écart ; λ_w seul ne déplace aucune des 453 valeurs. Sous `ENTREES_D_ORIGINE`, les valeurs en
+    vigueur sont en écart exactement sur les 313 clés : une valeur republiée ne retombe pas sur sa décimale à l'état
+    E0, une valeur non republiée ne dépend pas de M34."""
     en_vigueur = {(section, grandeur): publie for section, grandeur, publie, _, _ in stationnaire.VALEURS_PUBLIEES}
     assert (len(ANCIENNES_M34_55), len(ANCIENNES_M34_92), len(ANCIENNES_M34_130), len(ANCIENNES_M34_62)) \
-        == (12, 173, 100, 24)
-    assert len(ANCIENNES_M34) == 309 and set(ANCIENNES_M34) <= set(en_vigueur)
+        == (12, 176, 101, 24)
+    assert len(ANCIENNES_M34) == 313 and set(ANCIENNES_M34) <= set(en_vigueur)
     assert [k for k, ancienne in ANCIENNES_M34.items() if ancienne == en_vigueur[k]] == []
     anciennes = tuple((section, grandeur, ANCIENNES_M34.get((section, grandeur), publie), fonction, categorie)
                       for section, grandeur, publie, fonction, categorie in stationnaire.VALEURS_PUBLIEES)
@@ -1340,11 +1825,14 @@ def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(statio
     def ecarts(liste, **entrees):
         calc = stationnaire.Calculs(replace(base, **entrees), stationnaire.NU_G_RETENU)
         lignes = stationnaire.table_publiees(calc, liste)
-        assert len(lignes) == 449
+        assert len(lignes) == 453
         return {(l["section"], l["grandeur"]) for l in lignes if l["verdict"] != "égal"}
-    assert ecarts(anciennes, **stationnaire.ENTREES_D_ORIGINE, zeta=4.0) == set()
-    assert ecarts(anciennes, **stationnaire.ENTREES_D_ORIGINE) == set(ANCIENNES_M34_55)
-    assert ecarts(stationnaire.VALEURS_PUBLIEES, **stationnaire.ENTREES_D_ORIGINE, zeta=4.0) == set(ANCIENNES_M34)
+    origine = stationnaire.ENTREES_D_ORIGINE
+    assert (origine["zeta"], origine["lambda_w"]) == (4.0, 1.0) and (base.zeta, base.lambda_w) == (8.0, 0.18)
+    assert ecarts(anciennes, **origine) == set()
+    assert ecarts(anciennes, **{**origine, "zeta": base.zeta}) == set(ANCIENNES_M34_55)
+    assert ecarts(anciennes, **{**origine, "lambda_w": base.lambda_w}) == set()
+    assert ecarts(stationnaire.VALEURS_PUBLIEES, **origine) == set(ANCIENNES_M34)
 
 
 def test_valeurs_republiees_toutes_egales(stationnaire, resultat):
@@ -1363,7 +1851,7 @@ def test_valeurs_republiees_toutes_egales(stationnaire, resultat):
     tampon = io.StringIO()
     stationnaire.afficher(resultat, tampon)
     texte = tampon.getvalue()
-    assert ("Bilan : 449 valeurs comparées, 429 égales sur l'état résolu, 20 égales en arithmétique de la "
+    assert ("Bilan : 453 valeurs comparées, 433 égales sur l'état résolu, 20 égales en arithmétique de la "
             "spécification (catégorie S, sans état résolu), aucun écart.") in texte
     assert "Bilan de l'historique : 29 valeurs, 29 écarts, visés le 05/10/2026" in texte
     assert "valeurs publiées avant le visa du 05/10/2026 (commit 9c8bdbd)" in texte
@@ -1451,7 +1939,8 @@ def test_alpha_et_fermeture_lisent_la_valeur_retenue(stationnaire, base, resulta
                                                       attendu):
     """Constat m2 : `calculer` passe à la mesure de #80 et à la fermeture le ν_G retenu effectif (l'argument, ou
     `NU_G_RETENU` s'il vaut None), et la sortie l'annonce (constat m1). L'identité bit à bit du test précédent ne
-    distingue pas une lecture de `NU_G_RETENU` d'une lecture de l'argument : la garde enregistre le ν_G reçu."""
+    distingue pas une lecture de `NU_G_RETENU` d'une lecture de l'argument : la garde enregistre le ν_G reçu.
+    `publier` (#185) reçoit le même argument et le passe de même à ses propres `Calculs`."""
     assert stationnaire.NU_G_RETENU == 1.15
     recus = []
 
@@ -1466,7 +1955,11 @@ def test_alpha_et_fermeture_lisent_la_valeur_retenue(stationnaire, base, resulta
     monkeypatch.setattr(stationnaire, "superneutralite", superneutralite)
     monkeypatch.setattr(stationnaire, "sensibilite_fermeture", sensibilite_fermeture)
     r = stationnaire.calculer(base, nu_g_retenu)
-    # Une mesure de #80 ; trois fermetures : 2 % (`Calculs.fermeture`), puis 0 et 10 % (pentes publiées).
+    # `calculer` : une mesure de #80, une fermeture à 2 % (`Calculs.fermeture`).
+    assert sorted(recus) == [("alpha", attendu), ("fermeture", attendu)]
+    recus.clear()
+    r = r | stationnaire.publier(nu_g_retenu)
+    # `publier` : une mesure de #80 ; trois fermetures : 2 % (`Calculs.fermeture`), puis 0 et 10 % (pentes publiées).
     assert sorted(recus) == [("alpha", attendu)] + [("fermeture", attendu)] * 3
     tampon = io.StringIO()
     stationnaire.afficher(r, tampon)
@@ -1575,7 +2068,8 @@ def test_sensibilite_a_zeta_publiee(stationnaire, base, resultat):
     tampon = io.StringIO()
     stationnaire.afficher(resultat, tampon)
     texte = tampon.getvalue()
-    assert "ζ = 2 (illustration, sans verdict)" in texte and "ζ = 8 (plage de la table)" in texte
+    assert "ζ = 2 (illustration, sans verdict)" in texte and "ζ = 8 (table T1)" in texte
+    assert "ζ = 4 (calibration indicative)" in texte
     assert "allocations dépendantes de ζ" in texte and ": C/Y_o, ti, T^cou/PIB" in texte
 
 
@@ -1685,21 +2179,462 @@ def test_contre_epreuve_hors_du_bilan_et_egale(stationnaire, resultat):
         in tampon.getvalue()
 
 
+# --- Relevé sur la table de référence seule (#185, option (a) de P313) ------------------------
+
+
+def test_releve_publie_sur_la_table_de_reference_seule(stationnaire, base, monkeypatch):
+    """#185 : le relevé (453 valeurs), l'historique (29) et la contre-épreuve (47) sont calculés par `publier`, qui
+    ne prend aucune table en argument (refus par construction) ; `calculer` ne les rend plus. Le relevé ne dépend pas
+    de la table passée à `calculer` (variante lv* = 0,42, où la contre-épreuve et la ligne de #173 sont admises), mais
+    de `Parametres()` seule : la variante substituée à `Parametres` le change. `afficher` imprime le relevé à la fin,
+    au même endroit : la sortie d'un résultat sans relevé est le début exact de la sortie complète. `publier` refuse
+    ν_G retenu = 1 comme `calculer`."""
+    assert list(inspect.signature(stationnaire.publier).parameters) == ["nu_g_retenu"]
+    variante = replace(base, lv=0.42)
+    grille = stationnaire.calculer(base)
+    releve = stationnaire.publier()
+    assert sorted(releve) == ["contre_epreuve", "historique", "publiees"]
+    assert (len(releve["publiees"]), len(releve["historique"]), len(releve["contre_epreuve"])) == (453, 29, 47)
+    assert not set(releve) & set(grille)
+    assert not set(releve) & set(stationnaire.calculer(variante))
+    jsonable = stationnaire._jsonable  # NaN ≠ NaN : comparaison sur la forme exportée
+    assert jsonable(stationnaire.publier()) == jsonable(releve)  # après `calculer(variante)`
+    monkeypatch.setattr(stationnaire, "Parametres", lambda: variante)
+    substitue = stationnaire.publier()
+    monkeypatch.undo()  # avant `_jsonable`, qui lit `Parametres` (isinstance)
+    assert jsonable(substitue["publiees"]) != jsonable(releve["publiees"])
+    sans, avec = io.StringIO(), io.StringIO()
+    stationnaire.afficher(grille, sans)
+    stationnaire.afficher(grille | releve, avec)
+    assert avec.getvalue().startswith(sans.getvalue()) and len(avec.getvalue()) > len(sans.getvalue())
+    assert "## Valeurs publiées en vigueur" not in sans.getvalue()
+    reste = avec.getvalue()[len(sans.getvalue()):]
+    ordre = [reste.index("## Valeurs publiées en vigueur"), reste.index("## Contre-épreuve"),
+             reste.index("## Historique")]
+    assert ordre[0] == 0 and ordre == sorted(ordre)
+    with pytest.raises(stationnaire.HorsDomaine, match="ν_G retenu = 1"):
+        stationnaire.publier(1.0)
+
+
+# Grille du minimum de Δr̄_α en ζ (#172, point 4 ; #173) : ζ entiers autour de ζ*, puis pas de 5 jusqu'à 200.
+DEMI_LARGEUR_ZETA_ENTIERE = 5
+PAS_GRILLE_ZETA = 5
+
+
 def test_minimum_de_delta_r_alpha_en_zeta(stationnaire, base):
     """« Δr̄_α […] atteint sur la grille de ζ mesurée, de 2 à 200, un minimum de 0,160 point (0,1598) vers
-    ζ ≈ 63 (0,1614 à ζ = 68, où était le minimum, 0,1428 barré, à la calibration indicative) » : à la table T1,
-    Δr̄_α a un minimum local entier à ζ = 63, égal à 0,160 à la dernière décimale publiée, sous lequel il ne descend
-    pas sur une grille de pas 10 de 2 à 200, ni à ζ = 1 000 ; en contre-épreuve, à ϑ = 0,10 et ν_H = 1 (valeur
-    barrée, #130 et #62), de même à ζ = 68, égal à 0,1428. Grille complète des ζ entiers de 2 à 200 mesurée hors
-    batterie (30 s) : même minimum, 63 et 68."""
-    for calc, zeta_min, publie in (
-            (stationnaire.Calculs(base), 63, "0,160"),
-            (stationnaire.Calculs(replace(base, vartheta=stationnaire.ENTREES_D_ORIGINE["vartheta"],
-                                          nu_H=stationnaire.ENTREES_D_ORIGINE["nu_H"])), 68, "0,1428")):
-        minimum = stationnaire._delta_r_alpha(calc, float(zeta_min))
-        assert stationnaire.comparer(publie, minimum)[2]
-        for zeta in (zeta_min - 1, zeta_min + 1, *range(2, 201, 10), 200, 1000):
-            assert stationnaire._delta_r_alpha(calc, float(zeta)) > minimum, zeta
+    ζ ≈ 63 (0,1614 à ζ = 68, où était le minimum, 0,1428 barré, à la calibration indicative) » : le minimum, point
+    anguleux où r̄_α(0) rejoint r̄_α(2 %) (P273), est localisé par `minimum_delta_r_alpha_en_zeta` (bissection sur
+    [2 ; 200]) ; sa valeur est égale à 0,1598 à la table T1 et, en contre-épreuve sous `ENTREES_D_ORIGINE`, à
+    0,1428 (valeur barrée). Test de position, sans littéral de ζ (#173) : l'argmin sur les ζ entiers mesurés est
+    ⌊ζ*⌋ ou ⌈ζ*⌉ ; Δr̄_α(ζ*) est strictement sous Δr̄_α en chaque ζ entier de ⌊ζ*⌋ − `DEMI_LARGEUR_ZETA_ENTIERE` à
+    ⌈ζ*⌉ + `DEMI_LARGEUR_ZETA_ENTIERE`, aux multiples de `PAS_GRILLE_ZETA` de 5 à 200, à 2, 200 et 1 000 ; sur ces
+    points et ζ*, Δr̄_α décroît strictement jusqu'à ζ*, puis croît strictement (unimodalité, #172, point 4)."""
+    for calc, publie in ((stationnaire.Calculs(base), "0,1598"),
+                         (stationnaire.Calculs(replace(base, **stationnaire.ENTREES_D_ORIGINE)), "0,1428")):
+        zeta_min, delta_min = stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+        assert 2.0 < zeta_min < 200.0
+        assert stationnaire.comparer(publie, delta_min)[2], (zeta_min, delta_min)
+        bas, haut = math.floor(zeta_min), math.ceil(zeta_min)
+        entiers = sorted({*range(bas - DEMI_LARGEUR_ZETA_ENTIERE, haut + DEMI_LARGEUR_ZETA_ENTIERE + 1),
+                          *range(PAS_GRILLE_ZETA, 201, PAS_GRILLE_ZETA), 2, 200, 1000})
+        valeurs = {zeta: stationnaire._delta_r_alpha(calc, float(zeta)) for zeta in entiers}
+        assert min(entiers, key=valeurs.__getitem__) in (bas, haut), zeta_min
+        assert delta_min <= valeurs[bas] and delta_min <= valeurs[haut], zeta_min
+        assert all(delta_min < v for v in valeurs.values()), zeta_min
+        grille = sorted({*entiers, zeta_min})
+        suite = [delta_min if zeta == zeta_min else valeurs[zeta] for zeta in grille]
+        rang = grille.index(zeta_min)
+        assert all(a > b for a, b in zip(suite[:rang], suite[1:rang + 1])), zeta_min
+        assert all(a < b for a, b in zip(suite[rang:], suite[rang + 1:])), zeta_min
+
+
+def test_minimum_de_delta_r_alpha_en_zeta_refuse_sans_croisement(stationnaire, base):
+    """#173 : si r̄_α(0) − r̄_α(2 %) ne change pas de signe aux bornes, le minimum n'est pas localisé, refus explicite
+    (`MinimumNonEncadre`, sous-classe de `HorsDomaine`, motif à l'appui), jamais une valeur NaN ni une borne rendue
+    comme minimum."""
+    calc = stationnaire.Calculs(base)
+    zeta_min, _ = stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+    for bornes in ((2.0, math.floor(zeta_min)), (math.ceil(zeta_min), 200.0)):
+        with pytest.raises(stationnaire.MinimumNonEncadre, match="aucun changement de signe") as refus:
+            stationnaire.minimum_delta_r_alpha_en_zeta(calc, bornes)
+        assert isinstance(refus.value, stationnaire.HorsDomaine) and "point anguleux non encadré" in refus.value.motif
+
+
+class _RAlphaSynthetique:
+    """`calc` synthétique de `minimum_delta_r_alpha_en_zeta` : r̄_α(2 %) = 0, r̄_α(0) = (`croisement` − ζ)/100
+    (par défaut, croisement à ζ = 50, jamais un milieu dyadique de [2 ; 200]) ; r̄_α(10 %) donné par `haut`."""
+
+    def __init__(self, haut, croisement: float = 50.0) -> None:
+        self.haut, self.croisement = haut, croisement
+
+    def r_alpha(self, pi: float, zeta: float) -> float:
+        return {0.0: (self.croisement - zeta) / 100, 0.02: 0.0, 0.10: self.haut(zeta)}[pi]
+
+
+class _Traceur:
+    """`calc` qui relève chaque ζ passé à `r_alpha` avant de déléguer à `calc` (#191)."""
+
+    def __init__(self, calc) -> None:
+        self.calc, self.zetas = calc, []
+
+    def r_alpha(self, pi: float, zeta: float) -> float:
+        self.zetas.append(zeta)
+        return self.calc.r_alpha(pi, zeta)
+
+
+class _RAlphaRefuse(_RAlphaSynthetique):
+    """Creux symétrique dont la lecture (α) refuse (`HorsDomaine`) les (π*, ζ) où `refuse` est vrai (#191)."""
+
+    def __init__(self, stationnaire, refuse) -> None:
+        super().__init__(_creux_symetrique)
+        self.stationnaire, self.refuse = stationnaire, refuse
+
+    def r_alpha(self, pi: float, zeta: float) -> float:
+        if self.refuse(pi, zeta):
+            raise self.stationnaire.HorsDomaine(f"refus synthétique à π* = {pi!r}")
+        return super().r_alpha(pi, zeta)
+
+
+@pytest.mark.parametrize("bornes, tol", [
+    ((200.0, 2.0), 1e-3), ((50.0, 50.0), 1e-3), ((math.nan, 200.0), 1e-3), ((2.0, math.inf), 1e-3),
+    ((2.0, 200.0), math.nan), ((2.0, 200.0), 0.0), ((2.0, 200.0), -1e-3), ((2.0, 200.0), math.inf)])
+def test_minimum_de_delta_r_alpha_refuse_bornes_et_tolerance_invalides(stationnaire, bornes, tol):
+    """C1 de l'audit de #173 : bornes non finies ou non croissantes, tolérance non finie ou ≤ 0 : refus par
+    `HorsDomaine` (pas `MinimumNonEncadre`, que la table publierait « refusée »), motif à l'appui, sans bissection."""
+    calc = _RAlphaSynthetique(lambda zeta: 1.0)
+    with pytest.raises(stationnaire.HorsDomaine, match="finies et croissantes") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc, bornes, tol)
+    assert not isinstance(refus.value, stationnaire.MinimumNonEncadre)
+
+
+@pytest.mark.parametrize("bornes, tol", [
+    ((0.0, 200.0), 1e-3), ((-1.0, 200.0), 1e-3), ((2.0, 200.0), 198.0), ((2.0, 200.0), 1000.0)])
+def test_minimum_de_delta_r_alpha_refuse_borne_non_positive_et_tolerance_trop_large(stationnaire, bornes, tol):
+    """#191 (P320) : borne basse ≤ 0 (ζ > 0 attendu) ou `tol` ≥ largeur de `bornes` (aucune bissection, voisins
+    du contrôle local hors de l'intervalle) : refus d'argument `HorsDomaine` (pas `MinimumNonEncadre`), motif à
+    l'appui, avant toute évaluation de r̄_α."""
+    calc = _Traceur(_RAlphaSynthetique(_creux_symetrique))
+    with pytest.raises(stationnaire.HorsDomaine, match="minimum de Δr̄_α en ζ : ") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc, bornes, tol)
+    assert not isinstance(refus.value, stationnaire.MinimumNonEncadre)
+    assert calc.zetas == []
+
+
+@pytest.mark.parametrize("refuse", [
+    lambda pi, zeta: zeta < 10.0, lambda pi, zeta: 40.0 < zeta < 60.0 and zeta != 50.0, lambda pi, zeta: pi == 0.10],
+    ids=["borne_basse", "bissection", "delta_seul"])
+def test_minimum_de_delta_r_alpha_convertit_un_refus_de_domaine(stationnaire, refuse):
+    """#191 (P320) : un refus de domaine (`HorsDomaine`) de la lecture (α) en un ζ évalué, à une borne, pendant la
+    bissection, ou au seul r̄_α(10 %) que lit Δr̄_α, devient un `MinimumNonEncadre` dont le motif nomme le ζ et
+    reprend le message du refus, que `table_publiees` publie « refusée » au lieu d'interrompre la table."""
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="refus de domaine à ζ = ") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaRefuse(stationnaire, refuse))
+    assert "refus synthétique à π* = " in refus.value.motif
+    assert isinstance(refus.value.__cause__, stationnaire.HorsDomaine)
+
+
+@pytest.mark.parametrize("bornes, tol, croisement, motif", [
+    ((2.0, 200.0), 1e-15, 50.0, "précision de la machine ou dépassement"),
+    ((1e308, 1.7e308), 1e300, 1.6e308, "précision de la machine ou dépassement"),
+    ((1e-4, 1e100), 1e-3, 50.0, "non convergée")], ids=["precision_machine", "depassement", "iterations"])
+def test_minimum_de_delta_r_alpha_refuse_une_bissection_inachevee(stationnaire, bornes, tol, croisement, motif):
+    """#191 (P320) : la bissection qui n'atteint pas la largeur `tol`, faute de précision de la machine (`tol` sous
+    l'espacement des flottants autour de ζ = 50, milieu égal à une extrémité), par dépassement (a + b déborde sur
+    [1e308 ; 1,7e308], milieu infini ; constat m1 de l'audit de #191) ou faute d'itérations
+    (⌈log₂(1e100/1e−3)⌉ > `ITERATIONS_MAX`), est refusée par `MinimumNonEncadre`, motif à l'appui, sans ζ* rendu ;
+    chaque ζ évalué reste dans `bornes`."""
+    calc = _Traceur(_RAlphaSynthetique(lambda zeta: 0.0, croisement))
+    with pytest.raises(stationnaire.MinimumNonEncadre, match=motif):
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc, bornes, tol)
+    assert all(bornes[0] <= z <= bornes[1] for z in calc.zetas)
+
+
+@pytest.mark.parametrize("croisement", [5e-4, 200.0 - 5e-4], ids=["borne_basse", "borne_haute"])
+def test_minimum_de_delta_r_alpha_refuse_des_voisins_hors_des_bornes(stationnaire, croisement):
+    """#191 (P320) : croisement à moins de 2w d'une borne de [1e−4 ; 200] (tol = 1e−3) : les voisins a − w ou
+    b + w du contrôle de minimum local sortent de `bornes` (ζ < 0 à la borne basse). Refus `MinimumNonEncadre`,
+    motif « voisin », qui ne nomme que le ou les voisins fautifs, sans écrêtage ni évaluation hors de
+    l'intervalle : tout ζ passé à `calc.r_alpha` est dans `bornes`, donc > 0."""
+    bornes = (1e-4, 200.0)
+    calc = _Traceur(_RAlphaSynthetique(lambda zeta: 10.0 + 1000 * abs(zeta - croisement), croisement))
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="voisin du contrôle de minimum local") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc, bornes, 1e-3)
+    assert "hors de [0.0001 ; 200.0]" in refus.value.motif
+    nommes = [float(z) for z in refus.value.motif.split("ζ = ")[1].split(" ; ")[0].split(" et ")]
+    assert nommes and all(not bornes[0] <= z <= bornes[1] for z in nommes)  # seuls les voisins fautifs sont nommés
+    assert calc.zetas and all(bornes[0] <= z <= bornes[1] and z > 0 for z in calc.zetas)
+
+
+def test_minimum_de_delta_r_alpha_n_evalue_que_dans_les_bornes_a_t1(stationnaire, base):
+    """#191 (P320) : à la table T1, bornes et tolérance par défaut, chaque ζ passé à `calc.r_alpha` est dans
+    `ZETA_MINIMUM_BORNES` et > 0, et le minimum rendu est celui du `calc` non tracé."""
+    calc = stationnaire.Calculs(base)
+    traceur = _Traceur(calc)
+    rendu = stationnaire.minimum_delta_r_alpha_en_zeta(traceur)
+    bas, haut = stationnaire.ZETA_MINIMUM_BORNES
+    assert traceur.zetas and all(bas <= z <= haut and z > 0 for z in traceur.zetas)
+    assert rendu == stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+
+
+@pytest.mark.parametrize("arguments, motif", [
+    (((1e-9, 200.0),), "refus de domaine à ζ = 1e-09"),
+    (((2.0, 200.0), 1e-15), "précision de la machine ou dépassement")],
+    ids=["bornes_1e-9", "tol_1e-15"])
+def test_minimum_non_encadre_publie_refuse_a_t1_hors_domaine(stationnaire, base, arguments, motif):
+    """#191 (P320) : à la table T1, la ligne du minimum calculée sur `bornes = (1e−9, 200)` (la lecture (α) refuse
+    ζ = 1e−9) ou à `tol = 1e−15` (sous l'espacement des flottants autour de ζ*) sort « refusée », motif à l'appui,
+    sans exception : la table n'est pas interrompue."""
+    cle = ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point")
+    liste = tuple((s, d, p, lambda c: stationnaire.minimum_delta_r_alpha_en_zeta(c, *arguments)[1], k)
+                  for s, d, p, _, k in stationnaire.VALEURS_PUBLIEES if (s, d) == cle)
+    assert len(liste) == 1
+    [ligne] = stationnaire.table_publiees(stationnaire.Calculs(base), liste)
+    assert ligne["verdict"] == "refusée" and math.isnan(ligne["script"])
+    assert ligne["libelle"].startswith("refus (") and motif in ligne["libelle"]
+
+
+def test_minimum_de_delta_r_alpha_refuse_un_croisement_non_minimal(stationnaire):
+    """C2 de l'audit de #173 : un croisement encadré où Δr̄_α culmine (r̄_α(10 %) en pic à ζ = 50, pente 1 000 contre
+    1 pour r̄_α(0)) est refusé, motif « croisement trouvé mais non minimal ». Le même croisement sous un point
+    anguleux de Δr̄_α en creux à ζ = 50 est rendu, à la tolérance près : creux symétrique (pentes ∓1 000, que la seule
+    comparaison aux extrémités de l'intervalle final refuserait : ζ* = 50,00033 tombe au-delà du point anguleux, plus
+    loin que l'extrémité 49,99995) et creux à descente raide (pentes −1 000 et +1,01, la forme mesurée à T1)."""
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="croisement trouvé mais non minimal"):
+        stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaSynthetique(lambda zeta: 10.0 - 1000 * abs(zeta - 50.0)))
+    for haut in (lambda zeta: 10.0 + 1000 * abs(zeta - 50.0),
+                 lambda zeta: 10.0 + 1000 * max(50.0 - zeta, 0.0) + max(zeta - 50.0, 0.0)):
+        zeta_min, delta_min = stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaSynthetique(haut))
+        assert abs(zeta_min - 50.0) <= stationnaire.TOL_ZETA_MINIMUM / 2
+        assert 100 * 10.0 <= delta_min <= 100 * (10.0 + 1000 * stationnaire.TOL_ZETA_MINIMUM)
+
+
+@pytest.mark.parametrize("haut", [
+    lambda zeta: 0.0 if zeta < 10.0 else 10.0 + 1000 * abs(zeta - 50.0),
+    lambda zeta: 0.0 if zeta > 150.0 else 10.0 + 1000 * abs(zeta - 50.0)], ids=["borne_basse", "borne_haute"])
+def test_minimum_de_delta_r_alpha_refuse_un_minimum_aux_bornes(stationnaire, haut):
+    """P281 (constat R1 de l'audit de #173) : le creux symétrique de C2 (pentes ∓1 000, accepté par
+    `test_minimum_de_delta_r_alpha_refuse_un_croisement_non_minimal`) reste un minimum local à ζ = 50, mais
+    r̄_α(10 %) tombe à 0 près d'une borne : Δr̄_α y vaut 48 (ζ = 2) ou 150 points (ζ = 200), sous les 1 000 points du
+    croisement. Le minimum global est à la borne : refus `MinimumNonEncadre`, motif « minimum aux bornes », et non une
+    valeur publiée comme minimum « sur [2 ; 200] »."""
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="minimum aux bornes") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaSynthetique(haut))
+    assert "n'est pas au croisement" in refus.value.motif
+
+
+def _creux_symetrique(zeta):
+    """r̄_α(10 %) du creux symétrique de C2 (pentes ∓1 000 autour de ζ = 50), accepté comme minimum."""
+    return 10.0 + 1000 * abs(zeta - 50.0)
+
+
+class _RAlphaEgalAUneBorne(_RAlphaSynthetique):
+    """Creux symétrique dont le triplet r̄_α à `borne` reprend celui de ζ* : Δr̄_α(borne) = Δr̄_α(ζ*) au bit. Avec
+    `permuter` (borne basse), r̄_α(0) et r̄_α(2 %) y sont échangés : Δr̄_α inchangé, signe de r̄_α(0) − r̄_α(2 %)
+    opposé à celui de ζ* > 50. La bissection ne lit que ce signe et suit donc le même chemin vers le même ζ*."""
+
+    def __init__(self, borne, zeta_etoile, permuter) -> None:
+        super().__init__(_creux_symetrique)
+        self.borne, self.zeta_etoile, self.permuter = borne, zeta_etoile, permuter
+
+    def r_alpha(self, pi: float, zeta: float) -> float:
+        if zeta != self.borne:
+            return super().r_alpha(pi, zeta)
+        if self.permuter:
+            pi = {0.0: 0.02, 0.02: 0.0, 0.10: 0.10}[pi]
+        return super().r_alpha(pi, self.zeta_etoile)
+
+
+@pytest.mark.parametrize("cote", [0, 1], ids=["borne_basse", "borne_haute"])
+def test_minimum_de_delta_r_alpha_refuse_l_egalite_a_une_borne(stationnaire, cote):
+    """m2 de l'audit de #173 (P281) : Δr̄_α à une borne égal au bit à Δr̄_α(ζ*) est refusé (« ≤ », pas « < ») :
+    le minimum sur [2 ; 200] n'est pas unique au croisement."""
+    zeta_etoile, _ = stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaSynthetique(_creux_symetrique))
+    assert zeta_etoile > 50.0  # r̄_α(0) − r̄_α(2 %) < 0 en ζ*, la permutation à la borne basse le rend > 0
+    borne = stationnaire.ZETA_MINIMUM_BORNES[cote]
+    calc = _RAlphaEgalAUneBorne(borne, zeta_etoile, permuter=cote == 0)
+    assert stationnaire._delta_r_alpha(calc, borne) == stationnaire._delta_r_alpha(calc, zeta_etoile)
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="minimum aux bornes"):
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+
+
+@pytest.mark.parametrize("ou", [
+    lambda zeta: zeta == 2.0, lambda zeta: zeta == 200.0, lambda zeta: abs(zeta - 50.0) < 0.01, lambda zeta: True],
+    ids=["borne_basse", "borne_haute", "zeta_etoile", "partout"])
+def test_minimum_de_delta_r_alpha_refuse_r_alpha_10_non_fini(stationnaire, ou):
+    """M1 et m1 de l'audit de #173 : r̄_α(10 %), qui n'entre pas dans la bissection, NaN à une borne, autour de ζ*
+    ou partout. `max` et `min` ignoreraient ce NaN (il n'est pas en tête du triplet) : refus `MinimumNonEncadre`,
+    motif « r̄_α non fini », et non un minimum rendu ni le motif « minimum aux bornes »."""
+    calc = _RAlphaSynthetique(lambda zeta: math.nan if ou(zeta) else _creux_symetrique(zeta))
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="r̄_α non fini à ζ = ") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+    assert "minimum aux bornes" not in refus.value.motif and "non minimal" not in refus.value.motif
+
+
+def test_minimum_de_delta_r_alpha_refuse_r_alpha_10_non_fini_en_zeta_etoile_exact(stationnaire):
+    """n2 de la ré-audit de #173 : r̄_α(10 %) NaN au seul ζ* (mesuré d'abord ; la bissection ne lit pas r̄_α(10 %),
+    donc suit le même chemin) : le refus vient du contrôle de finitude en ζ*, motif « r̄_α non fini », et non de la
+    comparaison aux bornes qui lirait la valeur NaN."""
+    zeta_etoile, _ = stationnaire.minimum_delta_r_alpha_en_zeta(_RAlphaSynthetique(_creux_symetrique))
+    calc = _RAlphaSynthetique(lambda zeta: math.nan if zeta == zeta_etoile else _creux_symetrique(zeta))
+    with pytest.raises(stationnaire.MinimumNonEncadre, match="r̄_α non fini à ζ = ") as refus:
+        stationnaire.minimum_delta_r_alpha_en_zeta(calc)
+    assert "minimum aux bornes" not in refus.value.motif and "non minimal" not in refus.value.motif
+
+
+def test_delta_r_alpha_non_fini_publie_nan(stationnaire):
+    """M1 de l'audit de #173 : `_delta_r_alpha` rend NaN dès qu'un r̄_α n'est pas fini, quelle que soit sa place dans
+    le triplet ; les lignes « Δr̄_α à ζ = 2, 8, 68 » sortent alors en écart (« script sans objet ; écart +nan »), jamais un Δr̄_α
+    calculé sur les deux seules valeurs finies."""
+    assert max([0.0, math.nan, 1.0]) - min([0.0, math.nan, 1.0]) == 1.0  # le masquage corrigé
+    assert math.isnan(stationnaire._delta_r_alpha(_RAlphaSynthetique(lambda zeta: math.nan), 8.0))
+    assert math.isnan(stationnaire._delta_r_alpha(_RAlphaSynthetique(lambda zeta: math.inf), 8.0))
+    assert stationnaire._delta_r_alpha(_RAlphaSynthetique(lambda zeta: 1.0), 8.0) == 100 * (1.0 - 0.0)
+    ligne = [l for l in stationnaire.table_publiees(_RAlphaSynthetique(lambda zeta: math.nan),
+                                                     tuple(v for v in stationnaire.VALEURS_PUBLIEES
+                                                           if v[1] == "Δr̄_α à ζ = 8, point"))]
+    assert len(ligne) == 1 and ligne[0]["verdict"] == "écart" and math.isnan(ligne[0]["script"])
+
+
+def _mesure_alpha_non_finie(stationnaire, monkeypatch, points, allocations=False):
+    """#188 : remplace `mesure_alpha` par la vraie mesure dont r̄_α (et, si `allocations`, chaque allocation) vaut NaN
+    aux π* de `points` ; tout le chemin de `superneutralite` en aval de `mesure_alpha` reste celui du script."""
+    vraie = stationnaire.mesure_alpha
+
+    def mesure(par, pi, n_a, lecture_ref="A"):
+        m = vraie(par, pi, n_a, lecture_ref)
+        if pi not in points:
+            return m
+        nan = {"r_alpha": math.nan}
+        if allocations:
+            nan["allocations"] = {q: math.nan for q in m["allocations"]}
+        return {**m, **nan}
+
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
+
+
+def test_etendue_nan_des_qu_une_valeur_n_est_pas_finie(stationnaire):
+    """#188 : `_etendue` rend NaN dès qu'une valeur n'est pas finie, quelle que soit sa place ; sur des valeurs finies,
+    elle est identique bit à bit à `max − min`, liste ou générateur."""
+    tirages = np.random.default_rng(188).normal(size=(200, 7)).tolist()
+    for vals in tirages:
+        assert stationnaire._etendue(vals) == max(vals) - min(vals)
+        assert stationnaire._etendue(iter(vals)) == max(vals) - min(vals)
+    for non_fini in (math.nan, math.inf, -math.inf):
+        for place in range(3):
+            vals = [0.0, 0.5, 1.0]
+            vals[place] = non_fini
+            assert math.isnan(stationnaire._etendue(vals)), (non_fini, place)
+
+
+def test_verdict_seuil_sans_objet_sur_une_valeur_non_finie(stationnaire):
+    """#188 : verdict du rendu « sans objet (valeur non finie) » dès qu'une valeur n'est pas finie, jamais « tenu »
+    (NaN hors de tête ignoré par `max`) ni « non tenu » (comparaison à NaN fausse)."""
+    v = stationnaire._verdict_seuil
+    assert v([0.0005], 0.001) == "tenu" and v([0.002], 0.001) == "non tenu (défaut connu, #80)"
+    assert v([0.002, math.nan], 0.001) == v([0.0, math.nan], 0.001) == stationnaire.SANS_OBJET_NON_FINI
+    assert v([math.nan], 0.001) == v([math.inf], 0.001) == stationnaire.SANS_OBJET_NON_FINI
+    assert stationnaire.SANS_OBJET_NON_FINI == "sans objet (valeur non finie)"
+    assert v([0.0, 1e-13], 1e-12, "tenue", "NON TENUE") == "tenue"
+    assert v([0.0, math.nan], 1e-12, "tenue", "NON TENUE") == stationnaire.SANS_OBJET_NON_FINI
+
+
+@pytest.mark.parametrize("pi", [0.02, 0.10])
+def test_r_alpha_non_fini_hors_de_tete_propage_nan(stationnaire, base, monkeypatch, pi):
+    """#188, (a) et (c) : un r̄_α non fini hors de la tête du triplet {0 ; 2 ; 10 %} n'est plus masqué par max − min :
+    Δr̄_α vaut NaN au verdict, aux trois ζ et à n_a = 4 et 52 ; la ligne publiée « Δr̄_α, verdict (ζ = 8) » sort en
+    écart, script NaN. Le chemin passe par `mesure_alpha` (un remplacement de `Calculs.r_alpha` ne l'atteint pas)."""
+    _mesure_alpha_non_finie(stationnaire, monkeypatch, {pi})
+    calc = stationnaire.Calculs(base)
+    sn = calc.alpha()
+    assert math.isnan(sn["delta_r_alpha"])
+    assert sorted(sn["zeta"]) == sorted((stationnaire.ZETA_ILLUSTRATION,) + stationnaire.ZETA_PLAGE)
+    for z, d in sn["zeta"].items():
+        assert math.isnan(d["delta_r_alpha"]), z
+    for n in (4, 52):
+        assert math.isnan(sn["delta_r_alpha_n_a"][n]), n
+    assert math.isnan(sn["ecart_profil"])  # π* du triplet aussi dans le profil
+    liste = tuple(v for v in stationnaire.VALEURS_PUBLIEES if v[1] == "Δr̄_α, verdict (ζ = 8), point")
+    [ligne] = stationnaire.table_publiees(calc, liste)
+    assert ligne["verdict"] == "écart" and math.isnan(ligne["script"])
+
+
+def test_r_alpha_non_fini_dans_le_profil_propage_nan(stationnaire, base, resultat, monkeypatch):
+    """#188, (b) : un r̄_α non fini à π* = 3 % (profil hors du triplet, hors de tête) rend `ecart_profil` NaN ; Δr̄_α
+    du triplet, qui ne le lit pas, reste celui du script."""
+    _mesure_alpha_non_finie(stationnaire, monkeypatch, {0.03})
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert math.isnan(sn["ecart_profil"])
+    assert sn["delta_r_alpha"] == resultat["superneutralite"]["delta_r_alpha"]
+
+
+def test_lecture_beta_non_finie_hors_de_tete_propage_nan(stationnaire, base, monkeypatch):
+    """#188 (constat m1 de l'audit) : la lecture (β) passe par `etat_stationnaire` sans `r_neutre`, non par
+    `mesure_alpha`. Un état (β) non fini à π* = 10 % (hors de tête du triplet) rend NaN `beta_theta_G` et chaque
+    `beta_allocations[q]`, au lieu d'une étendue calculée sur les deux seuls états finis."""
+    vrai = stationnaire.etat_stationnaire
+    appels_beta = []
+
+    def etat(par, *args, **kwargs):
+        e = vrai(par, *args, **kwargs)
+        if args or kwargs or par.pi_cible != 0.10:  # (α) passe r_neutre et ϱ̄_L ; seule (β) à 10 % est visée
+            return e
+        appels_beta.append(par.pi_cible)
+        return {k: math.nan if isinstance(v, float) else v for k, v in e.items()}
+
+    monkeypatch.setattr(stationnaire, "etat_stationnaire", etat)
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert appels_beta == [0.10]
+    assert math.isnan(sn["beta_theta_G"])
+    assert sorted(sn["beta_allocations"]) == sorted(stationnaire.ALLOCATIONS_VERDICT
+                                                    + stationnaire.ALLOCATIONS_INVARIANTES
+                                                    + stationnaire.ALLOCATIONS_MESUREES)
+    for q, v in sn["beta_allocations"].items():
+        assert math.isnan(v), q
+    assert math.isfinite(sn["delta_r_alpha"])  # la lecture (α) n'est pas atteinte par l'injection
+
+
+def test_aucun_verdict_rendu_sur_une_mesure_non_finie(stationnaire, base, monkeypatch):
+    """#188, (d) : r̄_α et allocations non finis à π* = 10 % (hors de tête) ; les trois verdicts de la section de
+    superneutralité (Δr̄_α, allocations L2, invariance exacte) sortent « sans objet (valeur non finie) », aucun en
+    « tenu », « tenue », « non tenu (défaut connu, #80) » ni « NON TENUE »."""
+    _mesure_alpha_non_finie(stationnaire, monkeypatch, {0.10}, allocations=True)
+    tampon = io.StringIO()
+    stationnaire.afficher(stationnaire.calculer(base), tampon)
+    texte = tampon.getvalue()
+    debut = texte.index("## Superneutralité")
+    section = texte[debut:texte.index("\n## ", debut)]
+    verdicts = [l for l in section.splitlines() if l.startswith(("- verdict", "- invariance exacte"))]
+    assert len(verdicts) == 3
+    for l in verdicts:
+        assert l.endswith(": sans objet (valeur non finie)"), l
+    for mot in ("tenu", "tenue", "non tenu (défaut connu, #80)", "NON TENUE"):
+        assert not re.search(r"(?<![\w-])" + re.escape(mot) + r"(?![\w-])", section), mot
+
+
+def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):
+    """C3 de l'audit de #173 : une ligne « refusée » est un constat publié, comme « état non publié », et non un refus
+    de domaine des paramètres : `main` sort en code 0, la table imprimée en entier, bilan accordé au singulier."""
+    def refus(calc, *args):
+        raise stationnaire.MinimumNonEncadre("refus simulé")
+    monkeypatch.setattr(stationnaire, "minimum_delta_r_alpha_en_zeta", refus)
+    assert stationnaire.main([]) == 0
+    sortie = capsys.readouterr()
+    assert "Bilan : 453 valeurs comparées, 432 égales" in sortie.out
+    assert "aucun écart, 1 refusée (minimum de Δr̄_α en ζ non localisé, motif à la ligne)." in sortie.out
+    assert "script refus (refus simulé) ; refusée" in sortie.out
+    assert "Refus de domaine" not in sortie.err
+
+
+def test_minimum_non_encadre_publie_refuse_dans_la_table(stationnaire, base):
+    """#173 : sous une variante où le croisement sort de [2 ; 200] (lv* = 0, bord fermé du domaine), la ligne du
+    minimum est publiée « refusée », motif à l'appui, sans interrompre la table ni rendre une valeur comme mesure."""
+    cle = ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point")
+    liste = tuple(l for l in stationnaire.VALEURS_PUBLIEES if (l[0], l[1]) == cle)
+    assert len(liste) == 1
+    [ligne] = stationnaire.table_publiees(stationnaire.Calculs(replace(base, lv=0.0)), liste)
+    assert ligne["verdict"] == "refusée" and math.isnan(ligne["script"])
+    assert ligne["libelle"].startswith("refus (") and "aucun changement de signe" in ligne["libelle"]
 
 
 def test_canal_ecarts_nominaux_egale_l_identite(stationnaire, base):

@@ -65,7 +65,7 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       # Un seul fil BLAS : le résultat ne dépend pas du nombre de cœurs de
       # l'exécuteur (ADR 0003).

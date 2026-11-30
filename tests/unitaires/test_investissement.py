@@ -154,7 +154,6 @@ D_ETOILE_DU_CAS = 250.8265
 @dataclasses.dataclass(frozen=True)
 class _Cadre:
     tolerance_identite_pas: float = EPSILON
-    tolerance_identite_cumulee: float = PARAMETRES_DE_REFERENCE.cadre.tolerance_identite_cumulee
 
 
 def _etat(ouverture, **variables):

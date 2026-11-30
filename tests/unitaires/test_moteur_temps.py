@@ -34,7 +34,6 @@ from nations.moteur.parametres.cadre import (
     PARAMETRES_DU_CADRE,
     PAS_PAR_AN,
     PAS_PAR_TOUR,
-    TOLERANCE_IDENTITE_CUMULEE,
     TOLERANCE_IDENTITE_PAS,
 )
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -58,20 +57,21 @@ def bits(x):
 # --------------------------------------------------------------------------
 
 
-def test_quatre_parametres_du_cadre():
-    """n_a = 12, n_m = 1, ε = ε_V = 1e−12 (M22), chacun avec unité, source et étiquette."""
+def test_trois_parametres_du_cadre():
+    """n_a = 12, n_m = 1, ε = 1e−12 (M22 ; ε révisée par M35, ε_V fusionnée dans ε, ADR 0017,
+    point 13), chacun avec unité, source et étiquette."""
     assert [(p.nom, p.symbole, p.valeur, p.unite) for p in PARAMETRES_DU_CADRE] == [
         ("pas_par_an", "n_a", 12, "pas par an"),
         ("pas_par_tour", "n_m", 1, "pas par tour"),
         ("tolerance_identite_pas", "ε", 1e-12, "sans dimension"),
-        ("tolerance_identite_cumulee", "ε_V", 1e-12, "sans dimension"),
     ]
     for p in PARAMETRES_DU_CADRE:
         assert "M22" in p.source
         assert p.etiquettes and all(e.startswith("eq:") for e in p.etiquettes)
         assert p.unite in UNITES
-    assert TOLERANCE_IDENTITE_PAS.etiquettes == ("eq:noyau-tolerance-pas", "eq:noyau-caisse-nette")
-    assert TOLERANCE_IDENTITE_CUMULEE.etiquettes == ("eq:noyau-tolerance-cumulee",)
+    assert TOLERANCE_IDENTITE_PAS.source == "décision M35 (ADR 0017), révisant M22, point 14, Q4"
+    assert TOLERANCE_IDENTITE_PAS.etiquettes == (
+        "eq:noyau-tolerance-pas", "eq:noyau-caisse-nette", "eq:noyau-tolerance-cumulee")
     assert PAS_PAR_TOUR.etiquettes == ("eq:moteur-date-decision",)
     assert set(PAS_PAR_AN.etiquettes) == {
         "eq:moteur-calendrier-date", "eq:moteur-conversion-taux",
@@ -79,11 +79,12 @@ def test_quatre_parametres_du_cadre():
 
 
 def test_cadre_engendre_des_declarations_et_lu_par_le_noyau():
-    """`CADRE` porte les quatre valeurs sous leur nom, aux types que le noyau exige."""
+    """`CADRE` porte les trois valeurs sous leur nom, aux types que le noyau exige ; ε_V et son
+    champ sont sortis du code (ADR 0017, point 13)."""
     for p in PARAMETRES_DU_CADRE:
         assert getattr(CADRE, p.nom) is p.valeur
     assert type(CADRE.tolerance_identite_pas) is float
-    assert type(CADRE.tolerance_identite_cumulee) is float
+    assert not hasattr(CADRE, "tolerance_identite_cumulee")
     with pytest.raises(AttributeError):
         CADRE.pas_par_an = 4
 
@@ -118,7 +119,7 @@ def test_parametre_refuse_hors_domaine_ou_vocabulaire(champ, valeur, motif):
 @pytest.mark.parametrize("parametre, valeur", [
     (PAS_PAR_AN, 0), (PAS_PAR_TOUR, 2), (PAS_PAR_TOUR, 0),
     (TOLERANCE_IDENTITE_PAS, 0.0), (TOLERANCE_IDENTITE_PAS, -1e-12),
-    (TOLERANCE_IDENTITE_PAS, math.inf), (TOLERANCE_IDENTITE_CUMULEE, math.nan),
+    (TOLERANCE_IDENTITE_PAS, math.inf), (TOLERANCE_IDENTITE_PAS, math.nan),
 ])
 def test_domaines_du_cadre(parametre, valeur):
     """Les domaines déclarés du cadre refusent, jamais n'écrêtent."""

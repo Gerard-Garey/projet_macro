@@ -8,6 +8,7 @@ sont pas saisies : elles sont dérivées du règlement par l'arbre des comptes,
 et c'est la dérivation qui est comparée à la table.
 """
 
+import dataclasses
 import re
 from collections import Counter
 from pathlib import Path
@@ -261,3 +262,16 @@ def test_signature_des_moyens_de_paiement_et_montant_couvert():
     """Lecture « poste » des contreparties : D_H, D_F font M ; Res fait H ; M^G ni l'un ni l'autre."""
     assert cat.SIGNATURE_DU_MOYEN == {"D_H": (1, 0), "D_F": (1, 0), "Res": (0, 1), "M_G": (0, 0)}
     assert cat.LIGNES_A_MONTANT_COUVERT == {"16"}
+
+
+def test_secteurs_des_termes_derives_des_colonnes():
+    """`Terme.secteur_plus` et `Terme.secteur_moins` (#200) : secteurs des deux colonnes,
+    dérivés de `SECTEUR_DE_COLONNE` pour chaque terme du catalogue, contreparties comprises,
+    et redérivés quand un double du catalogue remplace une colonne."""
+    for ligne in cat.LIGNES + cat.CONTREPARTIES:
+        for t in ligne.termes:
+            assert t.secteur_plus == cat.SECTEUR_DE_COLONNE[t.colonne_plus]
+            assert t.secteur_moins == cat.SECTEUR_DE_COLONNE[t.colonne_moins]
+    t_f = cat.LIGNE["7"].termes[1]
+    double = dataclasses.replace(t_f, colonne_moins="banque_centrale")
+    assert (double.secteur_plus, double.secteur_moins) == ("etat", "banque_centrale")

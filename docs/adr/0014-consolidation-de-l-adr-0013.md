@@ -167,4 +167,68 @@ Issues : #144, #150 (P176) ; contrats consolidés : ceux de l'ADR 0013, et #60, 
 
 ## Annotations
 
-Aucune à ce jour.
+### Annotation du 26/11/2026 (rang 1 de J3-e1, PR #174 ; ADR 0015)
+
+Rédigée par `architect-approfondi` avec l'ADR 0015. Le point 1 consigne une décision du mainteneur du 26/11/2026 (P251) ; **les points 2 à 5 sont en vigueur à l'acceptation de l'ADR 0015**, qui en porte les motifs et les options écartées. Les divergences de texte de l'ADR 0013 relevées à la rédaction (Conséquences) ne sont pas traitées ici.
+
+1. **D1, conditions jointes de l'état** (#122 ; P251 ; ADR 0015, pt 12). Le contrôle « IN^vol = 0 ⇒ IN = 0 à l'état chargé » (H1.4) se place dans `nations.etat.schema`. `defaut_de_domaine` reste la seule fonction de domaine **par champ** ; s'y ajoute une liste fermée de conditions jointes entre champs, évaluée par une seule fonction à toute construction par `EtatPays(...)` (état initial, `dataclasses.replace`, reprise), avec refus et diagnostic, sans réparation. `etat_de_cloture` ne l'appelle pas : les trois conditions de D1 et le décompte « une fois par pas » sont inchangés. Première entrée : IN^vol = 0 ⇒ IN = 0.
+2. **D2** (ADR 0015, pt 12.4). Une condition jointe ne change ni champ, ni type, ni unité, ni sens d'un champ : `VERSION_SCHEMA` reste à 5, l'ajout étant noté à son journal.
+3. **F2, test « conversion unique »** (ADR 0015, pt 13). « Seule exemption, fermée : le calendrier » se lit : deux listes fermées hors des deux conversions, le calendrier et les fonctions du module feuille `nations.scenarios.stationnaire`, nommées une à une. Aucune autre fonction de `src/` ne divise par n_a ni n'élève à la puissance 1/n_a.
+4. **F1, H3, H6.1** (ADR 0015, pt 6 à 9 et 14). « Valeurs par archétype dans `scenarios/` » : `scenarios/` rend l'état initial résolu et l'`EnsembleDesParametres` aligné (θ_G résolu). H3.3 : les valeurs indicatives restent égales aux défauts du script ; l'exception θ_G se compare au résolveur de `scenarios/`. H6.1 est inchangé pour `src/` ; `outils/etat_stationnaire.py` importe de `nations` le seul module feuille du résolveur.
+5. **Graphe d'imports** (ADR 0015, pt 9.7). `scenarios/` importe `etat`, `moteur.parametres` et `noyau` ; aucune de ces couches, ni `blocs`, ni `observation`, n'importe `scenarios/`.
+
+### Annotation du 26/11/2026 (rang 10 de J3-e1, PR #174 ; P258, P260)
+
+Rédigée par `architect` à la consignation de J3-e1. Elle consigne deux décisions du mainteneur du 26/11/2026 (P258, point S1 de l'ADR 0015 ; P260) et ne change aucune autre règle.
+
+1. **F2, test « conversion unique » : liste fermée des exemptions nommées** (complète le point 3 de l'annotation précédente). « Seule exemption, fermée : le calendrier » se lit, à la tête `285e6aa` : hors des deux conversions de `nations.moteur.conversions` (`par_pas`, `facteur_par_pas`), trois listes fermées, chaque fonction nommée une à une :
+   - le calendrier (n7.2) : `nations.moteur.calendrier.date` et `est_date_de_decision` ;
+   - le résolveur de l'état stationnaire (ADR 0015, pt 13 ; S1, P258) : `facteurs`, `rho_IN`, `rho_K`, `etat_stationnaire` et `ouverture` de `nations.scenarios.stationnaire`. Motif : formes fermées écrites à n_a quelconque, évaluées par le script à n_a ∈ {4 ; 12 ; 52}, et identité au bit avec le script ;
+   - la série du test zéro (#176 ; P260) : `ratio_au_pib_annuel` (`eq:observation-ratio-pib-annuel`, M22, lecture (e)) et `richesse_sur_revenu_annuel` (B10, M27, hors du label) de `nations.observation.serie_test_zero`. Motif : la division par n_a fois un flux du pas y définit un ratio, ce n'est pas une conversion de taux ; la couche est sans effet sur la trajectoire (E1).
+
+   Le reste de `nations.scenarios` et d'`observation/`, comme tout `src/`, reste sous la règle commune. Une exemption nouvelle demande une décision du mainteneur et une annotation. Test : `test_exemptions_fermees_et_nommees` (`tests/invariants/test_conversion_unique.py`), qui fixe les quatre listes sans recouvrement ; texte de la spécification : `sec:cadre-calendrier` (`1904caf`, `b0e1d87`).
+
+### Annotation du 26/11/2026 (décision du mainteneur P265, Q13 du rang 10 de J3-e1, PR #174)
+
+**F3, exception déclarée.** `nations.observation.serie_test_zero.SerieDuTestZero` lit directement `registre_prix[0]` (P_{t−1}) et `registre_prix[n_a − 1]` (glissement de B7). En effet, `observation/` n'importe pas `moteur/` (ADR 0012, graphe d'imports), et `FinDePas` ne publie pas ce glissement.
+
+L'exception est bornée : lecture seule de ces deux positions, dans ce seul module, sans effet sur la trajectoire (E1, test de suppression). Aucune autre couche n'est concernée, et la règle reste entière pour `blocs/`.
+
+Le calcul de B7 est une seconde écriture, non balisée, de `eq:moteur-glissement`. Une seconde lectrice du registre dans `observation/` rouvrirait la forme : glissement publié par le moteur, ou fonctions d'indexation dans une couche importable (options écartées le 26/11/2026, P265). Commentaire du code : `2c31301`.
+
+### Annotation du 27/11/2026 (rang 1 de J3-e2, PR #193 ; ADR 0016)
+
+Rédigée par `architect-approfondi` avec l'ADR 0016, qui porte les motifs, les mesures et les options écartées. Elle consigne des décisions du mainteneur du 27/11/2026 (#153, #158, #125 point 6, #178 ; numéros P attribués à la consignation) et P299. **Ses points sont en vigueur à l'acceptation de l'ADR 0016.** Elle ne renverse aucune règle : elle complète A5 pour un cas que l'ADR 0012 traitait par une hypothèse démentie, et étend des listes fermées.
+
+1. **A5, échelle d'une ligne** (ADR 0016, pt 1 à 7). « S_ℓ = plus petit S_s des secteurs à montant non nul (pt 9 (α)) » se lit avec un repli : si aucun secteur n'a de montant non nul sur la ligne, S_ℓ = plus petit S_s des secteurs dont la ligne porte une colonne au catalogue (ligne 20 : min(S^Bk, S^CB)). S_ℓ est toujours une échelle de bilan à l'ouverture, jamais nulle sous A3.1, jamais absolue. Le dénominateur commun de `eq:noyau-somme-ligne` et des deux portes ligne par ligne reçoit le label `eq:noyau-echelle-ligne` : « Douze labels `eq:noyau-*` » se lit **treize** une fois la balise posée (#153). L'hypothèse « échelle nulle, résidu nul par construction » (ADR 0012, A5 et point 9 ; docstring de `rapport_a_l_echelle`) est démentie pour une contrepartie de règlement et ne vaut plus. Le montant d'une contrepartie est la somme des mouvements routés de la phase, comparée par sa porte à la variation des positions (lecture L2).
+2. **A6 et B, familles de refus** (ADR 0016, pt 8 à 15). Les deux racines `ArretNoyau` et `ArretMoteur` restent inchangées. Les refus se classent par moment : arrêt du pas, déclaration, chargement d'un état, scénario. Aucune racine globale dans `src/`.
+3. **B5, « Dépassement »** (P299 ; ADR 0016, pt 10). « Lui seul est traduit » se lit : **deux** exceptions sont traduites à l'appel d'une méthode d'étape, `OverflowError` en `DepassementNumerique` et `ZeroDivisionError` en un refus de division dérivé de `RefusDuMoteur` (t, étape, bloc, `nom = None`, cause chaînée). C'est une liste fermée : aucune autre exception n'est traduite.
+4. **H1.2, `prix`** (ADR 0016, pt 18.1). `mu_tilde` passe de « fini » à **|μ̃| ≤ ln(DBL_MAX)**, borne calculée par `math.log(sys.float_info.max)`, domaine de représentabilité (e^{±μ̃} finis). Il est contrôlé à la construction (`ValueError`), à la reprise (`SauvegardeRefusee`) et à l'écriture en phase 5 (`RefusDuMoteur`). Il étend la liste de l'ADR 0012, annotation du 13/11/2026, point 1.7.
+5. **H3.2, `production`** (ADR 0016, pt 18.2). σ > 0 se lit **σ ≥ DBL_MIN**, et κ > 0 se lit **κ ≥ DBL_MIN** (`sys.float_info.min`), domaines de représentabilité (flottants normaux), à l'identique dans `outils/etat_stationnaire.py`. « 1/κ fini » en découle.
+6. **G, laissés ouverts.** S'ajoute l'identité cumulée jugée contre une échelle effondrée (#195), que le repli du point 1 ne règle pas.
+
+### Annotation du 30/11/2026 (rang 1b de la ligne 14 ter, PR #221 ; M35 ; ADR 0017)
+
+Rédigée par `architect-approfondi` avec l'ADR 0017, qui porte les motifs, les mesures et les options écartées, et versée par `architect` à son acceptation (M35, 30/11/2026). **Ses points sont en vigueur.** Elle modifie A5 au-delà d'une précision : c'est l'ADR 0017 qui le décide (Décision 3) ; elle en consigne l'effet sur l'état consolidé.
+
+1. **A5, tolérances** (ADR 0012, point 9 ; ADR 0017, points 1 à 7). « Tolérances relatives ε × S et ε_V × S » se lit : **une tolérance, ε × (S + F)**, pour toutes les identités jugées à une tolérance (S2 (a)). S est inchangée, à l'ouverture (S_s ; plus petit des deux S d'un poste ; S_ℓ et son repli). F est la somme des valeurs absolues des montants élémentaires exécutés depuis l'ouverture du pas qui entrent dans l'identité (flux seuls, S1 (a)). « Dans tous les cas une échelle de bilan, jamais un flux » (point 9) vaut pour S ; la tolérance y ajoute F. La caisse nette, x + ε × S_payeur ≥ 0, et les contrôles de signe sont inchangés.
+2. **A5, phase 9** (ADR 0017, points 8 à 11). « Tolérance cumulée (ε_V × S) » se lit : incrément de l'identité cumulée, |e_{s,t+1} − e_{s,t}| ≤ ε × (S_s + F). Le niveau |e_{s,t+1}| / S_s est publié dans les rapports de la clôture ; il n'est jamais jugé par le noyau ni tenu dans l'état. V^flux reste la variable d'état du noyau.
+3. **A5, échelle d'une ligne** (#200 ; ADR 0017, point 14 ; complète le point 1 de l'annotation du 27/11/2026). « Secteurs à montant non nul » se lit par terme.
+4. **A3.1.** `ouvrir_pas` reçoit une seule tolérance. Le domaine « S finie et > 0 » (point 11) est **inchangé** (S5 (a)).
+5. **A3.3 et A6.** Les rapports de `ClotureDePhase` restent résidu / S (S3 (a)) ; F n'est calculée qu'en cas d'échec de |r| ≤ ε × S ; `DefautComptable` porte F.
+6. **D, reprise** (ADR 0017, point 12 ; S4 (G1)). Contrat déclaré : une sauvegarde est écrite par `etat/sauvegarde.py` et relue exactement ; la modifier est hors contrat. Aucun champ ni version nouvelle du schéma.
+7. **F1.** Trois paramètres du cadre : n_a, n_m, ε.
+8. **G, laissés ouverts.** Le point 6 de l'annotation du 27/11/2026 (#195) est réglé par l'ADR 0017. S'ajoutent : S_s exactement nulle à une ouverture sur un état légitime, non observée (ADR 0017, « Ce que l'ADR ne règle pas ») ; l'intégrité des fichiers de sauvegarde (G3), issue distincte approuvée le 30/11/2026 (#222), jalons J5 et J7.
+
+Labels `eq:noyau-*` : treize, inchangés.
+
+### Annotation du 30/11/2026 (rang 4 de la ligne 14 ter, PR #221 ; M36 ; `a319c5b`)
+
+Rédigée par `architect` à la consignation du rang 4, à la demande de la surface d'impact documentaire du commit `a319c5b`. Elle consigne l'effet de la décision M36 du mainteneur du 30/11/2026 (forme RD de E8, citant et révisant M33) sur les lectures du bloc 9. C'est une précision : aucun contrat partagé n'est modifié, `PHASES` ne change pas.
+
+1. **H2.5, lectures du bloc 9 en phase 7.** Le siège de la phase 7 de `finances_publiques` lit, en plus de ses lectures antérieures, quatre variables du pas que le bloc écrit lui-même en phase 2 : `G_vise` (G^visé_t) et `G_plan` (G^plan_t), de E1 ; `Tr_lev` (Tr^lev_t) et `Tr` (Tr_t), de E6 (`src/nations/blocs/finances_publiques.py`, déclaration du siège « 7 », à `a319c5b`). E8 en forme les parts non payées du pas, G^visé − G^plan et Tr^lev − Tr. Π^CB (phase 1) est lu une fois et passé à E8 et à E9. La colonne « Lisent » de la phase 7 (1, 2, 4, 5, 6 ; `src/nations/moteur/phases.py`) est inchangée, la phase 2 y figurant déjà. La transcription de `tab:finances_publiques-phases`, tenue par test (H2.5), porte ces quatre lectures depuis `a319c5b` ; le texte de la spécification suit au rang 7 (`docwriter`).
+2. **Table du bloc 9 consolidée de l'ADR 0013** (annotation du 15/11/2026, rang 1b de J3-d2, point 1, ligne de la phase 7). Elle se lit avec ces quatre lectures. L'ADR 0013 ne reçoit plus d'annotation (point 3 ci-dessus) : la présente annotation en tient lieu.
+3. **Localité et lectures de M^G** (ADR 0013, même annotation, point 4). Les deux max de E8, max(i_CB B/n_a ; 0) (lecture de signe déclarée, propre à E8) et max(−Π^CB ; 0), écrits sous une forme qui propage un NaN (P407), sont appliqués dans la fonction balisée `encaisse_visee` ; la méthode de phase n'en contient aucun. Ce ne sont pas des lectures de M^G : la liste fermée des lectures brutes de M^G est inchangée.
+4. **Un seul calcul par pas** (H2.5) : E8 et E9 restent calculés une fois en phase 7, sur les mêmes lectures ; la règle est inchangée.
+
+Décisions liées : M36 ; P402 à P410 (`docs/feuille-de-route.md` § 4). Issues : #219, #154.
