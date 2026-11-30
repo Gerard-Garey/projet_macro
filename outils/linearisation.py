@@ -22,9 +22,15 @@ personne et par pas) par [(1 + g_pr)(1 + π̄)]^{1/n_a} ; prix par
 (1 + π̄)^{1/n_a} ; fraction, sans dimension et taux par 1. L'invariance
 d'unité de la déclaration (ADR 0012, C1) ne suffit pas à fixer la tendance :
 N et N^pa sont des volumes au sens de la redénomination mais croissent au taux
-g_N, pr au taux g_pr. g = (1 + g_pr)(1 + g_N) − 1 est lue dans les tables de
-l'ensemble des paramètres ; π̄ est un argument. Les facteurs passent par la
-seule conversion géométrique du moteur (`facteur_par_pas`).
+g_N, pr au taux g_pr. Le facteur est **composé comme le moteur** (#125,
+point 2) : produit des facteurs par pas de chaque composante, f(g_pr),
+f(g_N) et leur produit f(g_pr) · f(g_N) étant les grandeurs d'ouverture
+`facteur_g_pr`, `facteur_g_N` et `facteur_g` du moteur, évaluées par leurs
+fonctions de `GRANDEURS_OUVERTURE` sur les tables de l'ensemble passé (aucune
+recombinaison de g, qui divergerait au bit de `facteur_g`, P88) ; π̄ est un
+argument, converti par la conversion géométrique du moteur
+(`facteur_par_pas`), et multiplié en dernier, comme dans
+Γ^e = `facteur_g` · f(π*) : Γ̄ est donc égal au bit au Γ^e du moteur à π* = π̄.
 
 **Jacobienne.** Différences finies centrées, pas relatif `PAS_RELATIF` = 1e−6
 de l'échelle de chaque variable (son module à l'état stationnaire, avec un
@@ -47,6 +53,7 @@ import numpy as np
 from nations.etat import schema
 from nations.moteur.conversions import facteur_par_pas
 from nations.moteur.ordonnanceur import EntreesDuTour, executer_pas
+from nations.moteur.ouverture import GRANDEURS_OUVERTURE
 from nations.moteur.parametres import TauxDeCroissance
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
@@ -56,7 +63,8 @@ PAS_RELATIF = 1e-6  # pas des différences finies, relatif à l'échelle de chaq
 PLANCHER_D_ECHELLE = 1.0  # échelle d'une variable nulle à l'état stationnaire (déclarée)
 
 # Tendance de chaque unité sur un pas : (exposant de 1 + g_pr, de 1 + g_N, de 1 + π̄), le facteur
-# étant [(1 + g_pr)^a (1 + g_N)^b (1 + π̄)^c]^{1/n_a}.
+# étant [(1 + g_pr)^a (1 + g_N)^b (1 + π̄)^c]^{1/n_a} à l'arrondi près, composé comme le moteur
+# (`facteur_de_tendance`).
 FACTEURS_PAR_UNITE = {
     "u.m.": (1, 1, 1),
     "u.m. par pas": (1, 1, 1),
@@ -73,14 +81,34 @@ FACTEURS_PAR_UNITE = {
 }
 
 
+# Grandeurs d'ouverture du moteur lues pour la tendance réelle (#125, point 2) : conversions de
+# paramètres, qui ne lisent pas l'état d'ouverture (`moteur/ouverture.py`).
+FACTEURS_DU_MOTEUR = ("facteur_g_pr", "facteur_g_N", "facteur_g")
+
+
+def facteurs_du_moteur(parametres: object) -> dict[str, float]:
+    """`facteur_g_pr`, `facteur_g_N` et `facteur_g`, évalués par les fonctions du moteur, dans
+    l'ordre de `GRANDEURS_OUVERTURE` (triangulaire : `facteur_g` lit les deux premiers), sur
+    les tables de `parametres`. Ces fonctions ne lisent pas l'état d'ouverture (passé `None`) :
+    une version du moteur qui l'y lirait lèverait ici, refus franc, jamais un autre facteur."""
+    grandeurs: dict[str, float] = {}
+    for grandeur in GRANDEURS_OUVERTURE:
+        if grandeur.nom in FACTEURS_DU_MOTEUR:
+            grandeurs[grandeur.nom] = grandeur.fonction(None, parametres, grandeurs)
+    return grandeurs
+
+
 def facteur_de_tendance(unite: str, parametres: object, pi_barre: float) -> float:
-    """Facteur de tendance d'une grandeur de cette unité sur un pas, sur le sentier à π̄."""
+    """Facteur de tendance d'une grandeur de cette unité sur un pas, sur le sentier à π̄ :
+    facteur réel du moteur selon (a, b) (1, f(g_pr), f(g_N) ou `facteur_g`), puis, si c = 1,
+    multiplié par f(π̄), comme Γ^e = `facteur_g` · f(π*) dans le moteur."""
     if unite not in FACTEURS_PAR_UNITE:
         raise ValueError(f"unité {unite!r} : tendance non déclarée")
     a, b, c = FACTEURS_PAR_UNITE[unite]
-    croissance = ((1.0 + parametres.production.g_pr.valeur) ** a
-                  * (1.0 + parametres.travail.g_N.valeur) ** b * (1.0 + pi_barre) ** c)
-    return facteur_par_pas(TauxDeCroissance(croissance - 1.0))
+    moteur = facteurs_du_moteur(parametres)
+    reel = {(0, 0): 1.0, (1, 0): moteur["facteur_g_pr"], (0, 1): moteur["facteur_g_N"],
+            (1, 1): moteur["facteur_g"]}[(a, b)]
+    return reel * facteur_par_pas(TauxDeCroissance(pi_barre)) if c else reel
 
 
 @dataclass(frozen=True)
