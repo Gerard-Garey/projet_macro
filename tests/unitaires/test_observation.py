@@ -24,7 +24,11 @@ from nations.noyau import identites as idt
 from nations.noyau.grand_livre import ClotureDePhase, FluxPropose, ouvrir_pas
 from nations.observation.cout import ReleveDuCout
 from nations.observation.observateur import FinDePas, Observateur, ObservateurNul
-from nations.observation.residus import IDENTITE_CUMULEE, ReleveDesResidus
+from nations.observation.residus import (
+    IDENTITE_CUMULEE,
+    NIVEAU_IDENTITE_CUMULEE,
+    ReleveDesResidus,
+)
 
 RACINE = Path(__file__).resolve().parents[2]
 NATIONS = RACINE / "src" / "nations"
@@ -36,10 +40,10 @@ OUVERTURE = {"D_H": 600.0, "D_F": 400.0, "L": 500.0, "B_H": 200.0, "B_Bk": 300.0
 
 @dataclasses.dataclass(frozen=True)
 class CadreDouble:
-    """Double des paramètres du cadre (#97) : les deux tolérances, sans dimension."""
+    """Double des paramètres du cadre (#97) : la tolérance ε, sans dimension (ε_V fusionnée
+    dans ε, ADR 0017, point 13)."""
 
     tolerance_identite_pas: float = EPS
-    tolerance_identite_cumulee: float = EPS
 
 
 CADRE = CadreDouble()
@@ -190,10 +194,14 @@ def test_releve_par_cloture_et_accumulation_par_pas():
     for s in cat.SECTEURS:
         points = releve.accumulation(s)
         assert [t for t, _ in points] == list(range(6))
-        # Le décalage injecté à t = 0 est relevé à chaque pas, sous ε_V.
+        # Le décalage injecté à t = 0 est relevé dans le niveau, à chaque pas.
         assert all(0.25 * EPS < r <= EPS for _, r in points)
-    rapport, t, phase, objet = releve.maximum(IDENTITE_CUMULEE)
+    rapport, t, phase, objet = releve.maximum(NIVEAU_IDENTITE_CUMULEE)
     assert 0.25 * EPS < rapport <= EPS and phase == "9" and objet in cat.SECTEURS
+    # L'incrément du pas, jugé par le noyau, ne porte pas le décalage d'ouverture (ADR 0017,
+    # point 8) : il reste au niveau de l'arrondi.
+    increment, t, phase, objet = releve.maximum(IDENTITE_CUMULEE)
+    assert increment < 0.25 * EPS and (increment == 0.0 or phase == "9")
     assert releve.maximum("règle absente") == (0.0, None, None, None)
 
 
@@ -205,7 +213,7 @@ def test_accumulation_maximale_sur_les_secteurs_et_les_pas():
     trajectoire(etat_initial(decalage=0.5 * EPS), 6, releve)
     rapport, t, secteur = releve.accumulation_maximale()
     assert rapport == max(r for s in cat.SECTEURS for _, r in releve.accumulation(s))
-    maximum, t_max, phase, objet = releve.maximum(IDENTITE_CUMULEE)
+    maximum, t_max, phase, objet = releve.maximum(NIVEAU_IDENTITE_CUMULEE)
     assert (rapport, t, secteur) == (maximum, t_max, objet) and phase == "9"
     assert 0.25 * EPS < rapport <= EPS and secteur in cat.SECTEURS
 
@@ -249,6 +257,31 @@ def test_reprise_couvre_le_releve():
     for s in cat.SECTEURS:
         assert bits(avant.accumulation(s) + apres.accumulation(s)) == bits(continu.accumulation(s))
     assert sauvegarder([fin_reprise]) == sauvegarder([fin_continue])
+
+
+def test_niveau_de_l_identite_cumulee_recalcule_a_la_reprise_egal_au_bit(monkeypatch):
+    """ADR 0017, point 12 (critère écrit avant l'essai, point 17, 8) : le niveau e_{s,t}
+    recalculé à l'ouverture après une reprise de sauvegarde est égal au bit au niveau e_{s,t}
+    de la clôture de la phase 9 du pas précédent, tel que le noyau l'a calculé (le schéma
+    d'état n'a aucun champ nouveau : le niveau se recalcule des positions et des V^flux)."""
+    niveaux = []
+    origine = idt.verifier_tolerance_cumulee
+
+    def espion(niveau, niveau_ouverture, echelle, epsilon, flux_bruts, *, t, secteur):
+        niveaux.append((t, secteur, niveau, niveau_ouverture))
+        return origine(niveau, niveau_ouverture, echelle, epsilon, flux_bruts, t=t,
+                       secteur=secteur)
+    monkeypatch.setattr(idt, "verifier_tolerance_cumulee", espion)
+    milieu = trajectoire(etat_initial(decalage=0.3 * EPS), 6, ObservateurNul())
+    clotures = {s: n for t, s, n, _ in niveaux if t == 5}
+    assert set(clotures) == set(cat.SECTEURS)
+    assert not any(n == 0.0 for n in clotures.values())
+    repris, = charger(sauvegarder([milieu]))
+    niveaux.clear()
+    pas_d_essai(repris, ObservateurNul())
+    ouvertures = {s: o for t, s, _, o in niveaux if t == 6}
+    for s in cat.SECTEURS:
+        assert struct.pack("<d", ouvertures[s]) == struct.pack("<d", clotures[s]), s
 
 
 # --------------------------------------------------------------------------

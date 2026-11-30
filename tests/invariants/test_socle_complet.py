@@ -1161,7 +1161,6 @@ def test_perte_non_couverte_par_appel_direct(publier):
     @dataclasses.dataclass(frozen=True)
     class _Cadre:
         tolerance_identite_pas: float = EPS
-        tolerance_identite_cumulee: float = CADRE.tolerance_identite_cumulee
     gl = ouvrir_pas(etat, _Cadre())
     i_pas = par_pas(TauxDeFlux(0.12))
     Pi_CB = -i_pas * ouverture["Res"]  # −20 : i_CB > 0, Res ≫ L^CB + B_CB
@@ -1394,20 +1393,21 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     (S^CB effondrée) ; 36 pas sans aucun `ArretNoyau` (l'appel lèverait). À π* = 10 %,
     θ_Tr = 0,3 (avant le repli : `DefautComptable` au pas 7, phase 6, ligne 20, S = 0) : le
     montant de la ligne 20 au pas 7, phase 6, est nul, et sa porte ΔH est contrôlée à
-    min(S^Bk, S^CB) de l'ouverture du pas 7, > 0, avec |résidu| ≤ ε S. θ_Tr ≥ 0,35 exclu :
-    arrêt de l'identité cumulée sous échelle effondrée, #195, hors périmètre. À l'ancienne
-    règle (échelle nulle sans repli), seul le cas 10 %, θ_Tr = 0,3 s'arrête dans ce banc
+    min(S^Bk, S^CB) de l'ouverture du pas 7, > 0, avec |résidu| ≤ ε S. θ_Tr ≥ 0,35 exclu à
+    l'écriture du critère de #153, l'identité cumulée s'arrêtant alors sous échelle
+    effondrée ; levé par #195 (ADR 0017), ce banc est jugé dans `test_echelle_effondree.py`.
+    À l'ancienne règle (échelle nulle sans repli), seul le cas 10 %, θ_Tr = 0,3 s'arrête dans ce banc
     (mesuré par `audit`, mutant « repli absent ») : les deux autres cas sont un contrôle
     « sans arrêt », pas un témoin de régression ; l'arrêt au pas 8 que l'issue cite pour
     2 %, θ_Tr = 0,3 venait d'une configuration de J3-d2 non reproduite à cette tête."""
     controles = []
     origine = idt.verifier_identites
 
-    def espion(regle, residus, echelles, objets, epsilon, *, t, phase):
+    def espion(regle, residus, echelles, objets, epsilon, flux_bruts, *, t, phase):
         if (t, phase, regle.nom) == (7, "6", idt.VARIATION_MONNAIE_CENTRALE.nom):
             controles.extend((o[1], r, s) for r, s, o in zip(residus, echelles, objets,
                                                              strict=True))
-        return origine(regle, residus, echelles, objets, epsilon, t=t, phase=phase)
+        return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
     monkeypatch.setattr(idt, "verifier_identites", espion)
     sentier = socle.sentier(pi)
     etat, r = derouler(

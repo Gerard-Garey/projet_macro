@@ -36,10 +36,15 @@ EtatDouble = make_dataclass(
 
 @dataclass(frozen=True)
 class CadreDouble:
-    """Double des paramètres du cadre (#97) : les deux tolérances, sans dimension."""
+    """Double des paramètres du cadre (#97) : la tolérance ε, sans dimension (ε_V fusionnée
+    dans ε, ADR 0017, point 13)."""
 
     tolerance_identite_pas: float = EPS
-    tolerance_identite_cumulee: float = EPS
+
+
+def sans_flux(objet):
+    """Flux bruts nuls (F = 0) : la tolérance se réduit à ε × S."""
+    return 0.0
 
 
 CADRE = CadreDouble()
@@ -220,45 +225,135 @@ FAMILLES = [idt.SOMME_LIGNE, idt.SOMME_COLONNE, idt.CLOTURE_POSTE, idt.VARIATION
 @pytest.mark.parametrize("regle", FAMILLES, ids=lambda r: r.nom)
 @pytest.mark.parametrize("echelle", [1.0, 3.7e9, 2.5e-4])
 def test_identite_par_pas_sait_echouer(regle, echelle):
-    """2 ε S est un défaut, 0,5 ε S passe, quelle que soit l'échelle (forme |r| ≤ ε S)."""
+    """F = 0 : 2 ε S est un défaut, 0,5 ε S passe, quelle que soit l'échelle."""
     assert idt.verifier_identites(regle, [0.5 * EPS * echelle], [echelle],
-                                  [("banque", None, None)], EPS, t=3, phase="6")[1] <= EPS
-    assert idt.verifier_identite(-0.5 * EPS * echelle, echelle, EPS, regle, t=3, phase="6") <= EPS
+                                  [("banque", None, None)], EPS, sans_flux, t=3,
+                                  phase="6")[1] <= EPS
+    assert idt.verifier_identite(-0.5 * EPS * echelle, echelle, EPS, regle, sans_flux, t=3,
+                                 phase="6") <= EPS
     with pytest.raises(DefautComptable) as erreur:
         idt.verifier_identites(regle, [2 * EPS * echelle], [echelle],
-                               [("banque", "7", "T_H")], EPS, t=3, phase="6")
+                               [("banque", "7", "T_H")], EPS, sans_flux, t=3, phase="6")
     assert erreur.value.regle == regle.nom
     assert (erreur.value.t, erreur.value.phase) == (3, "6")
     assert erreur.value.secteur == "banque" and erreur.value.ligne == "7"
     assert erreur.value.rapport == pytest.approx(2 * EPS)
+    assert erreur.value.flux_bruts == 0.0
     with pytest.raises(DefautComptable):
-        idt.verifier_identite(-2 * EPS * echelle, echelle, EPS, regle, t=3, phase="6")
+        idt.verifier_identite(-2 * EPS * echelle, echelle, EPS, regle, sans_flux, t=3, phase="6")
 
 
 def test_tolerance_par_pas_forme_commune():
-    """`eq:noyau-tolerance-pas` : |r| ≤ ε S, NaN refusé, échelle nulle sans division."""
-    assert idt.dans_la_tolerance(0.5 * EPS * 10.0, 10.0, EPS)
-    assert not idt.dans_la_tolerance(2 * EPS * 10.0, 10.0, EPS)
-    assert not idt.dans_la_tolerance(math.nan, 10.0, EPS)
-    assert idt.dans_la_tolerance(0.0, 0.0, EPS)
-    assert not idt.dans_la_tolerance(1e-300, 0.0, EPS)
+    """`eq:noyau-tolerance-pas` : |r| ≤ ε (S + F), NaN refusé, échelle nulle sans division."""
+    objet = ("banque", None, None)
+    assert idt.dans_la_tolerance(0.5 * EPS * 10.0, 10.0, EPS, sans_flux, objet)
+    assert not idt.dans_la_tolerance(2 * EPS * 10.0, 10.0, EPS, sans_flux, objet)
+    assert not idt.dans_la_tolerance(math.nan, 10.0, EPS, sans_flux, objet)
+    assert not idt.dans_la_tolerance(math.nan, 10.0, EPS, lambda o: 1e300, objet)
+    assert idt.dans_la_tolerance(0.0, 0.0, EPS, sans_flux, objet)
+    assert not idt.dans_la_tolerance(1e-300, 0.0, EPS, sans_flux, objet)
 
 
-@pytest.mark.parametrize("facteur, defaut", [(0.5, False), (2.0, True)])
-def test_identite_cumulee_sait_echouer(facteur, defaut):
-    """`eq:noyau-tolerance-cumulee` (et les deux valeurs nettes) : V^flux décalée de f ε_V S."""
+class EspionDesFlux:
+    """Flux bruts d'essai : rend F et compte ses appels (objets demandés)."""
+
+    def __init__(self, f):
+        self.f, self.appels = f, []
+
+    def __call__(self, objet):
+        self.appels.append(objet)
+        return self.f
+
+
+@pytest.mark.parametrize("echelle, f", [(1.0, 3.0), (2.5e-17, 0.68), (3.7e9, 4.1e12)])
+def test_tolerance_en_deux_temps_par_appel_direct(echelle, f):
+    """ADR 0017, point 17, 6 (critère écrit avant l'essai) : |r| = 2 ε (S + F) arrête ;
+    |r| = 0,5 ε (S + F) passe ; |r| ≤ ε S passe sans que F soit calculée (espion). Le défaut
+    porte F, et son rapport reste |r| / S (S3 (a)). F > S dans chaque cas : 0,5 ε (S + F)
+    dépasse ε S et exerce le second temps."""
+    objet = ("banque_centrale", "20", None)
+    regle = idt.CLOTURE_POSTE
+    for signe in (1.0, -1.0):
+        espion = EspionDesFlux(f)
+        r = signe * 0.5 * EPS * (echelle + f)
+        assert abs(r) > EPS * echelle
+        assert idt.dans_la_tolerance(r, echelle, EPS, espion, objet)
+        assert espion.appels == [objet]
+        assert idt.verifier_identite(r, echelle, EPS, regle, espion, t=8, phase="6",
+                                     secteur="banque_centrale", ligne="20") == abs(r) / echelle
+        assert espion.appels == [objet, objet]
+        espion = EspionDesFlux(f)
+        r = signe * 2.0 * EPS * (echelle + f)
+        assert not idt.dans_la_tolerance(r, echelle, EPS, espion, objet)
+        with pytest.raises(DefautComptable) as erreur:
+            idt.verifier_identites(regle, [0.0, r], [echelle, echelle],
+                                   [("menages", None, None), objet], EPS, espion, t=8,
+                                   phase="6")
+        assert (erreur.value.residu, erreur.value.echelle, erreur.value.tolerance,
+                erreur.value.flux_bruts) == (r, echelle, EPS, f)
+        assert erreur.value.rapport == abs(r) / echelle
+        assert "flux bruts F" in str(erreur.value)
+        # Le résidu nul de la première instance n'a pas demandé F.
+        assert ("menages", None, None) not in espion.appels
+        espion = EspionDesFlux(f)
+        for r in (signe * EPS * echelle, signe * 0.5 * EPS * echelle, 0.0):
+            assert idt.dans_la_tolerance(r, echelle, EPS, espion, objet)
+            idt.verifier_identites(regle, [r], [echelle], [objet], EPS, espion, t=8, phase="6")
+        assert espion.appels == []
+
+
+def test_tolerance_sans_constante_absolue_ni_plancher():
+    """Homogène de degré 1 : multiplier r, S et F par 2^k ne change pas le verdict ; S + F = 0
+    n'admet que r = 0 (aucune constante absolue, aucun plancher)."""
+    objet = ("etat", None, None)
+    for k in (-60, -20, 0, 20, 60):
+        u = 2.0 ** k
+        assert idt.dans_la_tolerance(0.9 * EPS * 3.0 * u, 1.0 * u, EPS, lambda o: 2.0 * u, objet)
+        assert not idt.dans_la_tolerance(1.1 * EPS * 3.0 * u, 1.0 * u, EPS, lambda o: 2.0 * u,
+                                         objet)
+    assert idt.dans_la_tolerance(0.0, 0.0, EPS, sans_flux, objet)
+    assert not idt.dans_la_tolerance(math.ulp(0.0), 0.0, EPS, sans_flux, objet)
+
+
+@pytest.mark.parametrize("facteur", [0.5, 2.0, 1e6])
+def test_identite_cumulee_niveau_d_ouverture_non_juge(facteur):
+    """ADR 0017, points 8, 9 et 12 : un décalage de V^flux dans l'état d'ouverture entre dans
+    le niveau e_t recalculé à l'ouverture ; l'incrément du pas est nul et le noyau ne s'arrête
+    pas, même à 10⁶ ε S (contrat de sauvegarde déclaré, S4 (G1)) ; le niveau publié en porte
+    la trace, |e| / S = f ε, au saut près de l'arrondi."""
     e0 = etat()
     s_banque = ouvrir_pas(e0, CADRE).echelle("banque")
     nom = cat.VALEUR_NETTE_FLUX["banque"]
     decale = etat(v_flux={nom: getattr(e0, nom) + facteur * EPS * s_banque})
-    gl = ouvrir_pas(decale, CADRE)
+    clotures, _ = derouler(ouvrir_pas(decale, CADRE), plan_nul())
+    rapports = {(r[0], r[1]): r[2] for r in clotures[-1].rapports}
+    assert rapports[("eq:noyau-tolerance-cumulee", "banque")] <= EPS
+    assert rapports[(idt.NIVEAU_CUMULE, "banque")] == pytest.approx(facteur * EPS, rel=1e-3)
+
+
+@pytest.mark.parametrize("facteur, defaut", [(0.5, False), (2.0, True)])
+@pytest.mark.parametrize("poste", ["K", "L_CB"])
+def test_increment_de_l_identite_cumulee_sait_echouer(poste, facteur, defaut):
+    """`eq:noyau-tolerance-cumulee` jugée sur son incrément : une variation d'instrument hors
+    ligne, écrite dans la position et dans son cumul (clôture du poste tenue, sommes et portes
+    aveugles), de f ε S_s, plan nul et L^CB = 0 (aucun remboursement en 8 (c) : F = 0) :
+    2 ε S est un défaut en phase 9, 0,5 ε S passe. Injection par les attributs privés, après
+    la phase 8 (c) : simulation d'une corruption."""
+    gl = ouvrir_pas(etat(L_CB=0.0), CADRE)
+    p = cat.POSTE[poste]
+    secteur = min((s for s in (p.detenteur, p.emetteur) if s is not None), key=gl.echelle)
+    ecart = facteur * EPS * gl.echelle(secteur)
+    jusqu_a(gl, "9", plan_nul())
+    gl._positions[poste] += ecart
+    gl._cumul[poste] += ecart
     if defaut:
         with pytest.raises(DefautComptable) as erreur:
-            derouler(gl, plan_nul())
+            gl.clore_phase("9")
         assert erreur.value.regle == "eq:noyau-tolerance-cumulee"
-        assert erreur.value.secteur == "banque" and erreur.value.phase == "9"
+        assert erreur.value.secteur == secteur and erreur.value.phase == "9"
+        assert erreur.value.flux_bruts == 0.0
     else:
-        derouler(gl, plan_nul())
+        gl.clore_phase("9")
 
 
 @pytest.mark.parametrize("facteur, defaut", [(0.5, False), (2.0, True)])
@@ -359,7 +454,8 @@ def test_separation_de_l_echelle_de_la_banque_centrale():
     residus = [0.0, 0.0, 0.0, 2 * EPS * s_cb, 0.0]
     objets = [(x, None, None) for x in cat.SECTEURS]
     with pytest.raises(DefautComptable) as erreur:
-        idt.verifier_identites(idt.SOMME_COLONNE, residus, s, objets, EPS, t=0, phase="8a")
+        idt.verifier_identites(idt.SOMME_COLONNE, residus, s, objets, EPS, sans_flux, t=0,
+                                   phase="8a")
     assert erreur.value.secteur == "banque_centrale"
     # Dans le grand livre : Res est tenue par la banque et par la banque
     # centrale ; un écart de 2 ε S^CB, sous ε S^Bk, est relevé au bilan de la BC.
@@ -1240,9 +1336,8 @@ def test_etat_charge_non_flottant_refuse(valeur):
         ouvrir_pas(e, CADRE)
 
 
-@pytest.mark.parametrize("cadre", [CadreDouble(0.0, EPS), CadreDouble(EPS, -EPS),
-                                   CadreDouble(1, EPS), CadreDouble(math.nan, EPS),
-                                   CadreDouble(math.inf, EPS), CadreDouble(EPS, math.inf)])
+@pytest.mark.parametrize("cadre", [CadreDouble(0.0), CadreDouble(-EPS), CadreDouble(1),
+                                   CadreDouble(math.nan), CadreDouble(math.inf)])
 def test_tolerances_hors_domaine_refusees(cadre):
     with pytest.raises(RefusDeProposition, match="tolérance"):
         ouvrir_pas(etat(), cadre)
@@ -1711,14 +1806,15 @@ def test_v_flux_suivante_au_bit_quand_v_flux_differe_de_v_stock():
         e = etat_suivant(fin)
 
 
-@pytest.mark.parametrize("facteur, defaut", [(0.6, True), (0.4, False)])
-def test_identite_cumulee_accumule_les_decalages_d_un_pas_a_l_autre(facteur, defaut):
+@pytest.mark.parametrize("facteur", [0.6, 0.4])
+def test_identite_cumulee_accumule_les_decalages_d_un_pas_a_l_autre(facteur):
     """M1 : un décalage de f ε S injecté à chaque pas s'accumule dans V^flux.
 
     Plan nul et L^CB = 0 : aucune position ne bouge, S est la même aux deux
-    pas. À t = 0 l'écart vaut f ε S, à t = 1 il vaut 2 f ε S : 0,6 tombe à
-    t = 1 (1,2 ε S), 0,4 passe (0,8 ε S). Si V^flux_{t+1} était tirée de
-    V^stock, l'écart repartirait de zéro à chaque pas et 0,6 passerait.
+    pas. Le niveau publié de l'identité cumulée vaut f ε S à t = 0 et 2 f ε S
+    à t = 1 ; si V^flux_{t+1} était tirée de V^stock, il repartirait de zéro à
+    chaque pas. Le décalage entre par l'état d'ouverture : l'incrément du pas
+    est nul et le noyau ne s'arrête pas (ADR 0017, points 8 et 12).
     """
     e = etat(L_CB=0.0)
     s_banque = ouvrir_pas(e, CADRE).echelle("banque")
@@ -1726,37 +1822,35 @@ def test_identite_cumulee_accumule_les_decalages_d_un_pas_a_l_autre(facteur, def
         assert ouvrir_pas(e, CADRE).echelle("banque") == s_banque
         e = dataclasses.replace(e, **v_flux_decalee(e, facteur * EPS, secteurs=("banque",)))
         assert e.t == t
-        if t == 1 and defaut:
-            with pytest.raises(DefautComptable) as erreur:
-                derouler(ouvrir_pas(e, CADRE), plan_nul())
-            assert erreur.value.regle == "eq:noyau-tolerance-cumulee"
-            assert (erreur.value.t, erreur.value.phase, erreur.value.secteur) == (1, "9", "banque")
-            return
-        _, fin = derouler(ouvrir_pas(e, CADRE), plan_nul())
+        clotures, fin = derouler(ouvrir_pas(e, CADRE), plan_nul())
+        rapports = {(r[0], r[1]): r[2] for r in clotures[-1].rapports}
+        assert rapports[("eq:noyau-tolerance-cumulee", "banque")] <= EPS
+        niveau = rapports[(idt.NIVEAU_CUMULE, "banque")]
+        assert niveau == pytest.approx((t + 1) * facteur * EPS, rel=1e-3)
         e = etat_suivant(fin)
     assert e.t == 2
 
 
-@pytest.mark.parametrize("eps, eps_v, defaut", [(1e-12, 1e-6, False), (1e-6, 1e-12, True)])
-def test_identite_cumulee_a_eps_v_distincte_de_eps(eps, eps_v, defaut):
-    """M2 : l'identité cumulée se contrôle à ε_V, jamais à ε.
-
-    Écart de V^flux de 2 × 10⁻¹² × S^Bk : il passe sous ε_V = 10⁻⁶ même si
-    ε = 10⁻¹², et il est un défaut sous ε_V = 10⁻¹² même si ε = 10⁻⁶.
-    """
-    cadre = CadreDouble(eps, eps_v)
-    e = etat(v_flux=v_flux_decalee(etat(), 2e-12, cadre=cadre, secteurs=("banque",)))
-    gl = ouvrir_pas(e, cadre)
+@pytest.mark.parametrize("eps, defaut", [(1e-6, False), (1e-12, True)])
+def test_increment_de_l_identite_cumulee_juge_a_epsilon(eps, defaut):
+    """ADR 0017, point 13 (ε_V fusionnée dans ε) : l'incrément de l'identité cumulée se
+    contrôle à la seule tolérance ε du cadre. Incrément de 2 × 10⁻¹² × S^Bk injecté sur L^CB
+    après la phase 8 (c), plan nul : il passe sous ε = 10⁻⁶, il est un défaut sous ε = 10⁻¹²,
+    et le défaut porte ε."""
+    cadre = CadreDouble(eps)
+    gl = ouvrir_pas(etat(), cadre)
+    ecart = 2e-12 * gl.echelle("banque")
+    jusqu_a(gl, "9", plan_nul())
+    gl._positions["L_CB"] += ecart
+    gl._cumul["L_CB"] += ecart
     if defaut:
         with pytest.raises(DefautComptable) as erreur:
-            derouler(gl, plan_nul())
+            gl.clore_phase("9")
         assert erreur.value.regle == "eq:noyau-tolerance-cumulee"
-        assert erreur.value.secteur == "banque" and erreur.value.tolerance == eps_v
+        assert erreur.value.tolerance == eps
         return
-    clotures, _ = derouler(gl, plan_nul())
-    rapports = {(r[0], r[1]): r[2] for r in clotures[-1].rapports}
-    # Le rapport dépasse ε : seul ε_V le laisse passer.
-    assert eps < rapports[("eq:noyau-tolerance-cumulee", "banque")] <= eps_v
+    rapports = {(r[0], r[1]): r[2] for r in gl.clore_phase("9").rapports}
+    assert 1e-12 < rapports[("eq:noyau-tolerance-cumulee", "banque")] <= eps
 
 
 def test_echelle_alpha_exclut_le_secteur_d_un_terme_nul(monkeypatch):
@@ -1868,10 +1962,10 @@ def test_mouvements_compenses_avec_arrondi_controles_a_l_echelle_de_repli(monkey
     controles = []
     origine = idt.verifier_identites
 
-    def espion(regle, residus, echelles, objets, epsilon, *, t, phase):
+    def espion(regle, residus, echelles, objets, epsilon, flux_bruts, *, t, phase):
         controles.extend((phase, regle.nom, o[1], r, s)
                          for r, s, o in zip(residus, echelles, objets, strict=True))
-        return origine(regle, residus, echelles, objets, epsilon, t=t, phase=phase)
+        return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
     monkeypatch.setattr(idt, "verifier_identites", espion)
     gl = ouvrir_pas(etat(), CADRE)
     plan = plan_nul()
@@ -1973,10 +2067,10 @@ def test_echelle_alpha_par_terme_dans_le_grand_livre(monkeypatch):
     controles = []
     origine = idt.verifier_identites
 
-    def espion(regle, residus, echelles, objets, epsilon, *, t, phase):
+    def espion(regle, residus, echelles, objets, epsilon, flux_bruts, *, t, phase):
         controles.extend((phase, regle.nom, o[1], s)
                          for s, o in zip(echelles, objets, strict=True))
-        return origine(regle, residus, echelles, objets, epsilon, t=t, phase=phase)
+        return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
     monkeypatch.setattr(idt, "verifier_identites", espion)
     gl = ouvrir_pas(etat(B_H=2000.0), CADRE)
     s_bk = gl.echelle("banque")
@@ -1992,3 +2086,198 @@ def test_echelle_alpha_par_terme_dans_le_grand_livre(monkeypatch):
         echelles = [s for ph, regle, ligne, s in controles
                     if ph == "6" and ligne == identifiant and regle in regles]
         assert echelles == [s_bk] * 3, identifiant
+
+
+# --------------------------------------------------------------------------
+# #195 : flux bruts F de chaque identité (ADR 0017, points 2 et 3), par appel
+# direct de la fonction de flux reçue par le contrôle, dans sa clôture
+# --------------------------------------------------------------------------
+
+# Phase 6 d'essai, montants binaires (sommes exactes en double précision) :
+# Tr = 3 ; T_H = 1,25, T_F = 0,5 ; i_L L = 2 ; i_D D_H = 0,75, i_D D_F = −0,25. L^CB = 0 :
+# aucun remboursement en 8 (c) ; toutes les autres lignes sont nulles.
+PLAN_DES_FLUX = {"6": (3.0,), "7": (1.25, 0.5), "9": (2.0,), "10": (0.75, -0.25)}
+
+
+def flux_releves(monkeypatch):
+    """Déroule le pas d'essai et relève, à chaque contrôle d'une famille, F de chaque instance
+    demandée à la fonction de flux reçue : {(phase, règle, objet): F}."""
+    releves = {}
+    origine = idt.verifier_identites
+
+    def espion(regle, residus, echelles, objets, epsilon, flux_bruts, *, t, phase):
+        for o in objets:
+            releves[(phase, regle.nom, o)] = flux_bruts(o)
+        return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
+    monkeypatch.setattr(idt, "verifier_identites", espion)
+    plan = plan_nul()
+    for identifiant, montants in PLAN_DES_FLUX.items():
+        plan[identifiant] = flux(identifiant, *montants)
+    derouler(ouvrir_pas(etat(L_CB=0.0), CADRE), plan)
+    return releves
+
+
+def test_flux_bruts_de_la_cloture_de_poste(monkeypatch):
+    """Clôture du poste x : Σ |c·x| des mouvements sur x depuis l'ouverture (phase 6 et 9)."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"D_H": 3.0 + 1.25 + 0.75, "D_F": 0.5 + 2.0 + 0.25, "Res": 3.0 + 1.25 + 0.5,
+                "M_G": 3.0 + 1.25 + 0.5}
+    for phase in ("6", "8c"):
+        for poste in cat.POSTES:
+            objet = next(o for (ph, r, o) in releves
+                         if (ph, r) == (phase, idt.CLOTURE_POSTE.nom) and o[2] == poste.nom)
+            assert releves[(phase, idt.CLOTURE_POSTE.nom, objet)] == attendus.get(poste.nom, 0.0)
+
+
+def test_flux_bruts_de_la_somme_de_ligne(monkeypatch):
+    """Somme de ligne : Σ |x| des termes ; contrepartie : Σ |c·x| des mouvements routés de la
+    phase sur ses moyens de paiement."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"6": 3.0, "7": 1.75, "9": 2.0, "10": 1.0, "8": 0.0, "17": 5.0 + 2.75,
+                "20": 4.75, "22": 4.75}
+    for ligne, f in attendus.items():
+        assert releves[("6", idt.SOMME_LIGNE.nom, (None, ligne, None))] == f, ligne
+
+
+def test_flux_bruts_de_la_somme_de_colonne(monkeypatch):
+    """Somme de colonne : Σ |x| des termes de la phase qui portent une colonne du secteur,
+    contreparties comprises (Σ |c·x| de leurs mouvements routés)."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"menages": 3.0 + 1.25 + 0.75 + 5.0, "entreprises": 0.5 + 2.0 + 0.25 + 2.75,
+                "banque": 2.0 + 0.75 + 0.25 + 5.0 + 2.75 + 4.75,
+                "banque_centrale": 4.75 + 4.75, "etat": 3.0 + 1.25 + 0.5 + 4.75}
+    for s, f in attendus.items():
+        assert releves[("6", idt.SOMME_COLONNE.nom, (s, None, None))] == f, s
+
+
+def test_flux_bruts_des_portes_d_une_ligne_proposee(monkeypatch):
+    """Porte ΔM ou ΔH d'une ligne proposée : Σ |x| des termes si la signature sur la porte
+    n'est pas nulle, plus Σ |c·x| de ses mouvements sur les postes de la porte."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"6": (6.0, 6.0), "7": (3.5, 3.5), "9": (4.0, 0.0), "10": (2.0, 0.0),
+                "8": (0.0, 0.0)}
+    for ligne, (f_m, f_h) in attendus.items():
+        objet = (None, ligne, None)
+        assert releves[("6", idt.VARIATION_MONNAIE.nom, objet)] == f_m, ligne
+        assert releves[("6", idt.VARIATION_MONNAIE_CENTRALE.nom, objet)] == f_h, ligne
+
+
+def test_flux_bruts_des_portes_d_une_contrepartie(monkeypatch):
+    """Porte d'une contrepartie de règlement (17, 20, 22) : Σ |c·x| des mouvements sur ses
+    moyens de paiement depuis l'ouverture du pas, jusqu'à la clôture contrôlée (phase 6, puis
+    8 (c), sans mouvement nouveau)."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"17": 5.0 + 2.75, "20": 4.75, "22": 4.75}
+    for phase in ("6", "8c"):
+        for ligne, f in attendus.items():
+            objet = (None, ligne, None)
+            assert releves[(phase, idt.VARIATION_MONNAIE.nom, objet)] == f, (phase, ligne)
+            assert releves[(phase, idt.VARIATION_MONNAIE_CENTRALE.nom, objet)] == f
+
+
+def test_flux_bruts_de_delta_m_et_delta_h_du_pas(monkeypatch):
+    """ΔM, ΔH du pas (phase 9) : Σ |x| des termes des lignes de signature non nulle sur la
+    porte, plus Σ |c·x| du pas sur les postes de la porte."""
+    releves = flux_releves(monkeypatch)
+    assert releves[("9", idt.VARIATION_MONNAIE.nom, ("banque", None, None))] == (
+        3.0 + 1.75 + 2.0 + 1.0 + 5.0 + 2.75)
+    assert releves[("9", idt.VARIATION_MONNAIE_CENTRALE.nom, ("banque_centrale", None, None))] \
+        == 3.0 + 1.75 + 4.75
+
+
+def test_flux_bruts_de_l_increment_de_l_identite_cumulee(monkeypatch):
+    """Incrément de l'identité cumulée du secteur s : Σ |c·x| du pas sur les postes de son
+    bilan, plus Σ |x| des termes des lignes 1 à 16 qui portent sa colonne de résultat."""
+    releves = flux_releves(monkeypatch)
+    attendus = {"menages": 5.0 + 5.0, "entreprises": 2.75 + 2.75,
+                "banque": 5.0 + 2.75 + 4.75 + 3.0, "banque_centrale": 4.75 + 4.75,
+                "etat": 4.75 + 4.75}
+    for s, f in attendus.items():
+        assert releves[("9", idt.TOLERANCE_CUMULEE.nom, (s, None, None))] == f, s
+
+
+def test_contrepartie_au_detenteur_de_plus_petit_s(monkeypatch):
+    """Relevé au rang 3 : ligne 17, ménages (détenteur de D_H) de plus petit S que la banque
+    (S^H < S^Bk). Par appel direct, S_ℓ = S^H dès que ΔD_H est non nul, min(S^F, S^Bk) sinon ;
+    dans le grand livre, la somme de ligne et les deux portes de 17 sont contrôlées à S^H, et
+    une erreur de 2 ε (S^H + F) sur sa porte ΔM l'arrête, F étant les mouvements de D_H et D_F
+    depuis l'ouverture."""
+    echelles = {"menages": 1e-3, "entreprises": 50.0, "banque": 40.0, "banque_centrale": 30.0,
+                "etat": 20.0}
+    termes = [(t.secteur_plus, t.secteur_moins) for t in cat.LIGNE["17"].termes]
+    assert termes == [("banque", "menages"), ("banque", "entreprises")]
+    assert gl_module._echelle_de_ligne([(*termes[0], 2.0), (*termes[1], 0.0)], echelles) == 1e-3
+    assert gl_module._echelle_de_ligne([(*termes[0], 0.0), (*termes[1], 2.0)], echelles) == 40.0
+    # Dans le grand livre : D_H petit, B_H porte le bilan des ménages à S^H < S^Bk.
+    e = etat(D_H=1.0, B_H=1.0, L_CB=0.0)
+    gl = ouvrir_pas(e, CADRE)
+    assert gl.echelle("menages") < gl.echelle("banque")
+    controles = []
+    origine = idt.verifier_identites
+
+    def espion(regle, residus, echelles_, objets, epsilon, flux_bruts, *, t, phase):
+        controles.extend((phase, regle.nom, o, s, flux_bruts(o))
+                         for s, o in zip(echelles_, objets, strict=True) if o[1] == "17")
+        return origine(regle, residus, echelles_, objets, epsilon, flux_bruts, t=t, phase=phase)
+    monkeypatch.setattr(idt, "verifier_identites", espion)
+    plan = plan_nul()
+    plan["10"] = flux("10", 0.75, 0.0)
+    derouler(gl, plan)
+    du_6 = [(r, s, f) for ph, r, o, s, f in controles if ph == "6"]
+    assert {r for r, _, _ in du_6} == {idt.SOMME_LIGNE.nom, idt.VARIATION_MONNAIE.nom,
+                                       idt.VARIATION_MONNAIE_CENTRALE.nom}
+    assert all(s == gl.echelle("menages") for _, s, _ in du_6)
+    assert all(f == 0.75 for _, _, f in du_6)
+    # Erreur injectée sur la porte ΔM de 17, par appel direct de la fonction de tolérance.
+    f = 0.75
+    s_h = gl.echelle("menages")
+    assert not idt.dans_la_tolerance(2 * EPS * (s_h + f), s_h, EPS, lambda o: f, (None, "17", None))
+    assert idt.dans_la_tolerance(0.5 * EPS * (s_h + f), s_h, EPS, lambda o: f, (None, "17", None))
+
+
+# --------------------------------------------------------------------------
+# #195, reprise d'audit : résidus et flux bruts non finis (B1, m1)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("residu", [math.nan, math.inf, -math.inf])
+def test_residu_non_fini_arrete_par_les_deux_controles(residu):
+    """B1 : un résidu NaN ou infini échoue au premier temps écrit en ligne dans
+    `verifier_identites` (négation exacte de |r| ≤ ε S) et au second temps, quelle que soit
+    F : `verifier_identites` et `verifier_identite` lèvent `DefautComptable`."""
+    for f in (0.0, 1.0, math.inf):
+        flux_bruts = EspionDesFlux(f)
+        with pytest.raises(DefautComptable):
+            idt.verifier_identites(idt.CLOTURE_POSTE, [0.0, residu], [1.0, 1.0],
+                                   [("menages", None, None), ("banque", None, "Res")], EPS,
+                                   flux_bruts, t=0, phase="8c")
+        assert ("banque", None, "Res") in flux_bruts.appels
+        with pytest.raises(DefautComptable):
+            idt.verifier_identite(residu, 1.0, EPS, idt.TOLERANCE_CUMULEE, flux_bruts, t=0,
+                                  phase="9", secteur="banque")
+
+
+def test_flux_bruts_non_finis_hors_tolerance():
+    """m1, m2 : contrôle de domaine du second temps : un F infini ou NaN, ou S + F qui déborde,
+    ne couvre aucun résidu au-delà de ε S (un résidu fini compris), et un résidu infini n'est
+    jamais couvert."""
+    objet = ("banque", None, None)
+    for f in (math.inf, math.nan):
+        assert not idt.dans_la_tolerance(2 * EPS, 1.0, EPS, lambda o: f, objet)
+        assert idt.dans_la_tolerance(0.5 * EPS, 1.0, EPS, lambda o: f, objet)  # premier temps
+    assert not idt.dans_la_tolerance(math.inf, 1.0, EPS, lambda o: math.inf, objet)
+    assert not idt.dans_la_tolerance(math.inf, 1.0, EPS, lambda o: 1e300, objet)
+    # m2 : S et F finis dont la somme déborde : seuil infini, aucun résidu fini couvert.
+    assert not idt.dans_la_tolerance(1e300, 1.5e308, EPS, lambda o: 1.5e308, objet)
+
+
+def test_debordement_flottant_arrete_dans_le_grand_livre():
+    """B1, de bout en bout (scénario d'`audit`) : Res = L^CB = B_CB = 1e307 et ligne 21 de
+    1,79e308 font déborder Res en phase 8 (c) ; le résidu de clôture du poste vaut NaN et le
+    grand livre s'arrête, comme avant la règle de l'ADR 0017, au lieu de clore le pas avec
+    Res infini."""
+    gl = ouvrir_pas(etat(Res=1e307, L_CB=1e307, B_CB=1e307), CADRE)
+    with pytest.raises(DefautComptable) as erreur:
+        derouler(gl, plan_nul(), ligne_21=lambda g: flux("21", 1.79e308))
+    assert (erreur.value.phase, erreur.value.regle) == ("8c", idt.CLOTURE_POSTE.nom)
+    assert math.isnan(erreur.value.residu)

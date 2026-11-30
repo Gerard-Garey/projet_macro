@@ -52,10 +52,10 @@ VARIABLES_DES_BLOCS = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W":
 
 @dataclasses.dataclass(frozen=True)
 class CadreDouble:
-    """Double des paramètres du cadre (#97) : les deux tolérances, sans dimension."""
+    """Double des paramètres du cadre (#97) : la tolérance ε, sans dimension (ε_V fusionnée
+    dans ε, ADR 0017, point 13)."""
 
     tolerance_identite_pas: float = EPS
-    tolerance_identite_cumulee: float = EPS
 
 
 def etat_pays(identifiant="A", graine=1, t=0, registre=None, **positions):
@@ -325,8 +325,8 @@ def test_echelle_hors_de_l_etat_recalculee_a_la_reprise():
 
 def test_etat_pays_satisfait_l_etat_d_ouverture_du_noyau():
     """Le noyau ouvre un pas sur le vrai schéma : t entier, positions et V^flux en float."""
-    # V^flux décalées de quelques ulp de V^stock (sous ε_V) : le noyau les lit
-    # dans l'état, il ne les recalcule pas des positions.
+    # V^flux décalées de quelques ulp de V^stock : le noyau les lit dans l'état,
+    # il ne les recalcule pas des positions.
     base = etat_pays(t=5)
     decalees = {}
     for k, s in enumerate(cat.SECTEURS, start=1):

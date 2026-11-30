@@ -7,7 +7,8 @@ définitions de A et de C, critères 1 à 12 du générateur, complément du poi
 8). Chaque test énonce une **propriété** (seuil, signe, égalité bit à bit,
 couverture), jamais une valeur à reproduire ; les seuils sont ceux de l'ADR
 0005, point 19, inchangés : toute violation est un défaut, jamais un motif
-d'élargir ε ou ε_V.
+d'élargir ε (ε_V fusionnée dans ε, ADR 0017, point 13 ; le niveau de l'identité
+cumulée reste jugé ici à 1e−12 × S, point 11).
 
 Les trajectoires de 720 pas sur `GRAINES` sont déroulées une fois par module
 (`trajectoires`) : un `Compteur` (observateur d'essai) et des espions du grand
@@ -42,13 +43,16 @@ from nations.noyau import identites as idt
 from nations.noyau.diagnostics import DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas, ObservateurNul
-from nations.observation.residus import ReleveDesResidus
+from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
 
 # Fenêtre et graines (critère C98-1 : 720 pas, au moins 20 graines).
 NB_PAS = 720
 GRAINES = tuple(range(20261007, 20261007 + 20))
 EPS = CADRE.tolerance_identite_pas
-EPS_V = CADRE.tolerance_identite_cumulee
+# Seuil du critère du jalon J2 sur le niveau de l'identité cumulée, sans dimension (ADR 0005,
+# point 19 : identité cumulée à 1e−12 × S sur 720 pas sans choc). Littéral propre au critère :
+# une révision de ε (paramètre du cadre) ne le déplace pas.
+SEUIL_J2 = 1e-12
 SPECIFICATION = Path(__file__).resolve().parents[2] / "docs/specification/nations_et_marches.tex"
 
 LIGNES_DECIDEES = tuple(ligne.identifiant for ligne in cat.LIGNES if not ligne.contrepartie)
@@ -386,7 +390,8 @@ REGLES_PAR_PAS = ("eq:noyau-somme-ligne", "eq:noyau-somme-colonne", "eq:noyau-cl
 
 
 def test_identites_par_pas_et_cumulee_sur_720_pas(trajectoires, publier):
-    """Identités par pas ≤ ε × S et identité cumulée ≤ ε_V × S, à chaque clôture, 720 pas."""
+    """Identités par pas ≤ ε × S à chaque clôture, 720 pas (le niveau de l'identité cumulée :
+    `test_accumulation_publiee`)."""
     lignes = []
     for regle in REGLES_PAR_PAS:
         pire = max(b.compteur.releve.maximum(regle)[0] for b in trajectoires.values())
@@ -397,13 +402,15 @@ def test_identites_par_pas_et_cumulee_sur_720_pas(trajectoires, publier):
 
 
 def test_accumulation_publiee(trajectoires, publier):
-    """A ≤ ε_V, strictement positive sur au moins une graine (critère 11) ; publiée avec sa
-    médiane par graine et sa marge 1e−12 / A (C98-1)."""
+    """A ≤ 1e−12 (`SEUIL_J2`), strictement positive sur au moins une graine (critère 11) ;
+    publiée avec sa médiane par graine et sa marge 1e−12 / A (C98-1). A est le niveau publié
+    de l'identité cumulée, que le noyau ne juge plus (ADR 0017, points 9 et 11) : ce test le
+    juge."""
     par_graine = {g: b.compteur.releve.accumulation_maximale() for g, b in trajectoires.items()}
     maxima = [rapport for rapport, _, _ in par_graine.values()]
     a = max(maxima)
     graine, (_, t, secteur) = max(par_graine.items(), key=lambda kv: kv[1][0])
-    assert a <= EPS_V
+    assert a <= SEUIL_J2
     assert a > 0.0
     mediane = statistics.median(maxima)
     publier("Accumulation A de l'identité cumulée (C98-1)", [
@@ -413,7 +420,7 @@ def test_accumulation_publiee(trajectoires, publier):
         f"pas ; fenêtre : 720 pas depuis l'état initial du générateur, {len(maxima)} graines",
         f"A = {a:.3e} (graine {graine}, pas {t}, secteur {secteur})",
         f"médiane par graine = {mediane:.3e}",
-        f"marge 1e−12 / A = {EPS_V / a:.1f}",
+        f"marge 1e−12 / A = {SEUIL_J2 / a:.1f}",
     ])
 
 
@@ -800,6 +807,7 @@ def test_invariance_d_unite_sous_100(generateur, monkeypatch, graine, publier):
         pire_glissement = max(pire_glissement, abs(g100 - g1) / abs(g1))
     for regle in REGLES_PAR_PAS + ("eq:noyau-tolerance-cumulee",):
         assert releve.maximum(regle)[0] <= EPS
+    assert releve.maximum(NIVEAU_IDENTITE_CUMULEE)[0] <= SEUIL_J2
     assert pire_champ <= 1e-10 and pire_registre <= 1e-10 and pire_glissement <= 1e-10
     publier(f"Invariance ×100, graine {graine}, 720 pas", [
         f"champs nominaux : max |x^×100 − 100 x| / (100 S_s) = {pire_champ:.3e} (seuil 1e−10)",

@@ -31,6 +31,15 @@ construction ni à la reprise : ε et S relèvent du noyau, qui les contrôle à
 l'ouverture du pas (`DefautComptable` en phase 0).
 L'aller-retour `sauvegarder(charger(document))` rend les mêmes octets qu'un
 document écrit par `sauvegarder`.
+
+**Contrat de reprise** (ADR 0017, point 12 ; décision M35, S4 (G1)) : une
+sauvegarde est écrite par `sauvegarder` et relue exactement par `charger` ; la
+modifier est hors contrat. Le noyau juge l'identité cumulée sur son incrément
+du pas, le niveau d'ouverture e_t = V^stock − V^flux étant recalculé des
+positions et des V^flux relues : un V^flux ou une position altérés dans un
+fichier ne sont pas arrêtés au premier pas, et l'altération se lit au saut du
+niveau publié (`observation.residus`). Le fichier ne porte aucune empreinte
+d'intégrité (question distincte, issue #222).
 """
 
 from __future__ import annotations

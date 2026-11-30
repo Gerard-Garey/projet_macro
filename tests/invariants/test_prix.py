@@ -47,7 +47,7 @@ from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas
-from nations.observation.residus import ReleveDesResidus
+from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
 
 N_A = PAS_PAR_AN.valeur
 NB_PAS = 720
@@ -59,7 +59,6 @@ SEUIL_T2 = 1e-10
 SEUIL_VITESSES = 1e-6
 SEUIL_P54 = 1e-12
 EPS = CADRE.tolerance_identite_pas
-EPS_V = CADRE.tolerance_identite_cumulee
 REGLES_PAR_PAS = ("eq:noyau-somme-ligne", "eq:noyau-somme-colonne", "eq:noyau-cloture-poste",
                   "eq:noyau-variation-monnaie", "eq:noyau-variation-monnaie-centrale")
 VITESSES = {"production": ("lambda_v", "lambda_IN"), "travail": ("lambda_w", "lambda_N"),
@@ -342,7 +341,8 @@ def test_identite_p15_deux_prix_distants_de_un_pour_cent(socle, publier):
         releve_prix[nom] = releve.pas[0]["variables"]["p"]
         for regle in REGLES_PAR_PAS:
             assert residus.maximum(regle)[0] <= EPS, (nom, regle)
-        assert residus.maximum("eq:noyau-tolerance-cumulee")[0] <= EPS_V, nom
+        assert residus.maximum("eq:noyau-tolerance-cumulee")[0] <= EPS, nom
+        assert residus.maximum(NIVEAU_IDENTITE_CUMULEE)[0] <= EPS, nom
         positions = {q: getattr(apres, q) for q in cat.NOMS_POSTES}
         ouverture = {q: getattr(initial, q) for q in cat.NOMS_POSTES}
         echelles = [idt.echelle_bilan(positions, s) for s in cat.SECTEURS]

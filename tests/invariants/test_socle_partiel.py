@@ -43,12 +43,11 @@ from nations.noyau import identites as idt
 from nations.noyau.diagnostics import DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas, ObservateurNul
-from nations.observation.residus import ReleveDesResidus
+from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
 
 N_A = PAS_PAR_AN.valeur
 NB_PAS = 720
 EPS = CADRE.tolerance_identite_pas
-EPS_V = CADRE.tolerance_identite_cumulee
 REGLES_PAR_PAS = ("eq:noyau-somme-ligne", "eq:noyau-somme-colonne", "eq:noyau-cloture-poste",
                   "eq:noyau-variation-monnaie", "eq:noyau-variation-monnaie-centrale")
 # Seuils écrits avant l'essai (#112 ; P66, P67).
@@ -162,14 +161,15 @@ def test_huit_blocs_d_essai_conformes_au_contrat(socle):
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
 def test_720_pas_sans_arret_et_identites(trajectoires, socle, pi, publier):
     """720 pas depuis l'état résolu sans arrêt du noyau ; identités par pas ≤ ε × S et
-    identité cumulée ≤ ε_V × S à chaque clôture."""
+    identité cumulée, incrément (jugé par le noyau) et niveau (ADR 0017, point 11), ≤ ε × S à
+    chaque clôture."""
     tr = trajectoires[pi]
     assert [p["t"] for p in tr.releve.pas] == list(range(NB_PAS))
     maxima = {regle: tr.residus.maximum(regle)[0]
-              for regle in REGLES_PAR_PAS + ("eq:noyau-tolerance-cumulee",)}
-    for regle in REGLES_PAR_PAS:
+              for regle in REGLES_PAR_PAS + ("eq:noyau-tolerance-cumulee",
+                                             NIVEAU_IDENTITE_CUMULEE)}
+    for regle in maxima:
         assert maxima[regle] <= EPS, regle
-    assert maxima["eq:noyau-tolerance-cumulee"] <= EPS_V
     publier(f"Socle partiel d'essai, π* = {100 * pi:g} %, 720 pas", [
         f"étiquette : {socle.ETIQUETTE} ; aucun bloc réel",
         "résidu / S maximal : " + " ; ".join(f"{r.removeprefix('eq:noyau-')} {x:.2e}"
