@@ -246,9 +246,6 @@ CAUSES_SANS_OBJET = {
 VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
-@pytest.mark.xfail(strict=True, reason="#131 : BC2 en log (P415) ; 39 chiffres de la maquette (rayons du socle, "
-                   "grille, marge conjointe, table φ) à republier par `docwriter`, marque retirée par le commit "
-                   "`tests:` qui suit")
 def test_ensemble_des_ecarts_fige(maquette):
     """Liste exacte : 7 chiffres non reproduits sur 148, aucun en écart (`ECARTS_ATTENDUS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
@@ -790,8 +787,6 @@ def test_couverture_phi(maquette):
     assert maquette.doublement(0.999) is None
 
 
-@pytest.mark.xfail(strict=True, reason="#131 : BC2 en log (P415) ; marge conjointe republiée par `docwriter` "
-                   "(2,7826 → 2,7831), marque retirée par le commit `tests:` qui suit")
 def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     """À la table calibrée (λ_w = 0,18, #45), la lecture (c) de l'ensemble (β, a_π, η_r) reste sous 1 sur [1 ; 2]
     (0,99749 à ×1, 0,99718 à ×2 sous BC2 en log, P415) et passe 1 à 2,7831 (2,7826 sous la forme arithmétique),
