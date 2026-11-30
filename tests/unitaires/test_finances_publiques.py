@@ -480,8 +480,8 @@ def _lignes_executees(*lignes):
 # OUVERTURE, REGISTRE, GRAND_LIVRE (montants exécutés, ou M^{G,8a} en 8 (b)), ou la phase de
 # l'écriture lue (« 0 » : grandeurs du moteur et entrées de scénario). Paramètres des tables :
 # non déclarés comme lectures. Phase 7, « ses calculs de la phase 2 » : T^cou (E12), et G^visé,
-# G^plan, Tr^lev et Tr, parts non payées de E8 sous la forme RD (M36), lectures que le tableau ne
-# porte qu'au passage de `docwriter` (rang 7 de la ligne 14 ter). Phase 6, « ses calculs de la
+# G^plan, Tr^lev et Tr, parts non payées de E8 sous la forme RD (M36), lectures que le tableau
+# porte depuis le commit `docs:` 1dbc31b (rang 7 de la ligne 14 ter). Phase 6, « ses calculs de la
 # phase 2 » : T_H, Tr^lev, Tr et les
 # trois termes de E7 (ADR 0013, annotation du 16/11/2026, point 4 ; #150, point 1). Phase 6, δ :
 # lu en δ/n_a, grandeur du moteur `delta_pas` (même annotation, point 2 ; #144, point 2).

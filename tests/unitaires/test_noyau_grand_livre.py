@@ -2063,7 +2063,7 @@ def test_echelle_alpha_par_terme_dans_le_grand_livre(monkeypatch):
     iD_DF = −a (ligne 10) annulent la cellule de la banque, et la contrepartie 17, routée
     depuis D_H (+a) et D_F (−a), aussi. S^Bk étant le plus petit des S des ménages, des
     entreprises et de la banque, la somme de ligne et les deux portes de 10 et de 17 sont
-    contrôlées à S^Bk (lecture par cellule nette : min(S^H, S^F))."""
+    contrôlées à S^Bk (ancienne lecture par cellule nette : min(S^H, S^F))."""
     controles = []
     origine = idt.verifier_identites
 
