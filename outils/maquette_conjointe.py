@@ -784,7 +784,10 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         Div_Bk = {"regle": max(0.0, arg_B6), "verse": arg_B6, "plancher": 0.0}[B6]  # B6
         l11b, l11c = i_CB * s["B_Bk"] / n, i_CB * s["B_CB"] / n  # E7, ligne 11a nulle
         # Phase 7 : émission (E8 à E11), revenu de Haig-Simons (E12).
-        PB = G + Tr + i_CB * B / n  # E8
+        # E8, forme RD (M36) : paiements dus, parts non payées comprises (nulles sur le sentier) ;
+        # max(x, 0.0) propage un NaN, comme `encaisse_visee`.
+        PB = (G + Tr + max(i_CB * B / n, 0.0) + max(0.0 - Pi_CB, 0.0)
+              + (P[0] * (1 + pis) * theta_G * y_pot - G_plan) + (Tr_lev - Tr))  # E8
         Em = G + Tr + i_CB * B / n - T_H - T_F - Pi_CB + par.nu_G * PB - s["M_G"]  # E9
         dB_CB = par.theta_CB * Em  # E10
         dB_Bk = (1 - par.varsigma_B) * (Em - dB_CB)  # E11

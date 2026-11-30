@@ -1533,3 +1533,262 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
         raise AssertionError(f"arrêt hors de la famille de #195 ({nature}) : {arret!r}")
     assert passe and (resserre is None or resserre[1]), (volet, theta_Tr, part, pi, tete,
                                                          resserre)
+
+
+# ==========================================================================
+# #219 (C219, P395 ; M36) : forme RD de E8, retour après un compte du Trésor vidé
+# ==========================================================================
+
+SOURCE_219 = ("critères C219, feuille de route, § 1, approuvés le 30/11/2026 avant l'essai "
+              "(P395) ; décision M36 (forme RD de E8)")
+NB_PAS_219 = 120
+NB_PAS_LONG_219 = 720  # (v) sans choc et (vi) sous (T2)
+FENETRE_219 = range(13)  # A_E1, A_E6 ⊂ [0 ; 12], consécutifs, sans réactivation dans [13 ; 119]
+NU_G_DE_REFERENCE_219 = 1.15  # (iii), ν_G retenu (= socle.NU_G)
+NU_G_DE_ROBUSTESSE_219 = (1.1, 1.2)  # (iii bis), chacun depuis son état résolu
+PAS_DU_PRIX_RELATIF_219 = (119, 719)  # (vi), ln(P/P_c)
+
+
+def _choc_219(theta_G_facteur=None, theta_Tr=None):
+    """Table du bloc 9 modifiée aux pas 0 à 11 (θ_G × `theta_G_facteur`, θ_Tr = `theta_Tr`),
+    table de calibration ensuite."""
+    def modifier(t, table):
+        if t not in PAS_DU_CHOC:
+            return table
+        valeurs = {}
+        if theta_G_facteur is not None:
+            valeurs["theta_G"] = table.theta_G * theta_G_facteur
+        if theta_Tr is not None:
+            valeurs["theta_Tr"] = theta_Tr
+        return varier(table, **valeurs)
+    return modifier
+
+
+# Scénario → (table du bloc 9 modifiée, ς_B aux pas 0 à 11) ; ς_B = 0 et T1 ensuite.
+SCENARIOS_219 = {
+    "T1 (θ_Tr = 0,3, ς_B = 0,95)": (_choc_219(theta_Tr=0.3), 0.95),
+    "T1' (θ_Tr = 0,1, ς_B = 1)": (_choc_219(theta_Tr=0.1), 1.0),
+    "T2 (θ_G × 0,5)": (_choc_219(theta_G_facteur=0.5), 0.0),
+}
+
+
+def derouler_219(socle, sentier, scenario, nb_pas=NB_PAS_219):
+    """Trajectoire de C219 : socle complet, bloc 9 réel composé sur la table du scénario,
+    ς_B du scénario aux pas 0 à 11 et 0 ensuite : (relevé par phase, arrêt ou None)."""
+    modifier, part = SCENARIOS_219[scenario]
+    return derouler_par_phase(socle, sentier, nb_pas, bloc_9=sc.bloc_9_compose(modifier),
+                              varsigma_B=lambda t: part if t in PAS_DU_CHOC else 0.0)
+
+
+def juger_219(bornes, essai):
+    """Verdict de C219 sur un dictionnaire `essai` {"nb_pas", "arrete" (bool), "M_G_etoile_min"
+    (minimum de M^{G*} sur les pas déroulés, u.m., None sans pas), "critere_12" (None si tenu,
+    défaut sinon), "A_E1", "A_E6", "E6_sans_objet"}. Ordre : (i) aucun arrêt sur 120 pas ;
+    (ii) M^{G*}_t ≥ 0 à chaque pas ; (iv) critère 12 à chaque pas ; (iii) A_E1 ⊂ [0 ; 12] et
+    A_E6 ⊂ [0 ; 12] (sauf E6 « sans objet »), intervalles d'entiers consécutifs
+    (`bornes.intervalle_dans_la_fenetre`), d'où aucune réactivation dans [13 ; 119]. Rend (tête
+    du verdict, verdict passant, statuts {"E1", "E6"} de (iii))."""
+    statuts = {"E1": "non évalué", "E6": "non évalué"}
+    if essai["arrete"] or essai["nb_pas"] < NB_PAS_219:
+        return (f"NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas {essai['nb_pas']})",
+                False, statuts)
+    if essai["M_G_etoile_min"] is None or essai["M_G_etoile_min"] < 0.0:
+        return (f"NON TENU ((ii) faux : min M^G* = {essai['M_G_etoile_min']!r})", False, statuts)
+    if essai["critere_12"] is not None:
+        return f"NON TENU ((iv) faux : {essai['critere_12']})", False, statuts
+    for cle in ("E1", "E6"):
+        if cle == "E6" and essai["E6_sans_objet"]:
+            statuts[cle] = "sans objet"
+        elif bornes.intervalle_dans_la_fenetre(essai[f"A_{cle}"], FENETRE_219):
+            statuts[cle] = (f"tenu (A_{cle} vide)" if not essai[f"A_{cle}"] else "tenu")
+        else:
+            statuts[cle] = "non tenu"
+    if "non tenu" in statuts.values():
+        return ("NON TENU ((iii) faux : A_E1 ou A_E6 hors de [0 ; 12], non consécutif ou "
+                "réactivé dans [13 ; 119])", False, statuts)
+    return "tenu", True, statuts
+
+
+def test_juger_219_sur_des_essais_fabriques(bornes):
+    """Verdicts de C219 sur des essais écrits à la main : tenu ; E6 sans objet ; A vide ; A troué,
+    débordant au pas 13 ou réactivé : non tenu (iii) ; arrêt : (i) ; M^{G*} < 0 : (ii) ; critère
+    12 faux : (iv)."""
+    def essai(a1, a6, sans_objet=False, **autres):
+        return {"nb_pas": NB_PAS_219, "arrete": False, "M_G_etoile_min": 0.0,
+                "critere_12": None, "A_E1": a1, "A_E6": a6, "E6_sans_objet": sans_objet,
+                **autres}
+    assert juger_219(bornes, essai([1, 2, 3], [0, 1, 2]))[:2] == ("tenu", True)
+    assert juger_219(bornes, essai(list(range(13)), [], True))[2] == {"E1": "tenu",
+                                                                      "E6": "sans objet"}
+    assert juger_219(bornes, essai([], []))[2] == {"E1": "tenu (A_E1 vide)",
+                                                   "E6": "tenu (A_E6 vide)"}
+    for a in ([1, 3], [12, 13], [2, 3, 40]):
+        assert juger_219(bornes, essai(a, []))[0].startswith("NON TENU ((iii)")
+        assert juger_219(bornes, essai([], a))[0].startswith("NON TENU ((iii)")
+    assert juger_219(bornes, essai([1], [], arrete=True, nb_pas=30))[0].startswith(
+        "NON TENU ((i)")
+    assert juger_219(bornes, essai([1], [], nb_pas=119))[0].startswith("NON TENU ((i)")
+    assert juger_219(bornes, essai([1], [], M_G_etoile_min=-1e-300))[0].startswith(
+        "NON TENU ((ii)")
+    assert juger_219(bornes, essai([1], [], critere_12="x"))[0].startswith("NON TENU ((iv)")
+
+
+def _parametres_219():
+    return [pytest.param(scenario, pi, nu_G,
+                         id=f"{scenario.split()[0]}-pi={pi:g}-nu_G={nu_G:g}")
+            for scenario in SCENARIOS_219 for pi in POINTS_PI
+            for nu_G in (NU_G_DE_REFERENCE_219, *NU_G_DE_ROBUSTESSE_219)]
+
+
+def _part_maximale_219(pas, vise, servi):
+    """(t, max_t (vise − servi)/vise) sur les pas où vise > 0, ou None."""
+    return max(((p["t"], (p["variables"][vise] - p["variables"][servi]) / p["variables"][vise])
+                for p in pas if p["variables"][vise] > 0.0), key=lambda c: c[1], default=None)
+
+
+@pytest.mark.parametrize("scenario, pi, nu_G", _parametres_219())
+def test_219_retour_apres_un_compte_du_tresor_vide(socle, bornes, scenario, pi, nu_G, publier):
+    """#219, critères C219 (P395, approuvés le 30/11/2026 avant l'essai ; les sondes
+    exploratoires de `macro` et de `monnaie` les précèdent, ce qui est déclaré), recopiés :
+    « Socle complet, état initial résolu, θ_CB = 0, π* ∈ {0 ; 2 ; 10 %}, 120 pas ; scénarios :
+    (T1) θ_Tr = 0,3 et ς_B = 0,95 aux pas 0 à 11, puis θ_Tr de calibration et ς_B = 0 ; (T1')
+    θ_Tr = 0,1 et ς_B = 1 aux pas 0 à 11, puis 0 (retour sous θ_Tr temporaire de #154, P381) ;
+    (T2) θ_G × 0,5 aux pas 0 à 11 puis retour, θ_Tr = 0, ς_B = 0. (i) aucun arrêt du noyau ni du
+    moteur sur 120 pas ; (ii) M^{G*}_t ≥ 0 (u.m.) à chaque pas, et test par appel direct de
+    `encaisse_visee` avec iB < 0 et G = Tr = 0 → 0 ; (iii) A_E1 ⊂ [0 ; 12] et A_E6 ⊂ [0 ; 12],
+    intervalles consécutifs, sans réactivation dans [13 ; 119] (A_E1 : pas où G^visé − G^plan
+    > η G^visé ; A_E6 : pas où Tr^lev − Tr > η Tr^lev, « sans objet » si Tr^lev = 0 partout ;
+    η = 1e−6 relatif, P364 ; u.m. par pas, mesurés au pas même) ; (iii bis) même jugement sous
+    ν_G ∈ {1,1 ; 1,2}, chacun depuis son état résolu ; (iv) critère 12 tenu à chaque pas
+    (`controler_le_critere_12`). »
+
+    Mise en œuvre : (iii) à ν_G = 1,15 (`socle.sentier(π*)`), (iii bis) à ν_G = 1,1 et 1,2
+    (`socle.sentier(π*, nu_G=ν_G)`, état initial résolu à ce ν_G) ; sous (iii bis), le même
+    jugement complet, (i), (ii) et (iv) compris, est appliqué. Activités par `plafonds_154`
+    (même η, mêmes définitions) ; critère 12 par `critere_12_154` (assertion captée) ; verdict
+    par `juger_219`. Le test par appel direct de (ii) et celui de (vii) sont dans
+    `tests/unitaires/test_finances_publiques.py`. Tout est publié avant l'assertion."""
+    sentier = (socle.sentier(pi) if nu_G == NU_G_DE_REFERENCE_219
+               else socle.sentier(pi, nu_G=nu_G))
+    assert socle.parametres_du_sentier(sentier).finances_publiques.nu_G == nu_G
+    initial = socle.etat_initial(sentier)
+    releve, arret = derouler_219(socle, sentier, scenario)
+    pas = releve.pas
+    mes = plafonds_154([(p["t"], p["variables"]) for p in pas])
+    defaut_12, marges = critere_12_154(initial, releve)
+    m_g_etoile_min = _min_publie((p["t"], p["variables"]["M_G_etoile"]) for p in pas)
+    tete, passe, statuts = juger_219(bornes, {
+        "nb_pas": len(pas), "arrete": arret is not None,
+        "M_G_etoile_min": None if m_g_etoile_min is None else m_g_etoile_min[1],
+        "critere_12": defaut_12, "A_E1": mes["A_E1"], "A_E6": mes["A_E6"],
+        "E6_sans_objet": mes["E6_sans_objet"]})
+    s_cb = idt.echelle_bilan(sc._positions(pas[-1]["etat"] if pas else initial),
+                             "banque_centrale")
+    critere = "(iii)" if nu_G == NU_G_DE_REFERENCE_219 else "(iii bis)"
+    # Pas où les lectures de signe de E8 mordent : max(0 ; i_CB B/n_a) (i_CB B/n_a < 0) et
+    # max(0 ; −Π^CB) (Π^CB < 0).
+    actifs_iB = sum(1 for p in pas if p["11a"] + p["11b"] + p["11c"] < 0.0)
+    actifs_Pi_CB = sum(1 for p in pas if p["variables"]["Pi_CB"] < 0.0)
+    lecture = ("" if nu_G == NU_G_DE_REFERENCE_219 else
+               " ; (iii bis) jugé avec (i), (ii) et (iv), lecture plus stricte que la lettre "
+               "(« même jugement »), déclarée")
+    publier(f"#219, C219 {critere}, {scenario}, π* = {100 * pi:g} %, ν_G = {nu_G:g} (socle "
+            f"complet, état initial résolu à ce ν_G, θ_CB = 0, E8 forme RD ; {NB_PAS_219} pas ; "
+            f"{SOURCE_219})", [
+                (f"verdict : {tete} ; (iii) E1 : {statuts['E1']} ; E6 : {statuts['E6']} ; "
+                 "seuils : (i) aucun arrêt sur 120 pas, (ii) M^G* ≥ 0 à chaque pas, (iii) A ⊂ "
+                 "[0 ; 12] intervalle d'entiers consécutifs, η = 1e−6 relatif, (iv) critère 12 "
+                 f"à chaque pas{lecture}"),
+                (f"E8, lectures de signe actives (sur {len(pas)} pas) : max(0 ; i_CB B/n_a) "
+                 f"{actifs_iB} pas ; max(0 ; −Π^CB) {actifs_Pi_CB} pas"),
+                "(i) " + _arret_publie_87(releve, arret, s_cb, "C219", NB_PAS_219),
+                "(ii) min M^G* " + _min_ou_max_publie(m_g_etoile_min) + " u.m.",
+                f"(iii) A_E1 {pas_publies(mes['A_E1'])} ; pas où l'écart est dans ]0 ; η] : "
+                f"{mes['sous_eta_E1']} ; part plafonnée maximale "
+                + _min_ou_max_publie(_part_maximale_219(pas, "G_vise", "G_plan"),
+                                     format_=".6f"),
+                "(iii) A_E6 " + ("sans objet (Tr^lev = 0 à tout pas)" if mes["E6_sans_objet"]
+                                 else pas_publies(mes["A_E6"]))
+                + f" ; pas où l'écart est dans ]0 ; η] : {mes['sous_eta_E6']} ; part non versée "
+                "maximale " + _min_ou_max_publie(_part_maximale_219(pas, "Tr_lev", "Tr"),
+                                                 format_=".6f"),
+                "(iv) critère 12 : " + ("tenu à chaque pas déroulé ; marge minimale du payeur "
+                                        "(position/S) : " + " ; ".join(
+                                            f"{q} {x:.3e}" for q, x in marges.items())
+                                        if defaut_12 is None else f"NON TENU : {defaut_12}")])
+    assert passe, (scenario, pi, nu_G, tete, statuts)
+
+
+def _paiements_d_avant_m36(p):
+    """G + Tr + i_CB B/n_a au pas relevé `p`, paiements de E8 en vigueur avant M36, sur les
+    montants exécutés (lignes 2, 6, 11a à 11c), dans l'ordre de sommation de la phase 7 ; sert
+    seulement de témoin de l'identité au bit (v)."""
+    return p["2"] + p["6"] + (p["11a"] + p["11b"] + p["11c"])
+
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, publier):
+    """C219 (v), partie testée : sans choc, 720 pas, et sous les deux chocs de la propriété de
+    `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,
+    `test_caisse_sur_le_moteur`), M^{G*}_t de la forme RD égale **au bit**, à chaque pas, à
+    ν_G (G + Tr + i_CB B/n_a) sur les montants exécutés : les quatre termes ajoutés par M36 sont
+    nuls (i_CB B/n_a ≥ 0, Π^CB ≥ 0, plafonds de E1 et de E6 inactifs), si bien que E8, E9 et
+    toute la trajectoire sont identiques au bit à celles d'avant M36, par récurrence sur les pas.
+    Le reste de (v), sortie d'`outils/etat_stationnaire.py` identique et empreintes des bancs sans
+    choc (test zéro compris) inchangées, se mesure par script (`outils/empreintes_des_bancs.py
+    --comparer`, principe 7 des workflows), hors de ce test."""
+    sentier = socle.sentier(pi)
+    nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
+    lignes = []
+    for nom, modifier, nb_pas in (
+            ("sans choc", lambda t, table: table, NB_PAS_LONG_219),
+            ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1), NB_PAS_219),
+            ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95), NB_PAS_219)):
+        releve, arret = derouler_par_phase(socle, sentier, nb_pas,
+                                           bloc_9=sc.bloc_9_compose(modifier))
+        assert arret is None and len(releve.pas) == nb_pas, (nom, arret)
+        ecarts = [p["t"] for p in releve.pas
+                  if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
+        min_interets = min(p["11a"] + p["11b"] + p["11c"] for p in releve.pas)
+        min_pi_cb = min(p["variables"]["Pi_CB"] for p in releve.pas)
+        lignes.append(f"{nom}, {nb_pas} pas : pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : "
+                      f"{pas_publies(ecarts)} ; min i_CB B/n_a {min_interets:.6e} ; min Π^CB "
+                      f"{min_pi_cb:.6e} u.m.")
+        assert not ecarts, (nom, ecarts[:5])
+    publier(f"#219, C219 (v), identité au bit de la forme RD, π* = {100 * pi:g} % "
+            f"({sc.ETIQUETTE} ; {SOURCE_219})", lignes)
+
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_219_taux_directeur_sous_t2_publie_sans_verdict(socle, pi, publier):
+    """C219 (vi), publié sans verdict (critère de `monnaie`, pour #81 et #223) : sous (T2),
+    720 pas, aux trois π* : pas où i_CB < 0 ; minimum de i_CB (par an) et son pas ; minimum du
+    taux des dépôts i_D (par an, état de clôture du pas) et son pas ; ln(P/P_c) aux pas 119 et
+    719, P indice des prix du pas (variable `P`), P_c celui du contrôle sans choc, même état
+    initial. Un arrêt est publié avec la partie déroulée ; aucune assertion sur les grandeurs."""
+    sentier = socle.sentier(pi)
+    releve, arret = derouler_219(socle, sentier, "T2 (θ_G × 0,5)", NB_PAS_LONG_219)
+    controle, arret_c = derouler_par_phase(socle, sentier, NB_PAS_LONG_219)
+    pas = releve.pas
+    negatifs = [p["t"] for p in pas if p["variables"]["i_CB"] < 0.0]
+    i_cb_min = _min_publie((p["t"], p["variables"]["i_CB"]) for p in pas)
+    i_d_min = _min_publie((p["t"], p["etat"].i_D) for p in pas)
+    prix = []
+    for t in PAS_DU_PRIX_RELATIF_219:
+        if t < len(pas) and t < len(controle.pas):
+            ecart = math.log(pas[t]["variables"]["P"] / controle.pas[t]["variables"]["P"])
+            prix.append(f"pas {t} : ln(P/P_c) = {ecart:+.6e}")
+        else:
+            prix.append(f"pas {t} : non atteint")
+    s_cb = idt.echelle_bilan(sc._positions(pas[-1]["etat"] if pas
+                                           else socle.etat_initial(sentier)), "banque_centrale")
+    publier(f"#219, C219 (vi), taux directeur sous (T2) θ_G × 0,5 aux pas 0 à 11, π* = "
+            f"{100 * pi:g} %, {NB_PAS_LONG_219} pas, sans verdict ({sc.ETIQUETTE} ; E8 forme "
+            f"RD ; {SOURCE_219})", [
+                "(i) " + _arret_publie_87(releve, arret, s_cb, "C219 (vi)", NB_PAS_LONG_219)
+                + " ; contrôle sans choc : "
+                + _arret_publie_87(controle, arret_c, math.nan, "contrôle", NB_PAS_LONG_219),
+                f"pas où i_CB < 0 : {pas_publies(negatifs)}",
+                "min i_CB " + _min_ou_max_publie(i_cb_min, format_="+.6%") + " ; min i_D "
+                + _min_ou_max_publie(i_d_min, format_="+.6%"),
+                " ; ".join(prix)])

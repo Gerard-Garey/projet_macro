@@ -57,7 +57,8 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
   11c (termes de E7 de la phase 2) ; ne lit rien de ce qu'un autre bloc écrit dans la phase ;
 - phase 7, seul écrivain : lit les montants exécutés des lignes 2, 6, 7, 11a à 11c, puis 5, 10,
   14 et 15 (colonne des ménages), M^G et D_H d'ouverture, ς_{B,t} (phase 0), π^{∗,pas}, θ_CB et
-  Π^CB (phase 1), T^cou (phase 2) et ν_G ; E8 à E11, puis E12 ; écrit `M_G_etoile` et `Em`,
+  Π^CB (phase 1), T^cou, G^visé, G^plan, Tr^lev et Tr (phase 2 ; les quatre derniers pour les
+  parts non payées de E8, forme RD, M36) et ν_G ; E8 à E11, puis E12 ; écrit `M_G_etoile` et `Em`,
   propose les lignes 19a-BC, 19a-ménages et 19a-banque, écrit l'état `Y_HS_m1` ;
 - phase 8 (b), sans ordre avec le bloc 8 : lit Π^CB (phase 1) et M^{G,8a} au grand livre ; E13
   (seconde part) ; déclare le montant couvert de la ligne 16 si Π^CB < 0 ; écrit
@@ -66,7 +67,9 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
 Aucune écriture en phases 0, 1, 3, 4 et 9. **Bornes** (`sec:finances_publiques-conditions`) : une
 borne à seuil libre dont le seuil est une base, le plafond de E1 ; contraintes sans paramètre :
 le plafond de E6 et le max(0 ; ·) de E13, de conservation ; le max(0 ; ·) de M^G dans E1, borne
-de domaine du contrat de poussière.
+de domaine du contrat de poussière. Les max(0 ; i_CB B/n_a) et max(0 ; −Π^CB) de E8 (forme RD,
+décision M36) ne sont pas des bornes : lectures de signe déclarées des paiements bruts, propres à
+E8 (E9 garde les intérêts signés).
 """
 
 from __future__ import annotations
@@ -183,11 +186,26 @@ def interets_sur_titres(i_CB_pas: float, B_H: float, B_Bk: float,
     return i_CB_pas * B_H, i_CB_pas * B_Bk, i_CB_pas * B_CB
 
 
-def encaisse_visee(nu_G: float, G: float, Tr: float, interets: float) -> float:
-    """E8 : M^{G*}_t = ν_G PB_t, PB_t = G_t + Tr_t + i_CB B_t/n_a, u.m. ; montants exécutés des
-    lignes 2, 6 et 11a à 11c."""
+def encaisse_visee(nu_G: float, G: float, Tr: float, interets: float, Pi_CB: float,
+                   G_vise: float, G_plan: float, Tr_lev: float, Tr_E6: float) -> float:
+    """E8, forme RD (décision M36, citant et révisant M33) : M^{G*}_t = ν_G PB_t, paiements
+    **dus** du pas, PB_t = G_t + Tr_t + max(0 ; i_CB B_t/n_a) + max(0 ; −Π^CB_t)
+    + (G^visé_t − G^plan_t) + (Tr^lev_t − Tr_t), u.m. ; `G`, `Tr`, `interets` : montants exécutés
+    des lignes 2, 6 et 11a à 11c ; `Pi_CB` : Π^CB_t de la phase 1 ; `G_vise`, `G_plan` (E1),
+    `Tr_lev` et `Tr_E6` (Tr_t de E6) : plans de la phase 2, dont les écarts sont les parts non
+    payées par la caisse (plafond de E1 ; transferts non versés de E13), nulles au bit sans
+    plafond actif. max(0 ; i_CB B/n_a) : **lecture de signe déclarée, propre à E8** (des intérêts
+    reçus ne sont pas un paiement) ; E9 garde i_CB B/n_a signé. max(0 ; −Π^CB) : couverture de la
+    perte de la banque centrale (ligne 16), paiement brut. Sans plafond actif, sous i_CB ≥ 0 et
+    Π^CB ≥ 0, PB_t = G_t + Tr_t + i_CB B_t/n_a au bit (termes ajoutés nuls). **Lecture
+    déclarée** : la part de G^plan non servie faute de biens (N6, v < d) n'est pas « due » : G_t
+    est la ligne 2 exécutée, et seul l'écart G^visé − G^plan, refusé par la caisse, est redemandé.
+    **Garde NaN** : les max sont écrits max(x ; 0), qui rend x si x est NaN (max(0 ; x) rendrait
+    0 et masquerait le NaN) ; même valeur pour toute entrée finie (seul le signe d'un zéro peut
+    différer, quand tous les termes sont nuls)."""
     # eq:finances_publiques-encaisse-visee
-    return nu_G * (G + Tr + interets)
+    return nu_G * (G + Tr + max(interets, 0.0) + max(0.0 - Pi_CB, 0.0)
+                   + (G_vise - G_plan) + (Tr_lev - Tr_E6))
 
 
 def besoin_d_emission(G: float, Tr: float, interets: float, T: float, Pi_CB: float,
@@ -270,7 +288,9 @@ class FinancesPubliques:
         Siege("7", ("M_G_etoile", "Em"),
               _ouverture("M_G", "D_H")
               + (Lecture("0", "varsigma_B"), Lecture("0", "pi_etoile_pas"),
-                 Lecture("1", "theta_CB"), Lecture("1", "Pi_CB"), Lecture("2", "T_cou"))
+                 Lecture("1", "theta_CB"), Lecture("1", "Pi_CB"), Lecture("2", "T_cou"),
+                 Lecture("2", "G_vise"), Lecture("2", "G_plan"), Lecture("2", "Tr_lev"),
+                 Lecture("2", "Tr"))
               + _grand_livre("2", "6", "7", "11a", "11b", "11c", "5", "10", "14", "15"),
               ("19a-ménages", "19a-banque", "19a-BC"), (), ("Y_HS_m1",)),
         Siege("8b", ("perte_non_couverte",), (Lecture("1", "Pi_CB"), Lecture(GRAND_LIVRE, "M_G")),
@@ -348,10 +368,15 @@ class FinancesPubliques:
         interets = (vue.grand_livre.montant_execute_ligne("11a")
                     + vue.grand_livre.montant_execute_ligne("11b")
                     + vue.grand_livre.montant_execute_ligne("11c"))
-        M_G_etoile = encaisse_visee(vue.parametres.finances_publiques.nu_G, G, Tr, interets)
+        Pi_CB = vue.lire("Pi_CB")
+        # E8 (forme RD, M36) : paiements dus, parts non payées lues sur les plans de la phase 2 ;
+        # E9 garde les intérêts signés et Π^CB tel quel.
+        M_G_etoile = encaisse_visee(vue.parametres.finances_publiques.nu_G, G, Tr, interets,
+                                    Pi_CB, vue.lire("G_vise"), vue.lire("G_plan"),
+                                    vue.lire("Tr_lev"), vue.lire("Tr"))
         # E9 lit M^G brut (exception d'identité, point 4) : la poussière est absorbée ici.
         Em = besoin_d_emission(G, Tr, interets, vue.grand_livre.montant_execute_ligne("7"),
-                               vue.lire("Pi_CB"), M_G_etoile, vue.ouverture.M_G)
+                               Pi_CB, M_G_etoile, vue.ouverture.M_G)
         Delta_B_CB, Delta_B_H = souscriptions_banque_centrale_et_menages(vue.lire("theta_CB"), Em)
         vue.ecrire_pas("M_G_etoile", M_G_etoile)
         vue.ecrire_pas("Em", Em)

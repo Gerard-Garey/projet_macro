@@ -393,6 +393,38 @@ def test_etat_stationnaire_egal_au_script_sur_le_moteur(banc, socle, pi):
     assert v["Tr"] == 0.0
 
 
+# Point fixe de l'état initial sous un taux directeur négatif (M36, #219 ; décision du mainteneur
+# du 30/11/2026, option (b) : résolveur aligné sur la forme RD de E8). Critère écrit avant
+# l'essai.
+NB_PAS_DU_POINT_FIXE = 24
+
+
+@pytest.mark.parametrize("r_bar", [-0.005, -0.02])
+def test_etat_initial_point_fixe_sous_taux_directeur_negatif(socle, r_bar, publier):
+    """π* = 0, r̄ ∈ {−0,5 % ; −2 %} (i_CB < 0 et Π^CB < 0 à l'état stationnaire), 24 pas sans
+    choc depuis l'état initial résolu : (i) M^G/(p y) de clôture constant, max_t |x_t/x_0 − 1|
+    ≤ `SEUIL_RELATIF` (1e−9, seuil « Branche » du banc, lié à l'arithmétique et non ajusté à la
+    mesure) ; (ii) M^G de clôture du pas 0 = facteur nominal × M^G d'ouverture, au même seuil.
+    Sous la forme fermée PB = G + Tr + i_CB B/n_a, fausse sous RD quand i_CB < 0, l'état initial
+    n'est pas un point fixe des règles (mesure à l'écriture : dérive (i) 2,6e−6 et 4,1e−5,
+    écart (ii) 5,5e−3 et 2,2e−2)."""
+    sentier = socle.sentier(0.0, rbar=r_bar)
+    initial = socle.etat_initial(sentier)
+    _, r = derouler(socle, sentier, NB_PAS_DU_POINT_FIXE)
+    assert len(r.pas) == NB_PAS_DU_POINT_FIXE
+    v0 = r.pas[0]["variables"]
+    assert v0["i_CB"] < 0.0 and v0["Pi_CB"] < 0.0
+    ratios = [p["etat"].M_G / (p["variables"]["p"] * p["variables"]["y"]) for p in r.pas]
+    derive = max(abs(x / ratios[0] - 1.0) for x in ratios)
+    ecart_0 = r.pas[0]["etat"].M_G / (sentier.facteurs[socle.NOMINAL] * initial.M_G) - 1.0
+    publier(f"Point fixe de l'état initial, π* = 0, r̄ = {100 * r_bar:g} % ({ETIQUETTE})", [
+        f"i_CB = {v0['i_CB']:.6g} (taux par an), Π^CB du pas 0 = {v0['Pi_CB']:.6g} u.m.",
+        f"max_t |(M^G/(p y))_t/(M^G/(p y))_0 − 1| sur {NB_PAS_DU_POINT_FIXE} pas = {derive:.1e}",
+        f"M^G de clôture du pas 0/(Γ̄ M^G d'ouverture) − 1 = {ecart_0:.1e}"])
+    assert derive <= SEUIL_RELATIF
+    assert abs(ecart_0) <= SEUIL_RELATIF
+
+
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
 def test_conditions_jointes_tenues_a_chaque_cloture(banc, pi):
     """#122 ; ADR 0015, point 12.3 (S6) : `etat_de_cloture` n'évalue pas les conditions jointes,
@@ -831,37 +863,88 @@ def bloc_9_a_encaisse_visee(nu_G, modifier):
                 {"__slots__": (), "phase_7": phase_7})()
 
 
-def _nu_G_effectif(p):
-    """ν_G lu par E8 au pas relevé `p` : M^G* rapportée aux paiements bruts exécutés du pas
-    (lignes 2, 6, 11a à 11c)."""
-    paiements = sum(p[ligne] for ligne in ("2", "6", "11a", "11b", "11c"))
-    return p["variables"]["M_G_etoile"] / paiements
+def _paiements_executes(p):
+    """Paiements bruts exécutés du pas relevé `p` (lignes 2, 6, 11a à 11c), u.m. par pas."""
+    return sum(p[ligne] for ligne in ("2", "6", "11a", "11b", "11c"))
+
+
+def _paiements_dus(p):
+    """Paiements dus du pas relevé `p` au sens de E8, forme RD (M36) : G + Tr + max(0 ; i_CB
+    B/n_a) + max(0 ; −Π^CB) + (G^visé − G^plan) + (Tr^lev − Tr), u.m. par pas, recalculés sur
+    les montants exécutés et les variables du pas."""
+    v = p["variables"]
+    return (p["2"] + p["6"] + max(0.0, p["11a"] + p["11b"] + p["11c"])
+            + max(0.0, -v["Pi_CB"]) + (v["G_vise"] - v["G_plan"]) + (v["Tr_lev"] - v["Tr"]))
+
+
+def _nu_G_effectif(p, paiements=_paiements_dus):
+    """ν_G lu par E8 au pas relevé `p` : M^G* rapportée aux paiements dus du pas (forme RD,
+    M36), ou aux paiements bruts exécutés si `paiements` = `_paiements_executes` (publié)."""
+    return p["variables"]["M_G_etoile"] / paiements(p)
+
+
+def _part_servie_jugee(p):
+    """Vrai si la dépense exécutée du pas relevé `p` (ligne 2) égale G^plan à `SEUIL_FLUX` relatif
+    près : la part de G^plan non servie faute de biens n'est pas « due » (E8, forme RD)."""
+    G_plan = p["variables"]["G_plan"]
+    return abs(p["2"] - G_plan) <= SEUIL_FLUX * G_plan
+
+
+def _marge_de_cloture(p):
+    """M^G de clôture du pas relevé `p` rapportée à G^visé du même pas, moins 1."""
+    return p["etat"].M_G / p["variables"]["G_vise"] - 1.0
 
 
 def test_cliquet_de_l_encaisse_egale_a_un_pas_de_paiements(socle, publier):
     """#171, n°1 (P274), banc écrit avant l'essai : socle complet, π̄ = 0, encaisse visée à
     ν_G = 1 par le bloc 9 dérivé (`bloc_9_a_encaisse_visee`), état initial résolu à ν_G = 1,15
     (la table refuse ν_G ≤ 1), G visée × 0,95 aux tours 1 à 12 (pas 0 à 11) puis retour,
-    120 pas ; pas où le plafond de E1 est actif (G^plan < G^visée). Propriétés : témoin sans
-    choc au même ν_G jamais plafonné ; sous le choc, plafond inactif pendant la baisse, actif
-    au retour (pas 12, tour 13), sur des pas contigus, jamais réactivé une fois levé. Publiés :
-    nombre de pas actifs, premier et dernier pas et tours, levée dans la fenêtre ou censure."""
+    120 pas, ς_B = 0 ; pas où le plafond de E1 est actif (G^plan < G^visée). Propriétés du banc
+    initial, conservées : témoin sans choc au même ν_G jamais plafonné ; sous le choc, plafond
+    inactif pendant la baisse, actif au retour (pas 12, tour 13).
+
+    **Ancien verdict, publié et non repris** (avant M36, P274) : plafond actif sur 28 pas contigus
+    (pas 12 à 39), jamais réactivé. **Critère nouveau et prospectif** (décision du mainteneur du
+    30/11/2026, propriété de `macro`), qui remplace la fenêtre « actifs ⊂ [12 ; 23] » du premier
+    passage du rang 4 (choisie après observation) :
+    (a) ν_G effectif = 1 sur les paiements dus (`_paiements_dus`) à chaque pas, témoin et choc
+        (contrôle d'identité ; sur les paiements exécutés aussi pour le témoin) ;
+    (b) **asserté** : à chaque pas t des 120, témoin et choc, où la dépense exécutée égale G^plan
+        (`_part_servie_jugee`), M^G de clôture du pas t ≥ G^visé_t à `SEUIL_FLUX` relatif près :
+        le compte est refait au pas même, sans cliquet ;
+    (c) **publiés sans verdict** : pas où le plafond est actif, contiguïté, part plafonnée
+        maximale 1 − G^plan/G^visé ; pour chaque pas actif t ≥ 13, croissance de G^visé entre
+        t − 1 et t et marge M^G de clôture du pas t − 1 / G^visé_{t−1} − 1 ; ν_G effectif
+        maximal sur les paiements exécutés.
+    Mesures à l'écriture du critère : sous l'ancienne E8, (b) est en défaut sur 26 pas du choc,
+    minimum −4,54e−2 au pas 12 ; sous RD, minimum +1,32e−3 (pas 14)."""
     sentier = socle.sentier(0.0)
     _, temoin = derouler(socle, sentier, NB_PAS_DU_CLIQUET,
                          bloc_9=bloc_9_a_encaisse_visee(NU_G_UNITAIRE, lambda t, table: table))
     assert len(temoin.pas) == NB_PAS_DU_CLIQUET
     assert not any(_actif(p) for p in temoin.pas)
     assert all(abs(_nu_G_effectif(p) - NU_G_UNITAIRE) <= SEUIL_FLUX for p in temoin.pas)
+    assert all(abs(_nu_G_effectif(p, _paiements_executes) - NU_G_UNITAIRE) <= SEUIL_FLUX
+               for p in temoin.pas)
     _, r = derouler(socle, sentier, NB_PAS_DU_CLIQUET,
                     bloc_9=bloc_9_a_encaisse_visee(NU_G_UNITAIRE, choc_de_theta_G(0.95)))
     assert len(r.pas) == NB_PAS_DU_CLIQUET
     assert all(abs(_nu_G_effectif(p) - NU_G_UNITAIRE) <= SEUIL_FLUX for p in r.pas)
+    # (b) : compte refait au pas même.
+    lignes_b = []
+    for nom, releve in (("témoin", temoin), ("choc", r)):
+        juges = [p for p in releve.pas if _part_servie_jugee(p)]
+        defauts = [p["t"] for p in juges if _marge_de_cloture(p) < -SEUIL_FLUX]
+        pire = min((_marge_de_cloture(p), p["t"]) for p in juges)
+        assert not defauts, (nom, defauts, pire)
+        lignes_b.append(f"(b) {nom} : {len(juges)} pas jugés (G = G^plan), M^G de clôture/"
+                        f"G^visé − 1 minimal {pire[0]:+.3e} au pas {pire[1]} ; aucun défaut")
+    nu_execute_max = max((_nu_G_effectif(p, _paiements_executes), p["t"]) for p in r.pas)
     actifs = [p["t"] for p in r.pas if _actif(p)]
     assert actifs and actifs[0] == TOURS_DU_CHOC
-    assert actifs == list(range(actifs[0], actifs[-1] + 1))
-    leve = actifs[-1] + 1
-    servi = min(r.pas[t]["variables"]["G_plan"] / r.pas[t]["variables"]["G_vise"]
-                for t in actifs)
+    contigus = actifs == list(range(actifs[0], actifs[-1] + 1))
+    part_plafonnee = max((1.0 - r.pas[t]["variables"]["G_plan"] / r.pas[t]["variables"]["G_vise"],
+                          t) for t in actifs)
     def marge_du_temoin(t):
         """1 − G^visée/M^G d'ouverture du pas t (état de fin du pas t − 1)."""
         return 1.0 - temoin.pas[t]["variables"]["G_vise"] / temoin.pas[t - 1]["etat"].M_G
@@ -870,17 +953,29 @@ def test_cliquet_de_l_encaisse_egale_a_un_pas_de_paiements(socle, publier):
     # Réserve R1 du visa de `macro` : le régime ν_G = 1 du témoin est atteint avant le retour
     # (marge stationnaire du pas 11 au pas 119, celle du script à ν_G = 1).
     assert math.isclose(marge_avant_retour, marge, rel_tol=1e-9)
+    def croissance_du_vise(t):
+        return r.pas[t]["variables"]["G_vise"] / r.pas[t - 1]["variables"]["G_vise"] - 1.0
+    lignes_c = [f"(c) pas actif {t} : croissance de G^visé {croissance_du_vise(t):+.3e} ; marge "
+                f"M^G de clôture du pas {t - 1}/G^visé − 1 {_marge_de_cloture(r.pas[t - 1]):+.3e}"
+                for t in actifs if t > TOURS_DU_CHOC]
     publier("Cliquet de l'encaisse égale à un pas de paiements (ν_G = 1, bloc 9 dérivé, P274), "
             f"π̄ = 0, G visée × 0,95 aux tours 1 à 12, {NB_PAS_DU_CLIQUET} pas ({ETIQUETTE} pour "
-            "l'état initial résolu et les tables ; E8 à ν_G = 1)", [
+            "l'état initial résolu et les tables ; E8 à ν_G = 1, forme RD, M36 ; critère (b) "
+            "nouveau, décision du 30/11/2026)", [
                 (f"témoin sans choc : plafond de E1 jamais actif ; marge 1 − G^visée/M^G "
                  f"d'ouverture au pas {TOURS_DU_CHOC - 1} = {marge_avant_retour:.6f}, au pas "
                  f"{NB_PAS_DU_CLIQUET - 1} = {marge:.6f}"),
-                f"plafond de E1 actif aux pas {actifs[0]} à {actifs[-1]} (tours "
-                f"{calendrier.tour_du_pas(actifs[0])} à {calendrier.tour_du_pas(actifs[-1])}) : "
-                f"{len(actifs)} pas après le retour ; min G^plan/G^visée = {servi:.6f} ; "
-                + (f"levé au pas {leve}, jamais réactivé" if leve < NB_PAS_DU_CLIQUET
-                   else f"encore actif au pas {NB_PAS_DU_CLIQUET - 1} (fenêtre censurée)")])
+                *lignes_b,
+                (f"(c) plafond de E1 actif aux pas {actifs} ({len(actifs)} pas, premier tour "
+                 f"{calendrier.tour_du_pas(actifs[0])}, dernier tour "
+                 f"{calendrier.tour_du_pas(actifs[-1])}), "
+                 + ("contigus" if contigus else "non contigus")
+                 + f" ; part plafonnée maximale {part_plafonnee[0]:.6f} au pas "
+                 f"{part_plafonnee[1]}"),
+                *lignes_c,
+                (f"ν_G effectif : 1 sur les paiements dus à {SEUIL_FLUX:g} près à chaque pas ; "
+                 f"sur les paiements exécutés, maximum {nu_execute_max[0]:.6f} au pas "
+                 f"{nu_execute_max[1]}")])
 
 
 # --------------------------------------------------------------------------

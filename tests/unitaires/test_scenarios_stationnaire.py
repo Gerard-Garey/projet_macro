@@ -280,6 +280,28 @@ def test_aucune_condition_violee_a_l_etat_de_reference(stationnaire, pi):
     assert resolveur.relever_conditions(etat_initial(entrees(stationnaire, pi_cible=pi))) == ()
 
 
+@pytest.mark.parametrize("rbar", [0.01, -0.005, -0.02, -0.0499])
+def test_encaisse_sous_la_forme_rd_de_e8_aux_deux_signes_de_i_cb(stationnaire, rbar):
+    """E8, forme RD (M36 ; décision du mainteneur du 30/11/2026, option (b)) à π* = 0 : branche sur
+    le signe de i_CB, sans itération. i_CB ≥ 0 : PB = G + Tr + i_CB B/n_a ; i_CB < 0 : PB = G + Tr
+    − i_CB M^G/n_a = G + Tr + max(0 ; −Π^CB). Dans les deux : a = |i_CB|/(n_a Γ̄), M^G* = ν_G PB,
+    Γ̄ M^G = M^G* à 1e−12 relatif (point fixe de E8 et de la phase 8), D2 > 0 sur le domaine
+    r̄ > −5 %."""
+    e = entrees(stationnaire, pi_cible=0.0, rbar=rbar)
+    etat, n = etat_initial(e), e.pas_par_an
+    assert etat.B > 0 and etat.M_G > 0
+    assert etat.a == abs(etat.i_CB) / (n * etat.Gam)
+    if etat.i_CB >= 0:
+        assert etat.PB == etat.G + etat.Tr + etat.i_CB * etat.B / n
+    else:
+        assert etat.Pi_CB < 0
+        assert etat.PB == etat.G + etat.Tr - etat.i_CB * etat.M_G / n
+    assert etat.M_G_star == stationnaire.NU_G_RETENU * etat.PB
+    assert abs(etat.Gam * etat.M_G / etat.M_G_star - 1.0) <= 1e-12
+    assert etat.D2 > 0
+    assert resolveur.relever_conditions(etat) == ()
+
+
 def test_releve_dans_l_ordre_de_la_liste_sans_ecart(stationnaire):
     etat = etat_initial(entrees(stationnaire))
     toutes = etat._replace(D1=-1.0, D2=0.0, existence_Bk_montant=-1.0, Div_F=-5e-324, theta_G=0.0,
