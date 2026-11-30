@@ -299,6 +299,24 @@ def test_grandeur_denormale_venue_d_un_parametre_de_table_refusee():
     assert (refus.value.grandeur, refus.value.valeur) == ("tu", 5e-324)
 
 
+@pytest.mark.parametrize("nom", ["kappa", "sigma"])
+def test_parametre_a_dbl_min_admis_par_la_table_puis_refuse_a_la_resolution(nom):
+    """Q-b (#125 ; P422, option (a), étendue à σ sur avis de `macro`) : les domaines de κ et σ
+    dans la table, κ ≥ DBL_MIN et σ ≥ DBL_MIN, sont des domaines de représentabilité (paramètre
+    normal), non des domaines d'existence de l'état stationnaire. À DBL_MIN, le paramètre est
+    admis par la table, puis la résolution le refuse par le refus typé
+    `EchelleNonRepresentable`, qui nomme une grandeur dénormale de l'état stationnaire : ni
+    exception brute, ni `EtatStationnaireInexistant`, ni état rendu."""
+    dbl_min = sys.float_info.min
+    parametres = tables(production={nom: dbl_min})
+    assert getattr(parametres.production, nom) == dbl_min
+    with pytest.raises(initial.EchelleNonRepresentable) as refus:
+        resoudre(parametres)
+    assert not isinstance(refus.value, resolveur.EtatStationnaireInexistant)
+    assert refus.value.grandeur in resolveur.EtatStationnaire._fields
+    assert 0.0 < abs(refus.value.valeur) < dbl_min
+
+
 @pytest.mark.parametrize("position", range(3))
 @pytest.mark.parametrize("valeur", [1e300, 1e-300])
 def test_aux_bornes_toute_grandeur_est_nulle_ou_normale(position, valeur):

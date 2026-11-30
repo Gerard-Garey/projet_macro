@@ -748,14 +748,17 @@ def test_linearisation_retrouve_une_valeur_propre_connue(socle, linearisation, p
     valeurs = linearisation.valeurs_propres(carte)
     # π* reconduite depuis l'ouverture (BC4 à levier fermé) : valeur propre 1, racine unitaire
     # de la cible en vigueur, qu'aucun bloc ne ramène (constat M1 de l'audit du rang 3 de J3-c).
-    attendues = sorted([1.0, 1.0 - lambda_v / N_A] + [1.0 / sentier.facteurs[socle.NOMINAL]]
+    # Γ̄ lu sur l'outil, égal au bit au Γ^e du moteur à π* = π̄ (#125, point 2 ; Q2 de `macro`) ;
+    # le facteur du sentier du script en diffère d'un ulp à π̄ = 10 %.
+    gamma_barre = linearisation.facteur_de_tendance("u.m.", parametres, pi)
+    attendues = sorted([1.0, 1.0 - lambda_v / N_A] + [1.0 / gamma_barre]
                        * len(postes) + [0.0] * (len(noms) - len(postes) - 2), reverse=True)
     ecart_max = float(max(abs(valeurs - attendues)))
     assert ecart_max <= 1e-8
     if (pi, lambda_v) == (0.02, 3.0):
         publier("Linéarisation de la carte d'un pas (#112, point 4), π* = 2 %, λ_v = 3", [
             f"valeur propre de v^e : {valeurs[len(postes) + 1].real:.12f} (1 − λ_v/n_a = 0,75) ; "
-            f"1/Γ̄ = {1.0 / sentier.facteurs[socle.NOMINAL]:.12f} (multiplicité {len(postes)}) ; "
+            f"1/Γ̄ = {1.0 / gamma_barre:.12f} (multiplicité {len(postes)}) ; "
             f"écart maximal aux formes fermées {ecart_max:.1e} (seuil 1e−8)"])
 
 
@@ -777,8 +780,9 @@ def test_linearisation_tendance_lue_dans_l_unite_a_croissance_demographique(socl
                 "W": 1.003305890325}
     for nom, attendu in attendus.items():
         assert abs(facteurs[nom] - attendu) <= 1e-12, nom
-    # v^e croît au taux g : (1 + g_pr)(1 + g_N), distinct de pr seule.
-    assert facteurs["v_e"] == pytest.approx(facteurs["pr"] * facteurs["N"], rel=1e-14, abs=0.0)
+    # v^e croît au taux g : (1 + g_pr)(1 + g_N), distinct de pr seule ; égalité au bit, `facteur_g`
+    # étant le produit `facteur_g_pr` · `facteur_g_N` du moteur (#125, point 2 ; O4 de l'audit).
+    assert facteurs["v_e"] == facteurs["pr"] * facteurs["N"]
     assert facteurs["v_e"] - facteurs["pr"] > 4e-4
     postes = POSTES_LINEARISES
     noms = tuple(v.nom for v in schema.VARIABLES_DES_BLOCS) + postes

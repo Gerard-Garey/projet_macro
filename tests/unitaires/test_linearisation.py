@@ -16,6 +16,7 @@ import pytest
 
 from nations.etat import schema
 from nations.moteur.conversions import facteur_par_pas
+from nations.moteur.ouverture import GRANDEURS_OUVERTURE, GrandeurOuverture
 from nations.moteur.parametres import TauxDeCroissance, varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 
@@ -82,6 +83,64 @@ def test_facteurs_de_tendance_par_unite(linearisation):
             assert v.unite in linearisation.FACTEURS_PAR_UNITE, v.nom
     with pytest.raises(ValueError, match="tendance non déclarée"):
         linearisation.facteur_de_tendance("années", p, pi)
+
+
+@pytest.mark.parametrize("g_n", [0.0, 0.005])
+@pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
+def test_facteurs_de_tendance_egaux_au_bit_a_ceux_du_moteur(linearisation, g_n, pi):
+    """#125, point 2 (critère d'acceptation 4 de la ligne 15) : le facteur de tendance est composé
+    comme le moteur, produit des facteurs par pas de chaque composante. Égalité au bit, à
+    g_N ∈ {0 ; 0,005} et aux trois π̄, avec les grandeurs d'ouverture du moteur évaluées dans
+    l'ordre de `GRANDEURS_OUVERTURE` sur une ouverture à π* = π̄ : u.m. avec Γ^e, u.v. avec
+    `facteur_g`, productivité avec `facteur_g_pr`, personnes avec `facteur_g_N` ; salaire et
+    prix, sans grandeur d'ouverture, avec `facteur_g_pr` · f(π̄) et f(π̄), f = `facteur_par_pas`.
+    La recombinaison f[(1 + g_pr)(1 + g_N)(1 + π̄) − 1] en diffère d'un ulp à π̄ = 10 %."""
+    p = PARAMETRES_DE_REFERENCE
+    ensemble = dataclasses.replace(p, travail=varier(p.travail, g_N=g_n))
+
+    class Ouverture:
+        t = 0
+        pi_etoile = pi
+
+    moteur = {}
+    for g in GRANDEURS_OUVERTURE:
+        moteur[g.nom] = g.fonction(Ouverture(), ensemble, moteur)
+    f_pi = facteur_par_pas(TauxDeCroissance(pi))
+    attendus = {
+        "u.m.": moteur["Gamma_e"], "u.m. par pas": moteur["Gamma_e"],
+        "u.v.": moteur["facteur_g"], "u.v. par pas": moteur["facteur_g"],
+        "u.v. par personne et par pas": moteur["facteur_g_pr"],
+        "personnes": moteur["facteur_g_N"],
+        "u.m. par personne et par pas": moteur["facteur_g_pr"] * f_pi,
+        "u.m. par u.v.": f_pi,
+    }
+    for unite, attendu in attendus.items():
+        rendu = linearisation.facteur_de_tendance(unite, ensemble, pi)
+        assert rendu == attendu, (unite, rendu.hex(), attendu.hex())
+    # Les unités sans tendance : exactement 1 ; toute unité déclarée est couverte.
+    sans_tendance = set(linearisation.FACTEURS_PAR_UNITE) - set(attendus)
+    assert all(linearisation.FACTEURS_PAR_UNITE[u] == (0, 0, 0) for u in sans_tendance)
+    for unite in sans_tendance:
+        assert linearisation.facteur_de_tendance(unite, ensemble, pi) == 1.0, unite
+
+
+@pytest.mark.parametrize("nom", ["facteur_g_pr", "facteur_g_N", "facteur_g"])
+def test_facteur_du_moteur_qui_lirait_l_etat_refuse_franchement(linearisation, monkeypatch,
+                                                                 nom):
+    """O1 de l'audit du rang 3 (#125, point 2) : l'outil évalue les facteurs du moteur sans état
+    d'ouverture. Si une grandeur de `FACTEURS_DU_MOTEUR` se mettait à lire l'état, substituée
+    ici dans `GRANDEURS_OUVERTURE`, `facteur_de_tendance` lève, pour toute unité qui la lit :
+    jamais un autre facteur rendu."""
+    assert nom in linearisation.FACTEURS_DU_MOTEUR
+    substituees = tuple(
+        GrandeurOuverture(g.nom, lambda etat, parametres, grandeurs: etat.t, g.label, g.unite)
+        if g.nom == nom else g for g in linearisation.GRANDEURS_OUVERTURE)
+    monkeypatch.setattr(linearisation, "GRANDEURS_OUVERTURE", substituees)
+    for unite, (a, b, _) in linearisation.FACTEURS_PAR_UNITE.items():
+        if (a, b) == (0, 0):
+            continue
+        with pytest.raises(AttributeError):
+            linearisation.facteur_de_tendance(unite, PARAMETRES_DE_REFERENCE, 0.02)
 
 
 @pytest.mark.parametrize("nom", ["registre_prix", "t", "V_flux_menages", "inconnu"])
