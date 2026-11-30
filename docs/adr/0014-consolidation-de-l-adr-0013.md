@@ -221,3 +221,14 @@ Rédigée par `architect-approfondi` avec l'ADR 0017, qui porte les motifs, les 
 8. **G, laissés ouverts.** Le point 6 de l'annotation du 27/11/2026 (#195) est réglé par l'ADR 0017. S'ajoutent : S_s exactement nulle à une ouverture sur un état légitime, non observée (ADR 0017, « Ce que l'ADR ne règle pas ») ; l'intégrité des fichiers de sauvegarde (G3), issue distincte approuvée le 30/11/2026 (#222), jalons J5 et J7.
 
 Labels `eq:noyau-*` : treize, inchangés.
+
+### Annotation du 30/11/2026 (rang 4 de la ligne 14 ter, PR #221 ; M36 ; `a319c5b`)
+
+Rédigée par `architect` à la consignation du rang 4, à la demande de la surface d'impact documentaire du commit `a319c5b`. Elle consigne l'effet de la décision M36 du mainteneur du 30/11/2026 (forme RD de E8, citant et révisant M33) sur les lectures du bloc 9. C'est une précision : aucun contrat partagé n'est modifié, `PHASES` ne change pas.
+
+1. **H2.5, lectures du bloc 9 en phase 7.** Le siège de la phase 7 de `finances_publiques` lit, en plus de ses lectures antérieures, quatre variables du pas que le bloc écrit lui-même en phase 2 : `G_vise` (G^visé_t) et `G_plan` (G^plan_t), de E1 ; `Tr_lev` (Tr^lev_t) et `Tr` (Tr_t), de E6 (`src/nations/blocs/finances_publiques.py`, déclaration du siège « 7 », à `a319c5b`). E8 en forme les parts non payées du pas, G^visé − G^plan et Tr^lev − Tr. Π^CB (phase 1) est lu une fois et passé à E8 et à E9. La colonne « Lisent » de la phase 7 (1, 2, 4, 5, 6 ; `src/nations/moteur/phases.py`) est inchangée, la phase 2 y figurant déjà. La transcription de `tab:finances_publiques-phases`, tenue par test (H2.5), porte ces quatre lectures depuis `a319c5b` ; le texte de la spécification suit au rang 7 (`docwriter`).
+2. **Table du bloc 9 consolidée de l'ADR 0013** (annotation du 15/11/2026, rang 1b de J3-d2, point 1, ligne de la phase 7). Elle se lit avec ces quatre lectures. L'ADR 0013 ne reçoit plus d'annotation (point 3 ci-dessus) : la présente annotation en tient lieu.
+3. **Localité et lectures de M^G** (ADR 0013, même annotation, point 4). Les deux max de E8, max(i_CB B/n_a ; 0) (lecture de signe déclarée, propre à E8) et max(−Π^CB ; 0), écrits sous une forme qui propage un NaN (P407), sont appliqués dans la fonction balisée `encaisse_visee` ; la méthode de phase n'en contient aucun. Ce ne sont pas des lectures de M^G : la liste fermée des lectures brutes de M^G est inchangée.
+4. **Un seul calcul par pas** (H2.5) : E8 et E9 restent calculés une fois en phase 7, sur les mêmes lectures ; la règle est inchangée.
+
+Décisions liées : M36 ; P402 à P410 (`docs/feuille-de-route.md` § 4). Issues : #219, #154.
