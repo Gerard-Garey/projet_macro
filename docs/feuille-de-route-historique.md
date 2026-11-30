@@ -1561,6 +1561,76 @@ Lignes antérieures du présent tableau et renvois vers elles : historique, part
 Aucune ligne depuis le 15/11/2026, rang 0 de J3-d2.
 
 
+### Complément des rangs 1a et 1b de la ligne 14 ter (`claude/j3-f2c-echelle-effondree`, tête `32b7c64`, PR #221), 30/11/2026
+
+Ce complément n'est pas un extrait de la tête. Il conserve l'essentiel des deux dossiers d'experts du rang 1a, rédigés dans le bloc-notes de la session, qui ne se conserve pas : celui de `monnaie-approfondi` (instructeur, P316) et celui de `macro` (pilote du bloc 1), puis les faits nouveaux mesurés par `architect-approfondi` au rang 1b (Fable 1 sur 3, P382). Les deux dossiers sont résumés et non copiés ; leurs mesures, commandes et chiffres sont repris tels qu'ils ont été rendus. Toutes les sondes ont tourné en mémoire, à la tête `32b7c64`, sans modifier aucun fichier du dépôt ; les scripts ne sont pas versés. L'ADR 0017, qui reprend ces faits dans son Contexte et ses points soumis, a été accepté le 30/11/2026 (M35, § 4 de la tête ; P392 à P394).
+
+#### 1. Dossier de `monnaie-approfondi` (rang 1a)
+
+**Bancs remesurés (vérifié).**
+- Banc de #195 (ς_B = 1 aux pas 5 à 7, θ_Tr ∈ {0,35 ; 0,4} composé à tous les pas, π\* ∈ {0 ; 2 % ; 10 %}), contrôles d'origine : 5 configurations sur 6 s'arrêtent au pas 8, phase 9, `eq:noyau-tolerance-cumulee`, banque centrale. Exemple : π\* = 2 %, θ_Tr = 0,35, résidu −1,110e−16, S^CB = 3,122e−5, rapport 3,56e−12. Aucun arrêt à θ_Tr = 0,35 et π\* = 0.
+- Volet 2 de #154 (ς_B = 1 aux pas 0 à 11, θ_Tr ∈ {0,2 ; 0,3}) : 6 arrêts sur 6, aux pas 2 à 5 ; quatre sur `eq:noyau-cloture-poste` (M^G, S^CB de 8,05e−9 à 1,56e−6), deux sur l'identité cumulée.
+- Contrôles d'identité rendus non bloquants (caisse et autres arrêts actifs) : 0 arrêt sur 24 et 120 pas au banc de #195, 0 sur 120 pas au volet 2. Aucun défaut non arrondi sur ces douze trajectoires ; condition d'arrêt de la fiche non déclenchée.
+
+**Motifs d'écart des options B à F et du statu quo** (reconstitués, ceux du 29/11/2026 étant perdus).
+- **B** (A plus une échelle de référence en variable d'état) : inutile, e_t recalculé à l'ouverture depuis les positions et V^flux est égal au bit à e_{t+1} de la clôture précédente sur **8 925 couples** (banc, volet 2, socle) ; état contraire à « aucun historique dans l'état », nouvelle version du schéma ; cliquet (hypothèse, non mesurée) : référence non décroissante = masquage de (β) rendu permanent ; référence amortie = vitesse d'ajustement qui fixe le verdict, plus un paramètre.
+- **C** (plus grand des bilans touchés) : variante de (β), écartée le 07/10/2026 (ADR 0012, point 9). Motif décisif, vérifié : ne s'applique pas aux identités à un seul bilan, qui arrêtent le banc de #195 (identité cumulée de la banque centrale ; ΔH du pas, |r|/(εS) de 1,78 et 2,76 au pas 8 à π\* = 2 % et 0).
+- **D** (`math.fsum`) : trajectoires changées, positions de fin de pas différentes des positions séquentielles sur **263, 245 et 188 sur 1 320** au socle (π\* = 0, 2 %, 10 %, 120 pas) et **59 à 63 sur 264** au banc ; héritage non réglé (simulation hypothétique, positions et V^flux par fsum) : niveau au-delà de ε S^CB dans 3 configurations sur 6 au banc au pas 8 (rapports 3,9, 1,02 et 2,77) et 6 sur 6 au volet 2 (jusqu'à 1,2e12), chaque pas stockant en double précision ; coût +20 à 23 µs par pas sur la seule clôture de poste, contre +3 à 4 µs pour A (micro-banc, poste de la session, Python 3.12.3, x86_64 ; hors plateforme de référence).
+- **E** (refus typé) : arrêterait 11 configurations légitimes sur 12, toutes sur de l'arrondi (S^CB de 8e−9 à 1,5e−4 ; résidus de 6,9e−18 à 4,4e−16), alors que les mêmes trajectoires durent 120 pas sans défaut non arrondi ; θ_Tr est lu dès J4 (`.tex` l. 3460) ; rendrait le volet 2 injugeable ; précédent : ADR 0016, Options écartées, #153 (c).
+- **F** (plancher S_eff = max(S, η × grandeur)) : borne au sens de M22 (ADR 0005, points 14 et 18 ; ADR 0012, point 11 ; ADR 0016, I, point 2 ; encadré de `eq:noyau-echelle-ligne` ; `CLAUDE.md`, « préférer un mécanisme à une borne ») ; η sans dérivation arithmétique, ne suit pas les opérandes (hypothèse).
+- **Statu quo** : 11 sur 12 configurations atteignables par un levier du J4 et une entrée de scénario s'arrêtent ; déclarer le domaine revient à F ou à E.
+
+**Option A précisée.** |r| ≤ ε (S + F), F somme des valeurs absolues des opérandes élémentaires exécutés depuis l'ouverture.
+
+| Identité | F recommandée | (S+F)/S au socle, médiane (π\* = 0 ; 2 ; 10 %) | max \|r\|/(ε(S+F)), socle | idem, banc / volet 2 | max \|r\|/(εS), règle en vigueur, banc / volet 2 |
+|---|---|---|---|---|---|
+| Clôture de M^G | Σ \|c·x\| des mouvements depuis l'ouverture | 1,87 ; 1,87 ; 1,88 | ≤ 5,9e−5 | ≤ 1,1e−4 / ≤ 1,9e−4 | 0,79 / 5e11 (36 à 51 instances) |
+| Porte ΔH, ligne 20 | Σ \|c·x\| sur Res jusqu'à la clôture contrôlée | 1,87 ; 1,87 ; 1,88 | ≤ 4,3e−5 | ≤ 1e−4 / ≤ 4e−5 | 0,87 / 5e11 |
+| ΔH du pas | Σ des \|x\| des lignes à sgn_H ≠ 0, plus Σ \|c·x\| sur Res | 2,75 ; 2,75 ; 2,78 | ≤ 3,9e−6 | ≤ 2,3e−5 / ≤ 2e−5 | 2,76 / 5e11 |
+| Incrément de l'identité cumulée | Σ \|c·x\| du pas sur le bilan, plus Σ_{ℓ ≤ 16} \|f^rés\| | BC : 2,75 ; 2,75 ; 2,78 ; ménages : 1,2 | ≤ 2e−4 | ≤ 1,1e−4 / ≤ 1,8e−4 | niveau : 22 / 9,4e11 |
+
+- Desserrement maximal à l'effondrement : (S+F)/S jusqu'à **1,6e5** (banc) et **6e16** (volet 2, S^CB ≈ 1e−17).
+- Le « ≈ 2,25 sur M^G » de #195 n'est pas reproduit : 1,87–1,88 (flux seuls), 2,37–2,38 (|x_t| + flux).
+- Opérandes agrégés (|position| + |ouverture| + |cumul|) : M^G et porte de la ligne 20 restent hors tolérance au volet 2 (1e8 à 2,6e11).
+- Les deux pièces sont nécessaires : l'incrément seul, jugé à εS, tient au banc (≤ 0,0068) mais échoue au volet 2 (jusqu'à 8e11) ; F seule laisse l'héritage jugé contre une S effondrée.
+- Variante « F complète » (|x_t| et |x_{t+1}|, V^flux_t) : marges ≤ 1,1e−4 ; (S+F)/S de 2,37 (M^G) et 4,75 (identité cumulée de la banque centrale). Recommandation : flux seuls.
+- Homogénéité, O4 (vérifié) : générateur du J2, graine 20261018, 60 pas, 6 120 instances ; λ = 128 : écart nul au bit ; λ = 10^k, k ∈ {−9 ; −6 ; −3 ; 3 ; 6 ; 9} : max |(S+F)_λ/(λ (S+F)_1) − 1| ≤ 1,8e−15 ; marge maximale 1,7e−4 à 2,3e−4.
+- Pire cas (dérivation sous le modèle standard) : au plus 12 opérandes par poste et par pas (M^G et Res, vérifié) ; |r| ≤ 2 γ_11 (S+F) ≈ 2,4e−15 (S+F) ; incrément : environ 50 opérations, γ_50 ≈ 5,6e−15 ; fondement de la fusion de ε_V dans ε. Masquage : seuil ε/u ≈ 9 000 fois le plancher u F.
+
+**Higham (2002).** Non vérifié contre la source : hôtes non résolus depuis la session ; aucune page ni équation citée. Forme standard : |ŝ_n − s_n| ≤ γ_{n−1} Σ |x_i|, γ_k = k u/(1 − k u), u = 2^−53. Écarts de texte : `.tex` (l. ~743) et ADR 0005, point 14, emploient l'epsilon machine 2^−52 (borne deux fois prudente) ; « (n−1)·eps ≈ 6,7e−15 » pour 29 × 2,22e−16 = 6,4e−15. À vérifier : DOI 10.1137/1.9780898718027, ou l'article de 1993 du *SIAM J. Sci. Comput.* (P392).
+
+**Ce que A ne couvre pas.** S + F = 0 entraîne r = 0 (convention « rapport nul si r = 0 », `identites.py:252`, à garder) ; ouverts si S_s > 0 était relâché : niveau |e|/S non défini, contradiction avec l'ADR 0012, point 11, perte de « S_ℓ jamais nulle ». Reprise : exacte sans état nouveau, mais un V^flux altéré n'est plus détecté ; une garde à ε S refuserait des sauvegardes légitimes (niveau de 1,4 à 22 fois εS au banc, jusqu'à 9,4e11 au volet 2) ; `etat/sauvegarde.py` sans empreinte d'intégrité (`grep`). `observation/residus.py` : `accumulation()` filtre par règle et secteur, l'incrément doit y avoir un nom distinct. Repli de l'ADR 0016, I : redondant pour les portes sous A, à ne pas retirer.
+
+**Coût de F.** 47 mouvements par pas au socle (vérifié), 88 clôtures de poste ; total estimé 300 à 400 opérations, environ 10 µs par pas (hypothèse) ; mesuré +3 à 4 µs pour la seule clôture ; marge du noyau seul 12,3 µs (`.tex` l. 751). Atténuation équivalente en verdict : test en deux temps, F paresseuse ; au socle aucune instance n'en a besoin (max |r|/(εS) ≤ 1,8e−3) ; compatible seulement avec des rapports publiés en |r|/S.
+
+#### 2. Dossier de `macro` (rang 1a)
+
+Mode « non bloquant » : `identites.verifier_identites` remplacée en mémoire par un enregistreur qui passe ε = ∞ (ne change que la décision d'arrêt, vérifié). Sondes lancées par `cd /home/user/projet_macro && uv run python <sonde>` (`essai0.py`, `banc.py`, `rejeu.py`, `preuve.py`, `niveaux.py`, `agrege.py`, `operandes.py`, `option_a.py`, `mutation.py`, `mutation_variation.py`, `lecture_par_terme.py`, `non_bloquant_empreintes.py`).
+
+**Preuve en arithmétique exacte.** 12 configurations de 120 pas (banc de #195 et volet 2 de #154, × 3 cibles), chaque pas rejoué depuis l'ouverture réelle avec les montants exécutés (`ReleveParPhase`), en flottant dans l'ordre du noyau et en `fractions.Fraction`. Sortie (vérifiée) : rejeu flottant sur **1 440 pas, `ecart_bit: 0`** ; **`exact_non_nul: 0` sur 180 000 instances** ; max_t |E_s(t) − E_s(0)| = 0 dans les 12 configurations et les 5 secteurs (E_s(0) nul pour la banque centrale et les ménages, ailleurs de −3,3e−16 à +2,8e−16 u.m.) ; erreur flottante / (γ_{N−1} F) de **0,157 à 0,198** sur toutes les instances, 0,073 à 0,119 sur la famille de #195. S^CB d'ouverture minimale : 2,0e−5 à 1,6e−4 au banc ; 1,4e−17 à 3,9e−14 au volet 2. L'ancien 0,297 (définition de F perdue) est remplacé par 0,198.
+
+**Compléments à l'option A.**
+- (a) F élémentaire, non agrégée (`agrege.py`, clôture de M^G) : élémentaire (2 |ouverture| + 2 Σ |c x|) 3,8e−5 à 5,5e−5 ; agrégée 0,03 à 0,40 au banc, **7,9e10 à 2,6e11** au volet 2.
+- (b) Sous A, identité cumulée jugée sur l'incrément (`option_a.py`) : 0 instance hors règle sur les 12 configurations, max 9,3e−5 ; règle en vigueur : 57 à 110 instances hors règle au volet 2 (jusqu'à 9,4e11), 0 à 2 au banc ; références sans choc (720 pas, 3 cibles) : 0 sous les deux règles, max sous A 1,07e−4.
+- (c) Fusion de ε_V : trois paramètres (n_a, n_m, ε), source « décision M35 (ADR 0017), révisant M22, point 14, Q4 » ; label `eq:noyau-tolerance-cumulee` gardé, contenu changé ; surface 16 fichiers (6 sous `src/`, 9 tests, `CONTEXT.md`) plus le `.tex` ; verdict J2 « marge de 269 sous ε_V » publié comme ancien verdict.
+- (d) Reprise : niveau hors de l'état (historique déguisé sinon) ; V^flux lu par aucun bloc (`grep -rln V_flux src/nations` : `noyau/catalogue.py` et `observation/serie_test_zero.py` seuls). (G1) recommandée ; (G2) mesurée : max |e|/Σ S ≤ 2,0e−16 contre |e|/S_s jusqu'à 0,50 au volet 2, marge ≈ 5 000, mais proche de (β).
+- (e) Proposition de relâcher S_s > 0 en « S finie » (non retenue, S5 (a), M35).
+- (f) Tests de mutation au pas effondré (coefficient d'une entrée de `cat.LIGNES_DE_LA_PHASE` substitué depuis les tests, au seul pas t\*) : forme 1, volet 2, π\* = 2 %, θ_Tr = 0,3, t\* = 8, S^CB = 1,39e−17, flux bruts sur M^G 0,339 u.m., coefficient de M^G du terme `Tr` de la ligne 6 de −1 à −(1 + δ) : δ = −1e−10 arrête (erreur 1,7e−11 u.m., rapport 25 sur `eq:noyau-somme-colonne`, phase 6), témoin δ = −1e−13 passe, δ_min ≈ 4e−12 ; δ > 0 arrêté avant par la caisse ; banc, π\* = 2 %, θ_Tr = 0,35, t\* = 8 : δ_min ≈ 2e−12 ; volet 2, π\* = 0, t\* = 5 : δ_min ≈ 4e−12, par l'incrément. Forme 2, ligne 21, `Delta_LCB`, banc, t\* = 8 (x = 0,347) : seul l'incrément détecte, rapport 13,4 à δ = 1e−10, 1,34 à 1e−11, δ_min ≈ 7,5e−12. Masquage : erreur minimale détectée ≈ 7e−13 u.m., soit 1e4 à 5e4 fois S^CB. **Ces seuils ont été mesurés sous la variante de F de `macro` (forme (c)) et se remesurent sous S1 (a) avant l'essai.**
+
+**#200.** `_echelle_de_ligne` remplacée en mémoire par la lecture par terme, 8 bancs d'`outils/empreintes_des_bancs.py`, 3 cibles × 720 pas : **812 160 évaluations, 0 S_ℓ différente** (dont 293 757 replis) ; empreinte globale `b8cbd18dcbe0fcc77744ed3256bd2ec003ae7d2efc9624f818043f15d6e1b7d3` avant et après.
+
+**Invariants économiques.** ε = ∞ : même empreinte `b8cbd18…` sur les 8 bancs ; 3 références de 720 pas égales au bit, bloquant ou non ; `outils/etat_stationnaire.py` n'importe pas le noyau. Critères proposés pour le rang 5 : repris dans l'ADR 0017, point 17.
+
+#### 3. Faits nouveaux du rang 1b (`architect-approfondi`, mesurés)
+
+- **Grille élargie** : même banc que `macro`, θ_Tr de 0,05 à 0,60 par pas de 0,01, trois cibles, les deux bancs : **336 configurations de 120 pas, 11 128 320 instances**. Sous la règle en vigueur, 10 792 instances hors tolérance, toutes à l'échelle de la banque centrale : clôture de M^G (6 087), porte ΔH de la ligne 20 (1 235), ΔH du pas (390), identité cumulée de la banque centrale (1 283) et **clôture du poste Res (1 797), cinquième membre de la famille de #195**, que le rang 1a n'avait pas relevé. Aucune autre identité hors tolérance.
+- **S^CB jamais nulle** : minimum 1,13e−19 à une ouverture ; **aucune S^CB exactement nulle sur 40 656 ouvertures** (motif de S5 (a)).
+- **Sous la règle de l'ADR 0017** (F flux seuls, test en deux temps) : 0 instance hors tolérance sur les 336 configurations et sur les trois références de 720 pas ; maximum 7,7e−5 fois ε (S + F) ; sur les références, 596 160 instances, aucune n'a besoin de F ; sur la grille, 10 590 en ont besoin.
+- **Coefficients ±1** : tous les coefficients c de `catalogue.LIGNES` valent ±1, si bien que les produits c·x sont exacts.
+- **Formes de F** sur la clôture de M^G : (a) flux seuls, (S+F)/S médiane 1,82 à 1,87, max 1,09e−4 ; (b) |x_t| + flux, 2,32 à 2,37, 8,66e−5 ; (c) forme de `macro`, 3,65 à 3,73, 5,46e−5 ; (c) = 2 × (b).
+- **Surface de ε_V** : **17 fichiers** (`grep` de `tolerance_identite_cumulee`, `TOLERANCE_IDENTITE_CUMULEE`, `epsilon_v`, `ε_V` : 6 sous `src/`, 10 sous `tests/`, `CONTEXT.md`), contre 16 selon `macro` ; 9 occurrences de `\varepsilon_V` dans la spécification ; à remesurer au rang 5.
+- **Concordance** à `32b7c64` : 92 labels pour 92 balises.
+
 ## Partie I : extraits de la tête sortis le 26/11/2026 (point d'étape après la fusion de la PR #174, rang 0 de la branche 12 bis), figés
 
 Texte copié sans modification depuis la tête à `4462939` (fusion de la PR #174).

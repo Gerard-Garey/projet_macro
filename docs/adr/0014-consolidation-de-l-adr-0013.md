@@ -206,3 +206,18 @@ Rédigée par `architect-approfondi` avec l'ADR 0016, qui porte les motifs, les 
 4. **H1.2, `prix`** (ADR 0016, pt 18.1). `mu_tilde` passe de « fini » à **|μ̃| ≤ ln(DBL_MAX)**, borne calculée par `math.log(sys.float_info.max)`, domaine de représentabilité (e^{±μ̃} finis). Il est contrôlé à la construction (`ValueError`), à la reprise (`SauvegardeRefusee`) et à l'écriture en phase 5 (`RefusDuMoteur`). Il étend la liste de l'ADR 0012, annotation du 13/11/2026, point 1.7.
 5. **H3.2, `production`** (ADR 0016, pt 18.2). σ > 0 se lit **σ ≥ DBL_MIN**, et κ > 0 se lit **κ ≥ DBL_MIN** (`sys.float_info.min`), domaines de représentabilité (flottants normaux), à l'identique dans `outils/etat_stationnaire.py`. « 1/κ fini » en découle.
 6. **G, laissés ouverts.** S'ajoute l'identité cumulée jugée contre une échelle effondrée (#195), que le repli du point 1 ne règle pas.
+
+### Annotation du 30/11/2026 (rang 1b de la ligne 14 ter, PR #221 ; M35 ; ADR 0017)
+
+Rédigée par `architect-approfondi` avec l'ADR 0017, qui porte les motifs, les mesures et les options écartées, et versée par `architect` à son acceptation (M35, 30/11/2026). **Ses points sont en vigueur.** Elle modifie A5 au-delà d'une précision : c'est l'ADR 0017 qui le décide (Décision 3) ; elle en consigne l'effet sur l'état consolidé.
+
+1. **A5, tolérances** (ADR 0012, point 9 ; ADR 0017, points 1 à 7). « Tolérances relatives ε × S et ε_V × S » se lit : **une tolérance, ε × (S + F)**, pour toutes les identités jugées à une tolérance (S2 (a)). S est inchangée, à l'ouverture (S_s ; plus petit des deux S d'un poste ; S_ℓ et son repli). F est la somme des valeurs absolues des montants élémentaires exécutés depuis l'ouverture du pas qui entrent dans l'identité (flux seuls, S1 (a)). « Dans tous les cas une échelle de bilan, jamais un flux » (point 9) vaut pour S ; la tolérance y ajoute F. La caisse nette, x + ε × S_payeur ≥ 0, et les contrôles de signe sont inchangés.
+2. **A5, phase 9** (ADR 0017, points 8 à 11). « Tolérance cumulée (ε_V × S) » se lit : incrément de l'identité cumulée, |e_{s,t+1} − e_{s,t}| ≤ ε × (S_s + F). Le niveau |e_{s,t+1}| / S_s est publié dans les rapports de la clôture ; il n'est jamais jugé par le noyau ni tenu dans l'état. V^flux reste la variable d'état du noyau.
+3. **A5, échelle d'une ligne** (#200 ; ADR 0017, point 14 ; complète le point 1 de l'annotation du 27/11/2026). « Secteurs à montant non nul » se lit par terme.
+4. **A3.1.** `ouvrir_pas` reçoit une seule tolérance. Le domaine « S finie et > 0 » (point 11) est **inchangé** (S5 (a)).
+5. **A3.3 et A6.** Les rapports de `ClotureDePhase` restent résidu / S (S3 (a)) ; F n'est calculée qu'en cas d'échec de |r| ≤ ε × S ; `DefautComptable` porte F.
+6. **D, reprise** (ADR 0017, point 12 ; S4 (G1)). Contrat déclaré : une sauvegarde est écrite par `etat/sauvegarde.py` et relue exactement ; la modifier est hors contrat. Aucun champ ni version nouvelle du schéma.
+7. **F1.** Trois paramètres du cadre : n_a, n_m, ε.
+8. **G, laissés ouverts.** Le point 6 de l'annotation du 27/11/2026 (#195) est réglé par l'ADR 0017. S'ajoutent : S_s exactement nulle à une ouverture sur un état légitime, non observée (ADR 0017, « Ce que l'ADR ne règle pas ») ; l'intégrité des fichiers de sauvegarde (G3), issue distincte approuvée le 30/11/2026 (#222), jalons J5 et J7.
+
+Labels `eq:noyau-*` : treize, inchangés.
