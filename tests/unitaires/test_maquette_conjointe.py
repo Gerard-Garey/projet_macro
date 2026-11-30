@@ -246,6 +246,9 @@ CAUSES_SANS_OBJET = {
 VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
+@pytest.mark.xfail(strict=True, reason="#131 : BC2 en log (P415) ; 39 chiffres de la maquette (rayons du socle, "
+                   "grille, marge conjointe, table φ) à republier par `docwriter`, marque retirée par le commit "
+                   "`tests:` qui suit")
 def test_ensemble_des_ecarts_fige(maquette):
     """Liste exacte : 7 chiffres non reproduits sur 148, aucun en écart (`ECARTS_ATTENDUS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
@@ -411,11 +414,12 @@ def test_variantes_de_vitesse_de_l_offre_relatives_a_la_table(maquette, monkeypa
 
 
 def test_branche_x2_sans_a_I_racine_reelle_a_la_table_calibree(maquette):
-    """À la table calibrée (λ_w = 0,18, #45), la frontière du régime de hausse revient au-delà de 2 (2,7826) : la
-    lecture (c) de la branche ×2 sans a_I est une racine réelle positive sous 1 dans les deux régimes, à a_I ×0,001
-    et ×0,01, et son écart à 1 est mesurable (8,61e−6 et 8,69e−5, à peu près proportionnel à a_I)."""
+    """À la table calibrée (λ_w = 0,18, #45), la frontière du régime de hausse revient au-delà de 2 (2,7831 sous BC2
+    en log, P415 ; 2,7826 sous la forme arithmétique) : la lecture (c) de la branche ×2 sans a_I est une racine
+    réelle positive sous 1 dans les deux régimes, à a_I ×0,001 et ×0,01, et son écart à 1 est mesurable (8,44e−6 et
+    8,52e−5 sous BC2 en log, à peu près proportionnel à a_I)."""
     assert maquette.BASE.lambda_w == 0.18 and maquette.BASE.nu_H == 1.1
-    assert round(maquette.frontiere_marge("hausse"), 4) == 2.7826
+    assert round(maquette.frontiere_marge("hausse"), 4) == 2.7831
     for f_aI in (1e-3, 1e-2):
         for regime in ("hausse", "baisse"):
             l = maquette.lectures(maquette._ensemble_sans_aI(f_aI), regime)
@@ -786,15 +790,18 @@ def test_couverture_phi(maquette):
     assert maquette.doublement(0.999) is None
 
 
+@pytest.mark.xfail(strict=True, reason="#131 : BC2 en log (P415) ; marge conjointe republiée par `docwriter` "
+                   "(2,7826 → 2,7831), marque retirée par le commit `tests:` qui suit")
 def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     """À la table calibrée (λ_w = 0,18, #45), la lecture (c) de l'ensemble (β, a_π, η_r) reste sous 1 sur [1 ; 2]
-    (0,99746 à ×1, 0,99719 à ×2) et passe 1 à 2,7826, égale à la frontière du régime de hausse : recherchée sur
+    (0,99749 à ×1, 0,99718 à ×2 sous BC2 en log, P415) et passe 1 à 2,7831 (2,7826 sous la forme arithmétique),
+    égale à la frontière du régime de hausse : recherchée sur
     `BORNES_MARGE` = [1 ; 3] (décision du mainteneur du 17/11/2026), elle est publiée chiffrée, reproduite depuis
     la republication du rang 9. Les racines (c) à ×2 sont réelles positives sous 1, sans période."""
     m = maquette.marge_conjointe()
     assert maquette.BORNES_MARGE == (1.0, 3.0)
     assert maquette.rayon_c(maquette._ensemble(1.0)) < 1 and maquette.rayon_c(maquette._ensemble(2.0)) < 1
-    assert round(m["facteur"], 4) == round(maquette.frontiere_marge("hausse"), 4) == 2.7826
+    assert round(m["facteur"], 4) == round(maquette.frontiere_marge("hausse"), 4) == 2.7831
     for x in m["x2"].values():
         assert x["nature"] == "réelle positive" and x["periode"] is None and x["rayon"] < 1
     assert max(x["rayon"] for x in m["x2"].values()) == maquette.rayon_c(maquette._ensemble(2.0))
@@ -846,7 +853,7 @@ def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     m = maquette.marge_conjointe()
     f = m["facteur"]
     sur_1_2 = maquette.frontiere(lambda x: maquette.rayon_c(maquette._ensemble(x)), 1.0, 2.0)
-    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7013
+    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7015  # 1,7013 sous BC2 arithmétique
     base, ens = maquette.parametres_socle(0.02), maquette._ensemble(1.5)
     modifies = {c.name for c in dataclasses.fields(base) if getattr(base, c.name) != getattr(ens, c.name)}
     assert modifies == set(maquette.GAINS_ENSEMBLE) == {"beta", "a_pi", "eta_r"}
@@ -860,11 +867,11 @@ def test_frontiere_de_la_marge_en_regime_de_hausse(maquette):
     """La frontière du régime de hausse sépare la lecture (c) de ce régime de part et d'autre de 1, et n'est pas
     en deçà de la frontière du pire des deux régimes ; recherchée sur `BORNES_MARGE` = [1 ; 3] (décision du
     mainteneur du 17/11/2026, #130 : à ϑ = 0,15 et ν_H = 1 elle dépasse 2 ; à ν_H = 1,1, #62, elle revient
-    à 1,9693 ; à λ_w = 0,18, #45, elle vaut 2,7826)."""
+    à 1,9693 ; à λ_w = 0,18, #45, elle vaut 2,7826, et 2,7831 sous BC2 en log, P415)."""
     f_h = maquette.frontiere_marge("hausse")
     assert maquette.BORNES_MARGE == (1.0, 3.0) and not hasattr(maquette, "BORNES_MARGE_HAUSSE")  # une seule (#172)
     assert maquette.BORNES_MARGE[0] < f_h < maquette.BORNES_MARGE[1]
-    assert round(f_h, 4) == 2.7826
+    assert round(f_h, 4) == 2.7831
     rayon = lambda f: maquette.lectures(maquette._ensemble(f), "hausse").rayon_c  # noqa: E731
     assert rayon(f_h - 1e-6) < 1 < rayon(f_h + 1e-6)
     assert f_h >= maquette.marge_conjointe()["facteur"]

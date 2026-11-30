@@ -703,7 +703,7 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
                                            - par.beta * (s["U_m1"] - par.U_eq)))  # T3
         if taux == "regle":
             i_CB = (1 + s["r_hat"]) * (1 + pi_c) + par.a_pi * (pi_prec - pi_c) - 1  # BC1
-            r_hat_1 = s["r_hat"] + par.a_I / n * (pi_prec - pi_c)  # BC2
+            r_hat_1 = s["r_hat"] + par.a_I / n * (math.log1p(pi_prec) - math.log1p(pi_c))  # BC2, forme en log (P415)
         else:
             i_CB, r_hat_1 = e["i_CB"], e["r_hat"]  # taux directeur tenu, BC1 et BC2 hors de la boucle
         if taux == "exogene_ancre":

@@ -58,7 +58,7 @@ def test_bc1_a_bc9_valeurs_a_la_main():
     i_regle = bloc.taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, a_pi)
     assert i_regle == pytest.approx(1.01 * 1.02 + 0.5 * 0.01 - 1.0, rel=1e-15)
     assert bloc.taux_neutre_suivant(r_hat, pi_prec, pi_etoile, 0.25 / 12) == pytest.approx(
-        0.01 + 0.25 / 12 * 0.01, rel=1e-15)
+        0.01 + 0.25 / 12 * (math.log(1.03) - math.log(1.02)), rel=1e-15)
     assert bloc.anticipation_suivante(0.02, 0.05, 0.2 / 12) == pytest.approx(
         0.02 + 0.2 / 12 * 0.03, rel=1e-15)
     assert bloc.cible_suivante(0.02) == 0.02
@@ -69,6 +69,60 @@ def test_bc1_a_bc9_valeurs_a_la_main():
     assert bloc.interets_sur_refinancement(i, 20.0) == pytest.approx(0.04 * 20.0 / 12,
                                                                      rel=1e-15)
     assert bloc.versement_du_resultat(-0.25) == -0.25
+
+
+@pytest.mark.parametrize("pi_bar", [0.0, 0.02, 0.10])
+def test_bc2_gain_linearise_a_I_sur_un_plus_pi_bar(pi_bar):
+    """BC2 en log (P415, #131) : au voisinage de π_{t−1} = π*_t = π̄, la dérivée de r̂*_{t+1} par
+    rapport à π_{t−1}, rapportée à a_I/n_a, vaut 1/(1 + π̄) (différence centrée, h = 1e−6, à
+    1e−8 relatif) : gain linéarisé a_I/(1 + π̄), égal à a_I à π̄ = 0 et inférieur au-delà ; la
+    dérivée par rapport à π*_t lui est opposée."""
+    a_I_pas = PARAMETRES_DE_REFERENCE.banque_centrale.a_I.valeur / N_A
+    h = 1e-6
+    d_pi = (bloc.taux_neutre_suivant(0.0, pi_bar + h, pi_bar, a_I_pas)
+            - bloc.taux_neutre_suivant(0.0, pi_bar - h, pi_bar, a_I_pas)) / (2 * h * a_I_pas)
+    d_cible = (bloc.taux_neutre_suivant(0.0, pi_bar, pi_bar + h, a_I_pas)
+               - bloc.taux_neutre_suivant(0.0, pi_bar, pi_bar - h, a_I_pas)) / (2 * h * a_I_pas)
+    assert abs(d_pi * (1.0 + pi_bar) - 1.0) <= 1e-8
+    assert abs(d_cible * (1.0 + pi_bar) + 1.0) <= 1e-8
+    assert (d_pi < 1.0) == (pi_bar > 0.0)
+    assert bloc.taux_neutre_suivant(0.01, pi_bar, pi_bar, a_I_pas) == 0.01
+
+
+# Graine du sentier de prix tiré de l'identité télescopique de BC2 (déclarée).
+GRAINE_TELESCOPIQUE = 20261130
+SEUIL_TELESCOPIQUE = 1e-12  # absolu, fraction par an
+
+
+@pytest.mark.parametrize("pi_etoile", [0.0, 0.02, 0.10])
+def test_bc2_identite_telescopique_exacte_a_cible_constante(pi_etoile):
+    """BC2 en log (P415, #131), π* constante : r̂*_T − r̂*_0 = a_I (m_T − m_0), où
+    m_T = (1/n_a) Σ_{j=T−1−n_a}^{T−2} ln(P_j/P*_j) et ln P*_j = j ln(1 + π*)/n_a, exactement (à
+    1e−12, arrondi seul), sur T = 600 pas d'un sentier de prix tiré (graine déclarée) : bruit de
+    2 % par pas sur ln P et une année à 50 % d'inflation (pas 200 à 211), loin du premier ordre.
+    BC2 est itérée par appel direct, π_{t−1} = P_{t−1}/P_{t−1−n_a} − 1 comme le registre."""
+    a_I = PARAMETRES_DE_REFERENCE.banque_centrale.a_I.valeur
+    rng = np.random.default_rng(GRAINE_TELESCOPIQUE)
+    nb_pas, n = 600, N_A
+    pente = math.log1p(pi_etoile) / n
+    # ln P_k, k = −13, …, T − 1 (indice k + 13) : sentier de la cible jusqu'au pas −1.
+    ln_p = [k * pente for k in range(-13, 0)]
+    for k in range(nb_pas):
+        choc = math.log(1.5) / n if 200 <= k < 212 else 0.0
+        ln_p.append(ln_p[-1] + pente + choc + 0.02 * rng.standard_normal())
+    prix = [math.exp(x) for x in ln_p]
+    r_hat_0 = 0.01
+    r_hat = r_hat_0
+    for t in range(nb_pas):
+        pi_prec = prix[t + 12] / prix[t] - 1.0  # P_{t−1}/P_{t−13} − 1
+        r_hat = bloc.taux_neutre_suivant(r_hat, pi_prec, pi_etoile, a_I / n)
+
+    def m(fin):
+        return math.fsum(ln_p[j + 13] - j * pente for j in range(fin - 1 - n, fin - 1)) / n
+
+    residu = r_hat - r_hat_0 - a_I * (m(nb_pas) - m(0))
+    assert abs(residu) <= SEUIL_TELESCOPIQUE, residu
+    assert abs(r_hat - r_hat_0) > 1e3 * SEUIL_TELESCOPIQUE  # identité non triviale
 
 
 def test_une_cible_abaissee_baisse_la_prescription_a_l_impact():
@@ -340,8 +394,8 @@ def test_empreinte_deux_variables_nouvelles_et_la_cible():
     """Fiche 8, § 9.6, « Empreinte et coût », partie (a) : deux variables d'état nouvelles (π^e,
     r̂*) et la cible en vigueur π*, au radical `banque_centrale`, scalaires, écrites en phase 1,
     dans l'ordre du schéma π^e, r̂*, π* (ADR 0013, annotation du 14/11/2026, point 3) ; aucun
-    registre propre, aucun tirage : le module n'importe que `contrat_bloc` et `conversions` ;
-    le bloc n'a pas d'attribut d'instance."""
+    registre propre, aucun tirage : le module n'importe que `contrat_bloc`, `conversions` et
+    `math` (`log1p` de BC2, P415) ; le bloc n'a pas d'attribut d'instance."""
     variables = [v for v in schema.VARIABLES_DES_BLOCS if v.proprietaire == "banque_centrale"]
     assert [(v.nom, v.phase_ecriture, v.unite) for v in variables] == [
         ("pi_e", "1", "par an, taux de croissance"),
@@ -351,7 +405,7 @@ def test_empreinte_deux_variables_nouvelles_et_la_cible():
     arbre = ast.parse(inspect.getsource(bloc))
     importes = {n.module for n in ast.walk(arbre) if isinstance(n, ast.ImportFrom)}
     importes |= {a.name for n in ast.walk(arbre) if isinstance(n, ast.Import) for a in n.names}
-    assert importes == {"__future__", "nations.moteur.contrat_bloc",
+    assert importes == {"__future__", "math", "nations.moteur.contrat_bloc",
                         "nations.moteur.conversions"}
     instance = bloc.BanqueCentrale()
     assert not hasattr(instance, "__dict__") and bloc.BanqueCentrale.__slots__ == ()

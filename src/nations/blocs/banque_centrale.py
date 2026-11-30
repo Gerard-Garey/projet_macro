@@ -17,6 +17,9 @@ et garde son identifiant BC1 à BC9.
 **Formes exécutées** (ADR 0013, annotation du 14/11/2026, points 5, 8 et 9) :
 
 - BC1 : i_CB,t = i^règle_t au socle (levier de taux fermé jusqu'au J4) ;
+- BC2 en **forme en log** (P415, #131), r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1})
+  − ln(1 + π*_t)], par `math.log1p`, a_I inchangé : aucun domaine nouveau, 1 + π_{t−1} > 0
+  étant la précondition de BC3 ci-dessous et 1 + π*_t > 0 le domaine de `pi_etoile` ;
 - BC3 en **forme convexe**, π^e_{t+1} = (1 − c) π^e_t + c π_{t−1}, c = λ_e/n_a
   (P92), algébriquement égale à BC3 telle qu'écrite. Sous 0 < λ_e ≤ n_a,
   π^e_t > −1 et 1 + π_{t−1} > 0, elle n'a rendu aucun π^e_{t+1} ≤ −1 sur les
@@ -52,6 +55,8 @@ un résultat et une ligne 16 négatifs.
 
 from __future__ import annotations
 
+import math
+
 from nations.moteur.contrat_bloc import OUVERTURE, REGISTRE, DeclarationDeBloc, Lecture, Siege
 from nations.moteur.conversions import TauxDeFlux, par_pas
 
@@ -70,10 +75,12 @@ def taux_indique_par_la_regle(r_hat: float, pi_etoile: float, pi_prec: float,
 
 def taux_neutre_suivant(r_hat: float, pi_prec: float, pi_etoile: float,
                         a_I_pas: float) -> float:
-    """BC2 : r̂*_{t+1} = r̂*_t + (a_I/n_a)(π_{t−1} − π*_t), par an, taux de croissance ;
-    `a_I_pas` = a_I/n_a. Action intégrale sans fuite : ni rappel, ni réinitialisation."""
+    """BC2, forme en log (P415, #131) : r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1}) −
+    ln(1 + π*_t)], par an, taux de croissance ; `a_I_pas` = a_I/n_a. Action intégrale sans
+    fuite : ni rappel, ni réinitialisation. Domaine 1 + π_{t−1} > 0 tenu par
+    `Vue.glissement()`, 1 + π*_t > 0 par le domaine de `pi_etoile` (chargement et écriture)."""
     # eq:banque_centrale-taux-neutre
-    return r_hat + a_I_pas * (pi_prec - pi_etoile)
+    return r_hat + a_I_pas * (math.log1p(pi_prec) - math.log1p(pi_etoile))
 
 
 def anticipation_suivante(pi_e: float, pi_prec: float, c: float) -> float:

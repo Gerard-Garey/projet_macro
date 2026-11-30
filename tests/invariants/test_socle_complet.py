@@ -29,8 +29,8 @@ dont les méthodes d'étape lisent une table modifiée (`bloc_9_compose`), des e
 - **bornes (c)** de la fiche 6 sous le refus de la moitié du crédit aux tours 1 à 12 (#140,
   P150) : critère au docstring du test ;
 - **#131, point 2** (mesure, constat sans verdict du modèle ; protocole de `monnaie` écrit avant
-  l'essai, `17c26c2`) : terme de Jensen de BC2 sous les formes (A), bloc 8 réel, et (L), BC2 en
-  log par sous-classe du bloc 8 dans `tests/` ; seuls les contrôles de validité K1 à K4 sont
+  l'essai, `17c26c2`) : terme de Jensen de BC2 sous les formes (L), bloc 8 réel depuis P415, et
+  (A), forme historique, par sous-classe du bloc 8 dans `tests/` ; seuls les contrôles de validité K1 à K4 sont
   assertés, la classification (F), (C) ou (I) est publiée.
 
 Réaffirmés avec le bloc 9 réel (P162) : « Délais » des fiches 5 et 6, signe et date exacts sur la
@@ -1384,6 +1384,12 @@ def test_bornes_plafond_desactive_sous_douze_tours(socle, nom, choc, publier):
 # Placement raté (ς_B = 1) aux pas 5 à 7, θ_Tr composé à tous les pas : #153, critère 1.
 PAS_DU_PLACEMENT_RATE_153 = (5, 6, 7)
 NB_PAS_153 = 36
+# P432 (30/11/2026), correction prospective : publié avec le cas π* = 10 %, θ_Tr = 0,3.
+SANS_OBJET_153 = (
+    "sous-critère « montant de la ligne 20 nul au pas 7, phase 6 » : sans objet depuis P415 et "
+    "P432 (correction prospective) ; ancienne prémisse : montant 0,0 exactement sous BC2 "
+    "arithmétique, ligne à l'échelle de repli ; ancien verdict : tenu ; branche de repli "
+    "couverte par les trois tests d'appel direct de tests/unitaires/test_noyau_grand_livre.py")
 
 
 @pytest.mark.parametrize("pi, theta_Tr", [(0.02, 0.3), (0.10, 0.2), (0.10, 0.3)])
@@ -1391,9 +1397,15 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     """#153, critère 1 (avis de `monnaie`, § 1.4, écrit avant l'essai ; ADR 0016, I) : ς_B = 1
     aux pas 5 à 7 et θ_Tr composé à tous les pas (`bloc_9_compose`) vident le compte du Trésor
     (S^CB effondrée) ; 36 pas sans aucun `ArretNoyau` (l'appel lèverait). À π* = 10 %,
-    θ_Tr = 0,3 (avant le repli : `DefautComptable` au pas 7, phase 6, ligne 20, S = 0) : le
-    montant de la ligne 20 au pas 7, phase 6, est nul, et sa porte ΔH est contrôlée à
-    min(S^Bk, S^CB) de l'ouverture du pas 7, > 0, avec |résidu| ≤ ε S. θ_Tr ≥ 0,35 exclu à
+    θ_Tr = 0,3 (avant le repli : `DefautComptable` au pas 7, phase 6, ligne 20, S = 0) : la
+    porte ΔH de la ligne 20 au pas 7, phase 6, est contrôlée à min(S^Bk, S^CB) de l'ouverture
+    du pas 7, > 0, avec |résidu| ≤ ε S. Le sous-critère « montant de la ligne 20 nul » est
+    **sans objet depuis P415 et P432** (correction prospective, décision du mainteneur du
+    30/11/2026) : sous BC2 arithmétique, le montant valait 0,0 exactement et la ligne prenait
+    l'échelle de repli (tenu) ; sous BC2 en log, il vaut un arrondi (−2,8e−17 mesuré), et la
+    ligne prend l'échelle ordinaire, de même valeur. La branche de repli de
+    `_echelle_de_ligne` est couverte par les trois tests d'appel direct
+    `…echelle_de_repli…` de `tests/unitaires/test_noyau_grand_livre.py`. θ_Tr ≥ 0,35 exclu à
     l'écriture du critère de #153, l'identité cumulée s'arrêtant alors sous échelle
     effondrée ; levé par #195 (ADR 0017), ce banc est jugé dans `test_echelle_effondree.py`.
     À l'ancienne règle (échelle nulle sans repli), seul le cas 10 %, θ_Tr = 0,3 s'arrête dans ce banc
@@ -1421,14 +1433,14 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     (porte,) = [(residu, s) for ligne, residu, s in controles if ligne == "20"]
     montants = dict(next(m for ph, m in r.clotures[7] if ph == "6"))
     if (pi, theta_Tr) == (0.10, 0.3):
-        assert all(x == 0.0 for _, x in montants["20"])
         assert porte[1] == attendue > 0.0
         assert abs(porte[0]) <= CADRE.tolerance_identite_pas * porte[1]
     publier(f"#153, Trésor vidé, π* = {100 * pi:g} %, θ_Tr = {theta_Tr:g} ({ETIQUETTE})", [
         f"{NB_PAS_153} pas sans arrêt ; pas 7, phase 6, ligne 20 : montant "
         f"{sum(x for _, x in montants['20']):.3e}, échelle {porte[1]:.3e} "
         f"(min(S^Bk, S^CB) = {attendue:.3e}, S^CB = {s_cb:.3e}), "
-        f"|résidu|/S = {abs(porte[0]) / porte[1]:.2e}"])
+        f"|résidu|/S = {abs(porte[0]) / porte[1]:.2e}"]
+        + ([SANS_OBJET_153] if (pi, theta_Tr) == (0.10, 0.3) else []))
 
 
 # --------------------------------------------------------------------------
@@ -2204,9 +2216,10 @@ def _probance_des_bornes(bornes, choc, controle):
         f"même dénominateur (pas {t_l})",
         f"écart relatif de stock (L^c_t − L^choc_t)/L^c_t : max {relatifs[t_r]:.4e} (pas {t_r}) ; "
         f"au pas {fin} {relatifs[fin]:.4e}, ln(p^choc/p^c) {ln_p:.4e}, r̂*^choc − r̂*^c de "
-        f"clôture {ecart_r_hat:.4e} (fraction par an) : {lecture} ; à l'arrivée subsiste un "
-        f"résidu de niveau des prix d'ordre deux sous la forme (A) de BC2 (#131), continuum du niveau des prix porté par la racine nominale "
-        f"(exigences § 2.7), nul à la précision flottante près sous (L) (mesuré hors test)",
+        f"clôture {ecart_r_hat:.4e} (fraction par an) : {lecture} ; sous la forme (L) de BC2, "
+        f"exécutée depuis P415 (#131), aucun résidu de niveau des prix d'ordre deux à l'arrivée ; "
+        f"sous la forme (A), historique, il subsistait (continuum du niveau des prix porté par "
+        f"la racine nominale, exigences § 2.7 ; mesuré hors test)",
         "Div_Bk = 0 (ligne 15, fiche 7) aux pas : " + (str(div_bk) if div_bk else "aucun")]
 
 
@@ -2241,15 +2254,14 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, bo
     dénominateur, avec son pas ; l'écart relatif (L^c_t − L^choc_t)/L^c_t, max sur 720 pas avec
     son pas, et sa valeur au dernier pas à côté de ln(p^choc/p^c) et de r̂*^choc − r̂*^c de
     clôture au même pas : au dernier pas, l'écart est encore surtout transitoire (r̂* n'est pas
-    revenu) ; à l'arrivée subsiste, sous la forme (A) de BC2, un résidu de niveau des prix
-    d'ordre deux : BC2 cumule les glissements sur 12 pas et ancre le niveau au premier ordre.
-    C'est un continuum du niveau des prix porté par la racine nominale (exigences § 2.7 ;
-    formes (A) et (L) de BC2 : #131), qui disparaît sous (L). Mesuré hors test au pas
-    H − 1 = 14 227 (H = `H_131`), même choc, contrôle apparié, (L) par
-    `bloc_8_compose(taux_neutre_suivant_en_log)` : ln(p^choc/p^c) = −8,9e−7, −2,1e−6 et
-    −5,3e−6 à π* = 0, 2 % et 10 % sous (A), au plus 4e−14 en valeur absolue sous (L) ; commande
-    et sortie au message du commit qui écrit ce libellé (avis de `macro` et de `monnaie`,
-    décision du mainteneur) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si aucune borne ne
+    revenu) ; sous la forme (A) de BC2, historique, subsistait à l'arrivée un résidu de niveau
+    des prix d'ordre deux (BC2 cumulait les glissements sur 12 pas et n'ancrait le niveau qu'au
+    premier ordre : continuum du niveau des prix porté par la racine nominale, exigences
+    § 2.7), qui disparaît sous la forme (L), exécutée depuis P415 (#131). Mesuré hors test au
+    pas H − 1 = 14 227 (H = `H_131`), même choc, contrôle apparié, avant P415 : ln(p^choc/p^c)
+    = −8,9e−7, −2,1e−6 et −5,3e−6 à π* = 0, 2 % et 10 % sous (A), au plus 4e−14 en valeur
+    absolue sous (L) ; commande et sortie au message du commit qui écrit ce libellé (avis de
+    `macro` et de `monnaie`, décision du mainteneur) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si aucune borne ne
     s'active : « tenu, non probant pour le délai de désactivation » (verdict
     visé par le mainteneur le 28/11/2026 ; non probant de façon structurelle, le refus ne
     portant que sur la hausse demandée et le crédit refusé étant redemandé : suite à #210). En
@@ -2302,11 +2314,12 @@ NB_PAS_K2 = 720
 ARITHMETIQUE, LOG = "(A)", "(L)"
 
 
-def taux_neutre_suivant_en_log(r_hat, pi_prec, pi_etoile, a_I_pas):
-    """BC2 en log, forme (L) de #131 : r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1}) −
-    ln(1 + π*_t)], par an ; même signature que `bloc_8.taux_neutre_suivant`. Essai dans `tests/`,
-    sans balise d'équation (la forme exécutée par le moteur reste BC2 arithmétique)."""
-    return r_hat + a_I_pas * (math.log1p(pi_prec) - math.log1p(pi_etoile))
+def taux_neutre_suivant_arithmetique(r_hat, pi_prec, pi_etoile, a_I_pas):
+    """BC2 arithmétique, forme (A) de #131, historique (exécutée par le moteur jusqu'à P415) :
+    r̂*_{t+1} = r̂*_t + (a_I/n_a)(π_{t−1} − π*_t), par an ; même signature que
+    `bloc_8.taux_neutre_suivant`. Référence de la mesure dans `tests/`, sans balise d'équation
+    (la forme exécutée par le moteur est BC2 en log, P415)."""
+    return r_hat + a_I_pas * (pi_prec - pi_etoile)
 
 
 def bloc_8_compose(taux_neutre):
@@ -2314,7 +2327,7 @@ def bloc_8_compose(taux_neutre):
     `bloc_8.taux_neutre_suivant`) ; sous-classe sans attribut d'instance, même déclaration
     (composition dans `tests/`, précédent `bloc_9_compose`, jamais un drapeau dans `src/`, F1).
     Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change : sa
-    fidélité est soumise à K2 (`test_131_k2_sous_classe_arithmetique_au_bit`)."""
+    fidélité est soumise à K2 (`test_131_k2_copie_du_bloc_8_au_bit`)."""
 
     def phase_1(self, vue):
         table = vue.parametres.banque_centrale
@@ -2340,10 +2353,11 @@ def bloc_8_compose(taux_neutre):
 
 
 def _ordonnanceur_131(socle, sentier, forme):
-    """Socle complet aux tables du sentier ; bloc 8 réel sous (A), composé en log sous (L)."""
+    """Socle complet aux tables du sentier ; bloc 8 réel sous (L) (P415), composé sous la forme
+    arithmétique historique sous (A)."""
     rendus = socle.blocs_du_socle_complet()
-    if forme == LOG:
-        bc = bloc_8_compose(taux_neutre_suivant_en_log)
+    if forme == ARITHMETIQUE:
+        bc = bloc_8_compose(taux_neutre_suivant_arithmetique)
         rendus = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in rendus)
     return ordo.assembler(PHASES, rendus, socle.parametres_du_sentier(sentier),
                           socle.ENTREES_DU_SOCLE)
@@ -2373,10 +2387,12 @@ class Trajectoire131(NamedTuple):
     etat: schema.EtatPays  # état d'ouverture du pas H (dernier état atteint si arrêt)
 
 
-def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131):
+def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131, choc_r_hat=0.0):
     sentier = socle.sentier(PI_131, lambda_e=lambda_e)
     o = _ordonnanceur_131(socle, sentier, forme)
     etat = socle.etat_initial(sentier, choc_pi_e0=delta)
+    if choc_r_hat != 0.0:
+        etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + choc_r_hat)
     releve = _ReleveDe131(etat)
     passe = tuple(reversed(etat.registre_prix))  # P_{−13}, …, P_{−1}
     entrees = socle.entrees_du_tour()
@@ -2398,6 +2414,18 @@ def mesure_131(socle):
     return {(forme, lam, delta): _trajectoire_131(socle, forme, lam, delta)
             for forme in (ARITHMETIQUE, LOG) for lam in LAMBDAS_131
             for delta in (0.0, *CHOCS_131)}
+
+
+# C11 (P427) : choc sur r̂*_0, bloc 8 réel (L) ; contrôle apparié : `mesure_131[LOG, λ_e, 0.0]`.
+CHOC_R_HAT_C11 = 0.005  # δ sur r̂*_0, fraction par an (+0,5 point, mesure de `monnaie`)
+
+
+@pytest.fixture(scope="module")
+def c11_131(socle):
+    """λ_e → `Trajectoire131` : bloc 8 réel (L), r̂*_0 + δ depuis l'état initial résolu, π* = 2 %,
+    H pas, aux trois λ_e de `LAMBDAS_131`."""
+    return {lam: _trajectoire_131(socle, LOG, lam, 0.0, choc_r_hat=CHOC_R_HAT_C11)
+            for lam in LAMBDAS_131}
 
 
 def _moyenne_de_fenetre(serie, fin):
@@ -2468,7 +2496,7 @@ def _au_bit(valeur):
     return valeur
 
 
-def test_131_k2_sous_classe_arithmetique_au_bit(socle):
+def test_131_k2_copie_du_bloc_8_au_bit(socle):
     """K2 (#131) : `bloc_8_compose(bloc_8.taux_neutre_suivant)` reproduit au bit le bloc 8 réel,
     λ_e = 0,2, Δ = +0,01, 720 pas : à chaque pas, états de fin de pas (tous les champs du
     schéma), variables du pas, grandeurs d'ouverture et montants exécutés de chaque ligne (et
@@ -2518,6 +2546,29 @@ def test_131_k3_identites_telescopiques(mesure_131, publier):
             [f"{forme}, λ_e = {lam:g}, Δ = {_delta_131(delta)} : {r:+.3e}"
              for (forme, lam, delta), r in residus.items()])
     assert all(abs(r) <= SEUIL_K3 for r in residus.values()), residus
+
+
+def test_131_c11_arrivee_du_niveau_des_prix_apres_un_choc_sur_r_hat(mesure_131, c11_131,
+                                                                   publier):
+    """C11 (P427 ; fiche 8, critère 6 (e)) sous BC2 en log : après un choc δ = +0,5 point sur
+    r̂*_0 depuis l'état initial résolu, π* = 2 %, bloc 8 réel, contrôle apparié sans choc
+    (`mesure_131`, (L), Δ = 0), L = ln(P_t/P_t,c) moyen sur [H − 12 ; H − 1], H = 14 228 pas :
+    |L + δ/a_I| ≤ ε_L = 4e−8 (seuil « niveau ramené au sentier » du protocole de #131) à chacun
+    des trois λ_e : a_I est un coefficient de niveau, l'arrivée ne dépend pas de λ_e. Aucun arrêt
+    du noyau ni refus du moteur. R = r̂*_t − r̂*_t,c sur la même fenêtre, publié sans seuil."""
+    lignes, ecarts = [], {}
+    for lam, essai in c11_131.items():
+        assert essai.arret is None, (lam, len(essai.prix) - 13, essai.arret)
+        controle = mesure_131[LOG, lam, 0.0]
+        assert controle.arret is None, (lam, controle.arret)
+        r, ln_p = _r_et_l(essai, controle, H_131)
+        cible = -CHOC_R_HAT_C11 / (essai.a_I_pas * N_A)
+        ecarts[lam] = ln_p - cible
+        lignes.append(f"λ_e = {lam:g} : L = {ln_p:+.9e} ; −δ/a_I = {cible:+.9e} ; écart "
+                      f"{ln_p - cible:+.2e} ; R = {r:+.2e} point")
+    publier(f"#131, C11 (P427), choc δ = {CHOC_R_HAT_C11:+g} sur r̂*_0, π* = 2 %, H = {H_131} "
+            f"pas, BC2 en log (seuil |L + δ/a_I| ≤ {EPSILON_L:g} ; {ETIQUETTE})", lignes)
+    assert all(abs(e) <= EPSILON_L for e in ecarts.values()), ecarts
 
 
 def _mesures_131(mesure_131, fin=H_131):
@@ -2612,7 +2663,8 @@ def _arrivee_a_l_echelle_nominale(etat, etat_c):
 
 def test_131_mesure_du_terme_de_jensen_publiee(mesure_131, socle, publier):
     """#131, point 2 (constat sans verdict du modèle, visa `monnaie`) : à π* = 2 %, par forme
-    ((A) bloc 8 réel, (L) BC2 en log), λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes
+    ((L) bloc 8 réel, BC2 en log depuis P415 ; (A) forme arithmétique historique, composée),
+    λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes
     sur [H − 12 ; H − 1], H = 14 228 pas : R = r̂*_t − r̂*_t,c (point de % par an), r̂*_t,c − r̄ ;
     L = ln(P_t/P_t,c), ln(P_t/P*_t) avec P*_t = P_0 (1 + π*)^{t/n_a}, P_0 simulé du contrôle
     apparié ; coefficient en Δ², R/Δ² (R et Δ en fraction), et L/Δ² (hors protocole) ; D_R =

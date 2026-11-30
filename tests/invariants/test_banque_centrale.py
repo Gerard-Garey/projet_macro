@@ -21,6 +21,7 @@ boucle T3 ↔ BC3 (P87, rang 6) ni de la boucle conjointe de la fiche 8 (#114).
 """
 
 import dataclasses
+import math
 
 import pytest
 
@@ -168,9 +169,9 @@ def test_cablage_de_bc2_bc3_et_bc8_hors_du_point_fixe(socle, pi):
     """Constat M1 de l'audit du rang 4 : les méthodes de phase passent à BC2, BC3 et BC8 les bonnes
     entrées. Depuis l'état résolu, π^e_0 = π̄ + 1 point, π*_0 = π̄ − 0,5 point et r̂*_0 = r̄,
     d'où π^e_0, π*_0 et π_{−1} (lu au registre d'ouverture) distincts ; après un pas, au bit :
-    π^e_1 = (1 − c) π^e_0 + c π_{−1}, c = λ_e/12 (BC3) ; r̂*_1 = r̂*_0 + (a_I/12)(π_{−1} − π*_0)
-    (BC2) ; ligne 13 exécutée = (i_CB/12) L^CB_0 (BC8, sur le refinancement, non les réserves) ;
-    formes recalculées par le test, sans appeler le bloc."""
+    π^e_1 = (1 − c) π^e_0 + c π_{−1}, c = λ_e/12 (BC3) ; r̂*_1 = r̂*_0 + (a_I/12)[ln(1 + π_{−1})
+    − ln(1 + π*_0)] (BC2 en log, P415) ; ligne 13 exécutée = (i_CB/12) L^CB_0 (BC8, sur le
+    refinancement, non les réserves) ; formes recalculées par le test, sans appeler le bloc."""
     sentier = socle.sentier(pi)
     initial = dataclasses.replace(socle.etat_initial(sentier), pi_e=pi + 0.01,
                                   pi_etoile=pi - 0.005)
@@ -182,7 +183,8 @@ def test_cablage_de_bc2_bc3_et_bc8_hors_du_point_fixe(socle, pi):
     apres, v = releve.pas[0]["etat"], releve.pas[0]["variables"]
     assert apres.pi_e.hex() == ((1.0 - c) * initial.pi_e + c * pi_prec).hex()
     assert apres.r_hat_etoile.hex() == (
-        initial.r_hat_etoile + table.a_I.valeur / 12 * (pi_prec - initial.pi_etoile)).hex()
+        initial.r_hat_etoile + table.a_I.valeur / 12 * (
+            math.log1p(pi_prec) - math.log1p(initial.pi_etoile))).hex()
     assert initial.L_CB > 0.0 and initial.Res == 0.0
     assert releve.pas[0]["13"].hex() == (v["i_CB"] / 12 * initial.L_CB).hex()
 
@@ -278,10 +280,11 @@ def test_cible_identique_a_celle_du_proprietaire_provisoire(trajectoires, socle,
 
 
 def _r_hat_identite(initial, releve, a_I):
-    """|r̂*_T − r̂*_0 − (a_I/n_a) Σ_t (π_{t−1} − π*_t)| : BC2 accumulée sur la trajectoire, π_{t−1}
-    lu au registre de chaque ouverture."""
+    """|r̂*_T − r̂*_0 − (a_I/n_a) Σ_t [ln(1 + π_{t−1}) − ln(1 + π*_t)]| : BC2 en log (P415)
+    accumulée sur la trajectoire, π_{t−1} lu au registre de chaque ouverture."""
     ouvertures = [initial] + [p["etat"] for p in releve.pas[:-1]]
-    somme = sum(o.registre_prix[0] / o.registre_prix[N_A] - 1.0 - o.pi_etoile for o in ouvertures)
+    somme = sum(math.log1p(o.registre_prix[0] / o.registre_prix[N_A] - 1.0)
+                - math.log1p(o.pi_etoile) for o in ouvertures)
     return abs(releve.pas[-1]["etat"].r_hat_etoile - initial.r_hat_etoile - a_I / N_A * somme)
 
 
@@ -291,8 +294,8 @@ def test_marche_de_cible_prescription_exacte(socle, pi_0, publier):
     cible en vigueur π*_0 = 2 % ± 1 point est reconduite au bit sur 36 pas ; i_CB égale
     exactement la prescription à chaque pas ; à l'impact, une cible abaissée baisse la
     prescription de [(1 + r̂*) − a_π] point par point de cible (`sec:banque_centrale-regle`) ;
-    BC2 accumule l'écart (r̂*_T − r̂*_0 = (a_I/n_a) Σ(π_{t−1} − π*), à 1e−12) ; aucun arrêt du
-    noyau sur 36 pas (au-delà, les plans nominaux exogènes du banc vident le compte du Trésor :
+    BC2 accumule l'écart (r̂*_T − r̂*_0 = (a_I/n_a) Σ[ln(1 + π_{t−1}) − ln(1 + π*)], à 1e−12) ;
+    aucun arrêt du noyau sur 36 pas (au-delà, les plans nominaux exogènes du banc vident le compte du Trésor :
     arrêt mesuré au pas 72 pour π*_0 = 1 % ; même cause que P87 (e), hors de P87). Taux
     minimal publié, sur la fenêtre des 36 pas."""
     sentier = socle.sentier(0.02)
