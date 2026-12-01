@@ -12,7 +12,9 @@ seuils lus dans l'outil, non déplacés :
 - huit lignes structurelles sorties (pr, N^pa, π*, ϱ̄_L en 1 ; B_CB, B_H en 1/Γ̄ ; Res, T_{F,t−1}
   en 0), hors diagonale ≤ 1e−12, |diag − c| ≤ 1e−9, dans les deux régimes ;
 - côté du coude de T4 lu sur le moteur, J⁺ − J⁻ de rang 1 ;
-- racines nominale (à droite) et de E^CB (à gauche) identifiées : 1e−8, 1e−7, séparation 1e−4 ;
+- racines nominale (à droite) et de E^CB (à gauche) identifiées : 1e−8, 1e−7 ; une
+  racine quasi double (séparation < 1e−4) n'est plus refusée : l'outil contrôle la robustesse
+  de l'attribution (décision du mainteneur du 01/12/2026, #243) ;
 - registre : spectre de module > 1e−3 à 13 niveaux égal à celui à 12 niveaux, R_0 sur la
   variété, à 1e−7 ;
 - stabilité au pas : h ∈ {1e−5 ; 1e−7} contre 1e−6, écart de ρ_c et de λ* ≤ 1e−7, nature
@@ -100,7 +102,7 @@ def test_lecture_du_socle_sur_la_branche_de_reference(branche, lectures, lineari
         for ident in lu.identifications:
             assert ident.ecart <= lin_.SEUIL_VALEUR_PROPRE
             assert ident.residu_vecteur <= lin_.SEUIL_VECTEUR_PROPRE
-            assert ident.separation >= lin_.SEPARATION
+            assert ident.quasi_double == (ident.separation < lin_.SEPARATION)
         assert len(lu.restantes) == 34
         assert lu.nature == "complexe" and lu.periode is not None
         lignes.append(_ligne_de_lecture(regime, lu))

@@ -50,7 +50,12 @@ lus dans l'outil, non déplacés ; à chaque branche et chaque π̄ :
   chaque branche diffère de celui de la calibration au même π̄ ;
 - résidu du point fixe ≤ 1e−12 ; huit lignes structurelles sorties (hors diagonale ≤ 1e−12,
   |diag − c| ≤ 1e−9) ; un seul coude (σ₂/σ₁ de J⁺ − J⁻ ≤ 1e−7) ; racines nominale et de E^CB
-  identifiées (1e−8, 1e−7, séparation 1e−4) : exécutés par `lecture_du_socle`, qui refuse ;
+  identifiées (1e−8, 1e−7) : exécutés par `lecture_du_socle`, qui refuse ; une autre valeur
+  propre à moins de 1e−4 de c n'est plus un refus mais un contrôle de robustesse de
+  l'attribution (décision du mainteneur du 01/12/2026, #243 : écarts de ρ_c et de λ* ≤ 1e−7
+  entre attributions, nature inchangée, sinon refus), la séparation publiée avec la mention
+  « racine quasi double, sans effet sur ρ_c » ; l'ancien critère (refus sous 1e−4) a rendu
+  « S1 non établi » à λ_e = 0,30 (a_I ×0,5, π̄ = 10 %), verdict qui reste publié ;
 - **verdict** (`verdict_s1`, pire des deux régimes de l'emploi) : « < 1 » si ρ_c < 1 − 1e−6 ;
   « non tenu » si ρ_c ≥ 1 + 1e−6 ; « indéterminé » dans la bande (échec explicite, rapport au
   mainteneur) ; publié sur 29 et sur 31 branches, à chacun des trois π̄, avec la nature, la
@@ -215,7 +220,7 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
     branches, duree = grille
     assert len(branches) == BRANCHES_AVEC_ZETA * len(POINTS_PI)
     pires = dict.fromkeys(("residu", "hors", "diag", "rang", "valeur", "vecteur"), 0.0)
-    separation = (float("inf"), None)
+    separation, quasi_doubles = (float("inf"), None), []
     for b in branches:
         li = b.lecture.linearisation
         assert len(li.noms) == 36
@@ -236,7 +241,14 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
             for i in idents:
                 assert i.ecart <= lin_.SEUIL_VALEUR_PROPRE, (b.nom, b.pi, regime, i.nom)
                 assert i.residu_vecteur <= lin_.SEUIL_VECTEUR_PROPRE, (b.nom, b.pi, regime, i.nom)
-                assert i.separation >= lin_.SEPARATION, (b.nom, b.pi, regime, i.nom)
+                # Racine quasi double (#243) : lecture rendue, donc attribution sans effet.
+                assert i.quasi_double == (i.separation < lin_.SEPARATION), (b.nom, b.pi, regime)
+                if i.quasi_double:
+                    assert b.lecture.lectures[regime].ecart_d_attribution <= lin_.SEUIL_PAS
+                    quasi_doubles.append(
+                        f"{b.nom}, π̄ = {100 * b.pi:g} %, {regime} : {lin_.mention_de_separation(i)} "
+                        f"(écart de ρ_c et de λ* entre attributions "
+                        f"{b.lecture.lectures[regime].ecart_d_attribution:.1e}, seuil 1e−7)")
                 pires["valeur"] = max(pires["valeur"], i.ecart)
                 pires["vecteur"] = max(pires["vecteur"], i.residu_vecteur)
                 separation = min(separation, (i.separation, (b.nom, b.pi, regime, i.nom)),
@@ -249,9 +261,10 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
                  f"structurelles : hors diagonale {pires['hors']:.0e} (1e−12), |diag − c| "
                  f"{pires['diag']:.1e} (1e−9) ; σ₂/σ₁ de J⁺ − J⁻ {pires['rang']:.1e} (1e−7)"),
                 (f"racines déclarées : |λ − c| ≤ {pires['valeur']:.1e} (1e−8), résidu du vecteur "
-                 f"≤ {pires['vecteur']:.1e} (1e−7), séparation ≥ {separation[0]:.2e} (1e−4 ; "
-                 f"{separation[1][0]}, π̄ = {100 * separation[1][1]:g} %, {separation[1][2]}, "
-                 f"racine {separation[1][3]})")])
+                 f"≤ {pires['vecteur']:.1e} (1e−7), séparation minimale {separation[0]:.2e} "
+                 f"({separation[1][0]}, π̄ = {100 * separation[1][1]:g} %, {separation[1][2]}, "
+                 f"racine {separation[1][3]}) ; racines quasi doubles (séparation < 1e−4, #243) : "
+                 f"{len(quasi_doubles)}"), *quasi_doubles])
 
 
 def _tours(x):

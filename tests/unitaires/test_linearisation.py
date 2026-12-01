@@ -410,15 +410,62 @@ def test_racine_a_gauche_identifiee(linearisation):
 
 @pytest.mark.parametrize("jac, vecteur, motif", [
     (np.diag([1.0, 1.0 + 5e-9, 0.5]), [1.0, 0.0, 0.0], "2 valeurs propres"),
-    (np.diag([1.0, 1.0 + 5e-5, 0.5]), [1.0, 0.0, 0.0], "séparation"),
+    (np.diag([1.0, 1.0 + 5e-5, 0.5]), [1.0, 0.0, 0.0], "racine quasi double"),
     (np.diag([1.0, 0.99, 0.5]) + np.eye(3, k=1) * 1e-6, [1.0, 1.0, 0.0], "résidu du vecteur"),
     (np.diag([0.99, 0.5, 0.2]), [1.0, 0.0, 0.0], "0 valeurs propres"),
 ])
 def test_racine_non_attribuable(linearisation, jac, vecteur, motif):
     """Racine non attribuable (condition d'arrêt de la fiche) : deux candidates à 1e−8, une
-    autre valeur propre à moins de 1e−4, un vecteur propre faux, aucune candidate."""
+    racine quasi double dont l'attribution change ρ_c (autre valeur propre à 5e−5 < 1e−4 de c,
+    dominante : retirer l'une ou l'autre déplace ρ_c de 5e−5 > `SEUIL_PAS` ; #243), un vecteur
+    propre faux, aucune candidate."""
     racine = linearisation.RacineDeclaree("nominale", 1.0, np.array(vecteur), "droite")
     with pytest.raises(linearisation.RacineNonAttribuable, match=motif):
+        linearisation.lire_rayon(jac, [racine])
+
+
+def test_racine_quasi_double_sans_effet_sur_le_rayon_publiee(linearisation):
+    """Contrôle de robustesse de l'attribution (décision du 01/12/2026, #243) : une autre valeur
+    propre à 5e−5 (< `SEPARATION`) de c = 0,5, non dominante ; retirer l'une ou l'autre laisse
+    ρ_c = 0,9, λ* et sa nature inchangés : la lecture est publiée, celle de la valeur propre
+    identifiée (0,5 retirée), avec la séparation et la mention « racine quasi double, sans effet
+    sur ρ_c »."""
+    jac = np.diag([0.5, 0.5 + 5e-5, 0.9])
+    racine = linearisation.RacineDeclaree("E^CB", 0.5, np.array([1.0, 0.0, 0.0]), "gauche")
+    lecture = linearisation.lire_rayon(jac, [racine])
+    (ident,) = lecture.identifications
+    assert ident.voisines == (1,) and ident.quasi_double
+    assert ident.separation == pytest.approx(5e-5, rel=1e-9)
+    assert lecture.rayon == 0.9 and lecture.racine == 0.9 and lecture.nature == "réelle positive"
+    assert lecture.ecart_d_attribution == 0.0
+    assert np.array_equal(lecture.restantes, [0.9, 0.5 + 5e-5])
+    assert linearisation.mention_de_separation(ident) == (
+        "E^CB : séparation 5.000e-05 (racine quasi double, sans effet sur ρ_c)")
+
+
+def test_racine_quasi_double_attributions_croisees(linearisation):
+    """Deux racines déclarées voisines l'une de l'autre (c = 0,5 et 0,50005) : le produit des
+    attributions saute celle qui attribue une valeur propre aux deux racines ; l'attribution
+    croisée laisse ρ_c = 0,9 : publiée. Sans voisine, `voisines` est vide, mention sans
+    « quasi double » et écart d'attribution nul."""
+    jac = np.diag([0.5, 0.5 + 5e-5, 0.9])
+    racines = [linearisation.RacineDeclaree("a", 0.5, np.eye(3)[0], "droite"),
+               linearisation.RacineDeclaree("b", 0.5 + 5e-5, np.eye(3)[1], "droite")]
+    lecture = linearisation.lire_rayon(jac, racines)
+    assert [i.voisines for i in lecture.identifications] == [(1,), (0,)]
+    assert lecture.rayon == 0.9 and lecture.ecart_d_attribution == 0.0
+    seule = linearisation.lire_rayon(np.diag([0.5, 0.7, 0.9]), racines[:1])
+    assert seule.identifications[0].voisines == () and seule.ecart_d_attribution == 0.0
+    assert linearisation.mention_de_separation(seule.identifications[0]) == "a : séparation 2.000e-01"
+
+
+def test_racine_quasi_double_dominante_refusee(linearisation):
+    """Contrôle de robustesse (#243) : c = 0,99 et sa voisine 0,99004 dominent la paire
+    0,5 ± 0,1i ; retirer l'une ou l'autre déplace ρ_c et λ* de 4e−5 > `SEUIL_PAS` : refus."""
+    jac = np.array([[0.99, 0.0, 0.0, 0.0], [0.0, 0.99 + 4e-5, 0.0, 0.0],
+                    [0.0, 0.0, 0.5, 0.1], [0.0, 0.0, -0.1, 0.5]])
+    racine = linearisation.RacineDeclaree("E^CB", 0.99, np.eye(4)[0], "gauche")
+    with pytest.raises(linearisation.RacineNonAttribuable, match="racine quasi double"):
         linearisation.lire_rayon(jac, [racine])
 
 
