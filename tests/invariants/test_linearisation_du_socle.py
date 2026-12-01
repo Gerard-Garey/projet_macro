@@ -36,6 +36,20 @@ from nations.observation.observateur import ObservateurNul
 POINTS_PI = (0.0, 0.02, 0.10)
 
 
+def _tours(x):
+    """Durée en tours à une décimale, « — » si sans objet (racine réelle positive, ρ ≥ 1)."""
+    return "—" if x is None else f"{x:.1f}"
+
+
+def _ligne_de_lecture(regime, lu):
+    """Ligne publiée sans verdict d'une lecture de S1 : ρ_c, λ*, période et demi-vie (« — » si
+    sans objet, #234, point 1), identifications."""
+    return (f"{regime} : ρ_c = {lu.rayon:.10f} ; λ* = {lu.racine.real:.10f} "
+            f"{lu.racine.imag:+.10f}i ({lu.nature}) ; période {_tours(lu.periode)} tours ; demi-vie "
+            f"{_tours(lu.demi_vie)} tours ; identifications |λ − c| : "
+            + ", ".join(f"{i.nom} {i.ecart:.1e}" for i in lu.identifications))
+
+
 @pytest.fixture(scope="module")
 def branche(socle):
     """π̄ → (ordonnanceur, état initial) du socle complet, branche de référence."""
@@ -89,12 +103,7 @@ def test_lecture_du_socle_sur_la_branche_de_reference(branche, lectures, lineari
             assert ident.separation >= lin_.SEPARATION
         assert len(lu.restantes) == 34
         assert lu.nature == "complexe" and lu.periode is not None
-        periode = "—" if lu.periode is None else f"{lu.periode:.1f}"
-        lignes.append(
-            f"{regime} : ρ_c = {lu.rayon:.10f} ; λ* = {lu.racine.real:.10f} "
-            f"{lu.racine.imag:+.10f}i ({lu.nature}) ; période {periode} tours ; demi-vie "
-            f"{lu.demi_vie:.1f} tours ; identifications |λ − c| : "
-            + ", ".join(f"{i.nom} {i.ecart:.1e}" for i in lu.identifications))
+        lignes.append(_ligne_de_lecture(regime, lu))
     publier(f"Lecture de S1, branche de référence (T1), π̄ = {100 * pi:g} % (#231, rang 5 ; "
             "sans verdict)", [
                 f"36 coordonnées ; résidu du point fixe {li.residu:.1e} ; σ₂/σ₁ de J⁺ − J⁻ "
@@ -129,7 +138,9 @@ def test_registre_a_13_niveaux_contre_12_sur_la_variete(branche, socle, linearis
                       f"{linearisation.SEUIL_REGISTRE / ecart:.2f}) ; racine la plus écartée "
                       f"{z.real:+.4f}{z.imag:+.4f}i, κ = {kappa_13:.1e} à 13 niveaux, "
                       f"{kappa_12:.1e} à 12")
-    information = linearisation.ecart_du_registre(e, o, pi, socle.ENTREES_SANS_SCENARIO, 1e-5)
+    # Lecture d'information hors du pas de l'outil : sans les refus de P428 (#234, point 2).
+    information = linearisation.ecart_du_registre(e, o, pi, socle.ENTREES_SANS_SCENARIO, 1e-5,
+                                                  controles=False)
     lignes.append("information, sans seuil, h = 1e−5 : "
                   + " ; ".join(f"{r} {x:.1e}" for r, x in information.items()))
     publier(f"Registre à 13 contre 12 niveaux, π̄ = {100 * pi:g} %, h = 1e−6 (#231)", lignes)
@@ -203,3 +214,15 @@ def test_lecture_sans_controles_refusee_au_pas_de_l_outil(branche, socle, linear
     o, e = branche[0.02]
     with pytest.raises(ValueError, match="sans les contrôles de P428"):
         linearisation.lecture_du_socle(e, o, 0.02, socle.ENTREES_SANS_SCENARIO, controles=False)
+
+
+@pytest.mark.parametrize("matrice", [np.diag([1.02, 0.5]), np.diag([1.0, 0.5]),
+                                     np.array([[1.01, -0.2], [0.2, 1.01]])])
+def test_publication_d_un_rayon_sans_demi_vie(linearisation, matrice):
+    """Une lecture à ρ ≥ 1 (demi-vie sans objet) se publie : « — » à la place de la demi-vie,
+    jamais un `TypeError` (#234, point 1) ; la période d'une racine réelle positive aussi."""
+    lu = linearisation.lire_rayon(matrice, [])
+    assert lu.rayon >= 1.0 and lu.demi_vie is None
+    ligne = _ligne_de_lecture("hausse", lu)
+    assert "demi-vie — tours" in ligne
+    assert ("période — tours" in ligne) == (lu.periode is None)

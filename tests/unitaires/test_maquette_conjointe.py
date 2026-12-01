@@ -898,6 +898,25 @@ def test_parametres_du_socle_refuses_hors_domaine(maquette):
     assert maquette.rayon_c(maquette._ensemble(maquette.BORNES_MARGE[1])) > 1
 
 
+def test_variantes_en_zeta_controlees_apres_remplacement(maquette, monkeypatch):
+    """#234, point 5 : `rayon_phi_zeta` (donc `zeta_critique`) et `zeta_bascule_c62` contrôlent chaque jeu
+    construit par `replace` (`es.controler_domaine`) : ζ > 20 (borne haute P139) ou φ hors de {0 ; 1} est refusé
+    (`HorsDomaine`), jamais lu."""
+    with pytest.raises(maquette.es.HorsDomaine, match="zeta"):
+        maquette.rayon_phi_zeta(0.0, 0.0, 20.5)
+    with pytest.raises(maquette.es.HorsDomaine, match="phi"):
+        maquette.rayon_phi_zeta(0.0, 0.5, 4.0)
+    # Bissection de C62 : un point hors domaine que la bissection évaluerait est refusé, non lu.
+    maquette.zeta_bascule_c62.cache_clear()
+    monkeypatch.setattr(maquette, "frontiere", lambda rayon_de, bas, haut: rayon_de(haut + 0.5))
+    try:
+        with pytest.raises(maquette.es.HorsDomaine, match="zeta"):
+            maquette.zeta_bascule_c62()
+    finally:
+        monkeypatch.undo()
+        maquette.zeta_bascule_c62.cache_clear()
+
+
 def test_paire_sous_la_racine_reelle_a_a_I_reduit(a_nu_H_un):
     """À ν_H = 1 (`a_nu_H_un` ; la frontière du régime de hausse y est au-delà de 2), à a_I ×0,001, la lecture (c)
     en hausse est une racine réelle, sous laquelle se trouve la paire complexe relevée à côté."""

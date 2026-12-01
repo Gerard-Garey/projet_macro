@@ -313,6 +313,38 @@ def test_cote_mele_refuse(linearisation):
         linearisation.jacobiennes_par_regime(carte)
 
 
+def test_cote_mele_refuse_a_tout_pas(linearisation):
+    """Le côté mêlé est une condition de définition des colonnes de régime, non un contrôle de
+    P428 : refusé aussi sans les contrôles, aux pas de `PAS_DE_CONTROLE` (#234, point 3)."""
+    for h in linearisation.PAS_DE_CONTROLE:
+        # x0 + h e_a en hausse, x0 + 2h e_a en baisse : côté mêlé au pas h.
+        carte = carte_a_coude(linearisation, regime=lambda z, h=h: bool(abs(z[0]) < 1.5 * h))
+        with pytest.raises(linearisation.CoteIndetermine, match="'a'"):
+            linearisation.jacobiennes_par_regime(carte, pas_relatif=h, controles=False)
+        with pytest.raises(linearisation.CoteIndetermine, match="'a'"):
+            linearisation.linearisation_par_regime(carte, {}, h, controles=False)
+
+
+def test_deux_coudes_mesures_sans_controles(linearisation):
+    """Sans les contrôles (pas de stabilité), un second coude est mesuré et rendu, sans refus :
+    σ₂/σ₁ au-dessus du seuil (règle « Pas des contrôles » du module)."""
+    second = (np.eye(4)[1], np.array([0.0, 0.5, 0.0, 0.0]), np.zeros(4))
+    j = linearisation.jacobiennes_par_regime(carte_a_coude(linearisation, second=second),
+                                             controles=False)
+    assert j.rapport_rang_un > linearisation.SEUIL_RANG_UN
+
+
+@pytest.mark.parametrize("fonction", ["linearisations_du_registre", "ecart_du_registre"])
+def test_registre_sans_controles_refuse_hors_des_pas_de_controle(linearisation, fonction):
+    """Le contrôle du registre garde les refus de P428 au pas de l'outil, et à tout pas hors de
+    `PAS_DE_CONTROLE` : `controles=False` y est refusé avant toute évaluation, même garde que
+    `lecture_du_socle` (#234, point 2)."""
+    f = getattr(linearisation, fonction)
+    for h in (linearisation.PAS_RELATIF, 1e-4):
+        with pytest.raises(ValueError, match="sans les contrôles de P428"):
+            f(object(), object(), 0.02, pas_relatif=h, controles=False)
+
+
 def carte_structurelle(linearisation, c, fuite=0.0, diagonale=None):
     """Carte au coude augmentée d'une coordonnée nulle « e », ligne c·e_e (plus `fuite`·z_a hors
     diagonale ; diagonale réelle `diagonale` si donnée), qui alimente les autres lignes."""
@@ -465,6 +497,14 @@ def test_verdict_s1(linearisation, rayon, verdict):
     """P428 : « < 1 » si ρ_c < 1 − 1e−6 ; « non tenu » si ρ_c ≥ 1 + 1e−6 ; « indéterminé »
     entre les deux."""
     assert linearisation.verdict_s1(rayon) == verdict
+
+
+@pytest.mark.parametrize("rayon", [float("nan"), float("inf"), float("-inf")])
+def test_verdict_s1_refuse_un_rayon_non_fini(linearisation, rayon):
+    """Un rayon non fini n'est pas une lecture : refus typé, jamais « indéterminé » ni « non
+    tenu » (#234, point 4)."""
+    with pytest.raises(linearisation.LinearisationRefusee, match="non fini"):
+        linearisation.verdict_s1(rayon)
 
 
 def test_ecart_de_spectres_et_a_la_maquette(linearisation):
