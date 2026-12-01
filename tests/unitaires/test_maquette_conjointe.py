@@ -212,13 +212,9 @@ def test_points_fixes_et_racine_nominale(maquette):
 # indicative, cause de la non-reproduction non établie) est une valeur d'origine (#168) : la spécification la cite
 # comme telle à côté de 0,95, sa remesure à la table T1 (ligne 11 de tab:changements-v3x), relevée et reproduite.
 # Un chiffre en vigueur qui passe en écart, ou en « sans objet », fait échouer la batterie.
-# Écarts connus, avec leur motif : 8,76 (C62 ligne (b)) est la valeur sous la forme (A) de BC2, oubliée au passage qui a
-# barré les valeurs (A) ; la maquette sous (L) donne 8,48. Quand `docwriter` republiera 8,48 (rang 9 de la ligne 15),
-# l'écart disparaîtra et `test_ensemble_des_ecarts_fige` échouera : le commit `tests:` qui suit le `docs:` vide alors ce
-# dictionnaire (`ECARTS_MOTIFS = {}`), et les deux sont poussés ensemble.
-ECARTS_MOTIFS = {
-    "c62.zeta_bascule.pi0.02": "valeur sous la forme (A) de BC2, republication en 8,48 au rang 9 de la ligne 15 (#116, #131)",
-}
+# Écarts connus, avec leur motif (défaut connu codé, renvoi à l'issue) ; aucun depuis la republication de 8,76 (forme (A)
+# de BC2) en 8,48 dans la ligne (b) de C62 (rang 9 de la ligne 15, #131).
+ECARTS_MOTIFS = {}
 ECARTS_ATTENDUS = frozenset(ECARTS_MOTIFS)
 ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hausse.contre_epreuve"}
 #
@@ -256,7 +252,7 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
 def test_ensemble_des_ecarts_fige(maquette):
-    """Liste exacte : 8 chiffres non reproduits sur 176, dont 1 en écart connu (`ECARTS_ATTENDUS`, motif dans
+    """Liste exacte : 7 chiffres non reproduits sur 176, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
