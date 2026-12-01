@@ -114,7 +114,8 @@ Hypothèses de maquette que la spécification ne définit pas, déclarées
 
 Usage : `uv run python outils/maquette_conjointe.py [--json FICHIER]`.
 Codes de sortie : 0 si chaque carte tient son point fixe (résidu ≤
-`TOL_POINT_FIXE` ; au socle, sur chaque carte de `cas_controles`), chaque
+`TOL_POINT_FIXE` ; au socle, sur chaque carte de `cas_controles` ; aux
+maquettes partielles, sur chaque carte de `cas_partiels`, #116), chaque
 racine nominale attendue est trouvée, la variété
 des identités est invariante (≤ `TOL_GAUCHE`, socle et variantes), aucun
 coude n'est franchi par les différences finies (≤ `TOL_COUDE`) et les
@@ -818,7 +819,8 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
 
 
 def parametres_socle(pi: float = 0.02, n_a: int = 12, facteurs: dict[str, float] | None = None):
-    """Paramètres du socle : calibration indicative, ν_G retenu, π* = π̄ et vitesses multipliées."""
+    """Paramètres du socle : table T1 de M34 (`tab:calibration` ; paramètres non recalibrés à leur valeur indicative),
+    lue dans `BASE`, ν_G retenu, π* = π̄ et vitesses multipliées."""
     par = replace(BASE, pi_cible=pi, n_a=n_a, nu_G=NU_G)
     if facteurs:
         par = replace(par, **{k: getattr(par, k) * f for k, f in sorted(facteurs.items())})
@@ -985,8 +987,8 @@ GAINS_GRILLE = ("a_I", "a_pi", "psi_xi", "beta", "eta_r")
 # Écart déclaré à la grille de la fiche : a_U n'est pas un paramètre du socle (absent de
 # `etat_stationnaire.Parametres` ; BC1 sans terme d'activité sous M32), ses deux branches manquent (29 branches).
 ABSENTS_GRILLE = ("a_U",)
-# Ajout prospectif à la grille (décision du mainteneur du 15/10/2026) : ζ ×0,5 et ×2 (ζ ∈ {2 ; 4 ; 8}), verdicts
-# publiés sur la grille G (29 branches) et sur la grille G augmentée (31 branches).
+# Ajout prospectif à la grille (décision du mainteneur du 15/10/2026) : ζ ×0,5 et ×2 (ζ ∈ {4 ; 8 ; 16} autour de
+# ζ = 8, table de `BASE`), verdicts publiés sur la grille G (29 branches) et sur la grille G augmentée (31 branches).
 AJOUTS_GRILLE = ("zeta",)
 # Marge conjointe (mesure publiée, relevée depuis sa citation) : gains de la boucle salaire -- taux réel multipliés ensemble.
 GAINS_ENSEMBLE = ("beta", "a_pi", "eta_r")
@@ -1111,6 +1113,41 @@ def phi_star(pi: float) -> float:
     return frontiere(lambda phi: rayon_phi(pi, phi), 0.0, 1.0)
 
 
+# Intervalle encadrant de ζ_c, ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 0 (contrôlé par `frontiere`) : fiche de
+# calibration, § 7.7, ζ mesuré de 2 à 20, explosive à ζ = 2 et stable à ζ = 8 de la table (#116).
+BORNES_ZETA = (2.0, 8.0)
+
+
+def rayon_phi_zeta(pi: float, phi: float, zeta: float) -> float:
+    """Lecture (c), pire des deux régimes, à couverture φ (E4) et ζ donnés."""
+    return rayon_c(replace(parametres_socle(pi), phi=phi, zeta=zeta))
+
+
+@lru_cache(maxsize=None)
+def zeta_critique(pi: float) -> float:
+    """ζ où la lecture (c) passe 1 sous φ = 0 (pire des deux régimes), bissection sur `BORNES_ZETA`."""
+    return frontiere(lambda z: rayon_phi_zeta(pi, 0.0, z), *BORNES_ZETA)
+
+
+def racine_dominante(par) -> complex:
+    """Racine dominante (c) du pire des deux régimes de l'emploi."""
+    return max((lectures(par, regime) for regime in ("hausse", "baisse")), key=lambda x: x.rayon_c).suivante
+
+
+@lru_cache(maxsize=None)
+def zeta_bascule_c62() -> float:
+    """ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 2 %, ϑ = 0,10, ν_H = 1 an et λ_w = 1 (C62 ligne (b)), le reste à la
+    table de `BASE` ; bissection sur [2 ; 20]."""
+    par = replace(parametres_socle(0.02), phi=0.0, vartheta=0.10, nu_H=1.0, lambda_w=1.0)
+    return frontiere(lambda z: rayon_c(replace(par, zeta=z)), 2.0, 20.0)
+
+
+def argument_dominant(par) -> float:
+    """|arg λ| en degrés de la racine dominante (c) du pire des deux régimes de l'emploi."""
+    z = racine_dominante(par)
+    return abs(math.degrees(math.atan2(z.imag, z.real)))
+
+
 def doublement(rayon: float) -> float | None:
     """Temps de doublement d'un écart, ln 2/ln |λ| tours ; sans objet si |λ| ≤ 1."""
     return math.log(2) / math.log(rayon) if rayon > 1 else None
@@ -1161,7 +1198,8 @@ def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
     """Cartes du socle dont la lecture (c) est publiée, pour les contrôles du code de sortie (`controles_tenus`).
 
     (étiquette, paramètres, régime, taux, financement, B6) : six cas du socle (π̄ = 0, 2 et 10 %), grille G
-    augmentée (π̄ = 2 %), mesures complémentaires, table φ et φ* (π̄ = 2 et 10 %), marge conjointe (frontière
+    augmentée (π̄ = 2 %), mesures complémentaires, table φ et φ* (π̄ = 2 et 10 %), φ = 0 à ζ = 2 et 20 (π̄ = 2 et
+    10 %), à ζ_c, ζ = 2 et ζ de la table (π̄ = 0 ; C62 et annotations des fiches, #116), marge conjointe (frontière
     des deux régimes, frontière du régime de hausse, ×2, ×2 avec a_I ×0,001 et ×0,01), grille G augmentée à
     π̄ = 0 et 10 %, variantes de F. Ordre fixe ; un cas présent dans deux familles est contrôlé deux fois.
     """
@@ -1176,6 +1214,10 @@ def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
         for phi in PHI_TABLE + (phi_star(pi),):
             cas += [(f"φ = {phi:g}, π̄ = {pi:g}", replace(parametres_socle(pi), phi=phi), r, "regle", "F", "regle")
                     for r in regimes]
+    for pi, zeta in ((0.02, 2.0), (0.02, 20.0), (0.10, 2.0), (0.10, 20.0), (0.0, zeta_critique(0.0)), (0.0, 2.0),
+                     (0.0, BASE.zeta)):
+        cas += [(f"φ = 0, ζ = {zeta:g}, π̄ = {pi:g}", replace(parametres_socle(pi), phi=0.0, zeta=zeta), r, "regle", "F",
+                 "regle") for r in regimes]
     for f in (marge_conjointe()["facteur"], frontiere_marge("hausse"), 2.0):
         cas += [(f"marge ×{f:g}", _ensemble(f), r, "regle", "F", "regle") for r in regimes]
     for f_aI, nom in ((1e-3, "0,001"), (1e-2, "0,01")):
@@ -1213,6 +1255,68 @@ def residu_cas_controles() -> float:
     """Plus grand résidu du point fixe (`residu_point_fixe`) sur les cartes de `cas_controles`."""
     return max(residu_point_fixe(carte_socle(par, regime, taux, financement, B6))
                for _, par, regime, taux, financement, B6 in cas_controles())
+
+
+MAQUETTES_PARTIELLES = ("offre", "investissement", "menages")
+
+
+def cas_partiels() -> tuple[tuple[str, tuple, dict[str, object]], ...]:
+    """Cartes des maquettes partielles dont un chiffre du relevé est publié, pour le contrôle du point fixe (#116).
+
+    (maquette, arguments positionnels, arguments nommés) de `carte_offre`, `carte_investissement` ou `carte_menages`,
+    écrits comme dans `releve` : chaque variante publiée (vitesses, ψ_ξ, λ_μ, λ_w, λ_ti, lectures, θ_H, résultat,
+    n_a), la carte à chaque frontière publiée (ψ_ξ, λ_ti) et chaque point de l'échantillon des frontières sans objet
+    (ν_H, h ; `frontiere_ou_aucune`). Ordre fixe ; un cas présent dans deux familles est contrôlé deux fois.
+    """
+    cas: list[tuple[str, tuple, dict[str, object]]] = []
+    # Offre : prix figé, règle P1 à P3, salaires T2 et T3, marge constante (sec:travail-conditions, sec:prix-conditions).
+    vitesses = (_vitesses_offre(0.5), _vitesses_offre(2.0))
+    prix = vitesses + ({"psi_xi": BASE.psi_xi * 2}, {"lambda_mu": BASE.lambda_mu * 0.5},
+                       {"lambda_mu": BASE.lambda_mu * 2})
+    salaires = ({**_vitesses_offre(0.5), "lambda_mu": BASE.lambda_mu * 0.5, "lambda_w": BASE.lambda_w * 0.5},
+                {**_vitesses_offre(2.0), "lambda_mu": BASE.lambda_mu * 2, "lambda_w": BASE.lambda_w * 2},
+                {"lambda_w": BASE.lambda_w * 2}, {"psi_xi": BASE.psi_xi * 2})
+    for m in M4:
+        cas += [("offre", (m,), {})] + [("offre", (m,), kw) for kw in vitesses]
+        cas += [("offre", (m, "regle"), {})] + [("offre", (m, "regle"), kw) for kw in prix]
+        cas += [("offre", (m, "regle", True), {})] + [("offre", (m, "regle", True), kw) for kw in salaires]
+    cas += [("offre", (0.6, "marge", True), {}), ("offre", (0.8, "regle"), {"psi_xi": 10.0})]
+    for kw, bornes in (({}, (10.0, 20.0)), (_vitesses_offre(2.0), (2.0, 8.0))):
+        psi = frontiere(lambda p, kw=kw: spectre(carte_offre(0.8, "regle", **kw, psi_xi=p)).rayon, *bornes)
+        cas.append(("offre", (0.8, "regle"), {**kw, "psi_xi": psi}))
+    # Investissement : λ_ti de la table, ÷2 et ×2, et frontières en λ_ti (sec:investissement-conditions).
+    for lti in (BASE.lambda_ti, BASE.lambda_ti / 2, BASE.lambda_ti * 2):
+        cas += [("investissement", (m, 2.0, lti), {}) for m in (0.6, 0.7, 0.8)]
+    for ans, ms in ((2.0, (0.6, 0.7, 0.8)), (3.0, (0.6, 0.7))):
+        for m in ms:
+            lti = frontiere(lambda l, m=m, ans=ans: spectre(carte_investissement(m, ans, l)).rayon, 0.005, 0.5)
+            cas.append(("investissement", (m, ans, lti), {}))
+    # Ménages : lectures, deux θ_H, deux régimes ; résultat au coût moyen ; frontières sans objet en ν_H et h ; n_a = 4
+    # (sec:menages-conditions, sec:menages-inflation, tab:instabilites, sec:changements-v3x).
+    for th in (0.8, 1.0):
+        for regime in ("hausse", "baisse"):
+            cas += [("menages", (th, regime), {})]
+            cas += [("menages", (th, regime, lecture), {}) for lecture in LECTURES if lecture != "cible"]
+    cas += [("menages", (1.0, regime), {"resultat": "cout_moyen"}) for regime in ("hausse", "baisse")]
+    for nom, (bas, haut) in (("nu_H", (0.3, 2.0)), ("h", (0.3, 1.0))):
+        cas += [("menages", (0.8, "hausse", "a"), {nom: x}) for x in [bas] + _points_interieurs(bas, haut) + [haut]]
+    cas.append(("menages", (0.8, "hausse", "a"), {"n_a": 4}))
+    return tuple(cas)
+
+
+def carte_partielle(maquette: str, positionnels: tuple, nommes: dict[str, object]) -> Carte:
+    """Carte d'un cas de `cas_partiels`."""
+    return {"offre": carte_offre, "investissement": carte_investissement,
+            "menages": carte_menages}[maquette](*positionnels, **nommes)
+
+
+def residus_cas_partiels() -> dict[str, float]:
+    """Plus grand résidu du point fixe (`residu_point_fixe`) par maquette partielle, sur les cartes de `cas_partiels` ;
+    un résidu non fini (NaN) se propage (`np.max`) et fait échouer le contrôle."""
+    residus: dict[str, list[float]] = {nom: [] for nom in MAQUETTES_PARTIELLES}
+    for maquette, positionnels, nommes in cas_partiels():
+        residus[maquette].append(residu_point_fixe(carte_partielle(maquette, positionnels, nommes)))
+    return {nom: float(np.max(valeurs)) for nom, valeurs in residus.items()}
 
 
 # --- Relevé des chiffres cités --------------------------------------------------------------
@@ -1275,6 +1379,11 @@ def _vitesses_offre(k: float) -> dict[str, float]:
     """λ_v et λ_IN de la table (`BASE`, lue à l'appel) multipliées par k : variantes « vitesses÷2 » et « vitesses×2 »
     des boucles de l'offre, relatives à la table (#172, comme λ_w : décision du mainteneur du 17/11/2026, #45)."""
     return {"lambda_v": BASE.lambda_v * k, "lambda_IN": BASE.lambda_IN * k}
+
+
+def _en_annees(tours: float | None, n_a: int) -> float | None:
+    """Durée en tours convertie en années ; sans objet (None) reste sans objet."""
+    return None if tours is None else tours / n_a
 
 
 def _virgule(x: float) -> str:
@@ -1343,6 +1452,7 @@ def releve() -> list[Chiffre]:
     """Liste des chiffres cités, dans l'ordre de la spécification, avec leur calcul."""
     L: list[Chiffre] = []
     courant: list[tuple[str, ...]] = [()]  # paragraphes de citation du groupe en cours (`ou` par défaut)
+    calib, men = ("docs/blocs/calibration.md",), ("docs/blocs/menages.md",)  # fiches citées (`LIGNES_FICHES`, #116)
 
     def ajouter(ident, publie, nature, maquette, hypothese, calcul, motif=None, ou=None, cause=None, origine=None):
         L.append(Chiffre(ident, publie, motif or publie, nature, maquette, hypothese, calcul,
@@ -1430,9 +1540,11 @@ def releve() -> list[Chiffre]:
     courant[0] = ("sec:menages-conditions",)
     for th, pubs in ((0.8, ("0,9776", "0,9779")), (1.0, ("0,9733", "0,9736"))):
         for regime, pub in zip(("hausse", "baisse"), pubs):
+            # Extrêmes, 0,9733 à 0,9779, cités par le constat de #168 (fiche de calibration, § 7.8).
             ajouter(f"menages.rayon.theta{th}.{regime}", pub, "rayon", "menages",
                     f"lecture de la cible, θ_H = {th}, régime de {regime}",
-                    _r(lambda th=th, regime=regime: carte_menages(th, regime)))
+                    _r(lambda th=th, regime=regime: carte_menages(th, regime)),
+                    ou=courant[0] + calib if (th, regime) in ((0.8, "baisse"), (1.0, "hausse")) else None)
     for regime, pub in (("hausse", "0,9740"), ("baisse", "0,9743")):
         ajouter(f"menages.rayon.theta1.0.cout_moyen.{regime}", pub, "rayon", "menages",
                 f"lecture de la cible, θ_H = 1, stocks au coût moyen pondéré de N8, régime de {regime}",
@@ -1444,7 +1556,7 @@ def releve() -> list[Chiffre]:
         for regime, pub in zip(("hausse", "baisse"), pubs):
             ajouter(f"menages_inflation.a_entretien.theta{th}.{regime}", pub, "rayon", "menages",
                     f"lecture (a), glissement dans le seul terme d'entretien de H4, θ_H = {th}, régime de {regime}",
-                    _r(lambda th=th, regime=regime: carte_menages(th, regime, "a_entretien")))
+                    _r(lambda th=th, regime=regime: carte_menages(th, regime, "a_entretien")), ou=courant[0] + men)
     ins = ("sec:menages-inflation", "tab:instabilites")
     for lecture, th, pubs in (("hs_glissement", 0.8, ("0,9810", "0,9814")), ("hs_glissement", 1.0, ("0,9797", "0,9790")),
                               ("hs_glissement_pas", 0.8, ("0,9701", "0,9705")),
@@ -1453,7 +1565,8 @@ def releve() -> list[Chiffre]:
             ajouter(f"menages_inflation.{lecture}.theta{th}.{regime}", pub, "rayon", "menages",
                     f"{lecture}, θ_H = {th}, régime de {regime}",
                     _r(lambda lecture=lecture, th=th, regime=regime: carte_menages(th, regime, lecture)),
-                    ou=ins if (lecture, th) == ("hs_glissement_pas", 1.0) else None)
+                    ou=(ins if (lecture, th) == ("hs_glissement_pas", 1.0) else courant[0])
+                    + (men if th == 1.0 else ()))
     hs_pas = [(th, regime) for th in (0.8, 1.0) for regime in ("hausse", "baisse")]
     for quel, pub in (("min", "51"), ("max", "1291")):
         ajouter(f"menages_inflation.hs_glissement_pas.periode.{quel}", pub, "période", "menages",
@@ -1472,7 +1585,8 @@ def releve() -> list[Chiffre]:
         for regime, pub in zip(("hausse", "baisse"), pubs):
             ajouter(f"instabilite17.a.theta{th}.{regime}", pub, "rayon", "menages",
                     f"lecture (a), θ_H = {th}, régime de {regime}",
-                    _r(lambda th=th, regime=regime: carte_menages(th, regime, "a")))
+                    _r(lambda th=th, regime=regime: carte_menages(th, regime, "a")),
+                    ou=courant[0] + calib + (men if (th, regime) != (0.8, "baisse") else ()))
     rayon_nu_H = lambda nu: spectre(carte_menages(0.8, "hausse", "a", nu_H=nu)).rayon  # noqa: E731
     rayon_h = lambda h: spectre(carte_menages(0.8, "hausse", "a", h=h)).rayon  # noqa: E731
     config_17 = "lecture (a), θ_H = 0,8, régime de hausse"
@@ -1491,12 +1605,12 @@ def releve() -> list[Chiffre]:
     # 0,95 à la table T1 (M34), chiffre en vigueur relevé à la ligne suivante (#168).
     ajouter("instabilite17.a.n_a4.hausse", "1,0415", "rayon", "menages",
             "lecture (a), θ_H = 0,8, régime de hausse, n_a = 4 (valeur de la fiche, calibration indicative)",
-            _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), ou=("sec:changements-v3x",),
+            _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), ou=("sec:changements-v3x",) + men,
             origine=("valeur de la fiche « ménages », calibration indicative",
                      "instabilite17.a.n_a4.hausse.contre_epreuve"))
     ajouter("instabilite17.a.n_a4.hausse.contre_epreuve", "0,95", "rayon", "menages",
             "lecture (a), θ_H = 0,8, régime de hausse, n_a = 4 (contre-épreuve citée par la spécification)",
-            _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), motif="vaut 0,95", ou=("sec:changements-v3x",))
+            _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), ou=("sec:changements-v3x",) + men)
 
     # sec:investissement-conditions : boucle investissement -- demande (boucle réduite).
     courant[0] = ("sec:investissement-conditions",)
@@ -1529,7 +1643,8 @@ def releve() -> list[Chiffre]:
                     f"blocs 2 à 9, π̄ = π* = {pi:.0%}, ν_G = {NU_G:g}, régime de {regime}, lecture (c) : variété des "
                     f"identités, hors des racines en 1/Γ̄ des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)}, "
                     "déclarées à part)",
-                    lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c)
+                    lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
+                    ou=courant[0] + calib if regime == "hausse" else None)
     # Racine dominante à 10 % : paire complexe, relevée en régime de hausse (période de la spécification).
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997548", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
@@ -1627,7 +1742,7 @@ def releve() -> list[Chiffre]:
     for pi, pub in ((0.02, "0,282"), (0.10, "0,620")):
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
-                lambda pi=pi: phi_star(pi), ou=impots + ecartees)
+                lambda pi=pi: phi_star(pi), ou=impots + ecartees + fiche9 + calib + socle_fp)
     table_phi = {0.02: ("1,000866", "1,000565", "1,000101", "0,999292", "0,997490"),
                  0.10: ("1,007656", "1,006516", "1,004676", "1,000664", "0,997553")}
     for pi, pubs in table_phi.items():
@@ -1635,7 +1750,8 @@ def releve() -> list[Chiffre]:
             ajouter(f"finances.rayon.phi{phi:g}.pi{pi:g}", pub, "rayon", "socle",
                     f"couverture φ = {phi:g} (E4), π̄ = {pi:.0%}, pire des deux régimes, lecture (c)"
                     + ("" if phi == 0.0 else " ; valeur de la fiche 9, republiée à la table T1 le 17/11/2026"),
-                    lambda pi=pi, phi=phi: rayon_phi(pi, phi), ou=fiche9 + (impots if phi == 0.0 else ()))
+                    lambda pi=pi, phi=phi: rayon_phi(pi, phi),
+                    ou=fiche9 + (impots if phi == 0.0 else ()) + (calib + socle_fp if (pi, phi) == (0.02, 0.0) else ()))
     for pi, pub in ((0.02, "0,999292"), (0.10, "1,000664")):
         ajouter(f"finances.rayon.phi0.5.pi{pi:g}.specification", pub, "rayon", "socle",
                 f"couverture φ = 0,5 (E4), π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
@@ -1643,12 +1759,87 @@ def releve() -> list[Chiffre]:
     ajouter("finances.rayon.phi0.5.pi0.1.ecartees", "1,0007", "rayon", "socle",
             "couverture φ = 0,5 (E4), π̄ = 10 %, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.10, 0.5), motif="rayon 1,0007", ou=ecartees)
-    # À 2 %, la spécification publie le temps de la maquette avec une décimale (381,6) ; « 382 », arrondi
-    # d'avant le 15/11/2026, y est barré, et « 381 », mesure du moteur, est exclu (`EXCLUS`).
+    # À 2 %, la spécification publie le temps de la maquette avec une décimale (800,6, recalculé depuis le rayon) ;
+    # ses valeurs à la calibration indicative (381,6 et 382, son arrondi) et sous la forme (A) de BC2 (778,4) y sont
+    # barrées, et « 381 », mesure du moteur à la calibration indicative, est exclu (`EXCLUS`).
     for pi, pub, motif in ((0.02, "800,6", "800,6"), (0.10, "91", "double en 91")):
         ajouter(f"finances.doublement.phi0.pi{pi:g}", pub, "doublement", "socle",
                 f"ln 2/ln du rayon à φ = 0, π̄ = {pi:.0%} (pays joué, lecture (c))",
                 lambda pi=pi: doublement(rayon_phi(pi, 0.0)), motif=motif, ou=impots)
+
+    # sec:finances_publiques-conditions, pays joué, C62 ligne (b) (#116) : maquette sous φ = 0, pire des deux régimes.
+    # 1,0076557, 1,004259, 1,000766 et 0,0844 sont relevés plus bas avec la fiche de calibration qui les cite aussi ;
+    # 0,282, 0,620, 1,000866 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues (`EXCLUS`).
+    ajouter("c62.periode.phi0.pi0.02", "4266", "période", "socle",
+            "2π/|arg λ| de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
+            lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1], motif="4\\,266",
+            ou=socle_fp)
+    ajouter("c62.doublement.phi0.pi0.02", "801", "doublement", "socle",
+            "ln 2/ln du rayon à φ = 0, π̄ = 2 % (enveloppe), en tours", lambda: doublement(rayon_phi(0.02, 0.0)),
+            motif="801", ou=socle_fp)
+    ajouter("c62.doublement.phi0.pi0.1", "91", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
+            lambda: doublement(rayon_phi(0.10, 0.0)), motif="91 tours", ou=socle_fp)
+    ajouter("c62.rayon.phi0.pi0", "0,999538", "rayon", "socle",
+            "couverture φ = 0, π̄ = 0, ζ de la table, pire des deux régimes, lecture (c)",
+            lambda: rayon_phi(0.0, 0.0), ou=socle_fp)
+    ajouter("c62.rayon.phi0.pi0.zeta2", "1,001587", "rayon", "socle",
+            "couverture φ = 0, π̄ = 0, ζ = 2, pire des deux régimes, lecture (c)",
+            lambda: rayon_phi_zeta(0.0, 0.0, 2.0), ou=socle_fp)
+    # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
+    # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; écart publié, republication en 8,48 au
+    # rang 9 de la ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026).
+    ajouter("c62.zeta_bascule.pi0.02", "8{,}76", "frontière", "socle",
+            "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
+            "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp)
+    ajouter("c62.zeta_c.pi0.phi0", "3{,}66", "frontière", "socle",
+            "ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes (deux décimales)",
+            lambda: zeta_critique(0.0), ou=socle_fp)
+
+    # Annotations des fiches (#116) : chiffres de la maquette que seules les fiches citent. Fiche « ménages »
+    # (§ 3.C-10, point 3, annotation du 27/11/2026) : lecture (a) à la table T1, six décimales, périodes à θ_H = 1,
+    # échantillon en ν_H, n_a = 4 ; constat de #168 (fiche de calibration, § 7.8) : entretien seul, quatre décimales ;
+    # annotation du 30/11/2026 (fiche de calibration, § 7.7) : pays joué sous φ = 0, ζ de 2 à 20, ζ_c à π̄ = 0.
+    for th, pubs in ((0.8, ("0,983113", "0,983478")), (1.0, ("1,001931", "0,996549"))):
+        for regime, pub in zip(("hausse", "baisse"), pubs):
+            ajouter(f"fiches.instabilite17.a.theta{th}.{regime}", pub, "rayon", "menages",
+                    f"lecture (a), θ_H = {th}, régime de {regime}, six décimales",
+                    _r(lambda th=th, regime=regime: carte_menages(th, regime, "a")), ou=men)
+    for regime, pub in (("hausse", "17,81"), ("baisse", "18,28")):
+        ajouter(f"fiches.instabilite17.a.theta1.0.{regime}.periode", pub, "période", "menages",
+                f"lecture (a), θ_H = 1, régime de {regime}, paire dominante",
+                _per(lambda regime=regime: carte_menages(1.0, regime, "a")), ou=men)
+    ajouter("fiches.instabilite17.frontiere_nu_H.echantillon.max", "0,984651", "rayon", "menages",
+            f"plus grand rayon aux 11 points de [0,3 ; 2] en ν_H, {config_17} (`frontiere_ou_aucune`)",
+            lambda: max(rayon_nu_H(x) for x in [0.3] + _points_interieurs(0.3, 2.0) + [2.0]), ou=men)
+    ajouter("fiches.instabilite17.frontiere_h.echantillon.max", "0,983113", "rayon", "menages",
+            f"plus grand rayon aux 11 points de [0,3 ; 1] en h, {config_17} (`frontiere_ou_aucune`)",
+            lambda: max(rayon_h(x) for x in [0.3] + _points_interieurs(0.3, 1.0) + [1.0]), ou=men)
+    ajouter("fiches.instabilite17.a.n_a4.hausse", "0,947928", "rayon", "menages",
+            "lecture (a), θ_H = 0,8, régime de hausse, n_a = 4, six décimales",
+            _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), ou=men)
+    for th, regime, pub, ou in ((0.8, "hausse", "0,9833", calib), (0.8, "baisse", "0,9836", calib),
+                                (1.0, "hausse", "1,0044", calib + men), (1.0, "baisse", "0,9990", calib)):
+        ajouter(f"fiches.menages_inflation.a_entretien.theta{th}.{regime}", pub, "rayon", "menages",
+                f"lecture (a), glissement dans le seul terme d'entretien de H4, θ_H = {th}, régime de {regime}, quatre "
+                "décimales", _r(lambda th=th, regime=regime: carte_menages(th, regime, "a_entretien")), ou=ou)
+    ajouter("fiches.socle.zeta_c.pi0.phi0", "3,6605", "frontière", "socle",
+            f"ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes, bissection sur "
+            f"[{_virgule(BORNES_ZETA[0])} ; {_virgule(BORNES_ZETA[1])}]", lambda: zeta_critique(0.0), ou=calib)
+    ajouter("fiches.socle.argument.phi0.pi0.02", "0,0844", "argument", "socle",
+            "|arg λ| en degrés de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
+            lambda: argument_dominant(replace(parametres_socle(0.02), phi=0.0)), ou=calib + socle_fp)
+    for pi, pubs in ((0.02, ("1,004259", "1,000766")), (0.10, ("1,008882", "1,002993"))):
+        for zeta, pub in zip((2.0, 20.0), pubs):
+            ajouter(f"fiches.finances.rayon.phi0.pi{pi:g}.zeta{zeta:g}", pub, "rayon", "socle",
+                    f"couverture φ = 0, ζ = {zeta:g}, π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
+                    lambda pi=pi, zeta=zeta: rayon_phi_zeta(pi, 0.0, zeta),
+                    ou=calib + (socle_fp if pi == 0.02 else ()))
+    ajouter("fiches.finances.rayon.phi0.pi0.1.sept_decimales", "1,0076557", "rayon", "socle",
+            "couverture φ = 0, π̄ = 10 %, pire des deux régimes, lecture (c), sept décimales",
+            lambda: rayon_phi(0.10, 0.0), ou=calib + socle_fp)
+    ajouter("fiches.finances.doublement.phi0.pi0.1.ans", "7,6", "doublement", "socle",
+            "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en années (n_a tours)",
+            lambda: _en_annees(doublement(rayon_phi(0.10, 0.0)), parametres_socle(0.10).n_a), ou=calib)
     return L
 
 
@@ -1665,6 +1856,7 @@ PARAGRAPHES = (
     ("sec:investissement-conditions", r"\textbf{Boucle investissement -- demande.}"),
     ("sec:banque_centrale-conditions", r"\textbf{Stabilité, mesurée en maquette}"),
     ("sec:finances_publiques-conditions", r"\textbf{Stabilité, mesurée en maquette}"),
+    ("sec:finances_publiques-conditions", r"\item \emph{Pays joué (condition C62), ligne (b)}"),
     ("tab:calibration", r"$\lambda_{\mathit{ti}}$ &"),
     ("tab:instabilites", "17 & "),
     ("sec:changements-v3x", "1,0415"),
@@ -1672,13 +1864,186 @@ PARAGRAPHES = (
     ("sec:ecartees", r"\textbf{Couverture des intérêts en curseur continu}"),
 )
 
-# Lignes des fiches comparatives où sont publiés des chiffres du relevé que la spécification ne cite pas :
-# (fichier relatif à la racine, début exact de la ligne). Table φ de la fiche 9 (finances_publiques.md, § 7,
-# « Réponses aux huit questions de `macro` », point 2).
+# Lignes des fiches comparatives où sont publiés des chiffres de la maquette : (fichier relatif à la racine, début
+# exact de la ligne). Table φ de la fiche 9 (finances_publiques.md, § 7, « Réponses aux huit questions de `macro` »,
+# point 2), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2 (fiche de
+# calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture (a) à la
+# table T1 (fiche « ménages », § 3.C-10, point 3, et § 8). Une ligne de fiche qui cite la maquette
+# (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé (`FICHES_HORS_RELEVE`).
 LIGNES_FICHES = (
     ("docs/blocs/finances_publiques.md", "     | π̄ = 2 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     | π̄ = 10 % : rayon |"),
+    ("docs/blocs/finances_publiques.md", "     > *Annotation du 30/11/2026 (#131, P415, P433 ;"),
+    ("docs/blocs/calibration.md", "> *Annotation du 30/11/2026 (#131, P415, P433, P437 ;"),
+    # Citation de #168 : à toute recalibration, la ligne passe dans `FICHES_HORS_RELEVE`, motif : citation de #168
+    # (fermée), valeurs à T1.
+    ("docs/blocs/calibration.md", "> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;"),
+    ("docs/blocs/calibration.md", "- **Test zéro à φ = 1** (demandé par `monnaie`"),
+    ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P269 ;"),
+    ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P268, P276, P269 ;"),
 )
+
+# Une ligne de fiche cite la maquette si elle la nomme : l'outil, son issue (#65) ou « maquette conjointe » (#116,
+# lecture (a) du critère, décision du mainteneur du 01/12/2026). S'y ajoutent les lignes en vigueur qui portent des
+# chiffres de #65 sans la nommer, repérées par `macro` et `audit` (`LIGNES_SANS_NOM`).
+CITE_LA_MAQUETTE = re.compile(r"maquette_conjointe|maquette conjointe|#65\b")
+FICHES = RACINE / "docs" / "blocs"
+LIGNES_SANS_NOM = (
+    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"),
+    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"),
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"),
+    ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"),
+    ("docs/blocs/calibration.md", "- **Test zéro à φ = 1** (demandé par `monnaie`"),
+    ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"),
+)
+
+# Lignes de fiche qui citent la maquette sans être relevées (`LIGNES_FICHES`) : clé (fichier, début exact de la
+# ligne), (motif, nombres décimaux de la ligne hors valeur barrée, figés : une ligne modifiée se réexamine). Chaque
+# nombre de la ligne est hors relevé ; un motif qui renvoie à un chiffre en vigueur nomme son identifiant au relevé.
+_HISTORIQUE_65 = ("annotation du 15/10/2026 (#65) : valeurs de la maquette à la calibration indicative, avant la "
+                  "table T1 (M34) et la forme (L) de BC2 ; historiques, republiées depuis par la spécification")
+_AVANT_T1 = "valeurs d'avant T1, périmées"
+_ENTREES = "nombres d'entrée ou de critère (facteurs ×0,5 et ×2, θ_H, coefficients, durées), aucun chiffre de la maquette"
+_SONDES = "en-tête d'instruction : entrées des sondes (μ̄, ζ, ϑ, ν_H, λ_H, λ_w), aucun chiffre de la maquette"
+FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
+    ("docs/blocs/banque.md", "| 9 | Aucune vitesse ne détermine l'état"):
+        (_ENTREES,
+         ("0,5", "0,5", "54,8")),
+    ("docs/blocs/banque_centrale.md", "| 7 | Aucune vitesse ne détermine l'état"):
+        (_ENTREES,
+         ("0,5", "54,8")),
+    ("docs/blocs/banque_centrale.md", "| 11 | Stabilité de la boucle conjointe "):
+        (_ENTREES,
+         ("0,5", "0,8", "0,5")),
+    ("docs/blocs/banque_centrale.md", "*Annotation du 15/10/2026 (#65, #107 ; d"):
+        (_HISTORIQUE_65 + " (marge conjointe en vigueur : 2,7831, `socle.marge_conjointe.facteur.hausse`)",
+         ("0,5", "1,7135", "1,9921")),
+    ("docs/blocs/banque_centrale.md", "*Annotation du 15/10/2026 (#65 ; visa du"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `socle.grille.pire`) ; 1/Γ̄ à 2 %, "
+         "0,996705, inchangé, est relevé (`socle.inv_gamma.pi0.02`)",
+         ("0,997390", "0,997118", "0,997045", "0,998732", "0,996922", "0,996234", "0,996234", "0,996705")),
+    ("docs/blocs/calibration.md", "*Instruite par `macro` (expert pilote) le 16/11/2026, rang 1 de la branche « "
+                                  "calibration » (PR #162, tête `708"):
+        (_SONDES,
+         ("0,60",)),
+    ("docs/blocs/calibration.md", "| Rayon de la maquette conjointe, φ = 0,"):
+        ("tableau de l'instruction du 16/11/2026, mesuré avant la table T1 (M34) et la forme (L) de BC2 ; historique "
+         "(en vigueur : `c62.rayon.phi0.pi0`, `finances.rayon.phi0.pi0.02`, `finances.rayon.phi0.pi0.1`)",
+         ("0,997894", "1,001818", "1,011036", "0,998235", "1,000035", "1,009661")),
+    ("docs/blocs/calibration.md", "*Instruite par `macro` (expert pilote) le 16/11/2026, s"):
+        (_SONDES,
+         ("0,60",)),
+    ("docs/blocs/calibration.md", "> Ce sont des valeurs de la maquette con"):
+        ("mesures du moteur (identification de la racine dominante), non de la maquette",
+         ("1,0000351", "1,0096608", "0,9999998")),
+    ("docs/blocs/calibration.md", "*Instruite par `macro` (expert pilote) le 16/11/2026, rang 1 de la branche « "
+                                  "calibration » (PR #162)"):
+        (_SONDES,
+         ("0,60", "0,15", "1,1")),
+    ("docs/blocs/calibration.md", "- **`c62H.py`**, **`zc2.py`**, **`phiH.p"):
+        (_SONDES,
+         ("0,5",)),
+    ("docs/blocs/calibration.md", "> **Constat** (instruction de #45, 16/11"):
+        ("constat de #45 (16/11/2026) : lecture (a) à la calibration indicative et à λ_w balayé hors de la table T1 ; "
+         "historique (en vigueur : constat de #168, relevé ; `instabilite17.a.theta*`)",
+         ("1,0275", "1,0029", "1,0561", "1,0580", "0,586", "0,604", "0,18", "0,9867", "0,9871", "0,9940", "0,9887",
+          "0,284", "0,985", "0,985", "1,0046", "0,998", "0,3")),
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"):
+        ("variantes de table de l'instruction (A, P, N), sous la forme (A) de BC2, aucune n'étant la table en vigueur : "
+         "périmées (en vigueur à la table T1 sous (L) : `finances.rayon.phi0.pi0.02`) ; leurs ζ_c ne sont pas republiés",
+         ("1,000035", "1,000438", "1,000995", "1,000490", "0,18", "8,7633", "16,7632")),
+    ("docs/blocs/calibration.md", "*Préparé par `macro` (expert pilote) le "):
+        (_SONDES,
+         ("0,60", "0,15", "1,1", "0,4", "0,18")),
+    ("docs/blocs/calibration.md", "> Valeurs de la maquette conjointe. Le m"):
+        ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 8,76 : ζ de bascule "
+         "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, mesuré sous la forme (A) de BC2, périmé (en vigueur : "
+         "`c62.zeta_bascule.pi0.02`, en écart jusqu'à la republication en 8,48)",
+         ("1,0008906", "0,084", "1,0082205", "0,10", "8,76")),
+    ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"):
+        ("demi-vie sous la forme (A) de BC2, périmée (en vigueur : 275,8 tours, publiée 276, `socle.demi_vie.pi0.02`) ; "
+         "0,18 : entrée λ_w",
+         ("0,18", "272,5")),
+    ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"):
+        ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×1,90 = 1,000891^720, forme (A) de BC2, périmée (en vigueur : "
+         "1,000866^720 = 1,865, `finances.rayon.phi0.pi0.02`) ; ×1,42 : table T0",
+         ("1,90", "1,42")),
+    ("docs/blocs/finances_publiques.md", "| 6 | Fermeture du niveau d'activité (#4"):
+        (_ENTREES,
+         ("0,5",)),
+    ("docs/blocs/finances_publiques.md", "| 7 | Aucune vitesse d'ajustement ne dét"):
+        (_ENTREES,
+         ("0,3", "0,20", "0,5", "54,8")),
+    ("docs/blocs/finances_publiques.md", "| 9 | Charge d'intérêts : C23, C37 et C3"):
+        (_ENTREES,
+         ("0,5",)),
+    ("docs/blocs/finances_publiques.md", "| 14 | Grandeurs lues par les blocs 5 et"):
+        (_ENTREES,
+         ("0,8",)),
+    ("docs/blocs/finances_publiques.md", "   > *Annotation du 15/10/2026 (#65, rem"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `finances.phi_star.pi*`, "
+         "`finances.rayon.phi0.pi*`)",
+         ("0,997390", "0,997118", "0,997045", "0,174", "0,650", "1,001818", "1,011036")),
+    ("docs/blocs/finances_publiques.md", "     - *Annotation du 15/10/2026 (#65).*"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.grille.pire`) ; 1/Γ̄ à 2 %, 0,996705, inchangé, est relevé "
+         "(`socle.inv_gamma.pi0.02`)",
+         ("0,998732", "0,5", "0,998437", "0,5", "0,998802", "0,996922", "0,996234", "0,996234", "0,996705")),
+    ("docs/blocs/finances_publiques.md", "*Annotation du 15/10/2026 (#65).* Ligne "):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`)",
+         ("0,997118", "0,998732")),
+    ("docs/blocs/finances_publiques.md", "    - *Annotation du 15/10/2026 (#65 ; v"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `socle.grille.pire`)",
+         ("0,997390", "0,997118", "0,997045", "0,998732")),
+    ("docs/blocs/finances_publiques.md", "    - *Annotation du 15/10/2026 (#65).* "):
+        (_HISTORIQUE_65 + " (en vigueur : `finances.phi_star.pi*`)",
+         ("0,174", "0,650", "0,1305", "0,4871")),
+    ("docs/blocs/finances_publiques.md", "    > *Annotation du 05/10/2026 (`macro`"):
+        ("chiffres de la maquette de `jeu` (05/10/2026), antérieure à l'outil de #65, non remesurés",
+         ("0,43", "0,39")),
+    ("docs/blocs/finances_publiques.md", "     > *Annotation du 17/11/2026 (M34, #55, #"):
+        ("annotation du 17/11/2026 : valeurs sous la forme (A) de BC2, historiques (en vigueur : annotation du "
+         "30/11/2026, relevée ; `finances.rayon.phi*.pi*`, `finances.phi_star.pi*`)",
+         ("0,1", "0,25", "0,5", "1,000891", "1,000585", "1,000115", "0,999293", "0,997460", "1,008216", "1,007014",
+          "1,005077", "1,000784", "0,997414", "0,5", "0,25", "0,286", "0,632")),
+    ("docs/blocs/finances_publiques.md", "   - *Annotation du 15/10/2026 (#65, rem"):
+        (_HISTORIQUE_65 + " (en vigueur : `finances.rayon.phi*.pi*`)",
+         ("0,1", "0,25", "0,5", "1,001818", "1,000927", "0,999364", "0,998471", "0,997118", "1,011036", "1,009342",
+          "1,006885", "1,002898", "0,997045", "0,5")),
+    ("docs/blocs/finances_publiques.md", "    - *Annotation du 15/10/2026 (#65 ; c"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `finances.phi_star.pi*`)",
+         ("0,997390", "0,997118", "0,997045", "0,174", "0,650")),
+    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"):
+        (_AVANT_T1 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`) ; gain statique : "
+         "non relevé par la maquette",
+         ("0,997486", "0,998883", "0,2208")),
+    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"):
+        (_AVANT_T1 + " (en vigueur : `finances.phi_star.pi0.02`, `finances.phi_star.pi0.1`, "
+         "`finances.doublement.phi0.pi0.02`)",
+         ("0,131", "0,487", "381,6")),
+    ("docs/blocs/finances_publiques.md", "*Annotation du 15/10/2026 (#65, #107 ; d"):
+        (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`, "
+         "`finances.phi_star.pi*`)",
+         ("0,997118", "0,998732", "0,174", "0,650")),
+    ("docs/blocs/investissement.md", "  *Annotation du 15/10/2026 (#66, #65 ; "):
+        (_HISTORIQUE_65 + " ; variantes de F en vigueur publiées par la maquette (`variantes_F`)",
+         ("2,6", "0,04", "0,997100", "0,9971", "1,0511", "1,0522", "1,0530", "1,0528", "1,0538", "1,494670", "1,4991",
+          "1,492882", "1,4925", "3,8", "0,997896", "0,9980", "0,997975", "1,0032", "1,0041", "0,9971", "0,9980",
+          "1,07", "1,16")),
+    ("docs/blocs/investissement.md", "- **Contrôle de la forme fermée** : Div/"):
+        ("forme fermée et maquette conjointe de la fiche (J1), antérieure à l'outil de #65",
+         ("0,06262", "0,0626", "3,02", "0,06252")),
+    ("docs/blocs/investissement.md", "   - Effet net sur la demande à l'impact"):
+        ("calcul à la main sur la maquette conjointe de la fiche (J1), antérieure à l'outil de #65",
+         ("0,085", "0,193", "0,4")),
+    ("docs/blocs/menages.md", "  *Annotation du 04/10/2026 (validation "):
+        ("annotation du 04/10/2026, antérieure à l'outil de #65, à la calibration indicative ; 1,0415 est relevé "
+         "comme valeur d'origine (`instabilite17.a.n_a4.hausse`)",
+         ("1,09", "1,0415")),
+    ("docs/blocs/menages.md", "  *Annotation du 15/10/2026 (#65, remesu"):
+        (_HISTORIQUE_65 + " (en vigueur : annotation du 27/11/2026, relevée ; "
+         "`fiches.instabilite17.a.theta*`)",
+         ("0,8", "1,0907", "1,0726", "1,0415", "1,0349", "1,0304", "1,0058", "0,8", "1,0591", "1,0610")),
+}
 
 # Nombres recensés dans ces paragraphes qui ne sont ni un rayon, ni une période, ni une demi-vie, ni une
 # frontière de boucle conjointe : valeurs d'entrée de la maquette, autres grandeurs (trajectoires simulées,
@@ -1740,8 +2105,62 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-impots", "0,5"): "entrée : couverture φ = 0,5",
     ("sec:finances_publiques-impots", "0,1"): "pas du balayage de la fonction de fermeture, en point",
     ("sec:finances_publiques-impots", "0,05"): "pas d'une grille de balayage citée auparavant, en point",
-    ("sec:finances_publiques-impots", "381"): "temps de doublement à 2 % mesuré sur le moteur en régime linéaire, "
-                                              "non un chiffre de la maquette (381,6, relevé)",
+    ("sec:finances_publiques-impots", "381"): "temps de doublement à 2 % mesuré sur le moteur en régime linéaire à "
+                                              "la calibration indicative, non un chiffre de la maquette (le sien, "
+                                              "381,6, est barré ; en vigueur : 800,6, relevé)",
+    # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
+    ("sec:finances_publiques-conditions", "1,0008660"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "1,0076560"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "4264"): "période mesurée sur le moteur, non sur la maquette",
+    ("sec:finances_publiques-conditions", "6,7"): "résidu relatif de l'identification sur le moteur (6,7e−10)",
+    ("sec:finances_publiques-conditions", "2,6"): "résidu relatif de l'identification sur le moteur (2,6e−10)",
+    ("sec:finances_publiques-conditions", "1,84"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (1,84e−3)",
+    ("sec:finances_publiques-conditions", "3,30"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (3,30e−3)",
+    ("sec:finances_publiques-conditions", "1,17"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (1,17e−2)",
+    ("sec:finances_publiques-conditions", "0,434"): "maximum de |Δi_CB| sur le moteur, choc de 1 %",
+    ("sec:finances_publiques-conditions", "0,10"): "entrée : ϑ de la variante où le signe bascule",
+    # Lignes de fiches de `LIGNES_FICHES` (#116) : clé (fichier, nombre).
+    ("docs/blocs/finances_publiques.md", "0,1"): "entrée : couverture φ",
+    ("docs/blocs/finances_publiques.md", "0,25"): "entrée : couverture φ",
+    ("docs/blocs/finances_publiques.md", "0,5"): "entrée : couverture φ",
+    ("docs/blocs/calibration.md", "1,0008660"): "mesure du moteur en régime linéaire (forme (L)), non de la maquette",
+    ("docs/blocs/calibration.md", "1,0076560"): "mesure du moteur en régime linéaire (forme (L)), non de la maquette",
+    ("docs/blocs/calibration.md", "1,0008907"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
+    ("docs/blocs/calibration.md", "1,0082166"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
+    ("docs/blocs/calibration.md", "1,0008906"): "mesure du moteur sous la forme (A) (corroboration), non de la maquette",
+    ("docs/blocs/calibration.md", "1,0082205"): "mesure du moteur sous la forme (A) (corroboration), non de la maquette",
+    ("docs/blocs/calibration.md", "1,0275"): "lecture (a) à la calibration indicative (μ̄ = 0,25, λ_w = 1), citée "
+                                             "comme telle par le constat de #168",
+    ("docs/blocs/calibration.md", "1,0029"): "lecture (a) à la calibration indicative, citée comme telle",
+    ("docs/blocs/calibration.md", "1,0561"): "lecture (a) à la calibration indicative, citée comme telle",
+    ("docs/blocs/calibration.md", "1,0580"): "lecture (a) à la calibration indicative, citée comme telle",
+    ("docs/blocs/calibration.md", "0,586"): "frontière en ν_H à la calibration indicative, disparue à la table T1 "
+                                            "(sans objet au relevé : `instabilite17.frontiere_nu_H`)",
+    ("docs/blocs/calibration.md", "0,604"): "frontière en h à la calibration indicative, disparue à la table T1 "
+                                            "(sans objet au relevé : `instabilite17.frontiere_h`)",
+    ("docs/blocs/calibration.md", "0,924"): "μ̄ seul changé depuis la calibration indicative : variante que la "
+                                            "maquette ne publie pas (sonde du constat de #168)",
+    ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "
+                                            "maquette ne publie pas (sonde du constat de #168)",
+    ("docs/blocs/calibration.md", "0,8"): "entrée : θ_H",
+    ("docs/blocs/calibration.md", "0,997460"): "rayon sous la forme (A) de BC2, cité comme tel (en vigueur : 0,997490, "
+                                               "`socle.rayon.pi0.02.hausse`)",
+    ("docs/blocs/calibration.md", "0,25"): "entrée : μ̄ de la calibration indicative",
+    ("docs/blocs/calibration.md", "0,60"): "entrée : μ̄ de la table T1",
+    ("docs/blocs/calibration.md", "1,1"): "entrée : ν_H de la table T1",
+    ("docs/blocs/calibration.md", "0,18"): "entrée : λ_w de la table T1",
+    ("docs/blocs/calibration.md", "0,3"): "entrée : borne de l'intervalle balayé en ν_H et h",
+    ("docs/blocs/menages.md", "0,60"): "entrée : μ̄ de la table T1",
+    ("docs/blocs/menages.md", "0,15"): "entrée : ϑ de la table T1",
+    ("docs/blocs/menages.md", "1,1"): "entrée : ν_H de la table T1",
+    ("docs/blocs/menages.md", "0,18"): "entrée : λ_w de la table T1",
+    ("docs/blocs/menages.md", "0,8"): "entrée : θ_H",
+    ("docs/blocs/menages.md", "0,25"): "entrée : μ̄ de la calibration indicative",
+    ("docs/blocs/menages.md", "0,3"): "entrée : borne de l'intervalle balayé en ν_H et h",
+    ("docs/blocs/menages.md", "0,586"): "frontière en ν_H de la calibration indicative, citée comme disparue (sans "
+                                        "objet au relevé : `instabilite17.frontiere_nu_H`)",
+    ("docs/blocs/menages.md", "0,604"): "frontière en h de la calibration indicative, citée comme disparue (sans objet "
+                                        "au relevé : `instabilite17.frontiere_h`)",
 }
 
 
@@ -1823,6 +2242,15 @@ def recenser(lignes: list[str]) -> list[tuple[str, int, str]]:
     return [x for x in sortie if not (x in vus or vus.add(x))]
 
 
+def sans_barres_md(ligne: str) -> str:
+    """Ligne de fiche dont chaque valeur barrée, `~~…~~` (Markdown), est remplacée par des blancs, comme
+    `sans_barres` dans la spécification ; un `~~` non refermé est une erreur."""
+    propre = re.sub(r"~~.*?~~", lambda m: " " * len(m.group(0)), ligne)
+    if "~~" in propre:
+        raise ValueError(f"~~ non refermé : {ligne[propre.index('~~'):][:40]!r}")
+    return propre
+
+
 def lire_fiches() -> dict[str, list[str]]:
     return {f: (RACINE / f).read_text(encoding="utf-8").splitlines() for f in sorted({f for f, _ in LIGNES_FICHES})}
 
@@ -1839,9 +2267,10 @@ def lignes_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
 
 
 def recenser_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int, str]]:
-    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre)."""
+    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre), hors valeurs barrées
+    (`sans_barres_md`)."""
     return [(f, num, m.group(0)) for f, num in lignes_fiches(fiches)
-            for m in re.finditer(r"\d+,\d+", fiches[f][num - 1])]
+            for m in re.finditer(r"\d+,\d+", sans_barres_md(fiches[f][num - 1]))]
 
 
 def lignes_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[str]:
@@ -1849,7 +2278,48 @@ def lignes_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[s
     que `lignes_du_motif`)."""
     expression = re.compile(r"(?<![\d,])" + re.escape(motif.replace("{,}", ",")) + r"(?!\d)")
     return [f"{Path(f).name}:{num}" for f, num in lignes_fiches(fiches)
-            if f in ou and expression.search(fiches[f][num - 1])]
+            if f in ou and expression.search(sans_barres_md(fiches[f][num - 1]))]
+
+
+def lire_toutes_fiches() -> dict[str, list[str]]:
+    """Lignes de chaque fiche de `docs/blocs/`, par chemin relatif à la racine, dans l'ordre des noms."""
+    return {p.relative_to(RACINE).as_posix(): p.read_text(encoding="utf-8").splitlines()
+            for p in sorted(FICHES.glob("*.md"))}
+
+
+def lignes_citant_la_maquette(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
+    """(fichier, numéro de ligne, base 1) des lignes de fiche qui citent la maquette et portent un nombre décimal hors
+    valeur barrée (`sans_barres_md`) : chacune est relevée (`LIGNES_FICHES`) ou déclarée hors relevé
+    (`FICHES_HORS_RELEVE`).
+
+    Lecture (a) du critère de #116 (décision du mainteneur du 01/12/2026) : une ligne cite la maquette si elle la
+    nomme (`CITE_LA_MAQUETTE` : l'outil, son issue #65 ou « maquette conjointe ») ; une ligne qui porte des chiffres de
+    #65 sans la nommer n'est pas trouvée par cette règle et s'ajoute à la main (`LIGNES_SANS_NOM`, `lignes_sans_nom`).
+    """
+    return [(f, i) for f, lignes in fiches.items() for i, l in enumerate(lignes, 1)
+            if CITE_LA_MAQUETTE.search(l) and re.search(r"\d+,\d+", sans_barres_md(l))]
+
+
+def lignes_sans_nom(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
+    """(fichier, numéro de ligne, base 1) de chaque ligne de `LIGNES_SANS_NOM`, trouvée une seule fois."""
+    sortie = []
+    for fichier, debut in LIGNES_SANS_NOM:
+        trouve = [i + 1 for i, l in enumerate(fiches[fichier]) if l.startswith(debut)]
+        if len(trouve) != 1:
+            raise LookupError(f"ligne sans nom introuvable ou non unique : {fichier}, {debut!r} ({trouve})")
+        sortie.append((fichier, trouve[0]))
+    return sortie
+
+
+def lignes_hors_releve(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
+    """(fichier, numéro de ligne, base 1) de chaque ligne de `FICHES_HORS_RELEVE`, trouvée une seule fois."""
+    sortie = []
+    for fichier, debut in FICHES_HORS_RELEVE:
+        trouve = [i + 1 for i, l in enumerate(fiches[fichier]) if l.startswith(debut)]
+        if len(trouve) != 1:
+            raise LookupError(f"ligne de fiche hors relevé introuvable ou non unique : {fichier}, {debut!r} ({trouve})")
+        sortie.append((fichier, trouve[0]))
+    return sortie
 
 
 def lignes_du_motif(lignes: list[str], motif: str, ou: tuple[str, ...]) -> list[tuple[str, int]]:
@@ -1925,13 +2395,7 @@ def calculer() -> dict[str, object]:
     lignes, fiches = lire_spec(), lire_fiches()
     resultats = juger_origines([evaluer(c, lignes, fiches) for c in releve()])
     variantes = variantes_F()
-    residus = {
-        "offre": max(residu_point_fixe(carte_offre(m, p, s)) for m in M4 for p, s in
-                     (("fige", False), ("regle", False), ("regle", True), ("marge", True))),
-        "investissement": max(residu_point_fixe(carte_investissement(m, a)) for m in (0.6, 0.7, 0.8)
-                              for a in (2.0, 3.0)),
-        "menages": max(residu_point_fixe(carte_menages(th, r, l)) for th in (0.8, 1.0)
-                       for r in ("hausse", "baisse") for l in LECTURES),
+    residus = residus_cas_partiels() | {
         "socle": max(residu_point_fixe(carte_socle(parametres_socle(pi), r)) for pi in (0.0, 0.02, 0.10)
                      for r in ("hausse", "baisse")),
         "variantes_F": max(v["residu"] for v in variantes),
@@ -1956,6 +2420,7 @@ def calculer() -> dict[str, object]:
         "tenus_en_niveau": sorted({tuple(x["tenus_en_niveau"]) for regimes in lect.values()
                                    for x in regimes.values()}),
         "cas_controles": n_cas,
+        "cas_partiels": len(cas_partiels()),
         "tenus_hors_attendus": hors_tenus,
     }
     marge = marge_conjointe()
@@ -1978,9 +2443,9 @@ def _lectures_dict(x: LecturesSocle) -> dict[str, object]:
 def controles_tenus(r: dict[str, object]) -> list[str]:
     """Contrôles dont dépend le code de sortie ; liste vide si tous sont tenus."""
     echecs = []
-    pire = max(r["residus"].values())
-    if not pire <= TOL_POINT_FIXE:
-        echecs.append(f"point fixe non tenu : résidu {pire!r} > {TOL_POINT_FIXE:g}")
+    hors = {cle: v for cle, v in r["residus"].items() if not v <= TOL_POINT_FIXE}  # un NaN est hors tolérance
+    if hors:
+        echecs.append(f"point fixe non tenu : résidu {hors!r} > {TOL_POINT_FIXE:g}")
     if not max(r["racines_nominales"].values()) <= TOL_RACINE_NOMINALE:
         echecs.append(f"racine nominale non trouvée : {r['racines_nominales']!r}")
     c = r["controles"]
@@ -2017,15 +2482,16 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     p(f"Pas des différences finies : {PAS_RELATIF:g} relatif ; racine nominale |λ − 1| ≤ {TOL_RACINE_NOMINALE:g} ; "
       f"ν_G = {NU_G:g}")
     p("")
-    p("Résidus du point fixe (relatifs) : " + " ; ".join(f"{k} {v:.1e}" for k, v in r["residus"].items()))
+    p("Résidus du point fixe (relatifs) : " + " ; ".join(f"{k} {v:.1e}" for k, v in r["residus"].items())
+      + f" ; maquettes partielles sur {r['controles']['cas_partiels']} cartes publiées (`cas_partiels`)")
     p("Racine nominale, plus grand |λ − 1| : " + " ; ".join(f"{k} {v:.1e}" for k, v in r["racines_nominales"].items()))
     c = r["controles"]
     p(f"Variété invariante, max |gJ − g/Γ̄|/|g| : socle {c['residu_gauche']:.1e}, variantes de F "
       f"{c['residu_gauche_variantes']:.1e} (≤ {TOL_GAUCHE:g}) ; coudes, max |J⁺ − J⁻| : socle {c['coude']:.1e}, "
       f"variantes de F {c['coude_variantes']:.1e} (≤ {TOL_COUDE:g})")
     p(f"Stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)}, multiplicité {len(TENUS_ATTENDUS)}) et racine nominale "
-      f"de la variété, contrôlés sur {c['cas_controles']} cartes (socle, grille, compléments, φ, marge, variantes "
-      f"de F) : {len(c['tenus_hors_attendus'])} hors attendu")
+      f"de la variété, contrôlés sur {c['cas_controles']} cartes (socle, grille, compléments, φ, φ = 0 à ζ = 2, 20, "
+      f"ζ_c et ζ de la table, marge, variantes de F) : {len(c['tenus_hors_attendus'])} hors attendu")
     p("")
     p(f"{'chiffre':58} {'publié':>9} {'remesuré':>12} {'écart':>12}  verdict   lignes")
     for x in r["releve"]:
