@@ -1,10 +1,10 @@
 # Feuille de route : historique
 
-Tenu par `architect`. Ce fichier reçoit, **sans rien supprimer ni réécrire**, ce que la condensation de `docs/feuille-de-route.md` sort de la tête (issue #119, décision P76 du mainteneur du 14/11/2026). Il n'est pas lu par défaut : on y vient par un renvoi de la tête. Les numéros M-n, P-n et D-n y restent stables ; la décision qui fait foi pour un numéro M-n est la ligne du tableau de la tête (`docs/feuille-de-route.md` § 4, lue par `outils/concordance_spec_moteur.py`). *Annotation du 30/11/2026 (P388)* : pour M1 à M34, la ligne de la tête n'est plus qu'un index (numéro lu par `outils/concordance_spec_moteur.py`, objet, lieu) ; le texte qui fait foi est le tableau copié sans modification dans la partie J, complément du point d'étape après la fusion de la PR #218, § 4. Une décision M-n postérieure garde son texte dans la tête tant qu'elle n'en est pas sortie.
+Tenu par `architect`. Ce fichier reçoit, **sans rien supprimer ni réécrire**, ce que la condensation de `docs/feuille-de-route.md` sort de la tête (issue #119, décision P76 du mainteneur du 14/11/2026). Il n'est pas lu par défaut : on y vient par un renvoi de la tête. Les numéros M-n, P-n et D-n y restent stables ; la décision qui fait foi pour un numéro M-n est la ligne du tableau de la tête (`docs/feuille-de-route.md` § 4, lue par `outils/concordance_spec_moteur.py`). *Annotation du 30/11/2026 (P388)* : pour M1 à M34, la ligne de la tête n'est plus qu'un index (numéro lu par `outils/concordance_spec_moteur.py`, objet, lieu) ; le texte qui fait foi est le tableau copié sans modification dans la partie J, complément du point d'étape après la fusion de la PR #218, § 4. Une décision M-n postérieure garde son texte dans la tête tant qu'elle n'en est pas sortie. *Annotation du 30/11/2026 (P438)* : il en va de même pour M35 et M36, dont le texte qui fait foi est copié sans modification dans la partie J, complément des rangs 0 bis à 3 de la ligne 15, § 6.
 
 Chaque condensation ajoute une partie, la plus récente en tête. Une partie est figée.
 
-**Lecture des renvois.** Un renvoi daté d'avant le 14/11/2026 vers « la feuille de route, § n » (par exemple « § 4, P10 » dans une fiche, un ADR ou la spécification) se lit dans la partie A, au § de même numéro. Un renvoi à P74 à P86, ou à une branche fusionnée jusqu'à J3-a, absent de la tête, se lit dans la partie B (ajoutée le 14/11/2026). Un renvoi à la fiche de J3-c, au relevé d'issues du 14/11/2026 après la PR #117 ou à P87 à P99, absent de la tête, se lit dans la partie C (ajoutée le 14/11/2026, après la fusion de la PR #129). Un renvoi au plan de J3-d1 (rangs 0 à 8), à P100 à P118, aux mises à jour de la tête du 13/11 au 14/11/2026 ou aux lignes du § 7 de la PR #118 à la PR #128, absent de la tête, se lit dans la partie D (ajoutée le 15/11/2026, rang 8 de J3-d1). Un renvoi à la fiche de J3-d1 (état et critères à la fusion de la PR #136), au relevé d'issues du 14/11/2026 après la PR #129, à P119 à P146 ou aux mises à jour de la tête du 14/11/2026 après la PR #129 et du 15/11/2026 (rangs 4 et 5 de J3-d1), absent de la tête, se lit dans la partie E (ajoutée le 15/11/2026, point d'étape après la fusion de la PR #136). Un renvoi à P147 à P155, à la ligne du § 7 de la PR #129 ou aux mises à jour de la tête des rangs 0 et 1a de J3-d2, absent de la tête, se lit dans la partie E, complément du rang 8 de J3-d2. Un renvoi à la fiche de J3-d2 (plan, mesures du rang 5, critères et conditions d'arrêt, à la fusion de la PR #146), par exemple « `docs/feuille-de-route.md` § 1, critères de #132 » dans `tests/`, au relevé d'issues du 15/11/2026 après la PR #136, aux points ouverts du rang 8 de J3-d2 ou à la ligne du § 7 de la PR #136, absent de la tête, se lit dans la partie F (ajoutée le 16/11/2026, point d'étape après la fusion de la PR #146). Un renvoi à P172 à P181, aux questions Q1 à Q8 du 16/11/2026 ou aux points ouverts du rang 0 de la branche « forme du code », absent de la tête, se lit dans la partie F, complément du rang 9 de cette branche. Un renvoi à la fiche de la branche « forme du code » (plan, critères, conditions d'arrêt et résultats des rangs 6 à 9, à la fusion de la PR #151), au relevé d'issues du 16/11/2026 après la PR #146 (avec les réserves de la revue finale et les dépendances), à P182 à P199, aux points ouverts du rang 9 de cette branche ou à la ligne du § 7 de la PR #146, absent de la tête, se lit dans la partie G (ajoutée le 16/11/2026, point d'étape après la fusion de la PR #151). Un renvoi à P200 à P203, à P213 à P224, à la présentation des parties A à G tenue en tête de `docs/feuille-de-route.md` jusqu'au 16/11/2026, à l'erratum du commit `afa9e89`, aux paragraphes de renvoi vers les parties B à F ou aux lignes J0 à J2 des jalons, absent de la tête, se lit dans la partie G, complément du rang 1 de la branche « calibration ». Un renvoi à P204 à P212, à P225 à P241, aux mesures du rang 8 de la branche « calibration » (coût P57, canal rentier ↔ rayon, consignes pour `docwriter`), à la mise à jour de la tête du 17/11/2026 (rang 8) ou aux questions Q1 à Q9 du 16/11/2026, absent de la tête, se lit dans la partie G, complément du rang 11 de la branche « calibration ». Un renvoi à la fiche de la branche « calibration » (plan, critères, précisions prospectives de M34, mesures du rang 8, conditions d'arrêt et rangs 0 à 11, à la fusion de la PR #162), au relevé d'issues du 16/11/2026 après la PR #151 (avec les issues proposées 1 à 3 du rang 11, les points ouverts et les dépendances), aux points (a) à (d) soumis au mainteneur au rang 11 de la calibration (texte du 17/11/2026), à la mise à jour de la tête du 17/11/2026 (rang 11), à la ligne 11 du § 2 ou aux lignes du § 7 de la PR #151 et de la PR #162 avant sa fusion, absent de la tête, se lit dans la partie H (ajoutée le 26/11/2026, point d'étape après la fusion de la PR #162). Un renvoi au plan de J3-e1 tel que décidé (motif, forme R1 et options écartées, contrats partagés, critères d'acceptation, conditions d'arrêt, état des rangs avant le rang 10), à P242 à P245, à l'en-tête du relevé d'issues du 26/11/2026 et à ses dépendances, à la mise à jour de la tête du rang 1 de J3-e1 ou à la ligne du § 7 de la PR #162 après sa fusion, absent de la tête, se lit dans la partie H, complément du rang 10 de J3-e1. Un renvoi à la fiche de J3-e1 telle qu'à sa fusion (rangs 0 à 10, résultats contre les critères, escalades, vigilance), au texte de P242 à P266 et aux points ouverts du 26/11/2026 (rang 10 de J3-e1), au relevé d'issues du 26/11/2026 au rang 10 de J3-e1 et à ses dépendances, à la ligne 12 du § 2 avant la fusion, à la mise à jour de la tête du rang 10 de J3-e1 ou à la ligne du § 7 de la PR #174 avant sa fusion, absent de la tête, se lit dans la partie I (ajoutée le 26/11/2026, point d'étape après la fusion de la PR #174). Un renvoi au texte de P267 à P276 ou aux critères détaillés de #171, #173, #170 et #168 (rang 1 de la branche 12 bis), absent de la tête, se lit dans la partie I, complément du rang 10 de la branche 12 bis. Un renvoi à la fiche de la branche 12 bis telle qu'à sa fusion (plan, critères, conditions d'arrêt, état des rangs, escalades), à la ligne 12 bis du § 2 avant la fusion, à l'en-tête du relevé d'issues du rang 10 de la branche 12 bis, aux lignes des issues fermées par les PR #183 et #184 et aux dépendances d'alors, aux points ouverts du rang 10 ou à la mise à jour de la tête du rang 10 de la branche 12 bis, absent de la tête, se lit dans la partie I, complément du point d'étape après la fusion de la PR #184. Un renvoi au texte de P277 à P293, aux décisions de la session de la branche 12 bis, à l'état de la tête au point d'étape après la fusion de la PR #184 (en-tête, § 1, ligne 13 du § 2 avant la décision du plan, en-tête du relevé et lignes alors modifiées, dépendances, points ouverts), absent de la tête, se lit dans la partie I, complément du rang 1 de J3-e2. Un renvoi à la fiche de J3-e2 telle qu'à sa fusion (périmètre, rangs 0 à 9, résultats, critères, conditions d'arrêt, visa, escalades, vigilance), à la ligne 13 du § 2 avant la fusion, à la ligne 13 ter avant la décision de son plan (P312), à l'en-tête du relevé d'issues du rang 9 de J3-e2, aux lignes des issues fermées par la PR #193, aux issues proposées N2 à N6 avant leur création, aux dépendances du rang 9, au texte de P303 à P311, aux questions Q-a à Q-d, aux points ouverts du rang 9 de J3-e2, à la mise à jour de la tête du rang 9 de J3-e2 ou aux lignes du § 7 des PR #183 et #184, absent de la tête, se lit dans la partie J (ajoutée le 27/11/2026, point d'étape après la fusion de la PR #193). Un renvoi au tableau des rangs ou aux critères d'acceptation de la ligne 13 ter au rang 0 (avant P313, P314 et P318 à P321), au texte réservé de P313 et P314, aux points ouverts du rang 0 de la ligne 13 ter, aux index de P204 à P241, P242 à P266, P294 à P302 et P303 à P311, au paragraphe de P213 à P224, aux faits du rang 0, aux dépendances du rang 0, aux paragraphes d'introduction du § 2 et du § 7, à la mise à jour de la tête du rang 0 de la ligne 13 ter ou à la ligne du § 7 de la PR #196, absent de la tête, se lit dans la partie J, complément du rang 1 de la ligne 13 ter. Un renvoi aux critères d'acceptation de la ligne 13 ter précisés au rang 1 (commun, #185, #186, #188, #191 et #198, dont le critère P314 de #186), à la ligne des escalades du rang 1, aux dépendances du rang 1, aux faits du rang 1, aux points ouverts du rang 1 de la ligne 13 ter ou à la mise à jour de la tête du rang 1, absent de la tête, se lit dans la partie J, complément du rang 10 de la ligne 13 ter. Un renvoi à la fiche de la ligne 13 ter à sa fusion (rangs, ordre, critères d'acceptation et résultats du 28/11/2026, conditions d'arrêt, visa, escalades, vigilance), au texte de P312 à P322, aux confirmations et au visa du 28/11/2026, aux questions et aux points ouverts du rang 10 de la ligne 13 ter (dont les points (a) et (b), devenus #207 et #206), au relevé d'issues du 27/11/2026 (rang 0 de la ligne 13 ter), aux lignes des issues #185, #186, #188, #191, #198, #204 et #205 de ce relevé, aux lignes 13 ter, 14 et 18 du § 2 d'avant P323 et P326, aux dépendances du rang 10, à la mise à jour de la tête du rang 10 de la ligne 13 ter ou à la ligne du § 7 de la PR #193, absent de la tête, se lit dans la partie J, complément du rang 0 de la ligne 14. Un renvoi aux critères écrits avant l'essai au rang 1 de la ligne 14 (lignes (e) de I1 : I1-e1 à I1-e5, E-7a, E-7b, E-8a, E-8b ; #131, #139, #140), aux inventaires de I1 de `macro` et de `monnaie`, à l'origine de « 1,0015 » (#187), aux mesures déclarées faites avant ces critères, ou aux lignes de la tête du rang 0 de la ligne 14 remplacées au rang 1 (en-tête, périmètre, rangs 0 à 5, critères d'acceptation, vigilance, ligne 14 du § 2, relevé et lignes #114/#131, #169, #187 du § 3, points ouverts), absent de la tête, se lit dans la partie J, complément du rang 1 de la ligne 14. Un renvoi à la fiche de la ligne 14 au rang 1 (périmètre, tableau des rangs, ordre, critères d'acceptation, conditions d'arrêt, visa, escalades, vigilance), aux lignes 14 et 18 du § 2 au rang 1, à la ligne J3 du § 6 (liste des fusions de J3-a à J3-e2), à la ligne du § 7 de la PR #203 et au paragraphe d'introduction du § 7 d'avant le rang 9, aux lignes #80, #114/#131, #139/#140, #169, #187 et #209 du relevé d'avant le rang 9, aux dépendances du point d'étape après la fusion de la PR #203, aux paragraphes d'index de P172 à P322 (sous-sections « P200 et suivantes » à « P312 et suivantes »), au texte de P323 à P332, aux questions et aux points ouverts du rang 1 de la ligne 14 ou à la mise à jour de la tête du rang 1 de la ligne 14, absent de la tête, se lit dans la partie J, complément du rang 9 de la ligne 14. Un renvoi à la fiche de la ligne 14 à sa fusion (périmètre, rangs 0 à 9, revue finale, sortie du brouillon, vigilance), à la liste des numéros rappelés par les fiches des branches jusqu'à J3-e2, au texte de P333 à P354 et aux lectures sans numéro des rangs 2 à 7, aux lignes 14 à 16 et 18 du § 2 d'avant P355 et P366, aux paragraphes « Découpage de J3-e à J3-g » (P212) et « Issues à rédiger plus tard » d'avant P356, à l'en-tête du relevé du rang 9 de la ligne 14, aux lignes #87/#88/#111, #114/#131, #139/#140, #154, #169, #187, #195, #200, #209 et #210 à #215 de ce relevé, aux dépendances, questions et points ouverts du rang 9, à la ligne J3 du § 6 d'avant la fusion, à la mise à jour de la tête du second complément du rang 9, aux lignes du § 7 de la PR #208 en attente de fusion et de la PR #212, ou aux sondes de la relecture Fable du plan de la ligne 14 bis (P364), absent de la tête, se lit dans la partie J, complément du point d'étape après la fusion de la PR #208. Un renvoi à l'instruction du rang 1 de la ligne 14 bis (#195, #200, #154), aux critères et grilles écrits avant l'essai au rang 2 (#87, #210, #154) et aux mesures déclarées faites avant eux, au texte de P367 à P372, ou aux lignes de la tête du rang 0 de la ligne 14 bis remplacées aux rangs 1 et 2 (en-tête, rangs 1 et 2 du § 1, en-tête du relevé, en-tête des dépendances, dépendances levées et modifiées), absent de la tête, se lit dans la partie J, compléments du rang 1 et du rang 2 de la ligne 14 bis et décisions P367 et suivantes. Un renvoi aux rangs 3 à 10 de la ligne 14 bis (verdicts de #87, #210 et #154, mesures « après », escalades, suites et issues proposées du rang 10), au texte de P373 à P377, ou aux lignes de la tête des rangs 1 et 2 remplacées au rang 10 (en-tête, tableau des rangs et escalades du § 1, ligne 14 bis du § 2, lignes #87/#88/#111, #154, #195, #210 et #219 du relevé, dépendance ajoutée aux rangs 1 et 2, points ouverts du point d'étape après la fusion de la PR #208), absent de la tête, se lit dans la partie J, complément du rang 10 de la ligne 14 bis et décisions P373 et suivantes. Un renvoi à la fiche de la ligne 14 bis à sa fusion (périmètre, rangs 0 à 10, batteries, critères, conditions d'arrêt, sortie du brouillon, vigilance, escalades), au point d'étape d'`architect` du 30/11/2026 (mesures du § 0, sondes de #154 et de #195, fiche proposée de la ligne 14 ter, plan de l'ADR 0017, points ouverts de la passation, bascule de la tête), au **texte des décisions M1 à M34** et au paragraphe qui les introduisait, au texte de P355 à P366, aux lignes 14 bis, 15, 17 et 18 du § 2 d'avant P379, P384 et P385, au paragraphe « Ligne échelle effondrée », à l'en-tête du relevé des rangs 1 et 2 de la ligne 14 bis, aux lignes #81/#82, #87/#88/#111, #114/#131, #154, #190, #195, #200, #210, #216 et #219 de ce relevé, aux dépendances, questions et points ouverts du rang 10 de la ligne 14 bis, à la ligne J3 du § 6, à la mise à jour de la tête du rang 10 ou aux paragraphes d'introduction du § 7 et du § 8 d'avant le 30/11/2026, absent de la tête, se lit dans la partie J, complément du point d'étape après la fusion de la PR #218. Un renvoi aux dossiers du rang 1a ou aux faits du rang 1b de la ligne 14 ter, absent de la tête, se lit dans la partie J, complément des rangs 1a et 1b de la ligne 14 ter. Un renvoi aux avis de `macro`, de `monnaie` ou de `jeu` du rang 2 de la ligne 14 ter (#219, #154 ; formes D, A, AD, R et RD de E8 ; durée de i_CB < 0 ; plancher ; neutralité de ν_G), au texte de P378 à P391, ou aux lignes de la tête du rang 1b remplacées au rang 2, se lit dans la partie J, complément du rang 2 de la ligne 14 ter. Un renvoi aux critères C219 (P395), au texte de P392 à P401, aux lignes de la tête du rang 2 remplacées aux rangs 3 et 4 de la ligne 14 ter (en-tête, rangs 1a à 5 et escalades du § 1, ligne 14 ter du § 2, en-tête du relevé, lignes #81/#82, #154, #200 et #219, en-tête des dépendances, points ouverts) à l'index de P378 à P391, au paragraphe sur la lettre de `CLAUDE.md` et de `docs/exigences.md` ou aux lignes du § 7 des PR #208 et #217, absent de la tête, se lit dans la partie J, complément des rangs 3 et 4 de la ligne 14 ter. Un renvoi au texte de P402 à P410, ou aux lignes de la tête des rangs 3 et 4 remplacées aux rangs 5 à 9 de la ligne 14 ter (en-tête, rangs 5 à 9 et escalades du § 1, ligne 14 ter du § 2, lignes #154, #195, #200 et #219 du relevé, en-tête des dépendances, questions et points ouverts du § 4), absent de la tête, se lit dans la partie J, complément des rangs 5 à 9 de la ligne 14 ter.
+**Lecture des renvois.** Un renvoi daté d'avant le 14/11/2026 vers « la feuille de route, § n » (par exemple « § 4, P10 » dans une fiche, un ADR ou la spécification) se lit dans la partie A, au § de même numéro. Un renvoi à P74 à P86, ou à une branche fusionnée jusqu'à J3-a, absent de la tête, se lit dans la partie B (ajoutée le 14/11/2026). Un renvoi à la fiche de J3-c, au relevé d'issues du 14/11/2026 après la PR #117 ou à P87 à P99, absent de la tête, se lit dans la partie C (ajoutée le 14/11/2026, après la fusion de la PR #129). Un renvoi au plan de J3-d1 (rangs 0 à 8), à P100 à P118, aux mises à jour de la tête du 13/11 au 14/11/2026 ou aux lignes du § 7 de la PR #118 à la PR #128, absent de la tête, se lit dans la partie D (ajoutée le 15/11/2026, rang 8 de J3-d1). Un renvoi à la fiche de J3-d1 (état et critères à la fusion de la PR #136), au relevé d'issues du 14/11/2026 après la PR #129, à P119 à P146 ou aux mises à jour de la tête du 14/11/2026 après la PR #129 et du 15/11/2026 (rangs 4 et 5 de J3-d1), absent de la tête, se lit dans la partie E (ajoutée le 15/11/2026, point d'étape après la fusion de la PR #136). Un renvoi à P147 à P155, à la ligne du § 7 de la PR #129 ou aux mises à jour de la tête des rangs 0 et 1a de J3-d2, absent de la tête, se lit dans la partie E, complément du rang 8 de J3-d2. Un renvoi à la fiche de J3-d2 (plan, mesures du rang 5, critères et conditions d'arrêt, à la fusion de la PR #146), par exemple « `docs/feuille-de-route.md` § 1, critères de #132 » dans `tests/`, au relevé d'issues du 15/11/2026 après la PR #136, aux points ouverts du rang 8 de J3-d2 ou à la ligne du § 7 de la PR #136, absent de la tête, se lit dans la partie F (ajoutée le 16/11/2026, point d'étape après la fusion de la PR #146). Un renvoi à P172 à P181, aux questions Q1 à Q8 du 16/11/2026 ou aux points ouverts du rang 0 de la branche « forme du code », absent de la tête, se lit dans la partie F, complément du rang 9 de cette branche. Un renvoi à la fiche de la branche « forme du code » (plan, critères, conditions d'arrêt et résultats des rangs 6 à 9, à la fusion de la PR #151), au relevé d'issues du 16/11/2026 après la PR #146 (avec les réserves de la revue finale et les dépendances), à P182 à P199, aux points ouverts du rang 9 de cette branche ou à la ligne du § 7 de la PR #146, absent de la tête, se lit dans la partie G (ajoutée le 16/11/2026, point d'étape après la fusion de la PR #151). Un renvoi à P200 à P203, à P213 à P224, à la présentation des parties A à G tenue en tête de `docs/feuille-de-route.md` jusqu'au 16/11/2026, à l'erratum du commit `afa9e89`, aux paragraphes de renvoi vers les parties B à F ou aux lignes J0 à J2 des jalons, absent de la tête, se lit dans la partie G, complément du rang 1 de la branche « calibration ». Un renvoi à P204 à P212, à P225 à P241, aux mesures du rang 8 de la branche « calibration » (coût P57, canal rentier ↔ rayon, consignes pour `docwriter`), à la mise à jour de la tête du 17/11/2026 (rang 8) ou aux questions Q1 à Q9 du 16/11/2026, absent de la tête, se lit dans la partie G, complément du rang 11 de la branche « calibration ». Un renvoi à la fiche de la branche « calibration » (plan, critères, précisions prospectives de M34, mesures du rang 8, conditions d'arrêt et rangs 0 à 11, à la fusion de la PR #162), au relevé d'issues du 16/11/2026 après la PR #151 (avec les issues proposées 1 à 3 du rang 11, les points ouverts et les dépendances), aux points (a) à (d) soumis au mainteneur au rang 11 de la calibration (texte du 17/11/2026), à la mise à jour de la tête du 17/11/2026 (rang 11), à la ligne 11 du § 2 ou aux lignes du § 7 de la PR #151 et de la PR #162 avant sa fusion, absent de la tête, se lit dans la partie H (ajoutée le 26/11/2026, point d'étape après la fusion de la PR #162). Un renvoi au plan de J3-e1 tel que décidé (motif, forme R1 et options écartées, contrats partagés, critères d'acceptation, conditions d'arrêt, état des rangs avant le rang 10), à P242 à P245, à l'en-tête du relevé d'issues du 26/11/2026 et à ses dépendances, à la mise à jour de la tête du rang 1 de J3-e1 ou à la ligne du § 7 de la PR #162 après sa fusion, absent de la tête, se lit dans la partie H, complément du rang 10 de J3-e1. Un renvoi à la fiche de J3-e1 telle qu'à sa fusion (rangs 0 à 10, résultats contre les critères, escalades, vigilance), au texte de P242 à P266 et aux points ouverts du 26/11/2026 (rang 10 de J3-e1), au relevé d'issues du 26/11/2026 au rang 10 de J3-e1 et à ses dépendances, à la ligne 12 du § 2 avant la fusion, à la mise à jour de la tête du rang 10 de J3-e1 ou à la ligne du § 7 de la PR #174 avant sa fusion, absent de la tête, se lit dans la partie I (ajoutée le 26/11/2026, point d'étape après la fusion de la PR #174). Un renvoi au texte de P267 à P276 ou aux critères détaillés de #171, #173, #170 et #168 (rang 1 de la branche 12 bis), absent de la tête, se lit dans la partie I, complément du rang 10 de la branche 12 bis. Un renvoi à la fiche de la branche 12 bis telle qu'à sa fusion (plan, critères, conditions d'arrêt, état des rangs, escalades), à la ligne 12 bis du § 2 avant la fusion, à l'en-tête du relevé d'issues du rang 10 de la branche 12 bis, aux lignes des issues fermées par les PR #183 et #184 et aux dépendances d'alors, aux points ouverts du rang 10 ou à la mise à jour de la tête du rang 10 de la branche 12 bis, absent de la tête, se lit dans la partie I, complément du point d'étape après la fusion de la PR #184. Un renvoi au texte de P277 à P293, aux décisions de la session de la branche 12 bis, à l'état de la tête au point d'étape après la fusion de la PR #184 (en-tête, § 1, ligne 13 du § 2 avant la décision du plan, en-tête du relevé et lignes alors modifiées, dépendances, points ouverts), absent de la tête, se lit dans la partie I, complément du rang 1 de J3-e2. Un renvoi à la fiche de J3-e2 telle qu'à sa fusion (périmètre, rangs 0 à 9, résultats, critères, conditions d'arrêt, visa, escalades, vigilance), à la ligne 13 du § 2 avant la fusion, à la ligne 13 ter avant la décision de son plan (P312), à l'en-tête du relevé d'issues du rang 9 de J3-e2, aux lignes des issues fermées par la PR #193, aux issues proposées N2 à N6 avant leur création, aux dépendances du rang 9, au texte de P303 à P311, aux questions Q-a à Q-d, aux points ouverts du rang 9 de J3-e2, à la mise à jour de la tête du rang 9 de J3-e2 ou aux lignes du § 7 des PR #183 et #184, absent de la tête, se lit dans la partie J (ajoutée le 27/11/2026, point d'étape après la fusion de la PR #193). Un renvoi au tableau des rangs ou aux critères d'acceptation de la ligne 13 ter au rang 0 (avant P313, P314 et P318 à P321), au texte réservé de P313 et P314, aux points ouverts du rang 0 de la ligne 13 ter, aux index de P204 à P241, P242 à P266, P294 à P302 et P303 à P311, au paragraphe de P213 à P224, aux faits du rang 0, aux dépendances du rang 0, aux paragraphes d'introduction du § 2 et du § 7, à la mise à jour de la tête du rang 0 de la ligne 13 ter ou à la ligne du § 7 de la PR #196, absent de la tête, se lit dans la partie J, complément du rang 1 de la ligne 13 ter. Un renvoi aux critères d'acceptation de la ligne 13 ter précisés au rang 1 (commun, #185, #186, #188, #191 et #198, dont le critère P314 de #186), à la ligne des escalades du rang 1, aux dépendances du rang 1, aux faits du rang 1, aux points ouverts du rang 1 de la ligne 13 ter ou à la mise à jour de la tête du rang 1, absent de la tête, se lit dans la partie J, complément du rang 10 de la ligne 13 ter. Un renvoi à la fiche de la ligne 13 ter à sa fusion (rangs, ordre, critères d'acceptation et résultats du 28/11/2026, conditions d'arrêt, visa, escalades, vigilance), au texte de P312 à P322, aux confirmations et au visa du 28/11/2026, aux questions et aux points ouverts du rang 10 de la ligne 13 ter (dont les points (a) et (b), devenus #207 et #206), au relevé d'issues du 27/11/2026 (rang 0 de la ligne 13 ter), aux lignes des issues #185, #186, #188, #191, #198, #204 et #205 de ce relevé, aux lignes 13 ter, 14 et 18 du § 2 d'avant P323 et P326, aux dépendances du rang 10, à la mise à jour de la tête du rang 10 de la ligne 13 ter ou à la ligne du § 7 de la PR #193, absent de la tête, se lit dans la partie J, complément du rang 0 de la ligne 14. Un renvoi aux critères écrits avant l'essai au rang 1 de la ligne 14 (lignes (e) de I1 : I1-e1 à I1-e5, E-7a, E-7b, E-8a, E-8b ; #131, #139, #140), aux inventaires de I1 de `macro` et de `monnaie`, à l'origine de « 1,0015 » (#187), aux mesures déclarées faites avant ces critères, ou aux lignes de la tête du rang 0 de la ligne 14 remplacées au rang 1 (en-tête, périmètre, rangs 0 à 5, critères d'acceptation, vigilance, ligne 14 du § 2, relevé et lignes #114/#131, #169, #187 du § 3, points ouverts), absent de la tête, se lit dans la partie J, complément du rang 1 de la ligne 14. Un renvoi à la fiche de la ligne 14 au rang 1 (périmètre, tableau des rangs, ordre, critères d'acceptation, conditions d'arrêt, visa, escalades, vigilance), aux lignes 14 et 18 du § 2 au rang 1, à la ligne J3 du § 6 (liste des fusions de J3-a à J3-e2), à la ligne du § 7 de la PR #203 et au paragraphe d'introduction du § 7 d'avant le rang 9, aux lignes #80, #114/#131, #139/#140, #169, #187 et #209 du relevé d'avant le rang 9, aux dépendances du point d'étape après la fusion de la PR #203, aux paragraphes d'index de P172 à P322 (sous-sections « P200 et suivantes » à « P312 et suivantes »), au texte de P323 à P332, aux questions et aux points ouverts du rang 1 de la ligne 14 ou à la mise à jour de la tête du rang 1 de la ligne 14, absent de la tête, se lit dans la partie J, complément du rang 9 de la ligne 14. Un renvoi à la fiche de la ligne 14 à sa fusion (périmètre, rangs 0 à 9, revue finale, sortie du brouillon, vigilance), à la liste des numéros rappelés par les fiches des branches jusqu'à J3-e2, au texte de P333 à P354 et aux lectures sans numéro des rangs 2 à 7, aux lignes 14 à 16 et 18 du § 2 d'avant P355 et P366, aux paragraphes « Découpage de J3-e à J3-g » (P212) et « Issues à rédiger plus tard » d'avant P356, à l'en-tête du relevé du rang 9 de la ligne 14, aux lignes #87/#88/#111, #114/#131, #139/#140, #154, #169, #187, #195, #200, #209 et #210 à #215 de ce relevé, aux dépendances, questions et points ouverts du rang 9, à la ligne J3 du § 6 d'avant la fusion, à la mise à jour de la tête du second complément du rang 9, aux lignes du § 7 de la PR #208 en attente de fusion et de la PR #212, ou aux sondes de la relecture Fable du plan de la ligne 14 bis (P364), absent de la tête, se lit dans la partie J, complément du point d'étape après la fusion de la PR #208. Un renvoi à l'instruction du rang 1 de la ligne 14 bis (#195, #200, #154), aux critères et grilles écrits avant l'essai au rang 2 (#87, #210, #154) et aux mesures déclarées faites avant eux, au texte de P367 à P372, ou aux lignes de la tête du rang 0 de la ligne 14 bis remplacées aux rangs 1 et 2 (en-tête, rangs 1 et 2 du § 1, en-tête du relevé, en-tête des dépendances, dépendances levées et modifiées), absent de la tête, se lit dans la partie J, compléments du rang 1 et du rang 2 de la ligne 14 bis et décisions P367 et suivantes. Un renvoi aux rangs 3 à 10 de la ligne 14 bis (verdicts de #87, #210 et #154, mesures « après », escalades, suites et issues proposées du rang 10), au texte de P373 à P377, ou aux lignes de la tête des rangs 1 et 2 remplacées au rang 10 (en-tête, tableau des rangs et escalades du § 1, ligne 14 bis du § 2, lignes #87/#88/#111, #154, #195, #210 et #219 du relevé, dépendance ajoutée aux rangs 1 et 2, points ouverts du point d'étape après la fusion de la PR #208), absent de la tête, se lit dans la partie J, complément du rang 10 de la ligne 14 bis et décisions P373 et suivantes. Un renvoi à la fiche de la ligne 14 bis à sa fusion (périmètre, rangs 0 à 10, batteries, critères, conditions d'arrêt, sortie du brouillon, vigilance, escalades), au point d'étape d'`architect` du 30/11/2026 (mesures du § 0, sondes de #154 et de #195, fiche proposée de la ligne 14 ter, plan de l'ADR 0017, points ouverts de la passation, bascule de la tête), au **texte des décisions M1 à M34** et au paragraphe qui les introduisait, au texte de P355 à P366, aux lignes 14 bis, 15, 17 et 18 du § 2 d'avant P379, P384 et P385, au paragraphe « Ligne échelle effondrée », à l'en-tête du relevé des rangs 1 et 2 de la ligne 14 bis, aux lignes #81/#82, #87/#88/#111, #114/#131, #154, #190, #195, #200, #210, #216 et #219 de ce relevé, aux dépendances, questions et points ouverts du rang 10 de la ligne 14 bis, à la ligne J3 du § 6, à la mise à jour de la tête du rang 10 ou aux paragraphes d'introduction du § 7 et du § 8 d'avant le 30/11/2026, absent de la tête, se lit dans la partie J, complément du point d'étape après la fusion de la PR #218. Un renvoi aux dossiers du rang 1a ou aux faits du rang 1b de la ligne 14 ter, absent de la tête, se lit dans la partie J, complément des rangs 1a et 1b de la ligne 14 ter. Un renvoi aux avis de `macro`, de `monnaie` ou de `jeu` du rang 2 de la ligne 14 ter (#219, #154 ; formes D, A, AD, R et RD de E8 ; durée de i_CB < 0 ; plancher ; neutralité de ν_G), au texte de P378 à P391, ou aux lignes de la tête du rang 1b remplacées au rang 2, se lit dans la partie J, complément du rang 2 de la ligne 14 ter. Un renvoi aux critères C219 (P395), au texte de P392 à P401, aux lignes de la tête du rang 2 remplacées aux rangs 3 et 4 de la ligne 14 ter (en-tête, rangs 1a à 5 et escalades du § 1, ligne 14 ter du § 2, en-tête du relevé, lignes #81/#82, #154, #200 et #219, en-tête des dépendances, points ouverts) à l'index de P378 à P391, au paragraphe sur la lettre de `CLAUDE.md` et de `docs/exigences.md` ou aux lignes du § 7 des PR #208 et #217, absent de la tête, se lit dans la partie J, complément des rangs 3 et 4 de la ligne 14 ter. Un renvoi au texte de P402 à P410, ou aux lignes de la tête des rangs 3 et 4 remplacées aux rangs 5 à 9 de la ligne 14 ter (en-tête, rangs 5 à 9 et escalades du § 1, ligne 14 ter du § 2, lignes #154, #195, #200 et #219 du relevé, en-tête des dépendances, questions et points ouverts du § 4), absent de la tête, se lit dans la partie J, complément des rangs 5 à 9 de la ligne 14 ter. Un renvoi à la fiche de la ligne 14 ter à sa fusion (périmètre, rangs 0 à 9, ordre, critères, conditions d'arrêt, sortie du brouillon, vigilance, escalades), au point d'étape d'`architect` du 30/11/2026 après la fusion de la PR #221 (constats du § 0, placements de #225 à #229, correction sur #220 et `classer_l_arret`, plan proposé de la ligne 15, issue S1 proposée, décisions demandées), à l'avis de `monnaie` du 30/11/2026 sur #131 (points 1 et 3 ; formes (A), (L) et (L') ; règle d'unités), aux index de P355 à P377, au texte de P411 à P414, aux lignes 14 ter, 15 et 17 du § 2 d'avant P416 et P419, aux paragraphes « J4, ligne refus typés » et « Issues à rédiger plus tard » d'avant P417 et P418, à l'en-tête du relevé du rang 4 de la ligne 14 ter, aux lignes #81/#82, #110, #114/#131, #116/#147, #125, #154, #163, #180, #190, #194, #195, #200, #215, #219, #220 et #225 de ce relevé, aux dépendances, questions et points ouverts du rang 9 de la ligne 14 ter, à la ligne J3 du § 6, à la mise à jour de la tête du rang 9 de la ligne 14 ter, à la ligne du § 7 de la PR #218, aux paragraphes d'introduction du § 2 et du § 7 ou à la dernière ligne du § 8 d'avant le rang 0 de la ligne 15, absent de la tête, se lit dans la partie J, complément du point d'étape après la fusion de la PR #221. Un renvoi au texte de P415 à P427, à l'avis de `macro-approfondi` du rang 1 de la ligne 15 (critères de S1 et de #147, règle d'unités), à la relecture de P426 par `monnaie`, ou aux lignes de la fiche (en-tête, rangs 1, 4, 5, 7 et 9, critères d'acceptation 2 et 5, conditions d'arrêt, escalades), questions et points ouverts du rang 0 de la ligne 15, absent de la tête, se lit dans la partie J, complément du rang 1 de la ligne 15. Un renvoi au texte de M35, de M36 ou de P428 à P431, à l'énoncé destiné au joueur (P436, P439), au contrôle de `monnaie` sur le rang 2, aux écarts restants du rang 9, à l'avis de `macro` ou à l'audit du rang 3, ou aux lignes de la fiche (en-tête, rangs 0 bis, 2, 3, 5 et 9, escalades), questions et points ouverts du rang 1 de la ligne 15, absent de la tête, se lit dans la partie J, complément des rangs 0 bis à 3 de la ligne 15. Un renvoi au texte de P432 à P441, au contrôle complet de `monnaie` sur le rang 2, à la validation de `monnaie` ou de `macro` ou à la relecture de `monnaie` du rang 9 partiel, ou aux lignes de la fiche (en-tête, rangs 3 et 9, escalades), à la ligne 15 du § 2, aux issues proposées, aux questions et aux points ouverts des rangs 0 bis à 3 de la ligne 15, absent de la tête, se lit dans la partie J, complément du rang 3 (tests) et du rang 9 partiel de la ligne 15. Un renvoi à la passation de la session principale du 01/12/2026 (rangs 4 à 10 de la ligne 15 : commits, mesures du rang 8, résultats de S1 et de C62, issues proposées, escalades), à l'index d'une ligne de P392 à P441, ou aux lignes de la fiche (en-tête, paragraphe d'en-tête, rangs 2 à 11, escalades), à la ligne 15 du § 2, aux issues proposées, aux questions et aux points ouverts du rang 3 (tests) et du rang 9 partiel de la ligne 15, absent de la tête, se lit dans la partie J, complément du rang 11 de la ligne 15.
 
 ## Partie J : extraits de la tête sortis le 27/11/2026 (point d'étape après la fusion de la PR #193, rang 0 de la ligne 13 ter), figés
 
@@ -2136,6 +2136,1557 @@ Décisions du mainteneur du 30/11/2026 au rang 4 (#219), consignées d'après le
 - **P408** : **publication**, par chaque ligne du banc C219, du nombre de pas où les lectures de signe max(0 ; i_CB B/n_a) et max(0 ; −Π^CB) mordent (ν_G = 1,15 : 14/8/0 sous T1 et T1', 104/15/0 sous T2, à π\* = 0/2/10 %) ;
 - **P409** : issue **#225** créée (docstring du banc « socle complet D » d'`outils/empreintes_des_bancs.py`), à traiter en **correctif rapide** hors branche ;
 - **P410** : constats mineurs du rang 4 (n1, n2 d'`audit` ; R7 de `macro`) appliqués **par la session**, sans nouvelle reprise `coder`, sur le précédent de la PR #218 (passation du 30/11/2026), puis relus par `audit` : conforme, aucun constat (complément de la passation).
+
+### Complément sorti le 30/11/2026 au point d'étape après la fusion de la PR #221 (rang 0 de la ligne 15, `claude/j3-f1a-linearisation`, depuis `main` = `382096d`)
+
+Les deux premières sous-sections ne sont pas des extraits de la tête. Elles reproduisent le point d'étape d'`architect-approfondi` du 30/11/2026 (constats mesurés du § 0, placements de #225 à #229, correction sur #220, plan proposé de la ligne 15, issue S1 proposée, décisions demandées, preuves), titres décalés de trois niveaux, et l'avis de `monnaie-approfondi` du même jour sur #131 (points 1 et 3), sous un titre ajouté, ses titres décalés de quatre niveaux ; rien d'autre n'est modifié. Ces deux textes ont été rédigés dans le bloc-notes de la session, qui ne se conserve pas ; les chemins `scratchpad/…` qu'ils citent désignent ce bloc-notes, perdu. Les décisions prises sur ces textes sont P415 à P427 (tête, § 4). Le mainteneur a suivi les recommandations du point d'étape, avec ces écarts : P415 retient (L) sur l'avis de `monnaie`, qui corrige l'« effet attendu » du point d'étape (transitions changées au premier ordre, d'un facteur relatif ≈ π̄/(1 + π̄), et non au second ordre ; l'identité au bit sans choc ne tient pas, écart ≤ 1,4e−15 sur 720 pas) ; #227 va au J4, ligne « refus typés », après instruction (P418) ; le correctif rapide de #225 a été fait pendant le point d'étape (PR #230, P420), si bien qu'une fusion de `main` dans la branche de travail suivra. L'issue S1 proposée au § 2.6 a été créée le 30/11/2026 : #231 (P417). La fiche de la tête (§ 1) porte ces corrections, ainsi que le registre des prix dans la carte au rang 5 (avis de `monnaie`, § 6). Les sous-sections suivantes sont copiées sans modification depuis la tête à `382096d` (identique à `cd5718c`, tête de la PR #221), pour tenir la tête sous son plafond (P76 ; P327 : complément de la partie J, sans partie K ; titres décalés de deux niveaux, lignes de tableau extraites avec leur en-tête) ; leurs renvois « § n » se lisent dans la tête à `382096d` (`git show 382096d:docs/feuille-de-route.md`). P411 à P414 restent en vigueur ; la tête en garde un index d'une ligne par décision.
+
+#### Point d'étape après la fusion de la PR #221, et plan de la ligne 15 (J3-f1a)
+
+> *Rédigé par l'agent architect-approfondi (IA), 30/11/2026. Rien n'a été écrit dans le dépôt.*
+
+##### 0. Constats mesurés au relevé (30/11/2026, entre 17:25 et 17:35 UTC)
+
+- `main` = `382096d`. C'est un commit de fusion, de parents `5690177` et `cd5718c`, daté du 30/11/2026 à 17:22:54 UTC (`gh api …/commits/382096d`). La branche compte **19 commits hors fusion** depuis `5690177` : 3 `code:`, 2 `tests:`, 13 `docs:` et 1 `claude:` (`8f54cbd`). Aucune fusion de `main` dans la branche (`git log 5690177..cd5718c`).
+- CI de la PR : le run de `cd5718c` est vert (15:47:43 → 15:56:24 UTC, soit 8 min 41 s). Le run de `f96d24b` a été annulé, remplacé par celui de `cd5718c`. Le run de `fc7a7ce` est vert. **CI de `main` à `382096d` : encore `in_progress` à 17:31 UTC** (`gh run list --branch main`), à vérifier avant le rang 0.
+- Les issues #195, #200, #219 et #154 sont fermées le 30/11/2026 entre 17:22:58 et 17:23:03 UTC, et ce sont les seules fermées depuis la fusion de la PR #218. #87 et #210 avaient été fermées à 06:03.
+- **74 issues ouvertes** hors PR. Au relevé du rang 4, il y en avait 74 ; −4 fermées, +4 créées (#226 à #229). Aucune PR ouverte.
+- **#225 est toujours ouverte** : le correctif rapide de P409 n'a pas été fait (aucune fusion de `main` dans la branche, aucune PR).
+- Branches distantes (`git ls-remote --heads origin`, `gh api …/branches`) : il ne reste que **`main`** et **`ccr-e5be5328-tvkv0d`** (`caa6cce`). `claude/j3-f2c-echelle-effondree` et `ccr-be3a358b-dd929y` n'existent plus à distance, et `ccr-4cd8c5ed-ps5lxc`, la branche de la présente session, n'a jamais été poussée.
+
+##### 1. Point d'étape
+
+###### 1.1 Ligne proposée pour le § 7
+
+| Branche | PR | Jalon | Fusion | Détail |
+|---|---|---|---|---|
+| `claude/j3-f2c-echelle-effondree` | #221 | J3 (ligne 14 ter, J3-f2c « échelle effondrée et Trésor vidé ») | **30/11/2026, 17:22 UTC, commit de fusion `382096d`** (parents `5690177`, `cd5718c`) | Fermées : #195, #200, #219, #154, et elles seules (relevé du 30/11/2026, 17:23 UTC) ; #154 fermée sur visa exprès (P381, P411). 19 commits hors fusion (3 `code:`, 2 `tests:`, 13 `docs:`, 1 `claude:`). ADR 0017, M35, M36 ; P378 à P414. Fable : 1 sur 3. CI verte à `cd5718c` ; dernier run de la PR : 8 min 41 s (15:47 → 15:56 UTC). Rangs, verdicts et mesures : historique, partie J, complément du point d'étape après la fusion de la PR #221. Issues nées : #220, #222 à #229. |
+
+La ligne de la PR #218 passe à l'historique avec le § 1 actuel, selon l'usage des compléments.
+
+###### 1.2 Report et placement de #226 à #229 (et #225)
+
+| Issue | Objet | Placement proposé | Motif |
+|---|---|---|---|
+| #226 | Résolveur sous E8 RD : B > 0 supposé, D2 < 0 rendu sans refus | **Instruction de fond hors branche** (`monnaie` pilote, `macro` consulté : condition d'existence déclarée ou branches manquantes), puis **J4, ligne « refus typés hors du sentier »**, avec #194 | Le livrable est un refus typé (`EtatStationnaireInexistant`) avec la condition violée, c'est-à-dire la famille de #194. **Ne bloque pas S1** : mesure faite à la table de référence, π̄ = 0 / 2 / 10 % : i_CB = 0,0100 / 0,0302 / 0,1110, B = 2,571 / 4,285 / 7,120, M^G = 0,242 / 0,253 / 0,313, tous > 0 (sonde par `initial.resolution`, sortie ci-dessous, § 5). D2 = 1 − ν_G \|i_CB\|/(n_a Γ̄) ne devient négatif que pour \|i_CB\| > n_a Γ̄/ν_G ≈ 10,4 par an (lecture de `stationnaire.py:457-463`). |
+| #227 | Niveau e_0 de l'identité cumulée non contrôlé à la construction | **Instruction hors branche** (`macro` pilote, bloc 1 ; options (i) contrôle dans `scenarios/` ou (ii) déclaration), puis **J4, ligne « refus typés »** si (i), ou commit `docs:` de la ligne 15 si (ii) | L'issue elle-même dit « Recoupe #194 (refus du scénario) ». Elle ne touche pas S1 : `carte_du_moteur` recalcule V^flux = V^stock (`outils/linearisation.py:114-116`). |
+| #228 | Coût du noyau seul en CI ; cache de `_flux_des_postes` | **J3-g1**, avec #110 | Critère « identique au bit », mesure de coût. C'est le placement proposé par l'issue. |
+| #229 | Hypothèse ε < 1 du premier temps | **J3-g1**, avec #228 (même règle de l'ADR 0017). Option à faire trancher par `macro` avant J3-g1 ; **recommandation (ii)** : domaine 0 < ε < 1 refusé au chargement, sans coût au pas | Les options (i) et (ii) n'ont aucun effet sur la trajectoire. (iii) touche le chemin chaud, ce qui relève aussi de J3-g1. |
+| #225 | Docstring du banc « socle complet D » | **Correctif rapide hors branche, avant le rang 0** (P409), puisqu'aucune branche de travail n'est ouverte : il n'y aura pas de fusion de `main` à faire ensuite | Les trois conditions du correctif rapide tiennent : résultats identiques, un seul domaine (`code:`), aucune documentation de fond. |
+
+**J3-g1 passerait à huit éléments** (#110, #156, #159, #160, #161, #220, #228, #229). Son redécoupage est déjà prévu au point d'étape qui la précède (§ 2, ligne 17) ; il n'est pas fait ici.
+
+###### 1.3 Correction proposée sur #220 et `classer_l_arret`
+
+Constat vérifié par `grep` :
+- `REGLES_DE_LA_FAMILLE_195` et la classe « famille de #195 » sont dans **`tests/invariants/test_bornes_sous_chocs.py:119-139`**, pas dans `src/` ;
+- `classer_l_arret` est appelée pour #87 (l. 384), pour #210 (l. 916) et pour **#154** (l. 1446) ;
+- elle est testée l. 143-172.
+
+La phrase de la feuille de route § 2, ligne 17 (« #220 après la ligne 14 ter, qui retire la « famille de #195 » de `classer_l_arret` ») est donc fausse. Le corps de #220 était conditionnel (« Si la ligne 14 ter retire d'abord… »), il ne demande pas de correction.
+
+Texte proposé pour la ligne 17, colonne « Motif » :
+> « … #220 après la ligne 14 ter. La ligne 14 ter **n'a pas** retiré la « famille de #195 » de `classer_l_arret` (`tests/invariants/test_bornes_sous_chocs.py:119-139`) : les jugements de #87, #210 et #154 la lisent encore (l. 384, 916, 1446). Depuis M35, aucun arrêt de cette famille n'est observé (banc de #195 sans arrêt, `0642ee6`). Son maintien comme classe de garde, ou son retrait avec ses gabarits de publication, se décide au point d'étape qui précède J3-g1 ; le point 1 de #220 se fait sur le fichier tel qu'il est. »
+
+Il faut aussi remplacer, au § 3 (dépendances), « #220 → J3-g1, après la ligne 14 ter (`classer_l_arret`) » par « #220 → J3-g1 (sort de la classe « famille de #195 » à décider au point d'étape qui précède J3-g1) ».
+
+###### 1.4 Tableau de couverture (issues nouvelles ou dont le statut change)
+
+| Issue | Statut au 30/11/2026 | Tâche | Branche prévue |
+|---|---|---|---|
+| #195, #200, #219 | fermées par la PR #221 (`382096d`) | — | réalisées (ligne 14 ter) |
+| #154 | fermée par la PR #221, sur visa exprès (P381, P411) | — | réalisée |
+| #226 | nouvelle (`bug`) | instruction `monnaie`, puis refus typé | hors branche, puis J4 « refus typés » |
+| #227 | nouvelle | instruction `macro`, option (i) ou (ii) | hors branche, puis J4 « refus typés » ou `docs:` |
+| #228 | nouvelle | remesure en CI, cache évalué | J3-g1 (ligne 17) |
+| #229 | nouvelle (`documentation`) | option (ii) recommandée | J3-g1 (ligne 17) |
+| #225 | ouverte, correctif rapide non fait | docstring | correctif rapide avant le rang 0 |
+| #220 | inchangée ; texte de la feuille de route corrigé (§ 1.3) | — | J3-g1 |
+| #131 | points 1 et 3 : décision (A) ou (L) en attente ; instruction de P390 non tracée au § 8 | décision avant le rang 0 ; avis de `monnaie` sur le point 3 | **ligne 15**, rang 2 |
+| #125 | point 2 seul restant (`Closes`) ; Q-b et Q-c en dépendent | `facteur_de_tendance` aligné sur le produit du moteur | **ligne 15**, rang 3 |
+| #116 | inchangée | relevé des annotations, résidu des cartes partielles | **ligne 15**, rang 4 |
+| #147 | inchangée ; définition de l'écart d'homogénéité à fixer avant l'essai (commentaire du 15/11/2026) | C62 en régime linéaire, harmonisation « 63 tours » | **ligne 15**, rang 7 |
+| S1 (à créer) | à rédiger à ce point d'étape (P390) : texte au § 2.6 | outil et essai | **ligne 15**, rangs 1, 5 et 6 |
+| #163 | inchangée ; condition de M34 | C7 sur le socle linéarisé | **ligne 15 bis** (J3-f1b) |
+| #190 | décision du mainteneur en attente (P300) ; instruction de P390 non tracée | motifs précisés à T1 | **ligne 15 bis** |
+| #215 | inchangée | documentaire (fiche 8, fiche ménages) | **ligne 15 bis** |
+| #180 | inchangée (« au plus tard avant F2 ») | série du test zéro | **ligne 15 bis**, avant F2 (P296) |
+| F2 (à créer) | critère de `tab:criteres-j3` (l. 4012) | attraction, graines 1 à 10 | **ligne 15 bis**, après #163 |
+| #110 | reçoit #228 | — | J3-g1 |
+| #194 | reçoit #226 et #227 | — | J4 « refus typés » |
+| #81 | republication sous RD (P400) toujours non documentée comme faite | commentaire sur #81 | session ou `monnaie`, hors branche |
+
+Les 55 autres issues ouvertes n'ont pas changé depuis le relevé du rang 4.
+
+###### 1.5 Dépendances
+
+- **Réalisées, donc levées** :
+  - M35 → #195 → #154 ;
+  - #200 → #219 → #195 / #154 (ordre de P380) ;
+  - #219 → #154 ;
+  - P396 → #154 ;
+  - surface d'impact documentaire → rang 7 ;
+  - #195 → #154 (partie E6, P364) ;
+  - #195 ↔ #200 ;
+  - instruction de #195 et #200 → ligne « échelle effondrée ».
+- **Transformées** :
+  - #195 ↔ #222 devient **M35 (S4, G1) ↔ #222** ;
+  - « (a), (b), (c) proposées » devient **#226, #227 et #228** (créées) ;
+  - « #220 → J3-g1, après la ligne 14 ter (`classer_l_arret`) » est corrigée (§ 1.3).
+- **Ajoutées** :
+  - #131 (décision P415) → S1 (mesure du rang 6). Motif : sous (L), le gain linéarisé de BC2 est a_I/(1 + π̄) au lieu de a_I, soit −2 % à π̄ = 2 % et −9 % à 10 % (dérivée de ln(1 + π) ; algèbre, *vérifiée*) ;
+  - #125 (point 2) → S1 (facteur de tendance de la carte) ;
+  - #116 → S1 (comparaison au rayon de la maquette) ;
+  - S1 → #147 (rayon de référence en régime linéaire) ;
+  - **#163 → F2** (attraction jugée à la calibration finale) ;
+  - #226 ↔ #194 ; #227 ↔ #194 ; #226 ↔ #223 (i_CB < 0) ;
+  - #228 → #110 ; #229 ↔ #228 ;
+  - #225 → correctif rapide avant le rang 0.
+- **Maintenues** :
+  - S1 → #163 → démonstration J4 (M34) ;
+  - S1 → F2 (P249) ; #180 → F2 (P296) ;
+  - demi-vies de S1 → horizon H de S2 (ligne 16) ;
+  - #116 → #111 ;
+  - #215 ↔ #190 ;
+  - #131 (points 1 et 3) → S2 (P359) ;
+  - #211 ↔ S2 ;
+  - et les autres lignes « Maintenues » du § 3 actuel.
+
+###### 1.6 Seuil du § 4.3 du routage
+
+**Non atteint.**
+- Une seule branche est redécoupée (J3-f1 en lignes 15 et 15 bis), et ce redécoupage figurait déjà à titre indicatif au § 2.
+- Aucune couche de l'ADR 0002 ne change de dépendances : S1 reste dans `outils/` ; seul #131 (L) toucherait `blocs/banque_centrale.py`, sans changer de dépendance.
+- Aucun critère de jalon ne change, **sous une réserve** : si la précision du critère S1 au rang 1 allait au-delà d'une précision (par exemple, retirer des branches de la grille G, ou changer le seuil < 1), le seuil serait atteint et Fable serait alors **proposé** au mainteneur.
+
+Compteur Fable de la nouvelle branche : 0 sur 3.
+
+###### 1.7 Branches distantes
+
+Seule **`ccr-e5be5328-tvkv0d`** (`caa6cce`, P389) reste à supprimer par le mainteneur. Les trois autres citées par la passation n'existent pas ou plus à distance (relevé ci-dessus).
+
+##### 2. Plan de la ligne 15 (J3-f1a « linéarisation sur le moteur »)
+
+###### 2.1 Redécoupage
+
+- **Ligne 15, J3-f1a « linéarisation sur le moteur »**, branche **`claude/j3-f1a-linearisation`**. Périmètre : **S1** (issue à créer), **#131** (points 1 et 3, sous la forme décidée par P415), **#125** (point 2, `Closes`), **#116** (`Closes`), **#147** (`Closes`). Cinq issues.
+- **Ligne 15 bis, J3-f1b « fiche 8 et attraction »**, indicative : #163, F2 (issue à rédiger au point d'étape qui la précède), #180 (avant F2), #190, #215. Elle se confirme au point d'étape après la fusion de la ligne 15. La condition de M34 (#163 avant la démonstration J4) est tenue, puisque le J4 suit le J3.
+
+###### 2.2 Constat de forme qui fixe le contenu de S1 (vérifié)
+
+`outils/linearisation.py` existe (#112). Il fait d'`executer_pas` une carte sur des variables scalaires nommées. Mais :
+1. **il tient le registre des prix fixe** (`linearisation.py:98-99` : « ni V^flux, recalculées, ni registre »), alors que six blocs lisent le registre (`grep -l registre src/nations/blocs/` : banque centrale, investissement, prix, finances publiques, travail, ménages). Le test de la fiche 5 le relève déjà et se rabat sur une mesure de décroissance (`tests/invariants/test_investissement.py:642`). **S1 sur le socle complet exige les 12 retards du registre comme variables de la carte**, ramenés au sentier par (1 + π̄)^{1/n_a} ;
+2. une perturbation de position isolée sort de la variété des identités de bilan (somme par ligne). Le critère S1 se lit « sur la variété des identités de bilan » (`nations_et_marches.tex:4007`). Il faut choisir des coordonnées sur cette variété, dans l'outil seulement ;
+3. les régimes de l'emploi (H et B) sont des coudes : il faut des dérivées unilatérales par régime (« chaque régime de l'emploi », même ligne) ;
+4. la grille G de la fiche 8 est définie autour de la « calibration indicative » (`docs/blocs/banque_centrale.md:260`). La fiche dit « réévalué au J3 avec le même critère sur la calibration retenue » : il faut la recentrer sur T1 (M34) et le déclarer avant l'essai.
+
+**Aucun fichier de `src/` ne change pour S1** : l'outil est dans `outils/`, et le registre est lu et perturbé dans une copie de l'état (`dataclasses.replace`). Si l'outil exigeait un changement de `src/` (exposer une grandeur), ce serait une condition d'arrêt et une issue de forme.
+
+###### 2.3 Rangs
+
+| Rang | Issue | Travail | Agent, fiche | Circuit | Effet attendu sur les résultats |
+|---|---|---|---|---|---|
+| 0 | — | Consignation : fiche, P415 et suivantes, bascule de la tête, création de l'issue S1 (si approuvée), PR brouillon | `architect` ; session | — | aucun |
+| 1 | S1, #147 | **Précision des critères avant l'essai** : coordonnées de la carte (registre, variété : options (a) coordonnées réduites dans l'outil, (b) base de perturbations équilibrées), dérivées unilatérales par régime, identification des racines déclarées par vecteur propre (racine nominale, racines en 1/Γ̄ de E^CB et B_CB) avec seuil, grille G recentrée sur T1 (29 et 31 branches, trois π̄), seuil de concordance moteur–maquette, robustesse au pas des différences finies ; pour #147, définition de l'écart d'homogénéité et amplitude de référence (commentaire du 15/11/2026) | `macro-approfondi` (pilote), `monnaie` (bloc 8, racines de la banque centrale) | décision du mainteneur (approbation avant l'essai) | aucun |
+| 2 | #131 | Sous (L) : BC2 en log, `log1p` (`blocs/banque_centrale.py`), tests par appel direct, tableau avant / après. Sous (A) : rien dans le code, déclaration au rang 9 | `coder` → `audit` → `monnaie` | 2 (écart à une forme décidée) ; visa du mainteneur si un verdict change, sinon `monnaie` | (L) : trajectoires sous chocs au second ordre ; état stationnaire et sortie du script inchangés ; au bit sans choc : **à déclarer avant l'essai** (log1p contre arithmétique à π = π\* exact) |
+| 3 | #125 (pt 2) | `facteur_de_tendance` composé comme le moteur : produit de `facteur_par_pas` par composante, comme `facteur_g` = `facteur_g_pr` · `facteur_g_N` (`moteur/ouverture.py:107-113`) ; test par appel direct à g_N ∈ {0 ; 0,005}, égalité au bit ; Q-b et Q-c selon P422 | `coder` → `audit` | 3 | aucun (outil) |
+| 4 | #116 | Relevé des annotations des fiches dans `outils/maquette_conjointe.py` ; résidu du point fixe des cartes partielles, code 2 hors tolérance | `coder` → `audit` → `macro` | 3 | aucun ; un chiffre non reproduit entraîne un tableau avant / après |
+| 5 | S1 | Outil : registre dans la carte, coordonnées sur la variété, dérivées par régime, identification des racines ; tests unitaires sur des cas à valeurs propres connues (dont une carte de retards purs) | `coder` → `audit` | 3 | aucun (outil) |
+| 6 | S1 | **Essai** : `tests/invariants/test_stabilite_lineaire.py` (nom indicatif), verdicts sur 29 et 31 branches × trois π̄ × régimes, demi-vies et périodes, marge conjointe publiée, comparaison à la maquette | `coder` → `audit` → `macro` (+ `monnaie`) | 1 (mesure de fond) ; **visa du mainteneur** sur le verdict (P421) | premier verdict sur le moteur d'un critère de passage de J3 |
+| 7 | #147 | Marque « hors régime linéaire » (critère du rang 1) ; harmonisation « 63 tours (maquette 63,2) » : `code:` sur le relevé, puis `docs:` au rang 9 | `coder` → `audit` → `macro` | 1 | publication de C62 seulement ; 63 tours inchangé |
+| 8 | — | Mesures « après » : job « Tests », coût du noyau seul si #131 (L) | session | — | — |
+| 9 | toutes | Un `docs:` par issue (règle 9) | `docwriter` ; `macro` valide (S1, #125, #116, #147), `monnaie` valide #131 | règle 9 | — |
+| 10 | toutes | Revue finale complète (règle 10) | `audit`, `/code-review` | — | — |
+| 11 | — | Consignation, sortie du brouillon | `architect` ; session | — | — |
+
+**Ordre des commits qui changent un résultat** : #131 (L) seul, au rang 2, **avant** toute mesure de S1, pour que S1 soit mesurée une seule fois, sur la forme finale de BC2. Les rangs 3 à 7 ne changent aucune trajectoire. #125 et #116 précèdent l'essai de S1, qui lit leur facteur et leur résidu.
+
+###### 2.4 Critères d'acceptation (écrits avant l'essai)
+
+1. **Commun** :
+   - aucun fichier de `src/` ne change, sauf `blocs/banque_centrale.py` sous #131 (L) ;
+   - sinon, empreintes des bancs (`outils/empreintes_des_bancs.py --comparer`), SHA-256 de la sortie d'`outils/etat_stationnaire.py`, verdict du test zéro et état stationnaire identiques ;
+   - contrôle `grep` de P366 vide ;
+   - job « Tests » sous 15 min.
+2. **S1** :
+   - critères précisés au rang 1 et approuvés avant l'essai ;
+   - l'outil retrouve à 1e−8 une valeur propre connue, y compris sur un cas à registre ;
+   - résidu du point fixe sous le seuil publié en chaque point de la grille ;
+   - valeurs propres stables au changement de pas (1e−5 et 1e−7 contre 1e−6), à un seuil déclaré ;
+   - concordance moteur–maquette au seuil déclaré sur la branche de référence aux trois π̄ ;
+   - verdict « < 1 » ou « non tenu » publié sur 29 et 31 branches, avec demi-vies en tours.
+3. **#131 (L)** :
+   - état stationnaire, sortie du script et verdict du test zéro inchangés ;
+   - test du point 2 de #131 republié (\|ln(P/P_c)\| à l'arrondi sous (L) ; |L| ≤ 9,6e−14 mesuré le 28/11/2026, à remesurer) ;
+   - tableau avant / après, chaque ligne expliquée.
+4. **#125 (pt 2)** : égalité au bit avec le facteur du moteur à g_N = 0,005.
+5. **#116 et #147** : critères des issues, avec la définition fixée au rang 1 pour #147.
+
+###### 2.5 Conditions d'arrêt
+
+- Rayon ≥ 1 à T1 sur la branche de référence (instabilité : rapport, décision du mainteneur).
+- Racine voisine de 1 non attribuable à une racine déclarée (continuum : rapport sans verdict, exigences § 2.7).
+- Discordance moteur–maquette au-delà du seuil (défaut dans l'un des deux : arrêt, issue).
+- Point fixe non atteint.
+- Changement nécessaire dans `src/` hors #131.
+- Sous #131 (L) : état stationnaire ou verdict du test zéro changé.
+- Désaccord `macro` / `monnaie`.
+- Seconde reprise `coder` → `audit` sur une issue.
+- Job « Tests » au-delà de 15 min à deux mesures (P360, P391).
+- Fable au-delà de 3.
+- Précision du rang 1 qui change le critère S1 au-delà d'une précision (seuil du § 4.3 : Fable proposé).
+
+###### 2.6 Issue S1 proposée (création sur accord du mainteneur)
+
+**Titre** : J3-f1 — critère S1 : rayon spectral du socle linéarisé sur le moteur (registre des prix compris), grille G recentrée sur T1, trois π̄
+
+**Libellés** : `enhancement`, `needs-triage`
+
+**Corps** :
+> *Rédigé par l'agent architect (IA).*
+>
+> **Objet.** Juger le critère S1 de `tab:criteres-j3` (`sec:calibration`) sur le moteur, non plus sur la maquette conjointe. Ce critère est le rayon spectral du socle linéarisé :
+> - hors de la racine nominale ;
+> - sur la variété des identités de bilan ;
+> - hors des racines en 1/Γ̄ de E^CB et B_CB, tenues en niveau et déclarées ;
+> - pour chaque régime de l'emploi ;
+> - < 1 sur la grille G (29 branches), puis sur G augmentée de ζ (31 branches), à π̄ ∈ {0 ; 2 % ; 10 %} ;
+> - avec période, demi-vie et marge conjointe publiées.
+>
+> **Constat de forme.** `outils/linearisation.py` (#112) tient le registre des prix fixe (docstring de `carte_du_moteur`), alors que six blocs le lisent. Sur le socle complet, la carte doit porter les 12 retards du registre, ramenés au sentier par (1 + π̄)^{1/n_a}. Une perturbation de position isolée sort aussi de la variété des identités : il faut des coordonnées sur la variété, dans l'outil seulement.
+>
+> **À préciser avant l'essai** (pilote `macro`, `monnaie` consulté ; approbation du mainteneur) :
+> 1. coordonnées de la carte (registre ; variété : coordonnées réduites ou base de perturbations équilibrées) ;
+> 2. dérivées unilatérales par régime de l'emploi ;
+> 3. identification des racines déclarées par vecteur propre, avec seuil ;
+> 4. grille G recentrée sur la table T1 (M34), conformément à « réévalué au J3 sur la calibration retenue » (fiche 8, critère 12) ;
+> 5. seuil de concordance avec la maquette ;
+> 6. robustesse au pas des différences finies.
+>
+> **Critères d'acceptation.** Ceux du rang 1, écrits avant l'essai. Aucun fichier de `src/` ne change ; trajectoires identiques au bit ; verdicts publiés sur 29 et 31 branches ; demi-vies en tours, qui serviront à l'horizon H de S2 (ligne 16) et à #163.
+>
+> **Conditions d'arrêt.** Rayon ≥ 1 sur la branche de référence ; racine non attribuable ; discordance avec la maquette ; changement nécessaire dans `src/`.
+>
+> **Dépendances.** Après #131 (forme de BC2), #125 (point 2) et #116. Avant #163 (C7), F2 et S2.
+>
+> **Rattachement.** Ligne 15, J3-f1a (P416, à confirmer).
+
+##### 3. Questions ouvertes : ce qui bloque le rang 0
+
+| Question | Bloque le rang 0 ? | Motif |
+|---|---|---|
+| #131 (points 1 et 3), (A) ou (L) | **Oui** | Elle fixe le contenu du périmètre (un `code:` qui change des résultats, ou non) et l'ordre des commits ; sous (L), le Jacobien de BC2 change (a_I/(1 + π̄)). L'instruction hors branche de P390 n'est pas tracée au § 8 : le point 3 (convention T3 en log, BC2 et BC3 en arithmétique) n'a pas d'avis écrit (seul le commentaire de `monnaie` du 28/11/2026 traite les points 1 et 2). Clause de sortie possible : S1 mesurée sous (A), et #131 en ligne 15 bis, remesure de S1 si (L). |
+| Création de l'issue S1 (P417) et périmètre (P416) | **Oui** | Il faut le périmètre fermé de la PR. |
+| Q-b, Q-c (#125) | Non | À trancher avant la fermeture de #125 (rang 9 au plus tard). |
+| Q-d (commits `code:` contenant `tests/`) | Non | Utile avant le rang 2 (forme des commits de `coder`). |
+| Q-a | Non | J4, ligne « refus typés » (P316). |
+| E-8a (c) | Non | Ligne 16, avec #211 (P359). |
+| #190 | Non | Ligne 15 bis. |
+| #163 | Non | Ligne 15 bis. La condition de M34 est tenue. |
+
+##### 4. Décisions demandées au mainteneur (numérotation provisoire)
+
+**P415 — #131, points 1 et 3 (bloquante).**
+- Options :
+  - (A) garder BC2 arithmétique et déclarer la dérive du second ordre du niveau des prix, qui dépend de λ_e (déjà qualifiée de continuum documenté le 28/11/2026) ;
+  - (L) BC2 en log : un `log1p` par pas, équation changée, trajectoires de transition au second ordre, état stationnaire inchangé ;
+  - (S) sortir #131 de la ligne 15 (clause de sortie, remesure de S1 ensuite).
+- Préalable recommandé : une consultation hors branche de `monnaie-approfondi` sur le point 3 et sa recommandation (A) ou (L), tracée au § 8.
+- Recommandation d'`architect`, sur la forme seulement : **(L) si `monnaie` la confirme**. S1 serait mesurée une fois, sur la forme finale. La vitesse ne déterminerait plus l'arrivée (exigences § 2.7), sans déclaration de continuum. C11 deviendrait exacte. Le fond revient à `monnaie`.
+
+**P416 — Redécoupage de J3-f1.**
+- Options :
+  - (a) ligne 15 J3-f1a (S1, #131, #125 pt 2, #116, #147), puis ligne 15 bis J3-f1b (#163, F2, #180, #190, #215) ;
+  - (b) une seule ligne 15 à neuf éléments, contraire à la règle de trois à cinq issues ;
+  - (c) comme (a), sans #131, sous l'option (S).
+- Recommandation : **(a)**, branche `claude/j3-f1a-linearisation`.
+
+**P417 — Création de l'issue S1**, texte au § 2.6. Recommandation : oui.
+
+**P418 — Placement de #226 à #229.**
+- #226 : instruction `monnaie`, puis J4 « refus typés ».
+- #227 : instruction `macro`, puis J4 « refus typés » si (i), ou `docs:` si (ii).
+- #228 et #229 : J3-g1 ; pour #229, option (ii) recommandée, à confirmer par `macro`.
+
+Recommandation : oui.
+
+**P419 — Correction du texte de la feuille de route sur #220 et `classer_l_arret`** (§ 1.3).
+- Sort de la classe « famille de #195 » : (a) décidé au point d'étape qui précède J3-g1 ; (b) retrait maintenant.
+- Recommandation : **(a)**. Le retrait touche trois fonctions de jugement et leurs gabarits de publication.
+
+**P420 — #225 en correctif rapide avant le rang 0** (P409 non exécutée). Recommandation : oui. Aucune fusion de `main` n'est nécessaire, puisqu'aucune branche n'est ouverte.
+
+**P421 — Visa du verdict de S1 sur le moteur.**
+- Options : (a) le mainteneur (premier verdict d'un critère de passage de J3) ; (b) `macro`.
+- Recommandation : **(a)**.
+
+**P422 — Q-b et Q-c**, avant la fermeture de #125.
+- Options : (a) un test de propriété κ = DBL_MIN dans le `tests:` de #125, et la mention du « domaine de représentabilité » au passage de `docwriter` ; (b) une issue séparée ; (c) refus.
+- Recommandation : **(a)**, coût faible.
+
+**P423 — Q-d.**
+- Options : (a) usage admis ; (b) domaines séparés, avec exception déclarée dans le message seulement quand la séparation ferait échouer une batterie au commit intermédiaire (modèle de P242).
+- Recommandation : **(b)**. Une règle de `CLAUDE.md` ne s'écrit que sur instruction du mainteneur.
+
+**P424 — #190**, pour la ligne 15 bis : préciser les deux motifs à T1, comme P276, sans rouvrir M27, avec un critère de `macro` écrit avant l'essai (frontières en h et ν_H à θ_H = 1, relevé de la maquette). Recommandation : oui, à décider avant le rang 0 de la ligne 15 bis.
+
+**P425 — Suppression de `ccr-e5be5328-tvkv0d`** par le mainteneur. C'est la seule branche distante restante hors `main`.
+
+##### 5. Preuves (commandes)
+
+- `git log --oneline -5` : `382096d Merge pull request #221…`. `gh api …/commits/382096d` : parents `5690177 cd5718c`, 2026-11-30T17:22:54Z. *Vérifiée.*
+- `git rev-list --count 5690177..cd5718c --no-merges` donne 19, réparti en 3 `code:`, 2 `tests:`, 13 `docs:` et 1 `claude:`. *Vérifiée.*
+- `gh run list --branch claude/j3-f2c-echelle-effondree` : `cd5718c` success, 15:47:43 → 15:56:24 UTC. `gh run list --branch main` : `382096d` en cours à 17:31 UTC. *Vérifiée.*
+- Issues ouvertes (`gh api …/issues?state=open --paginate`, PR écartées) : 74. Fermées le 30/11/2026 : 87, 210, 195, 200, 219, 154. #225 ouverte. *Vérifiée.*
+- `git ls-remote --heads origin` : `caa6cce refs/heads/ccr-e5be5328-tvkv0d`, `382096d refs/heads/main`. *Vérifiée.*
+- `grep -rn REGLES_DE_LA_FAMILLE_195` : présente seulement dans `tests/invariants/test_bornes_sous_chocs.py:119`, appels l. 384, 916, 1446. *Vérifiée.*
+- `outils/linearisation.py:98-99` (registre exclu de la carte) ; `grep -rln registre src/nations/blocs/` donne six blocs. *Vérifiée.*
+- Sonde #226 (`initial.resolution`, table de référence) :
+  - π̄ = 0 : i_CB = 0,0100, B = 2,5705, M^G = 0,2420 ;
+  - π̄ = 2 % : i_CB = 0,0302, B = 4,2847, M^G = 0,2526 ;
+  - π̄ = 10 % : i_CB = 0,1110, B = 7,1205, M^G = 0,3133.
+
+  *Vérifiée.*
+- Gain linéarisé de BC2 sous (L) égal à a_I/(1 + π̄) : algèbre. *Vérifiée* ; l'effet chiffré sur les rayons n'est *pas mesuré*.
+
+#### Avis de `monnaie-approfondi` sur #131, points 1 et 3 (30/11/2026), versé au rang 0 de la ligne 15
+
+> *Rédigé par l'agent monnaie (IA).*
+
+##### #131, points 1 et 3 : avis pour la décision P415, forme de BC2, (A) ou (L)
+
+Base mesurée : `main` à `382096d`. Le dépôt n'a pas été modifié. Pendant la consultation, l'arbre de travail est passé sur `claude/correctif-225`, je ne sais pas par quelle action. Les mesures faites ensuite ont tourné sur une copie extraite par `git archive 382096d`, dans `scratchpad/arbre`.
+Les formes sont celles de #131 :
+- (A) : r̂*_{t+1} = r̂*_t + (a_I/n_a)(π_{t−1} − π*_t), la forme exécutée ;
+- (L) : r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1}) − ln(1 + π*_t)].
+
+###### 1. Les éléments de l'architecte, vérifiés
+
+**(a) Gain linéarisé a_I/(1 + π̄) sous (L), soit 2 % plus faible à 2 % et 9 % plus faible à 10 % : exact (vérifié).**
+- Appel direct, par différence finie centrée, du gain de BC2 rapporté à a_I/n_a :
+  - (A) : 1,000000 aux trois π̄ ;
+  - (L) : 1,000000 à 0 %, 0,980392 à 2 %, 0,909091 à 10 %, soit −1,96 % et −9,09 %.
+- Corollaire : sous la forme de Fisher sur la cible (BC1), le gain intégral effectif sur le taux nominal à l'état stationnaire vaut a_I(1 + π*)/(1 + π̄) = a_I sous (L). La phrase « porte le gain effectif … à a_I(1 + π*) » de `sec:banque_centrale-regle` ne vaut que sous (A).
+
+**Rayons (maquette `outils/maquette_conjointe.py`, mesurés).** Sous (L), la jacobienne de BC2 au point fixe est celle de (A) multipliée par 1/(1 + π̄). La mesure remplace donc a_I par a_I/(1 + π̄). C'est une équivalence exacte au premier ordre, mais la mesure porte sur la maquette, pas sur le moteur. Lecture (c), pire des deux régimes :
+
+| π̄ | rayon (A) | rayon (L) | demi-vie (A) | demi-vie (L) | pire de la grille G + ζ (A) | (L) | branches stables (A / L) |
+|---|---|---|---|---|---|---|---|
+| 0 | 0,997701 | 0,997701 | 301,1 tours | 301,1 tours | 0,998825 | 0,998825 | 31 / 31 |
+| 2 % | 0,997460 | 0,997490 | 272,5 tours | 275,8 tours | 0,998759 | 0,998776 | 31 / 31 |
+| 10 % | 0,997414 | 0,997553 | 267,6 tours | 283,0 tours | 0,998692 | 0,998765 | 31 / 31 |
+
+- Les valeurs (A) reproduisent celles que publie la spécification.
+- La marge conjointe à 2 % passe de 2,7826 sous (A) à 2,7831 sous (L).
+- **Le verdict de S1 sur la maquette ne change pas.** Les valeurs publiées changent à la 5e décimale à 2 % et à la 4e à 10 %.
+
+**(b) « Sous (L), une vitesse d'ajustement ne détermine plus l'état d'arrivée » : exact pour λ_e, à nuancer pour a_I.**
+- **λ_e, choc sur π^e_0** (mesure du 28/11) : sous (L), |ln(P/P_c)| ≤ 9,6e−14 à l'arrivée ; sous (A), de −0,389 à −0,999 Δ² selon λ_e.
+- **λ_e, choc de +0,5 point sur r̂*_0** (nouvelle mesure, socle complet, π* = 2 %, H = 11 000 pas) :
+  - sous (L), ln(P/P_c) d'arrivée = −δ/a_I = −2,000000e−2 à 8,5e−12 près, aux trois λ_e ;
+  - sous (A), −1,961536e−2, −1,961565e−2 et −1,961568e−2 à λ_e = 0,1, 0,2 et 0,4.
+- **Ce que (L) ne lève pas.** L'arrivée nominale reste fonction de a_I quand le choc écarte r̂* de son niveau de fermeture (r̂*_0 déplacé, ou r̄ déplacé par un choc réel), sous les deux formes. C'est la condition C11 de la fiche 8 (critère 6 (e)) : « le niveau est déplacé de Δr̄/(gain intégral) ».
+- **Lecture de cette dépendance.** Sous (L), la règle est exactement une règle wicksellienne en niveau, r̂*_t = Q_0 + a_I · m_t, où m est la moyenne sur 12 pas de ln(P/P*). Dans cette écriture, a_I est un coefficient de niveau, pas une vitesse. C'est au mainteneur de dire s'il le range parmi les « vitesses » d'exigences § 2.7.
+- **Littérature** : les règles qui répondent au niveau des prix sont nommées « Wicksellian rules » par M. P. Giannoni, *JEDC* 41 (2014), 110-129. Vérifié sur le résumé seulement (EconPapers) ; le texte intégral n'a pas été lu.
+
+**Correction de mon commentaire du 28/11 et de l'« effet attendu » de #131 (vérifié).** Sous (A), la quantité conservée au premier ordre est r̂* − a_I(1 + π̄)·m, pas r̂* − a_I·m. Le « terme de Jensen » J_H tel que le test le définit contient donc une partie du premier ordre, en π̄/(1 + π̄)·δπ :
+- elle s'annule à l'arrivée sous un choc sur π^e ;
+- elle ne s'annule pas sous un choc sur r̂*_0 : l'écart de −1,9 % mesuré ci-dessus est du premier ordre.
+
+Les trajectoires de (L) diffèrent donc de celles de (A) **au premier ordre**, d'un facteur relatif de l'ordre de π̄/(1 + π̄), et au second ordre par le terme de Jensen. Elles ne diffèrent au seul second ordre que si π̄ = 0.
+
+###### 2. Point 1 : forme en log de BC2
+
+**Identité télescopique (démonstration).** Avec x_k = ln P_k, π_{t−1} = P_{t−1}/P_{t−1−n_a} − 1 et π* constant :
+- Σ_{t=0}^{T−1} ln(1 + π_{t−1}) = Σ_{j=T−1−n_a}^{T−2} x_j − Σ_{j=−1−n_a}^{−2} x_j, et T·ln(1 + π*) est la même différence sur x*_j = x_0 + (j/n_a)·ln(1 + π*) ;
+- d'où r̂*_T − r̂*_0 = a_I(m_T − m_0), avec m_T = (1/n_a) Σ_{j=T−1−n_a}^{T−2} ln(P_j/P*_j).
+
+C'est exact sous (L). Le contrôle K3 le retrouve à 3,2e−15 près. Sous (A), l'identité ne tient qu'au premier ordre et avec le coefficient a_I(1 + π̄).
+- **Hypothèse, calcul à la main non mesuré** : si π* varie (J4), l'identité reste exacte en définissant P* par son glissement, ln P*_{t−1} − ln P*_{t−1−n_a} = ln(1 + π*_t). L'arrivée reste alors fixée par l'état initial et l'historique de la cible.
+- **Variante écartée (L')**, gain a_I(1 + π*_t) :
+  - elle garde le premier ordre de (A) : l'écart mesuré avec (A) est du second ordre, 2,7e−3 du pic pour Δ = 1 point contre 2,7e−4 pour Δ = 0,1 point ;
+  - mais elle casse l'identité dès que π* change.
+- **Je ne la recommande pas.** a_I reste indicatif (#163, grille ×0,5 / ×2) : un écart de 2 % du gain effectif est bien en deçà de son incertitude de calibration.
+
+**État stationnaire : inchangé (vérifié).**
+- ln(1 + π) = ln(1 + π*) équivaut à π = π*, puisque log1p est strictement croissant.
+- Aucune vitesse n'entre dans les formes stationnaires, et l'état initial résolu ne lit pas la forme de BC2.
+
+**Test zéro : verdict inchangé (vérifié).**
+- Commande : `tests/invariants/test_zero.py`, sous (A), puis sous (L) par un greffon qui remplace `banque_centrale.taux_neutre_suivant` ; 24 tests réussis dans les deux cas.
+- Verdicts : 128 « tenu », 0 « non tenu » dans les deux cas.
+- Valeurs modifiées à l'arrondi seulement. Le maximum d'A2 publié passe de 6,7e−13 à 7,3e−13 (B9, π* = 10 %, fenêtre L). C'est une valeur publiée à republier ; le verdict ne change pas.
+- Contrôle sans choc, (A) contre (L), 720 pas : non identiques au bit, écart maximal 1,4e−15.
+- **La condition « état stationnaire et verdict du test zéro inchangés » posée pour l'entrée de (L) dans la ligne 15 est remplie.**
+
+**Trajectoires sous chocs (vérifié, socle complet, λ_e = 0,2, 720 pas).** Écart maximal (A) − (L) rapporté au pic de la réponse de (A) :
+
+| π̄ | Choc sur π^e_0 | ln P | U | r̂* |
+|---|---|---|---|---|
+| 2 % | +1 point | 1,65 % | 0,28 % | 1,73 % |
+| 2 % | +0,1 point | 1,47 % | 0,26 % | 1,60 % |
+| 10 % | +1 point | 6,5 % | 1,2 % | 7,6 % |
+
+- Le rapport ne diminue pas quand le choc passe de 1 à 0,1 point : l'écart est du premier ordre.
+- **Grands chocs** : C219 (vi), θ_G × 0,5 aux pas 0 à 11, valeurs publiées sans verdict. ln(P/P_c) au pas 719 :
+
+  | π* | (A) | (L) |
+  |---|---|---|
+  | 0 % | +1,44e−2 | +2,51e−2 |
+  | 2 % | +1,25e−2 | +2,32e−2 |
+  | 10 % | +0,81e−2 | +1,79e−2 |
+
+  Pas où i_CB < 0, à π* = 0 % : 272 sous (A), 275 sous (L).
+- **Lecture de C219 (vi).** À π* = 0 %, le premier ordre est identique sous les deux formes : l'écart d'environ 1 point de niveau des prix vient donc des ordres supérieurs. Sous (A), π − ln(1 + π) ≥ 0, si bien que le niveau des prix finit **sous** son sentier après tout grand choc, de l'un ou l'autre signe.
+- **Hypothèse, calcul à la main tiré de l'identité ln(P/P_c) = −(J_H − J_H,c)/a_I** : une année à 50 % d'inflation laisserait sous (A) un niveau des prix inférieur d'environ 9 % à son sentier. Ce sous-ajustement est systématique et sans justification économique ; il est à verser à #223 et aux crises du jalon J6.
+
+**Suite d'invariants complète sous (L), mesurée.** 953 tests réussis et 10 échecs, contre 963 réussis sous (A) ; aucun mot de verdict publié ne change (comparaison des lignes de verdict, chiffres masqués). Les 10 échecs :
+- 8 tests encodent l'identité arithmétique de BC2 et sont à réécrire en log :
+  - `test_cablage_de_bc2_bc3_et_bc8_hors_du_point_fixe` ×3 ;
+  - `test_marche_de_cible_prescription_exacte` ×2 ;
+  - `test_communs_delai_signe_identite_de_r_hat_et_domaine` ×3 ;
+- `test_131_k3_identites_telescopiques` échoue par artefact : le greffon met aussi en (L) le bras (A) de la mesure ;
+- `test_tresor_vide_sans_arret_echelle_de_repli[0.1-0.3]` (#153, critère 1) : sa prémisse, un montant de la ligne 20 nul au pas 7 en phase 6, ne tient plus sous (L). Le banc est à réinstruire par `coder` et `audit`. Ce n'est pas un verdict économique.
+
+**Coût de calcul.** Un `log1p` de plus par pas. Aucun nouveau domaine : 1 + π_{t−1} > 0 est déjà exigé par `Vue.glissement()`.
+
+###### 3. Point 3 : cohérence des unités
+
+**Recensement (lu).**
+- π, π^e et π* sont des taux annuels arithmétiques ; le glissement P_{t−1}/P_{t−13} − 1 n'est jamais converti.
+- T3 (loi sur ln W) lit ln(1 + π^e).
+- BC1 combine Fisher multiplicatif sur la cible et un terme arithmétique a_π(π − π*).
+- BC3 est une moyenne convexe arithmétique.
+- (A) intègre l'écart arithmétique.
+- Les conventions (`CONVENTIONS.md` § 5.2) admettent déjà ln(1 + x)/n_a comme écriture de la conversion géométrique.
+
+**Avis.** Garder le stockage arithmétique et **déclarer la règle suivante** : un taux de croissance entre par ln(1 + x) dans une loi sur un niveau logarithmique ou dans un intégrateur sans fuite (T3, BC2 sous (L)), et tel quel dans une loi en taux sans intégration (terme a_π de BC1, BC3, critères B7 et B8).
+- **Critère** : un écart du second ordre n'a d'effet permanent que s'il est cumulé sans fuite. BC2 est le seul intégrateur sans fuite qui lise π. BC3 a une fuite, et π^e = π̄ y est exact sous l'une ou l'autre forme. BC1 est statique.
+- **Conséquence pour le coût en chômage.** Le facteur 1/(1 + π*) de ce coût est la conséquence déclarée de cette règle, quand on mesure le choc en points arithmétiques de π^e. La spécification l'écrit déjà, sous la forme 1/(λ_e λ_w β (1 + π*)).
+- **Écartés** :
+  - BC3 en log : changerait la variable d'état, la définition de B8 et l'affichage au joueur, sans gain d'exactitude ;
+  - terme a_π en log : aucun cumul, et la lecture « 0,5 point de taux par point d'inflation » serait perdue.
+- **(L) applique cette règle** : BC2 lit alors la différence logarithmique du registre, exactement comme T3.
+
+###### 4. Lisibilité pour le joueur (à soumettre à `jeu`)
+
+- **Sous (L)**, l'énoncé est exact et simple : « la banque centrale ramène le niveau des prix sur le sentier de sa cible ; un écart du taux neutre de δ se paie par un écart de niveau de δ/a_I ».
+- **Sous (A)**, le même énoncé est vrai au premier ordre seulement : il s'y ajoute un sous-ajustement caché du niveau des prix, invisible sous un choc d'un point (1e−4) mais de l'ordre du point de pourcentage après un grand choc (C219 (vi)). C'est au-dessus des deux crans d'affichage d'un niveau (0,2 %) du critère 19 (e).
+- Aucun nouvel indicateur n'est nécessaire.
+
+###### 5. Recommandation : (L)
+
+Je recommande (L), dans la forme de #131, avec a_I inchangé. Motifs :
+1. **C11 devient exacte.**
+   - Retour du niveau des prix au sentier, ou déplacement de Δr̄/a_I.
+   - Sous (A), C11 ne vaut qu'au premier ordre, avec le gain a_I(1 + π̄).
+2. **Plus de continuum indexé par λ_e** : la décision du 28/11 (continuum du niveau des prix sous (A)) devient sans objet.
+3. **Plus de biais déflationniste cumulatif** après les grands chocs, ce qui compte pour #223 et le jalon J6.
+4. **Cohérence d'unités avec T3** (point 3).
+5. **Coût nul ; état stationnaire et verdict du test zéro inchangés** (mesuré).
+6. **Le verdict de S1 sur la maquette est inchangé.** Décider avant de mesurer S1 sur le moteur évite de le mesurer deux fois.
+
+Prix à payer :
+- une équation change (spécification, moteur, provenance : on retrouve la « mesure en logarithme » de la v1.5, sans lissage ni écrêtage) ;
+- les transitions changent au premier ordre, d'environ 2 % à π̄ = 2 % et 9 % à 10 % du gain de BC2 ;
+- un tableau avant / après est exigé. Il doit couvrir au moins les rayons et la grille de la maquette, la mise à jour de la ligne 706 de la maquette, le maximum d'A2, les mesures de #131 point 2 (les valeurs de (A) sont à barrer), C219 (vi), les identités de BC2 de `test_boucle_t3_bc3.py` et `test_banque_centrale.py`, et le banc #153.
+
+###### 6. Point pour le plan de S1 (ligne 15)
+
+`outils/linearisation.py` tient le registre des prix fixe : « Le registre n'est pas une variable de la carte » ; voir aussi `carte_du_moteur`, l. 96-120, lu. La carte du moteur ne voit donc ni la boucle de BC1 ni celle de BC2 par π_{t−1}.
+- **Hypothèse, non mesurée** : sans les 13 entrées du registre ramenées au sentier, S1 sur le moteur ne pourra pas reproduire les rayons de la maquette, ni distinguer (A) de (L).
+
+#### En-tête (extrait : mise à jour de la tête du 30/11/2026, rang 9 de la ligne 14 ter)
+
+**Dernière mise à jour** : 30/11/2026, rang 9 de la ligne 14 ter (`architect`, consignation finale avant la sortie du brouillon), `main` = `5690177`, tête `f96d24b` — fiche du § 1 : rangs 5 (`f298557`, `0642ee6`, #195), 5 bis (`6abbba8`, #154, **visa du mainteneur du 30/11/2026**), 6 (mesures « après »), 7 (`0ec6e71`, `1dbc31b`, `830d0dd`, `fc7a7ce`) et 8 (`f96d24b`) faits ; P411 à P414 (§ 4) ; ADR 0017 annoté (points 5, 15, 16, 17.5, S3) ; `CONTEXT.md` (tolérance, identité, échelle, flux bruts de l'identité, compte du Trésor, encaisse visée, paiements dus) ; sortie du brouillon (§ 1) ; lignes de la tête remplacées et texte de P402 à P410 : historique, partie J, complément des rangs 5 à 9 de la ligne 14 ter. Mise à jour précédente : 30/11/2026, rangs 3 et 4 (`architect`), tête `a319c5b` (texte : même lieu). Mises à jour antérieures : historique, partie J, compléments des rangs 3 et 4, du rang 2 et des rangs 1a et 1b de la ligne 14 ter, puis partie J et ses compléments, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
+
+#### 1. Branche de travail en cours (extrait : fiche de la ligne 14 ter, à la fusion de la PR #221)
+
+**Ligne 14 ter, J3-f2c « échelle effondrée et Trésor vidé »** — `claude/j3-f2c-echelle-effondree`, créée le 30/11/2026 par la session depuis `main` = `5690177` (fusion de la PR #218) ; **PR brouillon #221**. Plan : P378 à P391 (§ 4), sur le point d'étape d'`architect` du 30/11/2026 (texte entier, sondes, mesures et plan de l'ADR 0017 : historique, partie J, complément du point d'étape après la fusion de la PR #218). Fiche de la ligne 14 bis à sa fusion : même lieu.
+
+**Périmètre (P379 à P381)**, un `Closes` par ligne dans le corps de la PR : #195 ; #200 ; #219 (clause de sortie ci-dessous, P380) ; #154, sur visa exprès, quand le volet 2 (E6) et le retour sous θ_Tr temporaire sont jugés (P381). Rien d'autre. Le retour sous θ_Tr temporaire est porté par le critère de #219.
+
+| Rang | Issue | Travail | Agent, fiche | Circuit | État |
+|---|---|---|---|---|---|
+| 0 | — | Consignation : fiche, P378 à P391, bascule de la tête, PR brouillon | `architect` ; session | — | fait : présente consignation |
+| 1a | #195, #200 | Dossier de l'ADR 0017 (texte de la ligne : historique, complément des rangs 3 et 4 ; dossiers : complément des rangs 1a et 1b) | `monnaie-approfondi`, `macro` | avis | **fait** (30/11/2026) ; Higham à vérifier avant `docwriter` (P392) |
+| 1b | #195, #200 | **ADR 0017** « échelle effondrée » | `architect-approfondi`, Fable 1 sur 3 (P382) | décision **M35** | **fait** : ADR 0017 accepté, M35 du 30/11/2026 ; ADR 0005, 0014, 0016 annotés |
+| 2 | #219 (+ #154) | Instruction de la forme de E8 et des critères de retour (texte de la ligne : historique, complément des rangs 3 et 4 ; avis : complément du rang 2) | `macro-approfondi` ; `monnaie` ; `jeu` | 1 : décision du mainteneur | **fait** (30/11/2026) : forme RD, **M36** ; C219 (P395), volet 2 de #154 (P396) ; P398 à P401 |
+| 3 | #200 | Lecture par terme dans `_echelle_de_ligne` (`grand_livre.py:85`) ; test par appel direct, deux termes opposés sur le secteur de plus petite échelle | `coder` → `audit` → `monnaie` | 3 ; empreintes identiques attendues | **fait** : `da3af8e` (30/11/2026) ; empreintes identiques (`outils/empreintes_des_bancs.py --comparer`, code 0, `b8cbd18…`) ; coût du noyau seul +0,8 % (médianes 0,3874 et 0,3906 ms par pas, machine de session), dans la dispersion ; `audit` conforme après une reprise `coder` ; contrôle de `monnaie` non documenté dans les sources de la consignation ; test de contrepartie relevé (ligne 17, S^H < S^Bk) reporté au rang 5 |
+| 4 | #219 | Règle **RD** de E8 (M36) dans `encaisse_visee` et le siège de la phase 7 ; tests par appel direct (iB < 0 et G = Tr = 0 → 0 ; Π^CB < 0) ; jugement de C219 (P395) ; tableau avant / après : trajectoires sous chocs, volet 1 de #154, témoin de E6, banc ν_G = 1 de P274 (P397) | `coder` → `audit` → `macro` | 1 ; **visa du mainteneur** sur le tableau (P397) | **fait** : `a319c5b` (30/11/2026) ; C219 tenu, 27 cas sur 27 ; état stationnaire, sortie du script (même SHA-256) et test zéro inchangés ; empreintes changées des seuls bancs « socle complet D » et « socle complet BF » ; résolveur de l'état initial aligné (P403) ; banc P274 sous critère nouveau (P404) ; **visa du mainteneur du 30/11/2026** (P402) ; une reprise `coder` ; mineurs appliqués par la session, relus par `audit` : conforme, sans constat (P410) |
+| 5 | #195 | Règle de l'ADR 0017 dans `noyau/identites.py` et `grand_livre.py` ; ε_V fusionné avec ε (`moteur/parametres/cadre.py`) ; tests de mutation au pas effondré ; garde de reprise ; test de contrepartie du rang 3 | `coder` → `audit` → `monnaie`, `macro` | 2 ; trajectoires identiques au bit | **fait** : `f298557` (`docs:` d'exception de la règle 9 : ligne ε_V de `tab:calibration`, concordance) puis `0642ee6` ; empreintes des 8 bancs identiques (`bd04609…`), sortie du script, test zéro, socle complet et A du J2 inchangés ; label « tolerance-cumulee » : incrément (1,58e−15 → 2,01e−16 à π\* = 0), ancien niveau republié au bit sous « niveau de l'identité cumulée » (avis de `macro`) ; δ_min remesurés avant l'essai, 4,0e−12 et 5,49e−12 ; banc de #195 sans arrêt ; une reprise `coder` (B1 bloquant d'`audit` : NaN non arrêté par le raccourci du premier temps ; m1) ; m2 (S + F qui déborde) corrigé par la session, relu par `audit` (P412) ; conformité jugée par `macro` et `monnaie` ; cas δ = 2e−11 refusé (P414) |
+| 5 bis | #154 | Marques `xfail` strictes du volet 2 retirées ; verdicts du volet 2 (E6) et du retour sous θ_Tr temporaire ; le `tests:` suit le `code:` du rang 5, poussés ensemble | `coder` → `audit` → `macro`, `monnaie` | 2 ; **visa du mainteneur** avant le couple | **fait** : `6abbba8`, poussé avec `0642ee6` et `f298557` ; volet 2 **tenu** aux six configurations sous P396 ((i) à (iii), étape 5) ; (iv) publiés sans verdict ; **visa du mainteneur du 30/11/2026** (P411) ; retour sous θ_Tr temporaire : (T1') de C219, tenu au rang 4 |
+| 6 | — | Mesures « après » : job « Tests » (volet 2 de 2-5 pas à 120 pas), coût du noyau seul | session | — | **fait** : job « Tests » de `6abbba8` 6 min 24 s (14:35:43 → 14:42:07 UTC), de `fc7a7ce` 6 min 41 s, sous 15 min (P360, P391) ; coût du noyau seul en CI (`outils/releve_cout_ci.py`, une exécution, image ubuntu26 20261122.9.1) : 0,2469 ms par pas (seuil 0,5 ms), au bas de la dispersion connue (#105, #110), **non comparable** au plus haut publié (0,4877 ms, `a059d10`) ; socle complet 0,2911 ms par pas mensuel, 0,0672 ms par pays-semaine ; poste : +0,8 % (#200), +1,1 % (#195), dans le bruit |
+| 7 | toutes | Un `docs:` par issue (règle 9) | `docwriter`, validé par `macro`, `monnaie` consulté | règle 9 | **fait** : `0ec6e71` (#200), `1dbc31b` (#219), `830d0dd` (#195), `fc7a7ce` (#154), validés par `macro` (pilote), `monnaie` consulté ; borne de sommation écrite comme vérifiée par la mesure, sans attribution bibliographique (P413) ; erreur de fait du message de `a319c5b` corrigée au texte (forme antérieure : pas 13 à 36, arrêt au pas 20 sous ν_G = 1,1) ; `CONTEXT.md` porté au rang 9 |
+| 8 | toutes | Revue finale complète (règle 10) | `audit`, `/code-review` | — | **fait** : mineur 1 et note 3 d'`audit` corrigés par `f96d24b` (commentaires de test) ; coût du noyau seul sur le poste : HEAD 0,3882 contre `main` 0,3952 ms |
+| 9 | — | Consignation | `architect` | — | fait : présente consignation |
+
+Lettre de `CLAUDE.md`, « Architecture », et de `docs/exigences.md`, l. 190, modifiée par la session après M35 (`8f54cbd`, `7308485` ; P383, P393) ; l. 40 inchangée (texte du paragraphe : historique, complément des rangs 3 et 4).
+
+**Ordre des commits qui changent un résultat** : #200 (sans changement), puis #219 (trajectoires sous chocs), puis le couple #195 / #154 (rapports et verdict) : #154 n'est jugée qu'une fois, sur la règle finale du bloc 9. **Clause de sortie (P380)** : si la décision sur #219 n'est pas prise quand le rang 5 est prêt, l'ordre s'inverse (#195 et #154, volet 2 seul, d'abord) ; #219 sort du périmètre, avec une note dans la PR, et #154 reste ouverte pour le retour sous θ_Tr temporaire.
+
+**Critères d'acceptation** : ADR 0017 accepté et M35 consignée avant tout commit de `src/nations/noyau/` ; trajectoires identiques au bit aux rangs 3 et 5 (empreintes du test zéro et de l'état stationnaire inchangées) ; le test de mutation au pas effondré détecte une erreur de routage injectée ; chaque critère écrit avant l'essai et approuvé ; pour #219, état stationnaire, sortie du script et verdict du test zéro inchangés, tout changement de verdict visé par le mainteneur ; coût du noyau seul sous son seuil ; contrôle `grep` de sortie du brouillon vide (P366). **Critères du rang 5** (ADR 0017, point 17, acceptés avec M35, écrits avant l'essai) : empreintes des bancs, sortie d'`outils/etat_stationnaire.py`, test zéro et socle complet inchangés ; plus aucun arrêt de la famille de #195, qui compte **cinq membres** (clôture de M^G, porte ΔH de la ligne 20, ΔH du pas, identité cumulée de la banque centrale et **clôture du poste Res**, relevée au rang 1b) ; deux tests de mutation au pas effondré, dont les seuils δ_min (≈ 4e−12 et 7,5e−12, mesurés par `macro` sous sa variante de F) **se remesurent sous S1 (a), flux seuls, avant l'essai** ; tests par appel direct de la tolérance et de #200 ; ajouts de l'ADR : la clôture de Res passe au pas effondré, le niveau de l'identité cumulée reste tenu au critère du J2 (`tests/invariants/test_jalon_j2.py`), le niveau recalculé à l'ouverture après reprise est égal au bit à celui de la clôture précédente.
+
+**Critères de #219 (C219, P395)**, approuvés le 30/11/2026 avant l'essai (texte : historique, partie J, complément des rangs 3 et 4 de la ligne 14 ter) : **jugés au rang 4, 27 cas sur 27 tenus** (T1, T1', T2 × trois π\* × ν_G ∈ {1,15 ; 1,1 ; 1,2}, `a319c5b`) ; (iii bis) jugé avec (i), (ii) et (iv) (P406) ; pas où les lectures de signe mordent publiés (P408) ; (vi) publié sans verdict.
+
+**Critères du volet 2 de #154 réécrits sous M35 (P396)**, approuvés le 30/11/2026 avant l'essai (rang 5 bis) : grille P368 (θ_Tr ∈ {0,2 ; 0,3} tenu à tous les pas, ς_B = 1 aux pas 0 à 11, θ_CB = 0, trois π\*, 120 pas) ; (i) aucun arrêt sur 120 pas, toutes natures (un arrêt non arrondi est une condition d'arrêt, fait versé à #219) ; (ii) critère 12 tenu ; (iii) A_E1, A_E6 ⊂ [0 ; 23], consécutifs (fenêtre de P364 et P372, inchangée) ; contrôle (v) apparié et étape 5 de `juger_154` inchangés ; (iv) publiés sans verdict : part maximale (G^visé − G^plan)/G^visé et son pas ; part maximale Tr_non_versés/Tr^lev ; Σ des parts sur [0 ; 23] ; minimum de S^CB de fin de pas (u.m.) ; minimum de M^G/S^G de clôture ; B/(n_a PIB) aux pas 23, 59 et 119.
+
+**Conditions d'arrêt** : ADR 0017 refusé ou M22 non rouverte (#195 et #200 sortent ; #219 ne continue qu'avec l'accord du mainteneur) ; une trajectoire change au rang 3 ou au rang 5 ; sous la règle nouvelle, une configuration du volet 2 de #154 ou du banc de #195 s'arrête sur un défaut non arrondi (arrêt de l'issue, fait versé à #219) ; pour #219, seule une borne évite le cliquet (non atteinte au rang 2 : le max(0 ; ·) de M36 est une lecture de signe déclarée), ou l'état stationnaire change ; désaccord entre `macro` et `monnaie` (désaccord partiel du rang 2 tranché par M36, P401) ; seconde reprise `coder` → `audit` sur une issue ; job « Tests » au-delà de 15 min à deux mesures (P360, étendue par P391) ; Fable au-delà de 3.
+
+**Sortie du brouillon** (état au rang 9, tête `f96d24b`) : restent à cocher dans la PR : (a) CI verte à la tête `f96d24b` (exécution en cours au relevé, 15:40 UTC ; `fc7a7ce` verte) et au commit de la présente consignation ; (b) contrôle `grep` ci-dessous rejoué sur `main..HEAD` final ; (c) revue `/code-review` versée à la PR, si elle n'y est pas ; (d) question au mainteneur : le visa du 30/11/2026 (P411) vaut-il le « visa exprès » de P381 pour fermer #154, ou #154 sort-elle du corps de la PR (§ 4, questions) ; (e) ligne d'escalades de la PR à jour (ci-dessous). Issues du périmètre : #195, #200, #219, et #154 selon (d). Contrôles de la PR cochés ; CI verte à la tête ; `git log --format=%B main..HEAD | grep -iE '(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+'` ne rend rien (P366) ; fusion par le mainteneur en commit de fusion ; puis vérifier que les issues du périmètre restées dans le corps de la PR sont fermées, et elles seules.
+
+**Vigilance** : `git stash` interdit ; clone superficiel : `git log -S` peut désigner une fausse racine ; **aucun mot-clé de fermeture dans un message de commit, pas même nié** (#216, P366) ; #163 (condition de M34) : § 4.
+
+**Escalades** : Fable 1 sur 3 (rang 1b, ADR 0017, P382) ; aucune relecture Fable du plan (§ 4.3 de `routage.md`, P382) ; une reprise `coder` → `audit` consommée aux rangs 3 et 4 ; mineurs du rang 4 appliqués par la session (P410) ; arrêt de la session demandé par le mainteneur après le rang 4, sans condition d'arrêt de la fiche rencontrée (passation du 30/11/2026). Rang 5 : une reprise `coder` → `audit` (B1 bloquant, m1) ; m2 corrigé par la session (P412). Rang 7 : `macro` et `monnaie` arrêtés à leur plafond de tours (40), puis relancés pour rendre leur rapport ; une relance ciblée de `macro` (base) sur la partie #219. Fable : 1 sur 3, inchangé. Aucune condition d'arrêt de la fiche rencontrée (job « Tests » sous 15 min aux deux mesures du rang 6 ; aucune seconde reprise sur une issue ; trajectoires identiques au bit aux rangs 3 et 5).
+
+#### 2. Branches suivantes (extrait : paragraphe d'introduction des renvois ; lignes 14 ter, 15 et 17 d'avant P416 et P419 ; paragraphes « J4, ligne refus typés » et « Issues à rédiger plus tard » d'avant P417 et P418)
+
+Les branches fusionnées sont au § 7 ; lignes antérieures du présent tableau et renvois vers elles : historique, partie J, compléments du rang 1 de la ligne 13 ter, du rang 0 de la ligne 14 et du point d'étape après la fusion de la PR #208 et du point d'étape après la fusion de la PR #218, et « Lecture des renvois ».
+
+| Ordre | Branche | Issues | Motif du regroupement et état |
+|---|---|---|---|
+| 14 ter | J3-f2c « échelle effondrée et Trésor vidé » `claude/j3-f2c-echelle-effondree` — **rangs 0 à 9 faits**, sortie du brouillon à venir (PR brouillon #221, tête `f96d24b` ; ADR 0017, M35, M36 ; § 1) | #195, #200, #219, #154 (`Closes` ; #154 sur visa exprès, P381 ; clause de sortie de #219, P380) | P378 à P391 ; insérée avant la ligne 15, ce qui modifie P355 (P379). Ligne 14 bis, fusionnée (PR #218) : § 7. |
+| 15 | J3-f1 « stabilité linéarisée » | S1 (à rédiger), #147, #116, #125 (point 2, `Closes`), #163 (P204) ; F2 (P249) ; #190 après décision du mainteneur (P300) ; #131 (points 1 et 3), #215 (P359) | Après la ligne 14 ter (P379 ; ordre 15 à 18 de P355 gardé). Préalables instruits hors branche pendant la ligne 14 ter : #131 (points 1 et 3) par `monnaie`, #190 ; S1 rédigée au point d'étape qui la précède (P390). Linéarisation sur le moteur ; C7 sur le socle linéarisé. **Condition de M34 : #163 avant la démonstration J4.** #180 avant F2 (P296). Redécoupage indicatif : J3-f1a « linéarisation » (S1, #116, #125, #147), puis J3-f1b « fiche 8 » (#163, #131, #190, #215 ; F2 et #180 à placer), à confirmer au point d'étape qui la précède. |
+| 17 | J3-g1 « chemin chaud » | #110, #159, #160, #161, #156, #220 (P385) | Forme du code sans changement de résultat (critère « identique au bit ») ; avant G1, qui mesure le coût final. Six éléments : à redécouper au point d'étape qui la précède ; #220 après la ligne 14 ter, qui retire la « famille de #195 » de `classer_l_arret`. |
+
+**J4, ligne « refus typés hors du sentier »** (P316), indicative, découpée au point d'étape qui précède le J4 : #194 (familles de refus hors d'`ArretMoteur`, ADR 0016, II), #197, #199, #201, #202 et Q-a.
+
+Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaque branche, approuvées par le mainteneur) : S1 (J3-f1 ; #163 rédigée le 16/11/2026, P204) ; S2 (J3-f2b, ligne 16, P356) ; G1, budget du socle complet, et références avec `outils/regenerer_references.py` (J3-g2). N1 et N2 du rang 0 de J3-e1 : créées le 26/11/2026, #175 et #176 (P257). N1 du rang 1 de J3-e2 : créée le 27/11/2026, #194 (P297). N2 à N6 du rang 9 de J3-e2 : créées le 27/11/2026, #198 à #202 (§ 3).
+
+#### 3. Issues hors plan (extrait : en-tête du relevé du rang 4 de la ligne 14 ter ; lignes #81/#82, #110, #114/#131, #116/#147, #125, #154, #163, #180, #190, #194, #195, #200, #215, #219, #220 et #225 ; dépendances des rangs 0 à 9 de la ligne 14 ter)
+
+*Relevé du 30/11/2026, rang 4 de la ligne 14 ter* : **74 issues ouvertes** (`gh api` REST, issues ouvertes hors PR, 74 numéros, `architect`) : 73 au relevé du rang 2, plus #225 (P409). Relevés antérieurs : historique, partie J, compléments. La colonne « Branche prévue » n'est pas reportée sur GitHub.
+
+| Issue | Objet | Branche prévue | Remarque |
+|---|---|---|---|
+| #81, #82 | Restitutions des blocs 8 et 9 | J4 | #81 : durée de i_CB < 0 sous déflation, commentaire du 30/11/2026 (P386), corrigé le même jour : deux épisodes, pas 4-27 et 38-327, minimum −7,870 % au pas 15 ; republication sous RD après le rang 4 (P400), non documentée comme faite : sous RD, (T2) à π\* = 0, pas 4-22 et 35-287, minimum −7,7790 % au pas 14 (C219 (vi), `a319c5b`) ; plancher (P181) et profondeur : #223 (P398) ; #82 amendée (P178) ; commentaire de `jeu` du 30/11/2026 : trésorerie disponible à la saisie, origine du plafond, infobulle de priorité, événement « adjudication non couverte » (demandé / couvert), motif de ν_G (P400) |
+| #110 | Processeur de l'exécuteur en CI | J3-g1 (P60) | marge du noyau seul (P57, rang 8 de la calibration : historique, partie G) |
+| #114, #131 | Critère I1 ; BC2 en log | #114 : ligne 16, sans `Closes` d'ici là (P332, P361) ; #131, points 1 et 3 : instruits hors branche par `monnaie` pendant la ligne 14 ter, tranchés avant la ligne 15 (P359, P390) | #114 rouverte le 29/11/2026 (§ 3, relevé) ; lignes (s) vers S1, S2, F2 (P331 (b)) ; #131 : (A) ou (L), § 4, questions |
+| #116, #147 | Maquette conjointe ; C62 en régime linéaire | J3-f1 (S1) | #147 reçoit l'harmonisation « 63 tours » (P178) |
+| #125 | Facteur de croissance par pas, formes et domaines du script | points 3 à 5 : faits en J3-e1 ; point 6 : **fait en J3-e2** (`74e1213`, `b9f66cd` ; P306), sans `Closes`, commentaire posté le 27/11/2026 (symptôme non observable depuis `d69a70e`) ; point 2 : J3-f1, `Closes` | point 1 réalisé en J3-c (P88) |
+| #154 | Plafond de E1 sous placement raté prolongé | ligne 14 ter, rang 5 bis fait (`6abbba8`), `Closes` sur visa exprès (P381) : portée de P411 à confirmer (§ 4, questions) | volet 1 tenu (P375), republié au rang 4 (visa P402) ; volet 2 tenu aux six configurations sous P396, visa du 30/11/2026 (P411), ancien verdict conservé (`fc7a7ce`) ; retour sous θ_Tr temporaire : (T1') de C219, tenu |
+| #163 | C7 : a_π, a_I, λ_e sur un ratio de sacrifice sourcé (fiche 8, critère 23) | J3-f1 (P204) | **condition de M34 : traitée avant la démonstration J4** |
+| #180 | Série du test zéro : B19 à S^CB = 0, bande B17 vide à L ≡ 0 | J4, au plus tard avant F2 (P296) | `monnaie` ; « sans objet » ou « x = 0 exactement » déclaré avant l'essai |
+| #190 | Motifs d'écartement des ménages non réexaminés à T1 | instruite hors branche pendant la ligne 14 ter, décision du mainteneur, puis J3-f1 (P300, P390) | sans rouvrir M27 ; critère avant l'essai |
+| #194 | Familles de refus hors d'`ArretMoteur` (N1) | J4 (P297), ligne « refus typés hors du sentier » (P316) | forme fixée par l'ADR 0016, II (P309) ; résultats identiques ; avec #197, #199, #201, #202 et Q-a |
+| #195 | Noyau : identités jugées à l'échelle d'un bilan de banque centrale effondré | ligne 14 ter, rang 5 fait (`0642ee6`), `Closes` | ADR 0017, M35 ; banc sans arrêt, trajectoires identiques au bit ; `docs:` fait (`830d0dd`) ; suites proposées (b) et (c) du rang 9 (§ 4) |
+| #200 | Noyau : `_echelle_de_ligne` juge « non nul » sur la cellule nette (N4) | ligne 14 ter, rang 3 fait (`da3af8e`), `Closes` | lecture par terme (M35) ; empreintes identiques ; `docs:` fait (`0ec6e71`) |
+| #215 | Superneutralité : libellé du critère 13 (fiche 8) contre L2 ; seuil de C15 absent de `docs/blocs/menages.md` | ligne 15 (P359) | documentaire ; avec #190 (fiche 8) ; V_H = D_H à mesurer ; `macro`, `monnaie` |
+| #219 | E8 négative, cliquet de E1 après un compte du Trésor vidé | ligne 14 ter, rang 4 fait (`a319c5b`), `Closes` | forme RD de E8 (M36) ; C219 tenu 27/27, visa du 30/11/2026 (P402) ; arrêt sous (T2) à π\* = 2 % (pas 26) levé ; `docs:` fait (`1dbc31b`) ; suite proposée (a) du rang 9 (§ 4) |
+| #220 | Banc des bornes sous chocs : doublons d'aides de test, `ensemble_publie` « 1 à 1 », mineurs de la PR #218 | J3-g1 (P385) | créée le 30/11/2026 ; circuit 3, publications identiques à l'octet ; après la ligne 14 ter |
+| #225 | `outils/empreintes_des_bancs.py` : la docstring du banc « socle complet D » affirme Π^CB < 0 à π\* = 0, non mesuré | correctif rapide hors branche (P409) | créée le 30/11/2026 (`needs-triage`), relevée au rang 4 ; `main` fusionnée ensuite dans la branche de travail |
+
+**Dépendances** (30/11/2026, rangs 0 à 9 de la ligne 14 ter ; versions antérieures : historique, partie J, compléments du point d'étape après la fusion de la PR #218 et antérieurs).
+- **Rangs 5 à 9** : réalisées : M35 → #195 (rang 5) → #154 (rang 5 bis) ; P396 → #154 ; surface d'impact documentaire → rang 7. **Ajoutées** (sous réserve de création des issues proposées, § 4) : #219 → (a) forme fermée de E8 RD ; #195 → (b) niveau initial de l'identité cumulée ; #195 → (c) remesure du coût en CI → #110 (J3-g1) ; P413 → chantier de la référence de la borne de sommation (`tab:chantiers`).
+- **Levées** : #87 → #210, #87 ↔ #154 et #219 ↔ #210 (#87 et #210 fermées par la PR #218 ; le second déclencheur reste dans le critère de #219) ; instruction de #195 et #200 → ligne « échelle effondrée » (réalisée : ligne 14 ter).
+- **Ajoutées au rang 0** : ADR 0017 → M35 → #195 (rang 5) → #154 (rang 5 bis) ; #200 (rang 3) → #219 (rang 4) → #195 / #154 (ordre des commits, P380) ; #219 → #154 (retour sous θ_Tr temporaire, P381) ; #81 ↔ #219 (durée de i_CB < 0, P386) ; #220 → J3-g1, après la ligne 14 ter (`classer_l_arret`) ; #131 (points 1 et 3), #190 et S1 → ligne 15 (P390) ; M35 → `CLAUDE.md` et `docs/exigences.md` (P383).
+- **Ajoutées au rang 1b** : M35 → #195 (rang 5) et #200 (rang 3), réalisée ; P392 (Higham vérifiée) → rang 7 ; #195 ↔ #222 (intégrité des sauvegardes : le contrat G1 de M35 tient jusqu'à #222, J5 ou J7, P394). **Levée** : ADR 0017 → M35 (réalisée).
+- **Ajoutées au rang 2** : M36 → #219 (rang 4) ; P395 → rang 4 ; P396 → #154 (rang 5 bis) ; P397 → visa au rang 4 ; #219 (rang 4) → #81 (republication sous RD, P400) ; #81 ↔ #223 ↔ #163, #167, #131 (P398) ; #82 ↔ #224 → J6 (P399) ; M36 → rang 7 (encadré de E8, E1, options écartées, motif de ν_G). **Levée** : #81 ↔ #219 (question de P386 instruite au rang 2 ; P181 renvoyée à #223).
+- **Rangs 3 et 4** : réalisées : M35 → #200 (rang 3) ; M36, P395 et P397 → #219 (rang 4) ; **levée** : #200 (rang 3) → #219 (rang 4), ordre tenu. **Ajoutées** : surface d'impact documentaire de `da3af8e` et `a319c5b` → rang 7 ; #225 → correctif rapide, puis `main` → branche de travail (P409). #219 (rang 4) → #81 (republication, P400) maintenue.
+- **Maintenues** : #195 → #154 (partie E6, P364) ; #87 ↔ P216 ↔ #57 (J6) ; #131 (points 1 et 3) → S2 (P359) ; #211 ↔ S2 ; #214 ↔ #111 ; #215 ↔ #190 ; #216 → J3-g2a (P366, P384) ; lignes (s) de I1 → S1 et F2 (ligne 15), S2 (ligne 16) ; #80 ↔ #114 ; #211 → C46 ; C43 ↔ #214 ; C15 ↔ #215 ↔ #80 ; #114 ↔ #163 ; S1 → #163 → démonstration J4 (M34) ; #116 → #111 ; #204 ↔ #191 (lien historique) ; #205 ↔ #204 ; #205 ↔ #206 ; #207 ↔ #185 ; décision du mainteneur → #204 → J3-g2 (P326) ; #192 → J3-g2, avec #189 (P316) ; #195 ↔ #200 ; #197 ↔ #199 ↔ Q-a, avec #201, #202 et #194 (ligne J4, P316) ; ADR 0016, II → #194 ; #180 → F2 (P296) ; décision du mainteneur → #190 → J3-f1.
+
+#### 4. Décisions du mainteneur (extrait : index de P355 à P377 ; texte de P411 à P414 ; questions et points ouverts du rang 9 de la ligne 14 ter)
+
+##### Décisions P355 à P366 (point d'étape après la fusion de la PR #208), 29/11/2026 (index)
+
+Texte : historique, partie J, complément du point d'étape après la fusion de la PR #218, § 4 (texte inchangé), en vigueur, sauf P355, modifiée par P379.
+- **P355** : ligne 14 bis avant la ligne 15 (ordre modifié par P379) ;
+- **P356** : J3-f2 redécoupée en lignes 14 bis et 16 ; remplace P348 ;
+- **P357** : périmètre de la ligne 14 bis ;
+- **P358** : #87 jugée sur le socle complet depuis l'état résolu ;
+- **P359** : #211, #214 et (c) de E-8a vers la ligne 16 ; #131 et #215 vers la ligne 15 ;
+- **P360** : job « Tests » au-delà de 15 min : condition d'arrêt (étendue par P391) ;
+- **P361** : #114 ouverte jusqu'à la ligne 16 ;
+- **P362** : #213 en correctif rapide (PR #217) ;
+- **P363** : #216 créée ;
+- **P364** : option A sur #154 et #195 ; ligne « échelle effondrée » ;
+- **P365** : corrections de la relecture Fable du plan acceptées ;
+- **P366** : #216 entière en J3-g2a.
+
+##### Décisions P367 à P372 (ligne 14 bis, rangs 1 et 2), 29/11/2026 (index)
+
+Texte : historique, partie J, décisions P367 et suivantes.
+- **P367** : règle du noyau et #200 renvoyées à l'ADR « échelle effondrée » ;
+- **P368** : grille de #154 (témoin ς_B = 0,95, η = 1e−6) ;
+- **P369** : #219 créée, hors ligne 14 bis ;
+- **P370** à **P372** : critères de #210, #87 et #154.
+
+##### Décisions P373 à P377 (ligne 14 bis, rangs 5 à 10), 29/11/2026 (index)
+
+Texte : historique, partie J, décisions P373 et suivantes.
+- **P373** : verdict de #210 visé, avec les précisions (a) et (b) du banc ;
+- **P374** : commentaire sur #219 autorisé (second déclencheur) ;
+- **P375** : verdict de #154 visé ; #154 reste ouverte ;
+- **P376** : précisions prospectives de publication de #154 (règle resserrée du témoin) ;
+- **P377** : visas a priori de la fin de la branche, à valider a posteriori à la session suivante.
+
+##### Décisions P411 et suivantes (rangs 5 à 9 de la ligne 14 ter), 30/11/2026
+
+Décisions du mainteneur du 30/11/2026, consignées d'après les messages de `0642ee6`, `6abbba8` et `830d0dd` et le brief de la session :
+- **P411** : **visa** du verdict du volet 2 de #154 sous les critères P396 (six configurations « tenu ») et du banc de #195 sans arrêt, pour pousser ensemble `code:` #195 (`0642ee6`), `tests:` #154 (`6abbba8`) et le `docs:` d'exception de la règle 9 (`f298557`) ; tableau avant / après du message de `0642ee6` ;
+- **P412** : mineur m2 d'`audit` sur `0642ee6` (seuil ε (S + F) non fini quand S + F déborde) corrigé **par la session**, sans nouvelle reprise `coder`, puis relu par `audit` : conforme (précédent : P410) ;
+- **P413** : borne de sommation (`sec:cadre-identites`, pire cas, u = 2^−53) écrite dans la spécification **comme vérifiée par la mesure sur le moteur, sans attribution bibliographique** ; la vérification de Higham reste un chantier (`tab:chantiers`), le réseau de la session ayant refusé `epubs.siam.org` et `maths.manchester.ac.uk` ; **précise P392**, qui demandait la vérification sur l'ouvrage avant le rang 7 ;
+- **P414** : cas δ = 2e−11 de la mutation (b) (variation d'instrument, ligne 21), proposé par `macro` à titre prospectif : **refusé** ; le critère écrit avant l'essai (ADR 0017, point 17.5) est tenu, et le test publie les rapports de la banque (2,27) et de la banque centrale (18,2).
+
+**Questions au mainteneur, non bloquantes** : Q-b à Q-d (texte : historique, partie J, § 4) ; Q-a : ligne J4 « refus typés hors du sentier » (P316) ; **#131, points 1 et 3** : (A) ou (L), `monnaie` instruit hors branche (P390), le mainteneur tranche avant la ligne 15 ; **E-8a, (c)** : `monnaie` tranche à la ligne 16, avec #211. **Rang 9** (avant la sortie du brouillon) : **(Q1)** P411 vaut-elle le visa exprès de P381 pour fermer #154 (ligne `Closes` gardée), ou #154 reste-t-elle ouverte (ligne retirée du corps de la PR) ? **(Q2)** déclarer dans l'encadré de `eq:noyau-tolerance-pas` l'hypothèse ε < 1 (premier temps fini), remarque d'`audit` et de `macro` : commit `docs:` dans la branche, ou issue ? **(Q3)** création des issues proposées (a) à (c) du rang 9 (compte rendu d'`architect` du 30/11/2026).
+
+**Points ouverts au 30/11/2026** (rang 9 de la ligne 14 ter ; version du rang 4 : historique, partie J, complément des rangs 5 à 9 de la ligne 14 ter ; versions antérieures : même lieu, compléments des rangs 3 et 4 et du rang 2, et `git show 32b7c64:docs/feuille-de-route.md`) :
+- ligne 14 ter : sortie du brouillon (§ 1) ; Q1 à Q3 ci-dessus ; issues proposées, non créées : (a) forme fermée de l'état stationnaire sous E8 RD (B > 0 supposé, D2 < 0 rendu sans refus), (b) niveau initial e_0 de l'identité cumulée non contrôlé, (c) coût du noyau seul à remesurer en CI et republier ; référence de la borne de sommation : chantier (P413) ; republication sur #81 sous RD (P400) ; #225 en correctif rapide (P409) ; M36 portée au § 8 de la fiche 9 (annotation du 30/11/2026, `docs/blocs/finances_publiques.md:1581`), la mention « à porter » du tableau du § 4 est caduque ;
+- branche distante `ccr-e5be5328-tvkv0d` (`caa6cce`) : suppression autorisée (P389), refusée par le proxy ; branche assignée de la session cloud du 30/11/2026, `ccr-be3a358b-dd929y` : suppression refusée par l'outil ; **toutes deux à supprimer par le mainteneur** ;
+- préalables de la ligne 15, hors branche : #131 (points 1 et 3), #190, S1 (P390) ; condition de M34 : **#163 traitée avant la démonstration J4** (ligne 15) ;
+- priorité de caisse de G avant Tr : restituée au J4 (#82), ordre à instruire avant J6 (#224, P399) ;
+- seuils et horizons des lignes (s) de I1 (P331 (b)) ; #114 ouverte jusqu'à la ligne 16 (P361) ;
+- identité au bit des sorties du script et de la maquette (#179, #189, J3-g2) ; #110 et #220 (J3-g1) ; refus typés : ligne J4 (P316) ; catégorie « placement raté » de C1 (J6) ;
+- 19 erreurs ruff de `tests/invariants/test_socle_complet.py`, antérieures à la ligne 14 (ruff hors de la CI) ;
+- déjà ouverts : P181 (instruite par #223, P398), #155, #11, #14 ; J3-f1, J3-g1 et J3-g2 à redécouper au point d'étape qui précède chacune (P326, P366, P385) ;
+- en attente du mainteneur : #190 ; Q-b à Q-d et questions ci-dessus.
+
+#### 6. Jalons (extrait : ligne J3)
+
+| Jalon | Contenu | Critère de passage | État |
+|---|---|---|---|
+| **J3 Économie fermée** | Blocs du socle, état stationnaire résolu, test zéro, premières références de non-régression | Critères d'O1 fixés **avant l'essai** et confirmés par le mainteneur (point de départ : critères du 16/09/2026, `docs/exigences.md` § 1.3) ; test zéro réussi sur les deux fenêtres pour plusieurs graines ; budget ≤ 1 ms par pays-semaine mesuré sur le socle complet, sur la plateforme de référence (M16) ; références régénérées après visa. | **En cours depuis le 15/10/2026** : neuf fiches sur neuf (J3-d2, PR #146) ; état initial résolu, test zéro tenu (J3-e1, PR #174, P261) ; table T1 (M34, PR #162) ; lignes (e) de I1 jugées (ligne 14, PR #208, `2c8919a`) ; bornes sous chocs jugées (ligne 14 bis, PR #218, `5690177`) ; restent S1, S2, F2, G1, H1 et les lignes (s) de I1 (lignes 15 à 18) ; fusions de J3-a à J3-e2 : historique, partie J, complément du rang 9 de la ligne 14 ; découpage au § 2. Critères arrêtés avant l'essai le 15/10/2026 : `tab:criteres-j3` (`sec:calibration`), D12 sur #107. |
+
+#### 7. Branches fusionnées (extrait : paragraphe d'introduction des renvois, ligne de la PR #218)
+
+Lignes antérieures du présent tableau et renvois vers elles : historique, partie J, compléments du rang 1 de la ligne 13 ter, du rang 0 et du rang 9 de la ligne 14, du point d'étape après la fusion de la PR #208, du point d'étape après la fusion de la PR #218 et des rangs 3 et 4 de la ligne 14 ter (PR #208 et #217), et « Lecture des renvois ».
+
+| Branche | PR | Jalon | Fusion | Détail |
+|---|---|---|---|---|
+| `claude/j3-f2a-bornes-sous-chocs` | #218 | J3 (ligne 14 bis, J3-f2a « bornes sous chocs ») | **30/11/2026, 06:03 UTC, commit de fusion `5690177`** (parents `191de21`, `134feba`) | Fermées : #87, #210, elles seules (relevé du 30/11/2026) ; #154, #195, #200 ouvertes, reprises par la ligne 14 ter. 14 commits hors fusion (5 `tests:`, 9 `docs:`), sans `src/` ni `outils/` ; P367 à P377 ; Fable : 1 sur 3 ; CI verte, dernier run de la PR : 11 min 24 s (29/11/2026, 21:32 UTC, `gh run list`). Rangs, verdicts et mesures : historique, partie J, complément du rang 10 de la ligne 14 bis. Issues nées : #219, #220. |
+
+#### 8. Escalades, relances et arrêts hors branche (extrait : dernière ligne du paragraphe)
+
+Aucune ligne depuis le 15/11/2026, rang 0 de J3-d2. L'instruction hors branche de #131 (points 1 et 3, `monnaie`) et de #190 pendant la ligne 14 ter (P390) y sera tracée.
+
+### Complément du rang 1 de la ligne 15 (`claude/j3-f1a-linearisation`, tête `64b455a`, PR #232), 30/11/2026
+
+Les deux premières sous-sections ne sont pas des extraits de la tête. Elles reproduisent, sans modification autre que le niveau des titres, l'avis de `macro-approfondi` du 30/11/2026 (critères de S1 et de #147 précisés avant l'essai, avis sur la règle d'unités, P426) et la relecture de P426 par `monnaie` du même jour, sur lesquels le mainteneur a pris P428 à P431. La troisième copie sans modification les lignes de la tête remplacées au rang 1 : texte de P415 à P427, remplacé par un index d'une ligne par décision, et lignes de la fiche, questions et points ouverts du rang 0.
+
+#### 1. Avis de `macro-approfondi` (pilote : S1, #147 ; consulté sur P426)
+
+> *Rédigé par l'agent macro (IA).*
+
+#### Rang 1 de J3-f1a (PR #232) : critères de S1 (#231) et de #147 précisés avant l'essai ; avis sur la règle d'unités (P426)
+
+##### 0. Base, méthode, portée
+
+- **Base mesurée** : branche `claude/j3-f1a-linearisation` à `64b455a`, donc BC2 **encore sous (A)**. Je n'ai rien modifié dans le dépôt.
+- **Mesures préparatoires** : faites par des scripts hors dépôt, dans `scratchpad/s1m/` (`base.py`, `m1.py` à `m13.py`). Elles appellent `executer_pas` du socle complet (huit blocs réels, `socle_partiel.sentier`, ν_G = 1,15, table T1) au travers d'une carte que j'ai écrite, sans modifier `outils/linearisation.py`.
+- **Pourquoi ces mesures précèdent les critères** : elles portent sur la qualité numérique (point fixe, pas, coudes, identification, concordance), jamais sur le verdict de S1, qui reste fixé à « < 1 » par la spécification. Je n'ai calculé aucun rayon sur les branches de la grille, seulement leur résidu de point fixe.
+- **Précaution de lecture** : l'essai se fera sous (L), après le rang 2. Les chiffres mesurés sous (A) ne servent qu'à calibrer les seuils, et je les déclare comme tels, sur le modèle de #147.
+- **Conventions** :
+  - 1 tour = 1 pas = 1/n_a an, n_a = 12 ;
+  - « échelle » s_i : échelle de mise à l'échelle S⁻¹JS de la coordonnée i (§ 1.6) ;
+  - régime « hausse » : T4 donne N = N\* ; régime « baisse » : N = rétention.
+
+##### 1. S1 (#231) : les six points
+
+###### 1.1 Coordonnées de la carte
+
+**(a) Registre : 13 entrées dans la carte ; le spectre est le même qu'avec 12 retards (vérifié).**
+- **Lectures du registre.** Seules deux fonctions lisent le registre (`moteur/contrat_bloc.py:55`, `LECTURES_DU_REGISTRE = ("dernier_prix", "glissement")`) :
+  - `dernier_prix`, P_{t−1} = R_0, lu par l'investissement (`blocs/investissement.py:246`, `:272`) et par les finances publiques (`blocs/finances_publiques.py:305`) ;
+  - `glissement`, π_{t−1} = R_0/R_12 − 1 (`moteur/registre.py:58`), lu par la banque centrale (`blocs/banque_centrale.py:150`) dans BC1, BC2 et BC3.
+- **Rôle de chaque entrée.** R_1 à R_11 sont des retards purs (`avancer`, `moteur/registre.py:45`). Les 13 entrées sont donc toutes des variables d'état de la carte.
+- **Comptage de #231.** Six équations lisent le registre, mais trois blocs seulement : « six blocs le lisent » doit se lire « six équations ».
+- **Pourquoi P_{t−1} est redondant (vérifié).** Sur tout état produit par `executer_pas`, R_0 = f_pr · W · exp(μ̃)/pr, avec f_pr = (1 + g_pr)^{1/n_a}. En effet :
+  - P_t = UC_t·exp(μ̃_t) (`blocs/prix.py:117`) ;
+  - UC_t = W_t/pr_t^{ouv} (`blocs/production.py:211`) ;
+  - W_t est écrit en phase 1 (`blocs/travail.py:146`) et pr est avancé de f_pr en phase 5 (`blocs/production.py:242`).
+  - Mesure : à l'état initial résolu, l'écart relatif vaut −1,1e−16 (`m1.py`).
+- **Conséquence.** La carte envoie tout l'espace dans la sous-variété {R_0 = h(z)}, de codimension 1. Sa jacobienne a donc une valeur propre nulle de plus, et le reste du spectre est celui de la carte restreinte.
+- **Mesure, π̄ = 2 %, deux régimes (`m4.py`, `m6.py`)** :
+  - avec 13 entrées libres, ou avec 12 entrées et R_0 recalculé sur la variété, les 29 valeurs propres de module > 1e−3 coïncident à 1,8e−8 près en hausse et 1,4e−9 en baisse ;
+  - la valeur propre supplémentaire vaut 1,2e−8, un zéro numérique.
+- **Recommandation : 13 entrées.**
+  - Aucune équation du moteur n'est recopiée dans l'outil. La formule h, qui recopie P3 et le coût unitaire, divergerait sinon de toute évolution de la formation des prix.
+  - La valeur propre nulle supplémentaire ne peut pas être le maximum.
+  - Contrôle à mettre dans l'essai : le spectre de module > 1e−3 de la carte à 13 entrées égale celui de la carte à 12 entrées, R_0 sur la variété, à 1e−7 près, à la branche de référence.
+- **Tendance.** R_u est ramené au sentier par (1 + π̄)^{1/n_a}, unité « u.m. par u.v. », exposants (0, 0, 1) de `FACTEURS_PAR_UNITE`. Le résidu du point fixe vaut 8,3e−16, 8,3e−16 et 1,9e−15 à π̄ = 0, 2 et 10 % (`m7.py`).
+
+**(b) Variété des identités de bilan : les coordonnées du moteur sont déjà réduites (vérifié).**
+- **Pourquoi.** Chaque position est un instrument unique, avec un détenteur et un émetteur (`noyau/catalogue.py:79-91`). Les identités verticales tiennent par construction.
+- **Les valeurs nettes ne sont pas des coordonnées.** E^CB et E^Bk sont les V^stock de leurs secteurs, combinaisons signées des positions (E^CB = B_CB + L^CB − Res − M^G). Elles ne sont pas des variables d'état, alors que dans la maquette elles sont des états clos par les flux (`outils/maquette_conjointe.py:79-86`, `IDENTITES_SOCLE`, l. 848).
+- **Rôle de la carte.** Elle recalcule V^flux = V^stock à chaque évaluation (`outils/linearisation.py:110-111`), ce qui place toute perturbation de position sur la variété.
+- **Le constat de #231 est sans objet sur le moteur.** #231 écrit qu'« une perturbation de position isolée sort de la variété ». Mesure : chaque coordonnée, perturbée de ±1e−6 de son échelle, est acceptée par le noyau (`m2.py`).
+- **Seul refus : Res − h**, sur l'identité `eq:noyau-reserves-cloture`, « réserves d'ouverture négatives ». C'est un refus de domaine, non d'identité.
+- **Conséquence.** Aucune projection sur un noyau de gradients n'est nécessaire. La variété « base de perturbations équilibrées » n'a pas d'objet : il n'existe pas de direction hors variété dans ces coordonnées.
+
+**(c) Lignes structurelles : sorties exactement de la carte (vérifié ; voir § 3, point B).**
+- **Principe.** Huit variables flottantes ont une ligne de S⁻¹JS égale à c·e_i (`m3.py`, `m11.py`, trois π̄) :
+
+  | variable | c | nature | écart \|diag − c\| | hors diagonale |
+  |---|---|---|---|---|
+  | pr, N^pa | 1 | tendances exogènes (T1, N9) | ≤ 8,2e−11 | 0 exactement |
+  | π\* | 1 | cible reconduite, levier fermé (BC4) | ≤ 2,9e−11 | 0 exactement |
+  | ϱ̄_L | 1 | constante résolue, recopiée (P128) | ≤ 5,8e−11 | 0 exactement |
+  | B_CB, B_H | 1/Γ̄ | stocks tenus en niveau, nuls au socle | ≤ 1,1e−16 | 0 exactement |
+  | Res, T_{F,t−1} | 0 | Res remis à 0 ; τ_F = 0 (M33) | 0 | 0 exactement |
+
+- **Pourquoi la sortie est exacte.** Si e_iᵀJ = c·e_iᵀ, alors c est valeur propre, de vecteur propre à gauche e_i, et le reste du spectre est celui de J privée de sa ligne et de sa colonne i (structure triangulaire par blocs).
+  - Mesure, carte complète moins Res contre carte réduite : les spectres hors {1, 1/Γ̄, 0} coïncident à 4,6e−12 près en hausse et 1,5e−8 en baisse (`m5.py`).
+- **Res.** Sa ligne est nulle : sa colonne n'entre donc pas dans le spectre, et la dérivée en Res − h, refusée par le noyau, n'est jamais nécessaire.
+- **Sans ces sorties**, le spectre brut porte la valeur propre 1 cinq fois : pr, N^pa, π\*, ϱ̄_L et la racine nominale (`m4.py`, mode `sansRes`). Le rayon vaudrait alors 1 sur toute branche.
+- **Coordonnées de l'essai : 36.**
+  - Les 31 variables flottantes du schéma, sans les cinq V^flux, moins les huit lignes structurelles, soit 23 :
+    - positions : D_H, D_F, L, B_Bk, L_CB, M_G, K, IN ;
+    - variables des blocs : v_e, IN_vol, K_vol, W, U, N, μ̃, YD_{t−1}, ti, y_{t−1}, i_L, i_D, π^e, r̂\*, Y^HS_{t−1}.
+  - Plus les 13 entrées du registre.
+
+###### 1.2 Dérivées unilatérales par régime de l'emploi
+
+**Constat (vérifié).** T4, N = min{N^pa ; max{N\* ; retenu}} (`blocs/travail.py:101`), est à son coude à l'état stationnaire : N\* = retenu.
+- La différence centrée de l'outil actuel moyenne les deux régimes. À 2 %, elle donne 0,9974578, entre 0,9974596 (hausse) et 0,9974516 (baisse) (`m4.py`).
+
+**Méthode à exiger de l'outil.**
+1. **Côté de chaque colonne j** : il est lu sur le moteur, sans modifier `src/`, par un observateur qui relève `N_suivant` et `N_etoile` des variables du pas (`FinDePas`) aux points x0 ± h e_j et x0 ± 2h e_j.
+   - « Hausse » si N_suivant = N_etoile aux deux points d'un côté ; « baisse » sinon.
+2. **Colonne du régime** : différence unilatérale **du second ordre**, du côté où le régime est réalisé : (−3F(x0) + 4F(x0 ± h e_j) − F(x0 ± 2h e_j))/(±2h). Cela garde l'ordre h² de la différence centrée.
+3. **Colonne neutre** (N = N\* des deux côtés) : différence centrée, commune aux deux régimes.
+4. **Contrôle « un seul coude »** : D = J⁺ − J⁻, sur toutes les colonnes, doit être de rang 1. La différence des deux régimes vaut (∂F/∂N)·∂(N\* − retenu)/∂x, de rang 1 si T4 est le seul coude franchi.
+   - Mesure : σ₂(D)/σ₁(D) ≤ 4,6e−9 (σ₁ ≈ 21) aux trois π̄ et aux trois pas, avec les échelles de famille du § 1.6.
+   - Avec l'échelle actuelle de l'outil, σ₂ = 21 à π̄ = 0 : c'est un artefact, voir § 1.6.
+
+###### 1.3 Racines déclarées : identification et seuils
+
+Les identifications portent sur J réduite (§ 1.1 (c)), par régime.
+
+| racine | identification | seuil | mesuré (A), 3 π̄ × 2 régimes × h ∈ {1e−5 ; 1e−6 ; 1e−7} |
+|---|---|---|---|
+| nominale | (i) une seule valeur propre telle que \|λ − 1\| ≤ 1e−8 ; (ii) **vecteur propre à droite** : ‖J v_nom − v_nom‖/‖v_nom‖ ≤ 1e−7, où v_nom = S⁻¹x0 sur les coordonnées nominales (u.m., u.m. par pas, u.m. par u.v., u.m. par personne et par pas, registre) et 0 ailleurs (homogénéité de degré 1 du moteur en nominal, ADR 0012, C1) ; (iii) toute autre valeur propre à au moins 1e−4 de 1 | 1e−8 ; 1e−7 ; 1e−4 | (i) ≤ 1,7e−10 ; (ii) ≤ 2,4e−8 ; (iii) ≥ 3,07e−3 ; cosinus du vecteur propre avec v_nom = 1,000000000 |
+| E^CB en 1/Γ̄ | (i) une seule valeur propre telle que \|λ − 1/Γ̄\| ≤ 1e−8 ; (ii) **vecteur propre à gauche** : ‖g J − g/Γ̄‖/‖g‖ ≤ 1e−7, g = gradient mis à l'échelle de E^CB = B_CB + L^CB − Res − M^G restreint aux coordonnées (L^CB − M^G) ; (iii) toute autre valeur propre à au moins 1e−4 de 1/Γ̄ | 1e−8 ; 1e−7 ; 1e−4 | (i) ≤ 1,0e−9 ; (ii) ≤ 2,5e−9 ; (iii) ≥ 5,2e−4 (à 2 %) ; cosinus = 1,000000000 |
+| B_CB, B_H en 1/Γ̄ ; pr, N^pa, π\*, ϱ̄_L en 1 ; Res, T_F en 0 | ligne structurelle, § 1.1 (c) : hors diagonale ≤ 1e−12 et \|diag − c\| ≤ 1e−9, **contrôlées à chaque branche** avant la sortie | 1e−12 ; 1e−9 | 0 exactement ; ≤ 8,2e−11 |
+
+- **Valeurs de 1/Γ̄** : 0,998351, 0,996705 et 0,990453 à π̄ = 0, 2 et 10 %, calculées par `facteur_de_tendance("u.m.")`. Ce sont celles de la spécification (l. 3128).
+- **Règles d'arrêt** :
+  - **Racine non attribuable** : le critère (iii) échoue, ou (i) trouve deux candidates. C'est la condition d'arrêt « racine voisine de 1 non attribuable » de la fiche : rapport sans verdict sur la branche (exigences § 2.7).
+  - **Ligne structurelle non tenue à une branche** : arrêt, puisque la sortie n'y est plus exacte.
+- **Rayon de S1, ρ_c(b, π̄, r)**, par branche b, à π̄ et dans le régime r :
+  - définition : plus grand module des valeurs propres restantes ;
+  - sans dimension, aucun dénominateur ;
+  - fenêtre : la carte d'un pas au point fixe, pas 0 depuis l'état initial résolu.
+- **Grandeurs publiées pour la racine dominante λ\*** :
+  - la nature de la racine ;
+  - la demi-vie, ln 0,5/ln|λ\*|, en tours ;
+  - la période, 2π/|arg λ\*| en tours si la racine est complexe ;
+  - la marge 1 − ρ_c.
+- **Concordance avec la maquette (A).** La lecture du moteur reproduit les racines dominantes : 0,99770064, 0,99745957 et 0,99741352 en hausse, et 0,99769477, 0,99745163 et 0,99740666 en baisse.
+
+###### 1.4 Grille G recentrée sur T1 (M34)
+
+- **Branches de la grille G : 29, déjà centrées sur T1** :
+  - la calibration T1 ;
+  - huit vitesses ×0,5 et ×2 : λ_v, λ_IN, λ_w, λ_N, λ_μ, λ_H, λ_ti, λ_e ;
+  - cinq gains ×0,5 et ×2 : a_I, a_π, ψ_ξ, β, η_r ;
+  - toutes les vitesses ensemble ×0,5 et ×2 ;
+  - a_U est sans objet (M32).
+- Les valeurs centrales sont celles du script (`m10.py`) : λ_w = 0,18, ζ = 8, a_I = 0,25, a_π = 0,5, λ_e = 0,2, η_r = 2, β = 2, ψ_ξ = 0,5. `maquette_conjointe.parametres_socle` part déjà de ces valeurs (`BASE` = valeurs par défaut du script).
+- **31 branches** : avec ζ ×0,5 et ×2, soit **ζ ∈ {4 ; 8 ; 16}**.
+  - La case « ζ ∈ {2 ; 4 ; 8} » de la ligne S1 de `tab:criteres-j3` (l. 4007) est périmée : `sec:banque_centrale-conditions` (l. 3128) publie déjà {4 ; 8 ; 16} et barre {2 ; 4 ; 8}.
+  - La correction relève de la règle « réévalué au J3 sur la calibration retenue » (fiche 8, critère 12). C'est une **précision** ; voir § 4.
+- **Construction de chaque branche** :
+  - le sentier est résolu à nouveau par le script, à la valeur variée (`socle.sentier(π̄, **{nom: base × f})`), pour ζ, η_r, a_I, a_π et λ_e, que le résolveur ou les tables du bloc 8 lisent ;
+  - les autres paramètres sont variés dans les tables du moteur par `varier`.
+- **Contrôle d'activité (exigence)** : à chaque branche, la valeur relue dans la table du moteur égale base × f exactement. Une vitesse ne change pas le point fixe, si bien que le résidu ne prouve pas que la variation a été appliquée.
+- **Résidu du point fixe** :
+  - définition : max_i |F_i(x0) − x0_i|/s_i, après mise à l'échelle par l'échelle de famille ;
+  - sans dimension, au pas 0 ;
+  - seuil : ≤ 1e−12 en chaque point de la grille ;
+  - mesuré : ≤ 2,0e−15 sur 31 branches × 3 π̄ (`m10.py`, 0,1 s par π̄).
+- **Verdict** :
+  - « < 1 » sur la grille si, pour chaque branche et chaque π̄, max(ρ_c hausse, ρ_c baisse) < 1 − 1e−6 ;
+  - « non tenu » si une branche donne un rayon d'au moins 1 + 1e−6 ;
+  - « indéterminé numériquement » dans la bande |ρ_c − 1| ≤ 1e−6 : rapport au mainteneur ;
+  - verdicts publiés séparément sur 29 et sur 31 branches, à chacun des trois π̄.
+- **Grandeurs publiées par branche** : ρ_c, la branche la pire, la nature, la période, la demi-vie, et l'écart à la maquette.
+- **Marge conjointe** : mesure sans seuil.
+  - Méthode : facteur commun de β, a_π et η_r où ρ_c passe 1, par bissection déterministe sur [1 ; 3] (`BORNES_MARGE`), même nombre d'itérations que la maquette, à π̄ = 2 %, pour chaque régime puis pour le pire des deux.
+  - Publiée avec la valeur de la maquette en regard : 2,7826 sous (A) ; 2,7831 sous (L), selon `monnaie`.
+- **Coût mesuré** : une jacobienne par régime sur 36 coordonnées demande 4 × 36 évaluations d'un pas, en 0,4 s par appel, chargement compris (`m4.py`). Le coût de la grille complète est **estimé** à 93 points × 2 régimes, de l'ordre de quelques dizaines de secondes, bien en deçà de 15 min. C'est une hypothèse, à mesurer au rang 8.
+
+###### 1.5 Seuil de concordance avec la maquette
+
+- **Condition à remplir avant l'essai** : la maquette est alignée sur (L) (sa ligne 706, rang 2).
+- **Grandeur** : distance complexe |λ\*_moteur − λ\*_maquette| entre les racines dominantes de la lecture (c) :
+  - sans dimension ;
+  - à h = 1e−6 ;
+  - branche de référence T1, trois π̄, chaque régime.
+- **Seuil : ≤ 1e−8**, sur λ\* et sur chacune des cinq plus grandes racines de la lecture (c).
+- **Mesure préparatoire, sous (A)** :
+  - écart des modules : ≤ 4,8e−10 aux trois π̄ et aux deux régimes (`m7.py`) ;
+  - quatre premières racines à 2 %, hausse : 0,997459571 / 0,996188709 / 0,995710637 / 0,985587664 (moteur) contre 0,997459571 / 0,996188709 / 0,995710638 / 0,985587666 (maquette), soit un écart ≤ 2e−9 (`m4.py`, `m11.py`).
+- **Marge et arrêt.** La marge est d'un facteur 20 environ. Une discordance au-delà du seuil arrête l'essai et ouvre une issue (condition d'arrêt de la fiche).
+
+###### 1.6 Robustesse au pas et échelle
+
+**(a) Échelle : défaut de l'outil à corriger au rang 5 (vérifié).**
+- **Règle actuelle.** `outils/linearisation.py` prend s_i = |x0_i|, et le plancher seulement si x0_i = 0 exactement.
+- **Ce qu'elle donne à π̄ = 0.** i_D vaut 8,67e−18, résidu d'arrondi de i_CB − ϖ_D = 0 (`m9.py`). Son pas tombe alors à 8,7e−24 et sa colonne est du bruit. Mesures :
+  - faux second coude : σ₂(J⁺ − J⁻) = 21 ;
+  - vecteur propre nominal mal identifié : cosinus 1,35e−7.
+  - Le module dominant restait juste, à 3e−10 près (`m7.py` sans `fam`).
+- **Règle à exiger, celle de la maquette** (« plancher par famille », docstring l. 40-43) : s_i = max(|x0_i| ; plancher de famille).
+  - Plancher de 0,01 pour les taux, fractions et grandeurs sans dimension.
+  - PIB du pas pour un montant nul, production du pas pour un volume nul.
+- **Effet mesuré de cette règle** : l'artefact disparaît (σ₂/σ₁ ≤ 4,6e−9 ; cosinus 1,000000000).
+
+**(b) Pas.**
+- **Grandeur** : |ρ_c(h) − ρ_c(1e−6)|, et |λ\*(h) − λ\*(1e−6)| en distance complexe, pour h ∈ {1e−5 ; 1e−7} :
+  - sans dimension ;
+  - branche de référence, trois π̄, deux régimes.
+- **Seuil : ≤ 1e−7**, avec nature de λ\* inchangée.
+- **Mesuré, sous (A)** :
+  - h = 1e−5 : ≤ 1,1e−9 ;
+  - h = 1e−7 : ≤ 4,6e−9 (π̄ = 10 %).
+- **Marge** : un facteur 20 environ. 1e−7 vaut 4e−5 de la marge 1 − ρ ≈ 2,5e−3, et il est cent fois plus large que la tolérance d'identification de 1e−8 sur les racines déclarées. Les contrôles des § 1.2 et 1.3 sont tenus aux trois pas.
+
+##### 2. #147 : écart d'homogénéité et amplitude de référence
+
+- **Faits nouveaux depuis le corps de #147 (vérifiés)** :
+  - #166 a remplacé le rapport de maxima par fenêtres par une identification de Prony d'ordre 2, sur la seconde moitié des pas où |Δi_CB| n'a pas crû de plus de 30 fois son maximum des 24 premiers pas (`tests/invariants/test_socle_complet.py:1750-1771`) ;
+  - M34 a changé les chiffres. La spécification publie, l. 3622 : à 2 %, module 1,0008907 (doublement de l'enveloppe en 778 tours) ; à 10 %, 1,0082166, soit 85 tours (maquette 1,008216).
+- **Conséquences** :
+  - la proposition de #147, fenêtres de 120 pas et rapport des maxima, porte sur un estimateur retiré ;
+  - l'**harmonisation « 63 tours (maquette 63,2) » du rang 7 est caduque**. La spécification écrit déjà 85 tours, maquette 1,008216, et `grep "63,2"` ne rend rien dans la spécification ni dans la maquette.
+- **Résidus probables** : les entrées « 381 » (`outils/maquette_conjointe.py:1646`, `:1743`) semblent périmées. Elles relèvent du relevé des annotations de #116. Hypothèse, non vérifiée au-delà du `grep`.
+
+**Définition proposée** (correction prospective, écrite après les observations de #147, déclarée comme telle).
+- **Amplitude de référence : ε = 1e−6**, soit θ_G × (1 + ε) aux tours 1 à 12 (`FACTEUR_LINEAIRE`, la mesure publiée). Contrôle à **ε/10 = 1e−7**. Chaque passage est apparié à son contrôle sans choc sous φ = 0.
+- **Fenêtre** : W = [début ; fin[, la fenêtre de Prony identifiée sur la série à ε (`racine_dominante`), imposée à la série à ε/10.
+- **Écart d'homogénéité, point à point normalisé** : E = max_{t∈W} |Δi_t(ε)/ε − Δi_t(ε/10)/(ε/10)| / max_{t∈W} |Δi_t(ε/10)/(ε/10)|.
+  - Δi : écart du taux directeur choqué au contrôle, en points de taux annuel. E est sans dimension.
+  - Point à point plutôt qu'en rapport de maxima : Prony ajuste toute la série signée, phase comprise. Le rapport de maxima ne voit pas une distorsion de phase, celle-là même qui a fait retirer l'ancien estimateur. La normalisation par le maximum de la fenêtre évite la division par zéro aux changements de signe d'une paire complexe.
+- **Seuil** : E ≤ 1e−3. Au-delà, la racine publiée porte la marque « hors régime linéaire ». L'ancienne publication reste visible.
+- **Publication** : E, et |λ(ε) − λ(ε/10)| (Prony sur la même fenêtre).
+- **Mesure préparatoire, (A), `m12.py`, 2 700 pas** :
+
+  | π\* | fenêtre W | E | λ(ε) | λ(ε/10) |
+  |---|---|---|---|---|
+  | 2 % | 1 350 à 2 699 | 4,1e−5 | 1,0008907 | 1,0008907 |
+  | 10 % | 270 à 540 | 1,5e−5 | 1,0082166 | 1,0082163 |
+
+  Arrêts mesurés à 10 % : pas 1 881 à ε, pas 2 162 à ε/10.
+- **Effet attendu** : aucune marque. Seuls E et l'écart des racines sont ajoutés à la publication de C62, sans changement de trajectoire.
+- **Hypothèse** : si l'écart des racines croît linéairement avec E, E ≤ 1e−3 borne l'erreur sur λ à environ 2e−5. Cela représente 0,25 % du temps de doublement à 10 % et environ 2 % à 2 %. Non vérifié.
+
+##### 3. P426 : règle d'unités de `monnaie` — **confirmée, avec un amendement du motif et de la portée**
+
+- **Je confirme l'affectation des lois** :
+  - ln(1 + x) dans T3 et dans BC2 sous (L) ;
+  - x tel quel dans le terme a_π de BC1, dans BC3, B7 et B8.
+- **Ce que j'amende : le critère.** Le critère de `monnaie`, « un écart du second ordre n'a d'effet permanent que s'il est cumulé sans fuite », justifie BC2 mais **pas T3**. T3 a une fuite, par la correction d'erreur sur ω et U. Le motif de T3 est autre : dans une loi sur un niveau, un taux arithmétique crée à l'état stationnaire un coin (x − ln(1 + x)), divisé par une vitesse et un gain. La vitesse détermine alors l'arrivée, ce qu'interdit exigences § 2.7.
+- **Mesure, appel direct de `blocs.travail.salaire`** (`m13.py`, λ_w = 0,18, β = 2). Si T3 lisait exp(π^e/n_a) au lieu de (1 + π^e)^{1/n_a}, le chômage stationnaire dépasserait U^eq de :
+  - +0,055 point à π̄ = 2 % ;
+  - **+1,30 point à 10 %**.
+  - Ces valeurs égalent la forme fermée (π̄ − ln(1 + π̄))/(λ_w β). Sous la forme géométrique en vigueur, l'écart est nul.
+- **Formulation proposée pour `docwriter` (rang 9)** : « Dans une loi, les termes de croissance sont dans une seule unité. Un taux entre par ln(1 + x), ou, de façon équivalente, par le facteur (1 + x)^{1/n_a} de la conversion géométrique (CONVENTIONS § 5.2), dans toute loi sur un niveau, écrite en logarithme ou en facteur, et dans tout intégrateur sans fuite. Un taux entre tel quel dans une loi qui compare des taux à des taux sans les cumuler. »
+- **Motifs à déclarer** :
+  1. **Intégrateur sans fuite** (BC2) : un écart du second ordre s'y cumule en effet permanent sur le niveau.
+  2. **Loi sur un niveau** (T3) : un taux arithmétique y crée un coin stationnaire (x − ln(1 + x))/(vitesse × gain).
+  3. **Loi de taux à taux** (BC1 a_π, BC3, B7, B8) : π = π\* et π^e = π̄ y sont exacts dans les deux unités.
+- **Portée** : la règle couvre déjà, sans changement, les facteurs (1 + π\*_pas) de `plan_nominal` (`blocs/investissement.py:112`), `depense_visee` et `transferts_vises` (`blocs/finances_publiques.py:122`, `:169`). Ce sont des lois sur un niveau, et elles passent par la conversion géométrique.
+- **Aucune équation ne change** au-delà de (L). Je ne suis pas en désaccord avec `monnaie` sur le fond ; si `monnaie` refusait le motif 2, ce serait un désaccord à porter au mainteneur.
+
+##### 4. Précisions qui pourraient dépasser une simple précision (réserve du § 4.3 du routage)
+
+À mon avis, aucune ne change la substance de S1, qui reste « < 1 », mêmes racines nominale et en 1/Γ̄, mêmes grilles. Je les signale toutes :
+
+- **A. ζ ∈ {4 ; 8 ; 16} au lieu de {2 ; 4 ; 8}** dans la ligne S1 : correction d'une case périmée. La spécification l. 3128 publie déjà {4 ; 8 ; 16}. **Précision.**
+- **B. Sortie des lignes structurelles** :
+  - pr, N^pa et π\* : la fiche 8, « Méthode spectrale », les retire déjà ;
+  - ϱ̄_L et B_H ≡ 0 (C42) : la maquette les tient exogènes, `carte_socle`, l. 658-659 ;
+  - Res et T_F : valeur propre nulle.
+  - **Précision**, mais **B_H est le cas limite**. Sur le moteur, B_H porte une **troisième racine en 1/Γ̄**, que la ligne S1 ne nomme pas : elle déclare E^CB et B_CB, « stocks de la banque centrale ». La lire parmi les « stocks tenus en niveau, déclarés » est cohérent avec la maquette, mais **c'est au mainteneur de dire si c'est une précision**. Le verdict n'en dépend pas, puisque 1/Γ̄ < 1 aux trois π̄ (g > 0). En revanche, B_H dominerait le spectre brut à π̄ = 0 (0,998351), comme B_CB.
+- **C. Bande numérique |ρ_c − 1| ≤ 1e−6, « indéterminé »** : résolution numérique de « < 1 ». **Précision** à mon avis. Sans effet attendu : la pire branche de la maquette est à 1,2e−3 de 1.
+- **D. #147** : la définition point à point sur la fenêtre de Prony remplace la proposition à fenêtres de 120 pas, devenue sans objet après #166. C'est le critère propre de #147, non S1, mais **c'est un changement de définition**. L'harmonisation « 63 tours » est caduque.
+
+#### 2. Avis de `monnaie` (relecture de P426, routine)
+
+Le titre du verdict annonce deux amendements ; le corps en énumère trois, (a) à (c), que retient P431.
+
+> *Rédigé par l'agent monnaie (IA).*
+
+#### #131, point 3 (P426) : relecture de la reformulation de `macro` (30/11/2026)
+
+##### Verdict : accepté, avec deux amendements de rédaction (aucun de fond, aucun désaccord)
+
+1. Critère initial de `monnaie` retiré pour T3 : « effet permanent seulement si cumulé sans fuite » justifie BC2, pas T3 (qui a une fuite par la correction d'erreur sur ω et U). Motif de T3 : coin stationnaire (x − ln(1 + x))/(λ_w β), qu'une vitesse ferait entrer dans l'arrivée (exigences § 2.7). Les trois motifs et la portée de `macro` (`plan_nominal`, `depense_visee`, `transferts_vises`) sont adoptés.
+2. Amendements de rédaction :
+   - (a) motif 1 qualifié : sous (A), BC2 ne laisse pas un coin stationnaire (π = π* reste exact) mais un déplacement permanent du niveau des prix, dépendant de la trajectoire, de même signe après tout grand choc (C219 (vi)). Phrase d'unification : un taux arithmétique dans une loi sur un niveau laisse à chaque pas un résidu x − ln(1 + x) ; avec fuite, coin stationnaire divisé par une vitesse ; sans fuite, déplacement de niveau dépendant de l'histoire ;
+   - (b) conséquence déclarée : facteur 1/(1 + π*) du coût en chômage d'un choc d'anticipations, 1/(λ_e λ_w β (1 + π*)), déjà écrit dans la spécification (l. 3018 et 3180) ;
+   - (c) « une loi ou un critère qui compare des taux à des taux » (B7 et B8 sont des critères).
+
+##### Vérification (exécutée)
+
+- Forme fermée, λ_w = 0,18, β = 2 : 0,0548 point à 2 %, 1,3027 point à 10 %.
+- Appel direct de `nations.blocs.travail.salaire` (`src/nations/blocs/travail.py:81-91`), bissection sur U_{t−1} pour W_t/W_{t−1} = ((1 + g)(1 + π̄))^{1/12}, ω = ω*, U^eq = 0,05, g = 1 % ; `facteur_pi_e` = (1 + π̄)^{1/12} contre exp(π̄/12) :
+
+```
+0.02 geo U-Ueq (points)=-0.0000
+0.02 arith U-Ueq (points)=0.0548
+0.1 geo U-Ueq (points)=-0.0000
+0.1 arith U-Ueq (points)=1.3027
+```
+
+- T3 en vigueur lit ln(facteur_pi_e) : affectation conforme.
+
+##### Texte final proposé pour `docwriter` (rang 9)
+
+> **Règle d'unités des taux.** Les taux (π, π^e, π\*, g) sont stockés et affichés comme taux annuels arithmétiques. Dans une loi, les termes de croissance sont dans une seule unité :
+> - un taux entre par ln(1 + x), ou, de façon équivalente, par le facteur (1 + x)^{1/n_a} de la conversion géométrique (CONVENTIONS § 5.2), dans toute loi sur un niveau, écrite en logarithme ou en facteur (T3 ; `plan_nominal`, `depense_visee`, `transferts_vises`), et dans tout intégrateur sans fuite (BC2) ;
+> - un taux entre tel quel dans une loi ou un critère qui compare des taux à des taux sans les cumuler (terme a_π de BC1, BC3, critères B7 et B8).
+>
+> *Motifs.* Dans une loi sur un niveau, un taux pris tel quel laisse à chaque pas un résidu du second ordre, x − ln(1 + x).
+> 1. **Intégrateur sans fuite (BC2).** Le résidu s'y cumule. Il produit un déplacement permanent du niveau des prix, qui dépend de la trajectoire : après tout grand choc, de l'un ou l'autre signe, le niveau finit sous son sentier.
+> 2. **Loi sur un niveau à fuite (T3).** Le résidu y devient un coin stationnaire, (x − ln(1 + x))/(λ_w β) sur le chômage, soit +1,30 point à π̄ = 10 %. Une vitesse déterminerait alors l'état d'arrivée (exigences § 2.7).
+> 3. **Loi ou critère de taux à taux (BC1 a_π, BC3, B7, B8).** π = π\* et π^e = π̄ y sont exacts dans les deux unités, et la lecture en points (« a_π point de taux par point d'inflation ») est conservée.
+>
+> *Conséquence déclarée.* Le coût en chômage d'un choc d'anticipations mesuré en points arithmétiques de π^e porte le facteur 1/(1 + π\*), soit 1/(λ_e λ_w β (1 + π\*)), parce que T3 lit ln(1 + π^e).
+
+##### Retour (résumé)
+
+- Statut : complet. Non vérifié : portée chez `investissement.py:112` et `finances_publiques.py:122,169`, reprise de `macro`. Prochaine action : texte à `docwriter` au rang 9 ; `macro` confirme les amendements (a) à (c).
+
+#### 3. Lignes de la tête remplacées au rang 1 (copiées sans modification)
+
+##### Paragraphe d'en-tête de la fiche
+
+**Ligne 15, J3-f1a « linéarisation sur le moteur »** — `claude/j3-f1a-linearisation`, créée le 30/11/2026 par la session depuis `main` = `382096d` (fusion de la PR #221) ; **PR brouillon #232**. Plan : P415 à P427 (§ 4), sur le point d'étape d'`architect` et l'avis de `monnaie` sur #131 du 30/11/2026 (textes entiers : historique, partie J, complément du point d'étape après la fusion de la PR #221). Fiche de la ligne 14 ter à sa fusion : même lieu. Ligne 15 bis : § 2.
+
+##### Ligne du rang 1
+
+| 1 | #231, #147 | **Critères précisés avant l'essai**. S1 : coordonnées de la carte (registre des prix : n_a + 1 = 13 niveaux, `etat/schema.py:92` ; nombre de coordonnées, 12 ou 13, à établir ; variété des identités de bilan : coordonnées réduites ou base de perturbations équilibrées) ; dérivées unilatérales par régime de l'emploi ; racines déclarées (nominale, 1/Γ̄ de E^CB et B_CB) identifiées par vecteur propre, avec seuil ; grille G recentrée sur T1 (29 et 31 branches, trois π̄) ; seuil de concordance moteur–maquette ; robustesse au pas. #147 : écart d'homogénéité et amplitude de référence. P426 : avis de `macro` sur la règle d'unités (au plus tard au rang 2) | `macro-approfondi` (pilote) ; `monnaie` (bloc 8) | approbation du mainteneur avant l'essai | aucun ; à faire |
+
+##### Ligne du rang 4
+
+| 4 | #116 | Relevé des annotations des fiches dans `outils/maquette_conjointe.py` ; résidu du point fixe des cartes partielles, code 2 hors tolérance | `coder` → `audit` → `macro` | 3 | aucun (un chiffre non reproduit : tableau avant / après) ; à faire |
+
+##### Ligne du rang 5
+
+| 5 | #231 | Outil (`outils/linearisation.py`) : **registre des prix dans la carte** (sans lui, ni BC1 ni BC2 par π_{t−1}), coordonnées sur la variété, dérivées par régime, identification des racines ; tests sur des cas à valeurs propres connues, dont une carte de retards purs | `coder` → `audit` | 3 | aucun (aucun fichier de `src/`) ; à faire |
+
+##### Ligne du rang 7
+
+| 7 | #147 | Marque « hors régime linéaire » (critère du rang 1) ; harmonisation « 63 tours (maquette 63,2) » | `coder` → `audit` → `macro` | 1 | publication de C62 seulement ; à faire |
+
+##### Ligne du rang 9
+
+| 9 | toutes | Un `docs:` par issue (règle 9) ; pour #131 : forme (L), « gain effectif a_I(1 + π\*) » de `sec:banque_centrale-regle` (vrai sous (A) seulement), valeurs (A) barrées, règle d'unités (P426), C11 (P427) ; domaine de représentabilité (P422) | `docwriter` ; `macro` valide S1, #125, #116, #147 ; `monnaie` valide #131 | règle 9 | à faire |
+
+##### Critère d'acceptation 2
+
+2. **S1 (#231)** : critères du rang 1 approuvés avant l'essai ; valeur propre connue retrouvée à 1e−8, y compris sur un cas à registre ; résidu du point fixe sous le seuil publié en chaque point de la grille ; valeurs propres stables au pas (1e−5 et 1e−7 contre 1e−6) à un seuil déclaré ; concordance moteur–maquette au seuil déclaré, branche de référence, trois π̄ ; verdict « < 1 » ou « non tenu » publié sur 29 et 31 branches, avec demi-vies en tours.
+
+##### Critère d'acceptation 5
+
+5. **#116 et #147** : critères des issues ; définition du rang 1 pour #147.
+
+##### Conditions d'arrêt
+
+**Conditions d'arrêt** : rayon ≥ 1 à T1 sur la branche de référence (rapport, décision du mainteneur) ; racine voisine de 1 non attribuable (continuum : rapport sans verdict, exigences § 2.7) ; discordance moteur–maquette au-delà du seuil (arrêt, issue) ; point fixe non atteint ; changement nécessaire dans `src/` hors du rang 2 ; sous #131 (L) : état stationnaire ou verdict du test zéro changé, écart sans choc au-delà du seuil, ligne du tableau inexpliquée, critère du banc #153 à déplacer ; désaccord entre `macro` et `monnaie` (P426 compris) ; seconde reprise `coder` → `audit` sur une issue ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; Fable au-delà de 3 ; précision du rang 1 qui change le critère S1 au-delà d'une précision (seuil du § 4.3 de `routage.md` : Fable proposé au mainteneur).
+
+##### Paragraphe des escalades
+
+**Escalades** : Fable 0 sur 3 ; point d'étape et avis de `monnaie` sur #131, hors branche : § 8 ; aucune relecture Fable du plan (seuil du § 4.3 non atteint, sous la réserve du rang 1).
+
+##### Texte de P415 à P427 (§ 4)
+
+###### Décisions P415 et suivantes (point d'étape après la fusion de la PR #221, rang 0 de la ligne 15), 30/11/2026
+
+Décisions du mainteneur du 30/11/2026, sur le point d'étape d'`architect` et l'avis de `monnaie` sur #131 du même jour (textes : historique, partie J, complément du point d'étape après la fusion de la PR #221) :
+- **P415** : #131, points 1 et 3 : **forme (L) de BC2**, r̂\*_{t+1} = r̂\*_t + (a_I/n_a)[ln(1 + π_{t−1}) − ln(1 + π\*_t)], a_I inchangé, **dans la ligne 15**, au rang 2, avant S1 ; variante (L'), gain a_I(1 + π\*_t), écartée (avis de `monnaie` : elle casse l'identité télescopique dès que π\* change). Les transitions changent **au premier ordre** (facteur relatif ≈ π̄/(1 + π̄) ; second ordre seul à π̄ = 0), ce qui corrige l'« effet attendu » de #131 et du point d'étape ; état stationnaire et verdict du test zéro inchangés (mesurés par `monnaie`) ; tableau avant / après soumis au visa du mainteneur ;
+- **P416** : découpage (a) de J3-f1 : ligne 15, J3-f1a « linéarisation sur le moteur » (#231, #131, #125 point 2, #116, #147) ; ligne 15 bis, J3-f1b « fiche 8 et attraction », indicative (#163, F2, #180, #190, #215) ;
+- **P417** : issue S1 créée (#231), corps rédigé par `architect` ;
+- **P418** : #226 (`monnaie` pilote) et #227 (`macro`) instruites hors branche, puis J4, ligne « refus typés hors du sentier », avec #194 ; #228 et #229 en J3-g1, avec #110 ; pour #229, option (ii) à confirmer par `macro` avant J3-g1 ;
+- **P419** : texte sur #220 et `classer_l_arret` corrigé (§ 2, ligne 17 ; § 3) ; sort de la classe « famille de #195 » décidé au point d'étape qui précède J3-g1 ;
+- **P420** : #225 en correctif rapide : fait (`claude/correctif-225`, `e7a97c0`), **PR #230** ouverte vers `main`, non fusionnée au relevé ; `main` fusionnée ensuite dans la branche de travail (précise P409) ;
+- **P421** : visa du verdict de S1 (#231) par le mainteneur ;
+- **P422** : Q-b et Q-c : option (a), test de propriété dans le `tests:` de #125 et mention par `docwriter` ;
+- **P423** : Q-d : option (b), domaines séparés ; exception déclarée dans le message seulement si la séparation casse une batterie au commit intermédiaire (modèle de P242) ; rien n'est écrit dans `CLAUDE.md` ;
+- **P424** : #190 : préciser les deux motifs à T1 sans rouvrir M27, critère de `macro` écrit avant l'essai, avant le rang 0 de la ligne 15 bis ;
+- **P425** : suppression de la branche distante `ccr-e5be5328-tvkv0d` : action du mainteneur, en attente (l'outil de la session refuse les suppressions distantes) ; `claude/j3-f2c-echelle-effondree` et `ccr-be3a358b-dd929y` n'existent plus ;
+- **P426** : règle d'unités proposée par `monnaie` (#131, point 3) : un taux entre par ln(1 + x) dans une loi sur un niveau logarithmique ou un intégrateur sans fuite (T3, BC2 sous (L)), tel quel dans une loi en taux sans intégration (a_π de BC1, BC3, B7, B8) ; **`macro` consulté** (frontière de l'inflation, T3) au rang 1 ou 2, puis règle déclarée par `docwriter` au rang 9 ;
+- **P427** : a_I est un **coefficient de niveau** (règle wicksellienne en niveau sous (L)), **pas une vitesse** au sens d'exigences § 2.7 ; la dépendance de l'arrivée en −δ/a_I après un choc sur r̂\* est déclarée (C11), ce n'est pas un continuum.
+
+##### Questions et points ouverts du rang 0 (§ 4)
+
+**Questions au mainteneur, non bloquantes** : Q-a : ligne J4 « refus typés » (P316) ; **E-8a, (c)** : `monnaie` tranche à la ligne 16, avec #211 ; #227, option (i) ou (ii), après l'instruction de `macro` ; commentaire sur #223 du fait proposé par `monnaie` (sous (A), sous-ajustement du niveau des prix après un grand choc ; hypothèse) : à approuver. Levées : Q1 à Q3 du rang 9 de la ligne 14 ter (#154 fermée ; Q2 devenue #229 ; #226 à #228 créées) ; Q-b à Q-d (P422, P423) ; #131 (P415).
+
+**Points ouverts au 30/11/2026** (rang 0 de la ligne 15 ; version du rang 9 de la ligne 14 ter : historique, partie J, complément du point d'étape après la fusion de la PR #221 ; versions antérieures : même lieu, compléments précédents, et `git show 32b7c64:docs/feuille-de-route.md`) :
+- ligne 15 : § 1 ; PR #230 à fusionner, puis `main` dans la branche (P420) ; avis de `macro` (P426) et de `jeu` (lisibilité de (L)) au rang 2 au plus tard ;
+- branche distante `ccr-e5be5328-tvkv0d` (`caa6cce`) : **à supprimer par le mainteneur** (P389, P425) ;
+- hors branche : #226 (`monnaie`) et #227 (`macro`) avant le J4 (P418) ; #229, option à confirmer par `macro` avant J3-g1 ; #190, critère de `macro` avant le rang 0 de la ligne 15 bis (P424) ; F2 à rédiger au point d'étape qui précède la ligne 15 bis ; republication sur #81 sous RD (P400), non documentée, à faire après le rang 2 (C219 (vi) change sous (L)) ;
+- condition de M34 : **#163 traitée avant la démonstration J4** (ligne 15 bis) ;
+- référence de la borne de sommation : chantier (P413) ; mention « à porter » de M36 (§ 4) caduque : M36 est au § 8 de la fiche 9 (`docs/blocs/finances_publiques.md:1581`) ;
+- priorité de caisse de G avant Tr : restituée au J4 (#82), ordre à instruire avant J6 (#224, P399) ;
+- seuils et horizons des lignes (s) de I1 (P331 (b)) ; #114 ouverte jusqu'à la ligne 16 (P361) ;
+- identité au bit des sorties du script et de la maquette (#179, #189, J3-g2) ; #110, #220, #228, #229 (J3-g1) ; catégorie « placement raté » de C1 (J6) ;
+- 19 erreurs ruff de `tests/invariants/test_socle_complet.py`, antérieures à la ligne 14 (ruff hors de la CI) ;
+- déjà ouverts : P181 (instruite par #223, P398), #155, #11, #14 ; ligne 15 bis à confirmer après la fusion de la ligne 15 (P416) ; J3-g1 et J3-g2 à redécouper au point d'étape qui précède chacune (P326, P366, P385) ;
+- en attente du mainteneur : questions ci-dessus.
+
+### Complément des rangs 0 bis à 3 de la ligne 15 (`claude/j3-f1a-linearisation`, tête `74a8083`, PR #232), 30/11/2026
+
+Les cinq premières sous-sections ne sont pas des extraits de la tête. Elles conservent, parce que le scratchpad de la session est voué à disparaître, les pièces sur lesquelles le mainteneur a pris P432 à P441 : l'énoncé destiné au joueur relu par `jeu` (en entier, sans modification autre que le niveau des titres) ; un résumé du contrôle de conformité de `monnaie` sur le rang 2 ; la liste des écarts restants pour le rang 9 relevés par `docwriter` (en entier, même réserve) ; l'avis de `macro` et l'audit du rang 3 (résumés fidèles, sur le brief de la session). La sixième copie sans modification les lignes de la tête remplacées le 30/11/2026 : en-tête, lignes de la fiche, texte de M35 et M36 (P438, qui fait foi pour ces deux numéros), texte de P428 à P431, questions et points ouverts du rang 1. Commits de la branche depuis la consignation du rang 1 (`9b74270..74a8083`) : `ecdbc53` (rang 0 bis : fusion de `main` à `6c56ca8`, correctif rapide #225, PR #230) ; `c80306f` (`code:`, rang 2, #131, BC2 en log, code et tests en un commit, exception déclarée à P423, tableau avant / après dans le message) ; `003b594` (`docs:`, P433, 39 chiffres de la maquette republiés, exception de la règle 9, P242 par analogie) ; `6cd7b45` (`tests:`, marques `xfail` de la maquette retirées) ; `74a8083` (`code:`, rang 3, #125 point 2) ; `tests:` du rang 3 en cours au moment de la consignation.
+
+#### 1. Énoncé destiné au joueur (P436, P439)
+
+##### Énoncé destiné au joueur, règle BC2 sous (L) — relecture de `jeu` (P436, 30/11/2026)
+
+Verdict de `jeu` sur le texte de `monnaie` : à clarifier (forme seulement ; fond, signe et ordre de grandeur de `monnaie`).
+
+Texte final proposé par `jeu` ({k} = 1/a_I en %, soit 4 à a_I = 0,25 ; à dériver des paramètres hors de l'interface, jamais en dur, arrondi à l'entier précédé de « environ » ; dépend de #163) :
+
+> « Tant que l'inflation s'écarte de la cible, la banque centrale révise son taux neutre : vers le haut quand l'inflation dépasse la cible, vers le bas quand elle est en dessous. Elle ramène ainsi l'inflation à la cible. Elle ramène aussi les prix vers le sentier de la cible, c'est-à-dire le niveau qu'ils auraient atteint avec une inflation toujours égale à la cible, mais très lentement : ce rattrapage prend des décennies, plus qu'une partie. Si le taux neutre finit là où il était, les prix finissent sur ce sentier. S'il finit ailleurs, parce que l'économie a changé, le niveau des prix garde un écart d'environ {k} % par point de déplacement du taux neutre : au-dessus du sentier si le taux neutre a monté, au-dessous s'il a baissé. »
+
+Points annexes :
+- « des décennies, plus qu'une partie » : calcul de `jeu` sur la demi-vie de `monnaie` (≈ 276 tours à 2 %, partie de 120 pas → ≈ 26 % rattrapé), à revérifier après #163.
+- Proposition (J4, `app-review`) : afficher au tableau du tour l'écart du niveau des prix au sentier de la cible.
+- Question de `jeu` (relation vraie à chaque tour) : déjà établie par `monnaie` au contrôle du rang 2 (d2.py) : r̂* − r̂*_c = a_I × écart moyen de ln P sur les 12 pas lus, à 4,7e−16 près, à chaque pas (identité télescopique sous (L), π* constant).
+
+#### 2. Contrôle de conformité de `monnaie` sur le rang 2 (#131), résumé
+
+Le fichier du contrôle laissé dans le scratchpad (`rang2/controle_monnaie_131.md`) ne contient qu'un renvoi au message de retour de l'agent ; le texte entier n'est donc pas conservé. Résumé, sur le brief de la session et le message de `c80306f` :
+- verdict : **conforme avec réserves**, réserves levées avant le commit ;
+- seuil sans choc déclaré par `monnaie` avant l'essai (critère d'acceptation 3) : \|Δ ln P\|, \|ΔU\|, \|Δr̂\*\| ≤ 1e−12 en absolu et écart relatif de chaque variable flottante d'état non nulle ≤ 1e−12 ; tenu à π\* = 2 % et 10 % avec une marge d'au moins 19 (5,3e−14 contre 1e−12) ; identité au bit à π\* = 0 ;
+- décomposition de l'écart de C219 (vi) au pas 719 (o4) : 86 à 111 % par le terme convexe g(x) = x − ln(1 + x) qu'intégrait (A), le reste par r̂\* encore en transition ; identités exactes à 1e−16 ;
+- D2 : sous (L), r̂\* − r̂\*_c = a_I × écart moyen de ln P sur les 12 pas lus, à 4,7e−16 près, à chaque pas ; le continuum de Jensen d'environ +1e−3 point disparaît, d'où P435 ;
+- énoncé destiné au joueur : le signe de la phrase sur l'écart résiduel du niveau des prix était inversé dans la première version de `jeu` ; corrigé dans le texte final (sous-section 1).
+
+#### 3. Écarts restants pour le rang 9 (relevé de `docwriter` au commit `003b594`)
+
+##### Écarts repérés par docwriter au commit P433 (003b594), hors périmètre, pour le rang 9 (#131)
+
+- Spéc. l. 3622 (C62, sec:finances_publiques-conditions) : valeurs maquette sous (A) non suivies par le relevé (1,008216 ; « 85 tours » ; 0,632 ; 1,000891 ; « 778 tours » ; 0,286 ; « 0,997701, 0,997460 et 0,997414 ») ; mesures moteur Prony 1,0008907 / 1,0082166 d'avant c80306f à remesurer (coder a mesuré sous (L) : moteur 1,0076560 à 10 %, 1,0008660 à 2 %, 91 et 801 tours).
+- Spéc. l. 3128 : en-tête cite « commit 50daa4c » comme source ; phrase ajoutée cite c80306f.
+- Spéc. l. 3372 : « Les rayons du pays joué, sans couverture, ne changent pas » (vise E12, lecture ambiguë).
+- eq:banque_centrale-taux-neutre (l. 2994) encore sous (A) ; l. 3184 dit que (A) est « celle qu'exécute le moteur ».
+- Spéc. l. 179 (« 0,999991 », historique : peut rester).
+- docs/blocs/calibration.md l. 1782, 2308, 2324, 2347, 2348, 2351, 2423, 2456, 2512 (0,997460, 1,000891, 1,008216, 0,286, 0,632, 778,4).
+- docs/feuille-de-route.md l. 275 (1,008216).
+- l. 4008 « demi-vie 272,50 tours » : horizon de critère déclaré avant l'essai, NE PAS déplacer.
+- Commentaires d'outils/maquette_conjointe.py (l. 994 « 2,7826 », « 0,999994 ») : non touchés (P242).
+- À valider par monnaie : phrase « Forme de BC2. » (l. 3128) et reformulation l. 3581 ; remesure de C62 moteur sous (L).
+- P242 appliquée par analogie aux littéraux de maquette_conjointe.py : le mainteneur peut préciser P242.
+
+#### 4. Avis de `macro` sur le rang 3 (#125, point 2), résumé
+
+- **Q1** : l'écart d'un ulp de Γ̄ à π̄ = 10 % est l'effet voulu (Γ̄ égal au bit au Γ^e du moteur) ; visé.
+- **Q2** : la forme fermée de l'outil lit désormais le moteur ; en revanche, le script d'état stationnaire (`src/nations/scenarios/stationnaire.py:332-338`, fonction `facteurs`, qui compose ((1 + g)(1 + π))^(1/n_a)) diverge du moteur au bit à π̄ = 10 % et à g_N = 0,001. Consigne pour le cahier des charges du rang 5 : toute forme fermée en Γ̄ lit `facteur_de_tendance`, jamais `sentier.facteurs`. Issue proposée, **non créée faute d'accord** :
+  - titre : « Script d'état stationnaire : facteurs composés comme le moteur (P88) » ;
+  - libellés : `bug`, `needs-triage` ;
+  - corps proposé, rédigé par `architect` d'après l'avis de `macro` : « > *Rédigé par l'agent architect (IA).* `scenarios/stationnaire.py`, `facteurs` (l. 332-338), compose Γ̄ = ((1 + g)(1 + π))^(1/n_a) ; le moteur compose f(g_pr) · f(g_N) · f(π\*) (`moteur/ouverture.py`). Les deux diffèrent au bit à π̄ = 10 % et g_N = 0,001. Composer comme le moteur (P88), ou lire `facteur_de_tendance` ; tableau avant / après sur la sortie d'`outils/etat_stationnaire.py`. »
+- **Q3** : σ est ajouté au test de propriété Q-b (κ = DBL_MIN), en extension de P422.
+
+#### 5. Audit du rang 3 (#125, point 2), résumé
+
+Audit léger sur le diff de `74a8083` : **conforme**, observations O1 à O4, sans constat bloquant ni majeur ; commit intermédiaire vérifié (quatre batteries vertes). O3 : sur la configuration testée, seul π̄ = 10 % diffère ; ailleurs, des écarts d'un ulp peuvent apparaître dans les deux sens. Issue facultative proposée, non créée : refus typé de `facteurs_du_moteur` hors domaine et égalité stricte de v^e.
+
+#### 6. Lignes de la tête remplacées le 30/11/2026 (copiées sans modification)
+
+##### En-tête
+
+**Dernière mise à jour** : 30/11/2026, rang 0 de la ligne 15 (`architect`) — `main` = `382096d` (fusion de la PR #221, § 7) ; branche `claude/j3-f1a-linearisation` créée depuis `382096d`, PR brouillon #232 (§ 1) ; P415 à P427 (§ 4) ; J3-f1 redécoupée en lignes 15 et 15 bis (P416, § 2) ; #231 créée (S1, P417), 75 issues ouvertes (§ 3) ; extraits sortis, point d'étape d'`architect` et avis de `monnaie` sur #131 du 30/11/2026 : historique, partie J, complément du point d'étape après la fusion de la PR #221. Mises à jour antérieures : même lieu, puis partie J et ses compléments, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
+
+##### Paragraphe d'en-tête de la fiche
+
+**Ligne 15, J3-f1a « linéarisation sur le moteur »** — `claude/j3-f1a-linearisation`, créée le 30/11/2026 par la session depuis `main` = `382096d` (fusion de la PR #221) ; **PR brouillon #232**. Plan : P415 à P427 ; critères du rang 1 : P428 à P431 (§ 4), sur le point d'étape d'`architect` et l'avis de `monnaie` sur #131 du 30/11/2026 (textes entiers : historique, partie J, complément du point d'étape après la fusion de la PR #221). Fiche de la ligne 14 ter à sa fusion : même lieu. Ligne 15 bis : § 2.
+
+##### Ligne du rang 0 bis
+
+| 0 bis | #225 | Fusion de `main` dans la branche après celle de la PR #230 (`e7a97c0`, P420) | session | — | aucun ; en attente de la PR #230 |
+
+##### Ligne du rang 2
+
+| 2 | #131 | **BC2 sous (L)** (P415) : `log1p` dans `blocs/banque_centrale.py`, a_I inchangé ; maquette alignée (sa ligne 706) ; 8 tests d'identité de BC2 réécrits en log (`test_cablage_de_bc2_bc3_et_bc8_hors_du_point_fixe` ×3, `test_marche_de_cible_prescription_exacte` ×2, `test_communs_delai_signe_identite_de_r_hat_et_domaine` ×3) ; `test_131_k3_identites_telescopiques` réexaminé (son bras (A) lit la fonction modifiée) ; prémisse du banc #153 (`test_tresor_vide_sans_arret_echelle_de_repli[0.1-0.3]`) réinstruite sans déplacer son critère ; tableau avant / après ; avis de `jeu` (routine) sur la lisibilité | `coder` → `audit` → `monnaie` ; `jeu` ; `macro` (P426) | 2 ; **visa du mainteneur** sur le tableau | trajectoires sous chocs changées **au premier ordre** (gain linéarisé a_I/(1 + π̄) ; second ordre seul à π̄ = 0) ; état stationnaire et verdict du test zéro inchangés (128 « tenu », mesuré par `monnaie`) ; sans choc, écart ≤ 1,4e−15 sur 720 pas (mesuré), pas d'identité au bit ; à faire |
+
+##### Ligne du rang 3
+
+| 3 | #125 (pt 2) | `facteur_de_tendance` composé comme le moteur, produit de `facteur_par_pas` par composante (`moteur/ouverture.py:107-113`) ; test par appel direct à g_N ∈ {0 ; 0,005} ; test de propriété κ = DBL_MIN (P422) | `coder` → `audit` ; `macro` | 3 | aucun (outil) ; à faire |
+
+##### Ligne du rang 5
+
+| 5 | #231 | Outil (`outils/linearisation.py`), cahier des charges de P428 : **13 entrées du registre des prix** ; sortie contrôlée des lignes structurelles, dont B_H (P429) ; dérivées unilatérales d'ordre 2 par régime de l'emploi, contrôle « un seul coude » ; échelles de famille ; identification des racines nominale et de E^CB par vecteurs propres ; tests sur des cas à valeurs propres connues, dont une carte de retards purs | `coder` → `audit` | 3 | aucun (aucun fichier de `src/`) ; à faire |
+
+##### Ligne du rang 9
+
+| 9 | toutes | Un `docs:` par issue (règle 9) ; pour #131 : forme (L), « gain effectif a_I(1 + π\*) » de `sec:banque_centrale-regle` (vrai sous (A) seulement), valeurs (A) barrées, règle d'unités (P426, texte de `monnaie` de P431), C11 (P427) ; pour S1 : case ζ de la ligne S1 (l. 4007, P428), racine de B_H déclarée (P429) ; domaine de représentabilité (P422) | `docwriter` ; `macro` valide S1, #125, #116, #147 ; `monnaie` valide #131 | règle 9 | à faire |
+
+##### Escalades
+
+**Escalades** : Fable 0 sur 3 ; rang 0 : `architect` arrêté à sa limite de tours, puis relancé ; rang 1 : `macro-approfondi` (critères de S1 et de #147, avis sur P426), `monnaie` en routine (relecture de P426) ; réserve du rang 1 levée (P429 : précision, Fable non consulté) ; point d'étape et avis de `monnaie` sur #131, hors branche : § 8.
+
+##### Ligne de #225 au § 3
+
+| #225 | `outils/empreintes_des_bancs.py` : la docstring du banc « socle complet D » affirme Π^CB < 0 à π\* = 0, non mesuré | correctif rapide hors branche (P409, P420) : fait (`claude/correctif-225`, `e7a97c0`), **PR #230** ouverte vers `main`, CI verte, non fusionnée au relevé | `main` fusionnée ensuite dans la branche de travail (§ 1, rang 0 bis) |
+
+##### Paragraphe d'introduction du § 4
+
+M35 et suivantes : texte intégral dans le tableau ci-dessous, qui fait foi (historique, en-tête, annotation P388). M1 à M34, arrêtées du 29/09/2026 au 17/11/2026 : **texte intégral, qui fait foi**, avec le paragraphe d'introduction (forme canonique `Mn`, décisions de mise en œuvre sans numéro) : historique, partie J, complément du point d'étape après la fusion de la PR #218, § 4 (copié sans modification, P388). Le tableau ci-dessous en est l'index ; ses lignes portent les numéros lus par `outils/concordance_spec_moteur.py` (règle 4).
+
+##### Lignes M35 et M36 du tableau des décisions (texte intégral, qui fait foi)
+
+| N° | Date | Objet | Où elle est consignée |
+|---|---|---|---|
+| M35 | 30/11/2026 | Tolérances du noyau, **révisant M22 sur son point « tolérances »** (ADR 0005, points 14 et 18 ; précédent : M25 révisant M24) : ADR 0017 accepté avec toutes les recommandations d'`architect`. Toute identité du noyau est jugée à \|r\| ≤ ε × (S + F) : S, échelle de bilan à l'ouverture, inchangée ; F, flux bruts de l'identité (somme des valeurs absolues des montants élémentaires exécutés depuis l'ouverture du pas) ; ε = 1e−12 inchangée. L'identité cumulée de la valeur nette est jugée sur son incrément ; son niveau est publié sans arrêt, hors de l'état. ε_V est fusionnée dans ε (trois paramètres du cadre). L'échelle d'une ligne se lit par terme (#200). Aucune constante absolue, aucun plancher, aucun état nouveau ; trajectoires identiques au bit. Sous-options : S1 (a) F en flux seuls ; S2 (a) toutes les identités à tolérance ; S3 (a) rapports publiés en \|r\| / S, F calculée seulement en cas d'échec du premier temps ; S4 (G1) contrat déclaré de sauvegarde exacte ; S5 (a) domaine S_s > 0 et repli de l'ADR 0016, I, gardés. Masquage déclaré : au pas effondré, seuil de détection ≈ ε × flux bruts de l'identité. Lettre de `CLAUDE.md`, « Architecture », et de `docs/exigences.md`, l. 190, modifiée par la session ; l. 40 inchangée (P393). | ADR 0017 ; ADR 0005, 0014 et 0016 annotés ; #195, #200 |
+| M36 | 30/11/2026 | Encaisse visée du Trésor (E8), **citant et révisant M33** sur « M^G\* = m × paiements bruts », lus jusqu'ici en montants exécutés (ADR 0005, point 13, annotation du 04/10/2026 ; précédents : M25 révisant M24, M35 révisant M22) : forme **RD**, M^{G\*}_t = ν_G × paiements **dus** du pas = ν_G × [G + Tr + max(0 ; i_CB B/n_a) + max(0 ; −Π^CB) + (G^visé − G^plan) + (Tr^lev − Tr)]. Le max(0 ; i_CB B/n_a) est une **lecture de signe déclarée, dans E8 seule** ; E9 garde i_B B signé. max(0 ; −Π^CB), couverture de la perte de la banque centrale (ligne 16), entre dans les paiements bruts ; test par appel direct avec Π^CB < 0 ; identité au bit sans choc. ν_G = 1,15 inchangé. Motif : encaisse visée négative et cliquet de E1 après un compte du Trésor vidé (#219), levés par un mécanisme, sans borne. Désaccord partiel entre `macro` (R seul admis en variante, domaine déclaré) et `monnaie` (opposé) tranché par ce choix (P401). | ADR 0005, point 13, annoté ; #219, #154 ; fiche 9 § 8 : mention à porter (points ouverts) |
+
+##### Texte de P428 à P431
+
+### Décisions P428 et suivantes (rang 1 de la ligne 15), 30/11/2026
+
+Décisions du mainteneur du 30/11/2026, sur l'avis de `macro-approfondi` (critères de S1 et de #147, P426) et la relecture de P426 par `monnaie` (textes entiers : historique, partie J, complément du rang 1 de la ligne 15) :
+- **P428** : critères de S1 (#231) **approuvés avant l'essai**, tels que les écrit `macro`, § 1 de son avis :
+  - carte à **36 coordonnées** : 23 variables flottantes du schéma (sans les V^flux ni les huit lignes structurelles) et les **13 niveaux du registre des prix** (n_a + 1) ; contrôle : spectre de module > 1e−3 égal à celui de la carte à 12 entrées, R_0 sur la variété, à 1e−7 près, branche de référence ;
+  - **lignes structurelles** sorties exactement de la carte (pr, N^pa, π\*, ϱ̄_L en 1 ; B_CB, B_H en 1/Γ̄ ; Res, T_{F,t−1} en 0), contrôlées à chaque branche : hors diagonale ≤ 1e−12, \|diag − c\| ≤ 1e−9, sinon arrêt ;
+  - **dérivées unilatérales d'ordre 2** du côté du régime de l'emploi réalisé (côté lu sur le moteur, sans modifier `src/`), différence centrée pour les colonnes neutres ; contrôle « un seul coude » : J⁺ − J⁻ de rang 1 ;
+  - **racines nominale et de E^CB en 1/Γ̄ identifiées par vecteurs propres** (à droite pour la nominale, à gauche pour E^CB) : valeur propre unique à 1e−8, vecteur propre à 1e−7, séparation ≥ 1e−4 ; échec : racine non attribuable, rapport sans verdict sur la branche ;
+  - **grille G sur T1** : 29 branches, puis 31 avec ζ ∈ {4 ; 8 ; 16}, aux trois π̄ ; contrôle d'activité (valeur relue = base × f exactement) ; résidu du point fixe ≤ 1e−12 en chaque point ;
+  - **verdict** « < 1 » si ρ_c < 1 − 1e−6 (chaque branche, chaque π̄, pire des deux régimes) ; « non tenu » si ρ_c ≥ 1 + 1e−6 ; « indéterminé » dans la bande de ±1e−6 (rapport au mainteneur) ; publié sur 29 et 31 branches, avec nature, demi-vie et période en tours, marge 1 − ρ_c ; marge conjointe sans seuil, maquette en regard ;
+  - **concordance** avec la maquette alignée sur (L) (rang 2) : \|λ\*_moteur − λ\*_maquette\| ≤ 1e−8 sur les cinq plus grandes racines, h = 1e−6, branche de référence, trois π̄, deux régimes ;
+  - **stabilité au pas** : écart de ρ_c et de λ\* entre h ∈ {1e−5 ; 1e−7} et 1e−6 ≤ 1e−7, nature de λ\* inchangée ;
+  - **échelles de famille** de la maquette, s_i = max(\|x0_i\| ; plancher de famille), qui corrigent le défaut de l'outil à π̄ = 0 (i_D ≈ 8,7e−18 : faux second coude, vecteur nominal mal identifié).
+
+  La case « ζ ∈ {2 ; 4 ; 8} » de la ligne S1 de `tab:criteres-j3` (spécification, l. 4007) est périmée (l. 3128 publie {4 ; 8 ; 16}) : correction par `docwriter` au rang 9. Le constat de #231 sur la variété des identités de bilan est sans objet sur le moteur, dont les coordonnées sont déjà réduites ;
+- **P429** : B_H sort de la carte comme ligne structurelle ; sa racine en 1/Γ̄ est **déclarée** à côté de celles de E^CB et de B_CB (cas limite signalé par `macro`, § 4 B) ; le mainteneur la traite comme une **précision** du critère S1 ; Fable n'est pas consulté ;
+- **P430** : #147 reçoit la **nouvelle définition** de `macro`, § 2 de son avis : écart d'homogénéité E, point à point et normalisé, entre ε = 1e−6 et ε/10, sur la fenêtre de Prony identifiée à ε ; seuil E ≤ 1e−3, au-delà duquel la mesure est marquée « hors régime linéaire » ; E et \|λ(ε) − λ(ε/10)\| publiés ; correction prospective : l'ancienne publication reste visible. L'harmonisation « 63 tours (maquette 63,2) » du rang 7 est **abandonnée**, caduque depuis #166 (Prony) et M34 (la spécification publie 85 tours, maquette 1,008216) ;
+- **P431** : règle d'unités (P426) : `monnaie` accepte la formulation de `macro` (trois motifs : intégrateur sans fuite, loi sur un niveau à fuite, loi ou critère de taux à taux ; portée `plan_nominal`, `depense_visee`, `transferts_vises`) avec trois amendements de rédaction : (a) motif 1 « dépendant de la trajectoire » ; (b) conséquence 1/(1 + π\*) déclarée ; (c) « loi ou critère ». Texte final : celui de l'avis de `monnaie`, remis à `docwriter` au rang 9 après confirmation des amendements par `macro`. Aucun désaccord ; aucune équation ne change au-delà de (L).
+
+##### Questions au mainteneur
+
+**Questions au mainteneur, non bloquantes** : Q-a : ligne J4 « refus typés » (P316) ; **E-8a, (c)** : `monnaie` tranche à la ligne 16, avec #211 ; #227, option (i) ou (ii), après l'instruction de `macro` ; commentaire sur #223 du fait proposé par `monnaie` (sous (A), sous-ajustement du niveau des prix après un grand choc ; hypothèse) : à approuver. Levées : réserve du rang 1 sur la précision du critère S1 (P429) ; Q1 à Q3 du rang 9 de la ligne 14 ter (#154 fermée ; Q2 devenue #229 ; #226 à #228 créées) ; Q-b à Q-d (P422, P423) ; #131 (P415).
+
+##### Points ouverts, en-tête
+
+**Points ouverts au 30/11/2026** (rang 1 de la ligne 15 ; version du rang 0 : historique, partie J, complément du rang 1 de la ligne 15 ; version du rang 9 de la ligne 14 ter : même lieu, complément du point d'étape après la fusion de la PR #221 ; versions antérieures : même lieu, compléments précédents, et `git show 32b7c64:docs/feuille-de-route.md`) :
+
+##### Points ouverts, ligne 15
+
+- ligne 15 : § 1 ; PR #230 à fusionner, puis `main` dans la branche (P420) ; confirmation par `macro` des amendements de P431 avant le rang 9 ; avis de `jeu` (lisibilité de (L)) au rang 2 ;
+
+##### Points ouverts, hors branche
+
+- hors branche : #226 (`monnaie`) et #227 (`macro`) avant le J4 (P418) ; #229, option à confirmer par `macro` avant J3-g1 ; #190, critère de `macro` avant le rang 0 de la ligne 15 bis (P424) ; F2 à rédiger au point d'étape qui précède la ligne 15 bis ; republication sur #81 sous RD (P400), non documentée, à faire après le rang 2 (C219 (vi) change sous (L)) ;
+
+### Complément du rang 3 (tests) et du rang 9 partiel de la ligne 15 (`claude/j3-f1a-linearisation`, tête `8ed2e24`, PR #232), 01/12/2026
+
+Les quatre premières sous-sections ne sont pas des extraits de la tête. Elles conservent, parce que le scratchpad de la session est voué à disparaître, les pièces du rang 9 partiel et du rang 2 : le contrôle de conformité de `monnaie` sur le rang 2, **en entier** (le complément des rangs 0 bis à 3 de la ligne 15 n'en avait qu'un résumé, § 2 ; le fichier a été recopié par la session depuis le compte rendu de l'agent) ; un résumé de la validation de `monnaie` sur `c948e0f`, de la validation de `macro` sur `9cfc1da` et de la relecture de `monnaie` sur `934d35e`. La cinquième copie sans modification les lignes de la tête remplacées le 01/12/2026, dont le texte de P432 à P441, qui y fait foi. Commits de la période (`git log 1ca177c..8ed2e24`) : `1cac228` (`tests:`, rang 3, #125) ; `c948e0f`, `934d35e`, `8ed2e24` (`docs:`, #131) ; `9cfc1da`, `1259a63` (`docs:`, #125).
+
+#### 1. Contrôle de conformité de `monnaie` sur le rang 2 (#131), texte entier
+
+Copié du fichier `rang2/controle_monnaie_131_complet.md` du scratchpad, sans modification autre que le niveau des titres.
+
+> *Rédigé par l'agent monnaie (IA).* (Recopié par la session principale depuis le compte rendu de l'agent, 30/11/2026.)
+
+##### Contrôle de conformité de #131 (rang 2 de la ligne 15) : BC2 sous la forme (L), décision P415
+
+Base : `claude/j3-f1a-linearisation` à `9b74270` + arbre de travail non commité (devenu `c80306f`) ; comparaison à une copie `git archive 9b74270`. Scripts (scratchpad, voués à disparaître) : `m131/scripts/c219.py`, `sanschoc.py`, `d2.py`, `equiv.py`, `homog.py`, `signe.py`.
+
+###### Verdict d'ensemble : conforme avec réserves
+
+Code conforme à (L) ; résultats de fond du tableau justes. Réserves de rédaction et de publication : explication d'o4 à préciser ; étiquette du continuum D2 à corriger (P435) ; signe inversé dans la parenthèse de l'énoncé de `jeu` ; empreinte SHA-256 du tableau incluant l'avertissement de `uv`.
+
+###### 1. Code conforme à (L) (vérifié)
+
+- `src/nations/blocs/banque_centrale.py:76-83` : `r_hat + a_I_pas * (math.log1p(pi_prec) - math.log1p(pi_etoile))` ; balise conservée ; (A) retirée ; site d'appel l. 166 (`vue.glissement()`, `pi_etoile` d'ouverture, `par_pas(table.a_I)`).
+- Domaine : `Vue.glissement()` (`ordonnanceur.py:523-535`) refuse 1 + π_{t−1} ≤ 0 ou non fini ; `etat/banque_centrale.py:59` déclare 1 + π* > 0.
+- Transcriptions alignées : `maquette_conjointe.py:706`, `etat_stationnaire.py:642`, `contre_epreuve_financement.py:248` ; aucune autre transcription ; référence historique `taux_neutre_suivant_arithmetique` (tests, sans balise), voulue.
+- Spécification non alignée (l. 2994 en (A), l. 3003 « a_I(1 + π*) ») : écart prévu par la règle 9, rang 9.
+- Remarque J6 (sans réserve) : sous (L), la réponse de r̂* à π est concave (à 1 000 % d'inflation, ln 11 ≈ 2,4 contre 10 ; plus forte et non bornée en déflation quand 1 + π → 0) ; à verser à #223 et aux crises (Cagan).
+
+###### 2. Tableau avant / après
+
+Remesuré (vérifié) :
+- Sans choc, 720 pas : π* = 0 identique au bit ; 2 % : |Δ ln P| 1,11e−15, |ΔU| 1,44e−15, |Δr̂*| 3,24e−16, relatif max 4,4e−14 (i_D) ; 10 % : 4,22e−15, 1,78e−15, 4,53e−16, relatif 5,28e−14 (V_flux_banque, pas 308).
+- **Seuil sans choc déclaré** (critère d'acceptation 3) : |Δ ln P|, |ΔU|, |Δr̂*| ≤ 1e−12 absolu ; écart relatif de chaque variable flottante d'état non nulle ≤ 1e−12 ; identité au bit à π* = 0. Repris de `SEUIL_R_HAT = 1e-12` (`test_boucle_t3_bc3.py:101`) et du 1e−9 relatif de P94, non ajusté sur les mesures. Tenu, marge ≥ 19.
+- C219 (vi), pas 719 : (A) +1,4446e−2 / +1,2479e−2 / +8,147e−3 ; (L) +2,5097e−2 / +2,3226e−2 / +1,7914e−2.
+- C62 moteur : 10 % |λ| = 1,0076560 (maquette 1,0076557), 91 tours ; 2 % 1,0008660, 801 tours ; premier écart d'un point au pas 340.
+- Maquette : φ* 0,286036 → 0,282172 (2 %), 0,632473 → 0,620271 (10 %) ; rayon φ = 0, 10 % : 1,0082163 → 1,0076557 ; doublement 84,7 → 90,9 tours. Maquette (A) avec a_I/(1 + π̄) = maquette (L) à 10 chiffres (`equiv.py`).
+- État stationnaire : sortie standard identique. Test zéro : 24 réussis, aucun « non tenu ».
+- #147 (rang 7), mesure indicative sous (L) (lecture de P430 par `monnaie`) : E = 3,7e−5 à 2 %, |Δλ| = 1,1e−7 ; E = 1,4e−5 à 10 %, |Δλ| = 1,9e−7 ; aucune marque attendue ; définition exacte de E : celle de `macro`.
+
+o4, décomposition exacte (m = moyenne de ln(P/P_c) sur les 12 pas lus ; J_A = (1/n_a)Σ[g(π_{t−1}) − g(π*)], g(x) = x − ln(1 + x) ; Δr̂*_A = a_I(m_A + J_A), Δr̂*_L = a_I m_L, résidus ≤ 9e−17) :
+
+| π*, pas 719 | m_A − m_L | −J_A | (Δr̂*_A − Δr̂*_L)/a_I | part de −J_A |
+|---|---|---|---|---|
+| 0 % | −1,068e−2 | −0,921e−2 | −0,148e−2 | 86 % |
+| 2 % | −1,074e−2 | −0,972e−2 | −0,102e−2 | 91 % |
+| 10 % | −0,967e−2 | −1,077e−2 | +0,110e−2 | 111 % |
+
+« ≥ 0 » terme à terme seulement à π* = 0 ; à π* > 0, g(π) − g(π*) a une partie du premier ordre π*/(1 + π*)·δπ.
+
+###### 3. m3 : étiquette D2 (vérifié)
+
+- r̂* − r̄ au pas 2 159 : (A) +6,4e−4 à +1,13e−3 point, positif sous les deux signes du choc, décroissant en λ_e ; (L) ≤ 4,8e−10 point, antisymétrique.
+- Sous (L) : r̂* − r̂*_c = a_I × m_T à ≤ 4,7e−16 près aux deux horizons (identité télescopique) ; |r̂* − r̂*_c| ≤ 4,7e−12/an au pas 2 159, ≤ 1e−15 au pas 4 319 ; ln(P/P_c) de 1,8e−11 à 2e−15 ; résidu du contrôle r̂*_c − r̄ ≈ −1,2e−14.
+- Libellé proposé (appliqué par P435).
+
+###### 4. Énoncé de `jeu` : signe inversé (vérifié)
+
+`signe.py` (socle complet, (L), λ_e = 0,2, 8 000 pas) : r̂*_0 + 1 point (taux neutre qui baisse) → ln(P/P_c) = −0,040000 (−3,92 %) ; r̂*_0 − 1 point (taux neutre qui monte) → +0,040000 (+4,08 %). −δ/a_I = ∓0,04. « 4 % » juste en points de log ; vaut 1/a_I (indicatif, #163) ; « rattrape » trop affirmatif (demi-vie ≈ 276 tours à 2 %). Texte corrigé proposé, repris et retouché par `jeu` (P436, P439).
+
+#### 2. Validation de `monnaie` sur `c948e0f` (#131, rang 9 partiel), résumé
+
+Le fichier laissé dans le scratchpad (`val131/validation_monnaie_c948e0f.md`) ne contient que le verdict et un renvoi au compte rendu de l'agent (`monnaie-approfondi`) ; le texte entier n'est pas conservé. Résumé, sur le brief de la session et le message de `934d35e`, qui applique la validation :
+- verdict : **validé avec corrections** ; C1 à C3 requises, C4 à C6 recommandées ;
+- **C1** : le mécanisme du rattrapage décrit dans la note de l'énoncé destiné au joueur est faux : la racine en jeu est complexe (paire complexe de la maquette) ; rattrapage remesuré sur le socle complet : 38 % en 120 tours, 77 % en 240, changement de signe au pas 342 (mesure hors test ; scripts `val131/scripts/rattrapage.py` et `rattrapage2.py` du scratchpad, voués à disparaître) ; « environ un tiers » remplace « un quart », barré ;
+- **C2 et C3** : valeurs périmées ; C2 : critère « Endettement », 3,11e−11, −8,4e−10 et −1,32e−6 (valeurs de la forme (A) barrées) ; C3 : taux minimal sous la dépense réduite, 0,582746, 2,592440 et 10,639739 % (valeurs de la calibration indicative barrées), **défaut antérieur à #131**, corrigé hors périmètre sous les visas a priori de P441 ;
+- **C4 à C6** (recommandées) : dérivation télescopique (m_0 = 0 sur le sentier), moyenne de C219 (vi), chantier ;
+- `monnaie` juge que les valeurs sous (A) restantes devaient être republiées sur la branche ; c'est fait dans `934d35e`, sur relevé par script : #87, bornes (d) de la fiche 5, cliquet de l'encaisse, I1-e2, barrés et republiés ;
+- recommandation : conserver la mesure du rattrapage dans un test ou dans `outils/` avant la remesure de #163 (point ouvert de la tête).
+
+#### 3. Validation de `macro` sur `9cfc1da` (#125, rang 9 partiel), résumé
+
+Verdict : **validé avec deux corrections de précision**, appliquées dans `1259a63` : (i) le refus typé à la résolution (`EchelleNonRepresentable`) nomme une grandeur de l'état stationnaire ; (ii) ligne 100 de « Ce qui change » nuancée : aucun résultat publié ne change, le facteur de tendance de l'outil (sortie non publiée) varie d'un ulp à π̄ = 10 % (`74a8083`, remesuré). Remarque de `macro` sur la docstring du test Q-b de `1cac228` (« Q-b » au lieu de « Q-c ») : jugée non fondée par la session, P422 liant le test à Q-b et la mention à Q-c ; laissée en l'état.
+
+#### 4. Relecture de `monnaie` sur `934d35e` (#131, correction postérieure revue, règle 10), résumé
+
+Verdict : **validée, avec une correction mineure**, appliquée dans `8ed2e24` (spécification, l. 3598) : la lecture (c) du rayon de la boucle conjointe exclut la racine nominale **et** les racines en 1/Γ̄ des stocks tenus en niveau ; à π̄ = 0, la racine réelle 0,998351 est 1/Γ̄, pas la racine nominale (mesure de `monnaie`, `maquette_conjointe.lectures_socle`). Aucune valeur ne change. Trois écarts de `docwriter` au texte de `monnaie` validés (dates en pas, « un quart » barré, « s'écrit ») ; provenance de C3 compatible (borne de date). Source : message de `8ed2e24`.
+
+#### 5. Lignes de la tête remplacées le 01/12/2026 (copiées sans modification)
+
+##### En-tête
+
+**Dernière mise à jour** : 30/11/2026, rangs 0 bis à 3 de la ligne 15 (`architect`) — `main` = `6c56ca8` (fusion de la PR #230, correctif rapide #225) ; branche `claude/j3-f1a-linearisation` à `74a8083`, PR brouillon #232, rangs 0 à 3 faits, `tests:` du rang 3 en cours (§ 1) ; P432 à P441 (§ 4) ; texte de M35 et M36 sorti (P438) et texte de P428 à P431 sorti, index d'une ligne en tête ; extraits sortis, énoncé destiné au joueur, écarts restants du rang 9, avis de `macro` et audit du rang 3 : historique, partie J, complément des rangs 0 bis à 3 de la ligne 15. Mises à jour antérieures : même lieu, puis complément du rang 1 de la ligne 15 et compléments précédents, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
+
+##### Ligne du rang 3
+
+| 3 | #125 (pt 2) | `facteur_de_tendance` composé comme le moteur : facteurs lus sur les grandeurs d'ouverture (`facteurs_du_moteur`), Γ̄ égal au bit au Γ^e du moteur ; test par appel direct ; test de propriété κ = DBL_MIN, σ ajouté (P422 ; Q3 de `macro`) | `coder` → `audit` ; `macro` | 3 | aucun (outil) : 1 ulp de Γ̄ à π̄ = 10 %, effet voulu, visé par `macro` (Q1) ; empreintes et SHA-256 identiques ; **fait** : `74a8083` (`code:`, audit conforme, O1 à O4) ; `tests:` en cours |
+
+##### Ligne du rang 9
+
+| 9 | toutes | **Passage partiel (P437, exception déclarée à la règle 9)**, un `docs:` par issue : #131 : BC2 sous (L) (l. 2994 et 3184 encore sous (A)), gain a_I/(1 + π̄) au lieu du « gain effectif a_I(1 + π\*) » de `sec:banque_centrale-regle`, valeurs (A) barrées, règle d'unités (P426, texte de `monnaie` de P431), C11 (P427), énoncé destiné au joueur (P439), écarts restants relevés par `docwriter` (C62 à remesurer sous (L), l. 3128, 3372, fiche de calibration) ; #125 : détendance composée comme le moteur, Q-c « κ, σ ≥ DBL_MIN : domaine de représentabilité, non d'existence » (P422) ; textes : historique, partie J, complément des rangs 0 bis à 3 de la ligne 15. **Second passage** en fin de branche : #116, #231 (case ζ de la ligne S1, l. 4007, P428 ; racine de B_H, P429), #147 | `docwriter` ; `monnaie` valide #131 ; `macro` valide #125, S1, #116, #147 | règle 9, exception P437 | à faire |
+
+##### Escalades
+
+**Escalades** : Fable 0 sur 3 ; rang 0 : `architect` arrêté à sa limite de tours, puis relancé ; rang 1 : `macro-approfondi` (critères de S1 et de #147, avis sur P426), `monnaie` en routine (relecture de P426) ; réserve du rang 1 levée (P429 : précision, Fable non consulté) ; rang 2 : `audit` (léger), `monnaie` (contrôle de conformité, relecture), `jeu` deux fois (lisibilité de (L) ; relecture de l'énoncé, P436) ; P433 : `docwriter` (`docs:` minimal) ; rang 3 : `audit` (léger), `macro` (Q1 à Q3) ; point d'étape et avis de `monnaie` sur #131, hors branche : § 8.
+
+##### Ligne 15 du § 2
+
+| 15 | J3-f1a « linéarisation sur le moteur » `claude/j3-f1a-linearisation` — **rang 0 fait** (PR brouillon #232 ; § 1) | #231 (S1), #131 (forme (L), P415), #125 (point 2), #116, #147 (`Closes`) | P415 à P427 ; découpage (a) de J3-f1 (P416) ; #131 au rang 2, avant S1 (P415). Ligne 14 ter, fusionnée (PR #221) : § 7. |
+
+##### Texte de P432 à P441 (sous-section du § 4, avec son titre)
+
+### Décisions P432 et suivantes (rangs 0 bis à 3 de la ligne 15), 30/11/2026
+
+Décisions du mainteneur du 30/11/2026, sur le rang 2 (#131 : tableau avant / après de `c80306f`, contrôle de `monnaie`, avis de `jeu`) et le rang 3 (#125 : avis de `macro`, audit) ; textes : historique, partie J, complément des rangs 0 bis à 3 de la ligne 15 :
+- **P432** : banc #153 : sous-critère « montant nul de la ligne 20 au pas 7 » **sans objet sous (L)**, correction prospective ; l'ancien verdict reste publié ;
+- **P433** : les 39 chiffres de la maquette republiés par un commit `docs:` minimal aussitôt après le rang 2 (exception de la règle 9 ; P242 appliquée par analogie aux littéraux de `maquette_conjointe.py`) : fait, `003b594`, puis `6cd7b45` (marques `xfail` retirées) ;
+- **P434** : visa du tableau avant / après du rang 2 (#131) ;
+- **P435** : étiquette de D2 corrigée prospectivement : `ETIQUETTE_CONTINUUM` devient `ETIQUETTE_D2` ; sous (L), le banc P87 n'a plus qu'un transitoire, le continuum de Jensen (≈ +1e−3 point) a disparu (mesure de `monnaie`) ;
+- **P436** : énoncé destiné au joueur relu par `jeu`, puis remis à `docwriter` au rang 9 ;
+- **P437** : passage partiel de `docwriter` maintenant (rang 9 partiel) pour #131 et #125, **exception déclarée à la règle 9** ; second passage en fin de branche pour #116, #231 et #147 ;
+- **P438** : texte de M35 et M36 sorti vers l'historique, index d'une ligne en tête (comme P388) ; texte de P428 à P431 sorti aussi, faute de marge ;
+- **P439** : texte final de `jeu` au rang 9, avec {k} = 1/a_I (≈ 4 % à a_I = 0,25), **dérivé des paramètres, jamais écrit en dur** ; affichage dérivé renvoyé au J4 ;
+- **P440** : handoff de fin de session en commentaire de la PR #232 ;
+- **P441** : mainteneur indisponible pour le reste de la session : **visas accordés a priori** pour la session, validés a posteriori par la session suivante ; une question bloquante entraîne l'arrêt, le commit du travail et le handoff.
+
+##### Issues proposées, non créées
+
+**Proposées, non créées (faute d'accord, P441)** : issue « Script d'état stationnaire : facteurs composés comme le moteur (P88) » (`macro`, Q2 du rang 3) ; issue facultative d'`audit` (rang 3) : refus de `facteurs_du_moteur`, égalité stricte de v^e. Corps : historique, complément cité.
+
+##### Questions au mainteneur
+
+**Questions au mainteneur, non bloquantes** : Q-a : ligne J4 « refus typés » (P316) ; **E-8a, (c)** : `monnaie` tranche à la ligne 16, avec #211 ; #227, option (i) ou (ii), après l'instruction de `macro` ; commentaire sur #223 du fait proposé par `monnaie` (sous (A), sous-ajustement du niveau des prix après un grand choc ; hypothèse) : à approuver ; création des deux issues proposées au rang 3 (ci-dessus) ; validation a posteriori des visas de P441 ; portée de P242 appliquée par analogie aux littéraux de la maquette (P433, signalée par `docwriter`). Levées : réserve du rang 1 (P429) ; Q1 à Q3 du rang 9 de la ligne 14 ter ; Q-b à Q-d (P422, P423) ; #131 (P415, P434).
+
+##### Points ouverts, en-tête
+
+**Points ouverts au 30/11/2026** (rangs 0 bis à 3 de la ligne 15 ; version du rang 1 : historique, partie J, complément des rangs 0 bis à 3 de la ligne 15 ; versions antérieures : même lieu, compléments précédents, et `git show 32b7c64:docs/feuille-de-route.md`) :
+
+##### Points ouverts, ligne 15
+
+- ligne 15 : § 1 ; `tests:` du rang 3 (session) ; confirmation par `macro` des amendements de P431 avant le rang 9 ; handoff en commentaire de la PR #232 (P440) ;
+
+##### Points ouverts, branche distante
+
+- branche distante `ccr-e5be5328-tvkv0d` (`caa6cce`) : **à supprimer par le mainteneur** (P389, P425) ;
+
+### Complément du rang 11 de la ligne 15 (`claude/j3-f1a-linearisation`, tête `3843bb9`, PR #232), 01/12/2026
+
+La première sous-section n'est pas un extrait de la tête : elle conserve, parce que le scratchpad de la session est voué à disparaître, la passation de la session principale du 01/12/2026 (rangs 4 à 10), recopiée sans modification autre que le niveau des titres (abaissés de deux niveaux) ; elle porte les commits, les mesures du rang 8, les résultats de S1 et de C62, les trois issues proposées et les escalades de la session. La seconde copie sans modification les lignes de la tête remplacées ou sorties le 01/12/2026 au rang 11, pour tenir la tête sous son plafond de 60 ko (P76 ; tête à 58 460 octets avant la consignation), titres abaissés de deux niveaux ; elle porte le texte d'index de P392 à P441, qui y fait foi avec les textes vers lesquels il renvoie. Les renvois « § n », « ci-dessus » et « ci-dessous » de ces lignes se lisent dans la tête à `3843bb9` (`git show 3843bb9:docs/feuille-de-route.md`). Commits de la période (`git log d4a8e82..3843bb9`, 15 commits) : `3329587` (`docs:`, #131, rang 9 partiel) ; rangs 4 à 9 : voir la passation ci-dessous, § 1. CI verte à `3843bb9` (4 contrôles ; job « Tests » de 13:21:06 à 13:34:45, 13 min 39 s ; relevé de la session du 01/12/2026).
+
+#### 1. Passation de la session principale du 01/12/2026 (rangs 4 à 10), texte entier
+
+> *Rédigé par Claude (session principale, IA), pour le mainteneur et la session suivante, locale ou cloud. Fait suite à la passation du 01/12/2026 (rangs 0 à 3) et à son complément.*
+
+##### En une phrase
+
+La branche `claude/j3-f1a-linearisation` (PR #232, brouillon) est à **`3843bb9`**, poussée, arbre propre. Les rangs 0 à 10 sont faits. **S1 est tenu sur le moteur** (visa du mainteneur, P421). La revue finale complète est conforme avec réserves, sans constat bloquant ni majeur. Reste le rang 11 : consignation par `architect`, cases de la PR, CI verte à la tête, sortie du brouillon.
+
+##### 1. Commits de cette session (depuis `3329587`)
+
+| Rang | Issue | Commits | Contenu |
+|---|---|---|---|
+| 4 | #116 | `67aee8b` (`code:`), `5c1509f` (`tests:`, exception P423) | Relevé de la maquette étendu aux fiches : lecture (a), plus `LIGNES_SANS_NOM`. Item C62 (b) ajouté au relevé (extension du rang). Résidu des 119 cartes partielles contrôlé, code 2. 148 → 176 chiffres ; 8,76 relevé en écart connu. |
+| 5 | #231 | `58b4114` (`code:`, P423), `25741c6` (`tests:`) | Outil de S1 : 36 coordonnées réduites, registre de 13 niveaux, 8 lignes structurelles sorties, dérivées d'ordre 2 par régime, un seul coude (1e−7), racines déclarées. |
+| 6 | #231 | `23172a1` (`code:`), `3549ac2` (`code:`, P423), `f7e88b8` (`tests:`), `cd65475` (`tests:`) | Essai de S1 sur la grille G (29 et 31 branches × 3 π̄). Marge conjointe sur [1 ; 2,9]. La maquette refuse un paramètre hors domaine dans `parametres_socle`. |
+| 7 | #147 | `e2f24bd` (`tests:`) | Écart d'homogénéité E (P430) et marques « hors régime linéaire » ou « régime linéaire non établi ». |
+| 9 | #131 | `ad22e8a` (`docs:`, P242), `9ba51fa` (`tests:`), `0253304` (`code:`, libellés) | 8,76 (forme (A)) barré, 8,48 publié ; écart connu levé. |
+| 9 | #116 | — | Aucune modification de la spécification (motif de `docwriter` validé par `macro`). |
+| 9 | #231 | `986e731`, `3843bb9` (`docs:`) | Verdict S1, méthode, réserves (a) à (c), marge conjointe ; corrections de validation de `macro` et `monnaie` et mineur 2 de la revue finale. |
+| 9 | #147 | `24c8582` (`docs:`) | Homogénéité de C62 publiée ; restitution « Couverture des intérêts » remise à M34 (801 et 91 tours). |
+
+**Batteries** (dernière mesure complète, revue finale à `24c8582`) :
+- unitaires : 2406 réussis ;
+- invariants : 989 réussis ;
+- concordance et matrices : sans écart ;
+- maquette : code 0, 176 chiffres, 169 reproduits, 0 écart ;
+- SHA-256 de l'état stationnaire `e3e89e6a…dd0f8`, identique à `main` ;
+- empreinte globale des bancs `128e7e21…d6e9`, inchangée depuis le rang 2 ;
+- seul `src/nations/blocs/banque_centrale.py` change dans `src/` (critère 1) ;
+- contrôle P366 contre `origin/main` vide.
+
+Les deux derniers commits (`cd65475` libellé de test, `3843bb9` texte) ont été vérifiés sur la maquette, la concordance, les matrices et le test concerné. **La CI de `3843bb9` est à vérifier en premier** ; celle de `24c8582` est verte.
+
+##### 2. Décisions du mainteneur du 01/12/2026 (à numéroter par `architect`, P442 et suivantes)
+
+1. **P441** : visas a priori **validés a posteriori, sans réserve** (P432 à P435, Q-b sur σ, C3 hors périmètre, P242 par analogie).
+2. Issue #233 créée (script d'état stationnaire, facteurs composés comme le moteur, P88).
+3. **Rang 4** : lecture (a) du critère de #116 (« cite » = nomme), avec ajouts explicites (`LIGNES_SANS_NOM`, dont `finances_publiques.md` l. 1998-1999) ; **extension du rang 4** à l'item C62 (b) de la spécification ; republication de 8,76 dans ce rang (fait au rang 9).
+4. **Rang 5**, précisions de P428 avant l'essai :
+   - seuil « un seul coude » σ₂/σ₁ ≤ **1e−7** ;
+   - contrôle du registre à **h = 1e−6**, seuil 1e−7 gardés (marge ×1,09 publiée avec sa cause) ;
+   - échelle de W : famille définie par l'unité.
+5. **Rang 6** :
+   - **visa P421 accordé, « S1 tenu sur le moteur »**, avec les réserves (a) à (c) ;
+   - borne haute de la marge conjointe **2,9** et contrôle de domaine dans la maquette ;
+   - forme du test : garde « < 1 », échec explicite sur « indéterminé », contrôle d'effet, passage de 1 pour la marge publiée ;
+   - précision de la réserve (c) proposée par `monnaie` : acceptée.
+6. `macro` a confirmé les trois amendements de `monnaie` à P431. Le texte de la spécification (l. 335 à 346) est conforme : cette confirmation manquait.
+
+**Lectures de la session**, à consigner comme telles :
+- contrôles de P428 au seul pas de l'outil ;
+- lecture sans contrôles refusée hors de `PAS_DE_CONTROLE` ;
+- passage de 1 exigé pour la seule marge publiée (pire des régimes) ;
+- explorations hors domaine de la maquette (bissection en φ, fiche à ϑ = 0) déclarées, non refusées ;
+- extension prospective de P430 sur avis de `macro` : la marque « régime linéaire non établi » s'applique quand E n'est pas mesurable.
+
+##### 3. Résultats
+
+**S1 sur le moteur.**
+- Verdict « < 1 » sur 29 et 31 branches de G sur T1, aux trois π̄, pire des deux régimes.
+- Référence : ρ_c 0,99770 / 0,99749 / 0,99755, demi-vies 301 / 276 / 283 tours.
+- Pire branche, vitesses ×0,5 : 0,99882480 / 0,99877616 / 0,99876531, marge 1,2e−3, demi-vie jusqu'à 590 tours.
+- Concordance avec la maquette ≤ 9,2e−10.
+- Réserves :
+  - (a) chaque régime est linéarisé séparément ; la stabilité du système qui passe de l'un à l'autre n'est pas prouvée et relève de F2 et S2 ;
+  - (b) la convergence est lente ;
+  - (c) dans 8 cas, la racine dominante est réelle positive (changement de mode dominant) : leur nature n'est pas robuste.
+- Marge conjointe : ×2,7830718 sur le moteur, à 1,3e−8 de la maquette ; ×2,8904 en régime de baisse pris seul.
+
+**C62.** E = 3,7e−5 à 2 % et 1,4e−5 à 10 %, aucune marque ; mesure publiée inchangée.
+
+##### 4. Rang 8 : mesures « après » (session)
+
+- **Coût du noyau seul** (local, même machine, deux mesures) : `ecdbc53` (avant BC2 sous (L)) 0,3878 et 0,3853 ms par pas ; tête 0,3885 et 0,3826 ms. Le `log1p` n'a **aucun coût mesurable**.
+- **CI, coût C** : distribution bimodale sur 30 exécutions, autour de 0,25–0,31 ms et de 0,48–0,49 ms. Le mode haut existe avant la branche (0,4939 à `7308485`). Il vient de l'exécuteur (#110) : marge minimale ×1,02 sous le seuil de 0,5 ms (`c80306f`).
+- **Job « Tests »** :
+
+  | Commit | Durée |
+  |---|---|
+  | `5c1509f` | 6 min 58 s |
+  | `25741c6` | 8 min 50 s |
+  | `0253304` | 13 min 17 s |
+  | `f7e88b8` | 13 min 23 s |
+  | `24c8582` | 13 min 36 s |
+  | dernier `main` vert | 12 min 31 s |
+
+  - À `f7e88b8`, les tests unitaires, presque inchangés, ralentissent autant : de 2 min 16 s à 3 min 09 s (+39 %). Les invariants passent de 6 min 26 s à 10 min 04 s (+56 %). C'est donc une variance de l'exécuteur.
+  - Les tests de S1 pèsent environ 20 s.
+  - **La marge sous le seuil de 15 min n'est plus que d'environ 1 min 30 s.** La condition d'arrêt (deux mesures au-delà de 15 min) n'est pas atteinte, mais **il faut surveiller la CI de `3843bb9`** et rattacher ce point à #110.
+
+##### 5. À faire, dans l'ordre
+
+1. **Session** : vérifier la CI verte à `3843bb9`.
+2. **`architect`, rang 11 : consignation** dans `docs/feuille-de-route.md`.
+   - § 1 à jour : rangs 4 à 10 faits, tête `3843bb9`.
+   - Décisions du § 2 ci-dessus, numérotées.
+   - Escalades.
+   - **La tête de la feuille de route mesure 58 460 octets sur 60 000** : il faut d'abord sortir des textes vers l'historique (le complément du rang 3 et le texte de P432 à P441 sont déjà sortis ; restent l'index de P428 à P441, les points ouverts, etc.).
+3. **Session** :
+   - cocher les contrôles de la PR ;
+   - vérifier que le corps de la PR porte un `Closes` par ligne pour #231, #131, #125, #116 et #147 (vérifié par `audit`) ;
+   - sortir du brouillon (`gh api repos/Gerard-Garey/projet_macro/pulls/232/ccr/ready_for_review`) **sur accord du mainteneur**.
+4. **Mainteneur** : fusion en commit de fusion. Ensuite, vérifier que #231, #131, #125, #116 et #147 sont fermées, et elles seules.
+5. **Mainteneur** : supprimer la branche distante `ccr-e5be5328-tvkv0d` (P425), qui existe toujours.
+
+##### 6. Issues proposées, non créées (accord du mainteneur requis)
+
+1. **Fiches : valeurs de la maquette sous la forme (A) ou d'avant T1 non barrées**
+   - Libellés : `documentation`, `needs-triage`.
+   - Lignes à barrer et à republier :
+     - `finances_publiques.md` l. 1998-1999 ;
+     - `calibration.md` l. 2142, 2315, 2355 (8,76 → 8,48), 2457, 2458 ;
+     - à ce passage, les l. 1704, 1709, 1723, 1762 et 1960 de `calibration.md`, qui citent ζ_c = 8,76 ou 8,7633 sous (A).
+   - Il faudra aussi aligner les motifs de `FICHES_HORS_RELEVE`.
+   - Texte : commentaire de la PR du rang 4 et rapport de `docwriter`.
+2. **Rattrapage du niveau des prix (C1 de #131) sans test ni commande dans le dépôt** (mineur 3 de la revue finale ; recommandation de `monnaie` avant #163)
+   - Les chiffres 38 % / 77 % / pas 342 sont publiés « hors test ». Le script n'existe que dans l'annexe de la passation précédente.
+   - Le verser dans un test ou dans `outils/`.
+   - Libellé `needs-triage` ; pilote : `monnaie`.
+3. *(Facultative, `macro`)* **Inventaire élargi des lignes de fiche** qui disent « maquette » sans la nommer : environ 130 lignes, hors de la lecture (a).
+
+##### 7. Ce que la session suivante doit savoir
+
+- **Pour #163 et S2** :
+  - au-delà de a_I ×2, la convergence est plafonnée par une racine réelle d'environ 0,9969, non monétaire (`monnaie` ; à identifier par `macro`) ;
+  - les demi-vies de 178 à 590 tours fixent l'horizon H de S2 ;
+  - la frontière de la marge (a_π ≈ 1,39, inversion du signe dès le facteur 2,02) est dans la zone non mesurée, **à soumettre à `jeu`**.
+- **Grandeur sensible à la plateforme** : contrôle du registre à ×1,09 (bruit d'arrondi, κ = 1,2e3). Il peut basculer sur le poste Windows ; ce serait un signal à instruire avec ce diagnostic, pas un défaut.
+- La spécification emploie « S1 » à la fois pour une équation du bloc investissement (l. 2280) et pour le critère de stabilité. Ce double sens est antérieur à la branche et n'est pas tranché.
+- La référence `main` locale n'existe pas dans le clone cloud : utiliser `origin/main` pour P366.
+
+##### 8. Escalades, relances et arrêts de cette session
+
+- **Reprises de `coder`** :
+  - rang 4 : une reprise et une relance ciblée, sur décision nouvelle relative à 8,76 ;
+  - rangs 5 et 6 : une reprise chacun ;
+  - rang 7 : aucune.
+- **Audits** :
+  - audits légers à chaque rang ;
+  - un verdict non conforme au rang 4 (écart masqué), un au rang 5 (seuils non figés) ; corrigés ;
+  - revue finale complète conforme avec réserves.
+- **Mineurs appliqués par la session** (précédent P410) : rang 5 m-a et m-b ; rang 6 n1 à n3 ; rang 7 M-1 et M-2 ; revue finale mineur 1 (le 2 par `docwriter`).
+- **Experts** :
+  - `macro` (routine) : P431 ; Q1 à Q5 des rangs 4 et 5 ; validation des rangs 4, 6 et 7 ; validation du second passage ;
+  - `monnaie` (routine) : avis S1 ; validation de #131.
+- `docwriter` : un passage, cinq missions.
+- **Fable : 0 sur 3.** Aucune condition d'arrêt de la fiche n'a été atteinte.
+- `/code-review` (règle 10) n'a pas été lancé : la revue finale complète d'`audit` en tient lieu dans cette session. À lancer avant la sortie du brouillon si le mainteneur l'exige.
+
+#### 2. Lignes de la tête remplacées ou sorties le 01/12/2026 (copiées sans modification)
+
+##### En-tête
+
+**Dernière mise à jour** : 01/12/2026, rang 3 (tests) et rang 9 partiel de la ligne 15 (`architect`) — `main` = `6c56ca8` (fusion de la PR #230, correctif rapide #225) ; branche `claude/j3-f1a-linearisation` à `8ed2e24`, PR brouillon #232, rangs 0 à 3 faits, rang 9 partiel fait et validé (§ 1) ; texte de P432 à P441 sorti, index d'une ligne en tête (§ 4) ; points ouverts mis à jour (§ 4) ; contrôle complet de `monnaie` sur le rang 2, validations et relecture du rang 9 partiel, lignes remplacées : historique, partie J, complément du rang 3 (tests) et du rang 9 partiel de la ligne 15. Mises à jour antérieures : même lieu, puis complément des rangs 0 bis à 3 de la ligne 15 et compléments précédents, partie I et ses compléments, parties H à A et `git log -- docs/feuille-de-route.md`.
+
+##### Paragraphe d'en-tête de la fiche
+
+**Ligne 15, J3-f1a « linéarisation sur le moteur »** — `claude/j3-f1a-linearisation`, créée le 30/11/2026 par la session depuis `main` = `382096d` (fusion de la PR #221) ; **PR brouillon #232**. Plan : P415 à P427 ; critères du rang 1 : P428 à P431 ; rangs 0 bis à 3 : P432 à P441 (§ 4), sur le point d'étape d'`architect` et l'avis de `monnaie` sur #131 du 30/11/2026 (textes entiers : historique, partie J, complément du point d'étape après la fusion de la PR #221). Fiche de la ligne 14 ter à sa fusion : même lieu. Ligne 15 bis : § 2. **Visas a priori pour la session du 30/11/2026, à valider a posteriori par la session suivante (P441)**.
+
+##### Lignes des rangs 2 à 11 (avec l'en-tête du tableau)
+
+| Rang | Issue | Travail | Agent, fiche | Circuit | Effet attendu ; état |
+|---|---|---|---|---|---|
+| 2 | #131 | **BC2 sous (L)** (P415) : `log1p` dans `blocs/banque_centrale.py`, a_I inchangé ; maquette, script d'état stationnaire et contre-épreuve alignés ; 8 identités de BC2 réécrites en log ; gain a_I/(1 + π̄), identité télescopique et C11 testés par appel direct ; banc #153 : sous-critère sans objet (P432) ; étiquette D2 (P435) ; 39 chiffres de la maquette republiés (P433) ; énoncé destiné au joueur relu par `jeu` (P436, P439) | `coder` → `audit` → `monnaie` ; `jeu` ; `macro` (P426) | 2 ; **visa du mainteneur** (P434) | trajectoires sous chocs changées au premier ordre ; SHA-256 de l'état stationnaire et verdict du test zéro (128 « tenu ») inchangés ; sans choc : au bit à π\* = 0, relatif ≤ 5,3e−14 à 10 % (seuil 1e−12 de `monnaie`) ; tableau : message de `c80306f` ; **fait** : `c80306f` (code et tests, exception à P423), `003b594` (`docs:`, P433), `6cd7b45` (`tests:`) ; contrôle de `monnaie` : conforme avec réserves |
+| 3 | #125 (pt 2) | `facteur_de_tendance` composé comme le moteur : facteurs lus sur les grandeurs d'ouverture (`facteurs_du_moteur`), Γ̄ égal au bit au Γ^e du moteur ; test par appel direct ; test de propriété Q-b à DBL_MIN sur κ **et σ** (P422, extension sur avis de `macro`, Q3) ; refus d'un facteur qui lirait l'état (O1) ; forme fermée lue sur l'outil (Q2) ; v^e = pr·N au bit (O4) | `coder` → `audit` ; `macro` | 3 | aucun (outil) : 1 ulp de Γ̄ à π̄ = 10 %, effet voulu, visé par `macro` (Q1) ; empreintes et SHA-256 identiques ; **fait** : `74a8083` (`code:`, audit conforme, O1 à O4), `1cac228` (`tests:`, audit léger conforme) |
+| 4 | #116 | Relevé des annotations des fiches dans `outils/maquette_conjointe.py` ; résidu du point fixe des cartes partielles, code 2 hors tolérance ; constantes périmées de la maquette : `AJOUTS_GRILLE` « ζ ∈ {2 ; 4 ; 8} » (l. 89, 990), docstring « calibration indicative » de `parametres_socle` (l. 821), entrées « 381 » (l. 1646, 1743) | `coder` → `audit` → `macro` | 3 | aucun (un chiffre non reproduit : tableau avant / après) ; à faire |
+| 5 | #231 | Outil (`outils/linearisation.py`), cahier des charges de P428 : **13 entrées du registre des prix** ; sortie contrôlée des lignes structurelles, dont B_H (P429) ; dérivées unilatérales d'ordre 2 par régime de l'emploi, contrôle « un seul coude » ; échelles de famille ; identification des racines nominale et de E^CB par vecteurs propres ; tests sur des cas à valeurs propres connues, dont une carte de retards purs ; **consigne de `macro` (Q2 du rang 3)** : toute forme fermée en Γ̄ lit `facteur_de_tendance`, jamais `sentier.facteurs` (`scenarios/stationnaire.py:332-338` diverge du moteur au bit ; issue proposée) | `coder` → `audit` | 3 | aucun (aucun fichier de `src/`) ; à faire |
+| 6 | #231 | **Essai** (`tests/invariants/test_stabilite_lineaire.py`, nom indicatif) : verdicts sur 29 et 31 branches × trois π̄ × régimes ; demi-vies et périodes en tours ; marge conjointe ; comparaison à la maquette | `coder` → `audit` → `macro` (+ `monnaie`) | 1 ; **visa du mainteneur** sur le verdict (P421) | premier verdict sur le moteur d'un critère de passage de J3 ; à faire |
+| 7 | #147 | Définition de P430 : E et \|λ(ε) − λ(ε/10)\| publiés ; marque « hors régime linéaire » si E > 1e−3 ; ancienne publication visible ; harmonisation « 63 tours » abandonnée (P430) | `coder` → `audit` → `macro` | 1 | publication de C62 seulement (aucune marque attendue : E ≤ 4,1e−5 mesuré sous (A) par `macro`) ; à faire |
+| 8 | — | Mesures « après » : job « Tests » ; coût du noyau seul (un `log1p` de plus par pas) | session | — | à faire |
+| 9 | toutes | **Passage partiel (P437, exception déclarée à la règle 9)**, un `docs:` par issue : #131 : BC2 sous (L), gain a_I/(1 + π̄), valeurs (A) barrées et republiées, règle d'unités (P426, P431), C11 (P427), énoncé destiné au joueur (P439) ; #125 : Q-c, κ et σ ≥ DBL_MIN, domaine de représentabilité, non d'existence (P422). **Second passage** en fin de branche : #116, #231 (case ζ de la ligne S1, l. 4007, P428 ; racine de B_H, P429), #147 | `docwriter` ; `monnaie` valide #131 ; `macro` valide #125, S1, #116, #147 | règle 9, exception P437 | aucun résultat ; **passage partiel fait et validé** : #131 : `c948e0f`, `934d35e` (validation de `monnaie`, C1 à C6, valeurs (A) restantes republiées sur relevé par script, C3 hors périmètre sous P441), `8ed2e24` (relecture de `monnaie`) ; #125 : `9cfc1da`, `1259a63` (validation de `macro`) ; avis : historique, partie J, complément du rang 3 (tests) et du rang 9 partiel de la ligne 15 ; **second passage à faire** |
+| 10 | toutes | Revue finale complète (règle 10) | `audit`, `/code-review` | — | à faire |
+| 11 | — | Consignation, sortie du brouillon | `architect` ; session | — | à faire |
+
+##### Escalades
+
+**Escalades** : Fable 0 sur 3 ; rang 0 : `architect` arrêté à sa limite de tours, puis relancé ; rang 1 : `macro-approfondi` (critères de S1 et de #147, avis sur P426), `monnaie` en routine (relecture de P426) ; réserve du rang 1 levée (P429 : précision, Fable non consulté) ; rang 2 : `audit` (léger), `monnaie` (contrôle de conformité, relecture), `jeu` deux fois (lisibilité de (L) ; relecture de l'énoncé, P436) ; P433 : `docwriter` (`docs:` minimal) ; rang 3 : `audit` (léger, deux fois : `74a8083`, `1cac228`), `macro` (Q1 à Q3) ; rang 9 partiel : `docwriter` deux fois ; `monnaie-approfondi` (validation de `c948e0f`), puis `monnaie` (relecture de `934d35e`) ; `macro` (validation de `9cfc1da`) ; point d'étape et avis de `monnaie` sur #131, hors branche : § 8.
+
+##### Ligne 15 du § 2 (avec l'en-tête du tableau)
+
+| Ordre | Branche | Issues | Motif du regroupement et état |
+|---|---|---|---|
+| 15 | J3-f1a « linéarisation sur le moteur » `claude/j3-f1a-linearisation` — **rangs 0 à 3 faits, rang 9 partiel** (PR brouillon #232 ; § 1) | #231 (S1), #131 (forme (L), P415), #125 (point 2), #116, #147 (`Closes`) | P415 à P427 ; découpage (a) de J3-f1 (P416) ; #131 au rang 2, avant S1 (P415). Ligne 14 ter, fusionnée (PR #221) : § 7. |
+
+##### Index de P392 à P441, issues proposées, questions et points ouverts (§ 4, titres abaissés de deux niveaux)
+
+##### Décisions P392 à P401 (rangs 1b et 2 de la ligne 14 ter), 30/11/2026 (index)
+
+Texte : historique, partie J, complément des rangs 3 et 4 de la ligne 14 ter (copié sans modification), en vigueur.
+- **P392** : Higham (2002) à vérifier sur l'ouvrage avant le rang 7 (précisée par P413) ;
+- **P393** : `docs/exigences.md`, l. 40 inchangée ; l. 190 et `CLAUDE.md` modifiés par la session (précise P383) ;
+- **P394** : #222 créée (empreinte d'intégrité des sauvegardes, J5 et J7) ;
+- **P395** : critères C219 approuvés avant l'essai ;
+- **P396** : critères du volet 2 de #154 réécrits sous M35, approuvés avant l'essai ;
+- **P397** : changements publiés attendus au rang 4, annoncés ; visa du mainteneur au rang 4 (donné : P402) ;
+- **P398** : #223 créée ; P181 hors de #219 ;
+- **P399** : #224 créée ;
+- **P400** : commentaires sur #82 et sur #81 ;
+- **P401** : désaccord partiel `macro` / `monnaie` tranché par M36.
+
+##### Décisions P402 à P410 (rangs 3 et 4 de la ligne 14 ter), 30/11/2026 (index)
+
+Texte : historique, partie J, complément des rangs 5 à 9 de la ligne 14 ter (copié sans modification), en vigueur.
+- **P402** : visa du rang 4 (C219, banc P274, état initial à r̄ < 0) ;
+- **P403** : résolveur de l'état initial, option (b), forme fermée branchée sur le signe de i_CB ;
+- **P404** : banc ν_G = 1 (P274), critère nouveau prospectif, ancien verdict publié ;
+- **P405** : lecture R5 (part de G^plan non servie faute de biens non due) ;
+- **P406** : lecture R6 ((iii bis) de C219 jugé avec (i), (ii) et (iv)) ;
+- **P407** : garde NaN de E8, max(x ; 0) ;
+- **P408** : publication des pas où les lectures de signe de E8 mordent ;
+- **P409** : #225 créée, correctif rapide hors branche ;
+- **P410** : mineurs du rang 4 appliqués par la session, relus par `audit`.
+
+##### Décisions P411 à P414 (rangs 5 à 9 de la ligne 14 ter), 30/11/2026 (index)
+
+Texte : historique, partie J, complément du point d'étape après la fusion de la PR #221 (copié sans modification), en vigueur.
+- **P411** : visa du volet 2 de #154 et du banc de #195 sans arrêt ;
+- **P412** : mineur m2 d'`audit` corrigé par la session, relu par `audit` ;
+- **P413** : borne de sommation écrite comme vérifiée par la mesure (précise P392) ;
+- **P414** : cas δ = 2e−11 de la mutation (b) refusé.
+
+##### Décisions P415 à P427 (point d'étape après la fusion de la PR #221, rang 0 de la ligne 15), 30/11/2026 (index)
+
+Texte : historique, partie J, complément du rang 1 de la ligne 15 (copié sans modification), en vigueur.
+- **P415** : #131, points 1 et 3 : forme (L) de BC2, au rang 2, avant S1 ; (L') écartée ; transitions changées au premier ordre ; tableau avant / après au visa ;
+- **P416** : découpage (a) de J3-f1 : ligne 15 (J3-f1a : #231, #131, #125 point 2, #116, #147) ; ligne 15 bis (J3-f1b), indicative ;
+- **P417** : #231 créée (S1) ;
+- **P418** : #226 et #227 hors branche, puis J4 « refus typés » avec #194 ; #228 et #229 en J3-g1 avec #110 ;
+- **P419** : texte sur #220 et `classer_l_arret` corrigé ; classe « famille de #195 » décidée avant J3-g1 ;
+- **P420** : #225 en correctif rapide (`e7a97c0`, PR #230), puis `main` fusionnée dans la branche (précise P409) ;
+- **P421** : visa du verdict de S1 par le mainteneur ;
+- **P422** : Q-b et Q-c, option (a) : test de propriété dans le `tests:` de #125, mention par `docwriter` ;
+- **P423** : Q-d, option (b) : domaines séparés, exception déclarée si une batterie casse au commit intermédiaire ;
+- **P424** : #190 : critère de `macro` avant le rang 0 de la ligne 15 bis, sans rouvrir M27 ;
+- **P425** : suppression de `ccr-e5be5328-tvkv0d` : action du mainteneur, en attente ;
+- **P426** : règle d'unités de `monnaie` ; `macro` consulté (fait, P431) ; déclarée par `docwriter` au rang 9 ;
+- **P427** : a_I coefficient de niveau, pas une vitesse ; arrivée en −δ/a_I déclarée (C11), pas un continuum.
+
+##### Décisions P428 à P431 (rang 1 de la ligne 15), 30/11/2026 (index)
+
+Texte : historique, partie J, complément des rangs 0 bis à 3 de la ligne 15 (copié sans modification), en vigueur ; avis entiers : complément du rang 1 de la ligne 15.
+- **P428** : critères de S1 (#231) approuvés avant l'essai : carte à 36 coordonnées (13 niveaux du registre des prix) ; lignes structurelles sorties ; dérivées unilatérales par régime ; racines identifiées par vecteurs propres ; grille G sur T1 ; verdict à ±1e−6 ; concordance à 1e−8 ; stabilité au pas ; échelles de famille ; case ζ de la ligne S1 (l. 4007) à corriger au rang 9 ;
+- **P429** : racine de B_H en 1/Γ̄ déclarée ; précision du critère S1, Fable non consulté ;
+- **P430** : #147 : écart d'homogénéité E ≤ 1e−3, marque « hors régime linéaire » au-delà ; harmonisation « 63 tours » abandonnée ;
+- **P431** : règle d'unités : formulation de `macro`, trois amendements de `monnaie` ; texte de `monnaie` remis à `docwriter` au rang 9.
+
+##### Décisions P432 à P441 (rangs 0 bis à 3 de la ligne 15), 30/11/2026 (index)
+
+Texte : historique, partie J, complément du rang 3 (tests) et du rang 9 partiel de la ligne 15 (copié sans modification), en vigueur ; pièces : complément des rangs 0 bis à 3 de la ligne 15. Visas de P441 à valider a posteriori (points ouverts).
+- **P432** : banc #153, sous-critère « montant nul de la ligne 20 au pas 7 » sans objet sous (L), correction prospective ;
+- **P433** : 39 chiffres de la maquette republiés par un `docs:` minimal (`003b594`, `6cd7b45`) ; P242 appliquée par analogie aux littéraux de `maquette_conjointe.py` ;
+- **P434** : visa du tableau avant / après du rang 2 (#131) ;
+- **P435** : `ETIQUETTE_CONTINUUM` devient `ETIQUETTE_D2`, correction prospective ;
+- **P436** : énoncé destiné au joueur relu par `jeu`, remis à `docwriter` ;
+- **P437** : passage partiel de `docwriter` pour #131 et #125, exception déclarée à la règle 9 ;
+- **P438** : texte de M35, M36 et P428 à P431 sorti, index en tête ;
+- **P439** : {k} = 1/a_I dérivé des paramètres, jamais écrit en dur ; affichage au J4 ;
+- **P440** : handoff de fin de session en commentaire de la PR #232 ;
+- **P441** : visas accordés a priori pour la session du 30/11/2026, validés a posteriori par la suivante ; question bloquante : arrêt, commit, handoff.
+
+**Proposées, non créées (faute d'accord, P441)** : issue « Script d'état stationnaire : facteurs composés comme le moteur (P88) » (`macro`, Q2 du rang 3 ; corps : historique, complément des rangs 0 bis à 3 de la ligne 15). L'issue facultative d'`audit` (refus de `facteurs_du_moteur`, égalité stricte de v^e) est **sans objet** : couverte par `1cac228`.
+
+**Questions au mainteneur, non bloquantes** : Q-a : ligne J4 « refus typés » (P316) ; **E-8a, (c)** : `monnaie` tranche à la ligne 16, avec #211 ; #227, option (i) ou (ii), après l'instruction de `macro` ; commentaire sur #223 du fait proposé par `monnaie` (sous (A), sous-ajustement du niveau des prix après un grand choc ; hypothèse) : à approuver ; création de l'issue proposée au rang 3 (ci-dessus) ; validation a posteriori des visas de P441 (points ouverts) ; portée de P242 appliquée par analogie aux littéraux de la maquette (P433, signalée par `docwriter`). Levées : réserve du rang 1 (P429) ; Q1 à Q3 du rang 9 de la ligne 14 ter ; Q-b à Q-d (P422, P423) ; #131 (P415, P434).
+
+**Points ouverts au 01/12/2026** (rang 3 (tests) et rang 9 partiel de la ligne 15 ; version des rangs 0 bis à 3 : historique, partie J, complément du rang 3 (tests) et du rang 9 partiel de la ligne 15 ; versions antérieures : même lieu, compléments précédents, et `git show 32b7c64:docs/feuille-de-route.md`) :
+- ligne 15 : § 1 ; rangs restants : 4 (#116) ; 5 (#231, consigne Q2 de `macro`, forme fermée du test à g_N = 0,005) ; 6 (essai S1, visa du mainteneur, P421) ; 7 (#147, définition de P430 ; E indicatif de `monnaie` sous (L) : 3,7e−5 à 2 %, 1,4e−5 à 10 %) ; 8 ; 9 (second passage) ; 10 ; 11 ; confirmation par `macro` des amendements de P431 : non consignée ; handoff en commentaire de la PR #232 (P440) ;
+- **validation a posteriori par le mainteneur des visas accordés a priori sous P441** : P432 à P435, dont P434 (tableau du rang 2) ; extension de Q-b à σ (`1cac228`) ; C3 corrigé hors périmètre (`934d35e`) ; P242 appliquée par analogie aux littéraux de `maquette_conjointe.py` (P433) ;
+- mesure du rattrapage du niveau des prix (C1) : à conserver dans un test ou dans `outils/` avant la remesure de #163 (recommandation de `monnaie`) ; les scripts `val131/scripts/rattrapage.py` (`monnaie`) et `r9b/scripts/rattrapage.py` (`docwriter`) sont dans le scratchpad de la session, **voués à disparaître** ;
+- remarque de `macro` sur la docstring du test Q-b (« Q-b » au lieu de « Q-c ») : jugée non fondée par la session (P422 lie le test à Q-b, la mention à Q-c) ; laissée en l'état ;
+- pour `jeu` (J4) : sous (L), le niveau des prix dépasse le sentier de la cible vers 30 à 40 ans, puis oscille, période d'environ 124 ans (mesure hors test) ; visible si l'écart au sentier est affiché (P439) ;
+- remarque J6 de `monnaie` (contrôle du rang 2) : sous (L), la réponse de r̂\* à π est concave (hyperinflation, déflation) ; à verser à #223 ;
+- branche distante `ccr-e5be5328-tvkv0d` (`caa6cce`) : **à supprimer par le mainteneur** (P389, P425) ; `claude/correctif-225` : absente du distant au 01/12/2026 (`git ls-remote --heads origin`), rien à faire ;
+- hors branche : #226 (`monnaie`) et #227 (`macro`) avant le J4 (P418) ; #229, option à confirmer par `macro` avant J3-g1 ; #190, critère de `macro` avant le rang 0 de la ligne 15 bis (P424) ; F2 à rédiger au point d'étape qui précède la ligne 15 bis ; republication sur #81 sous RD (P400), non documentée, à faire (rang 2 fait : C219 (vi) changé, tableau de `c80306f`) ;
+- condition de M34 : **#163 traitée avant la démonstration J4** (ligne 15 bis) ;
+- référence de la borne de sommation : chantier (P413) ; mention « à porter » de M36 (§ 4) caduque : M36 est au § 8 de la fiche 9 (`docs/blocs/finances_publiques.md:1581`) ;
+- priorité de caisse de G avant Tr : restituée au J4 (#82), ordre à instruire avant J6 (#224, P399) ;
+- seuils et horizons des lignes (s) de I1 (P331 (b)) ; #114 ouverte jusqu'à la ligne 16 (P361) ;
+- identité au bit des sorties du script et de la maquette (#179, #189, J3-g2) ; #110, #220, #228, #229 (J3-g1) ; catégorie « placement raté » de C1 (J6) ;
+- 19 erreurs ruff de `tests/invariants/test_socle_complet.py`, antérieures à la ligne 14 (ruff hors de la CI) ;
+- déjà ouverts : P181 (instruite par #223, P398), #155, #11, #14 ; ligne 15 bis à confirmer après la fusion de la ligne 15 (P416) ; J3-g1 et J3-g2 à redécouper au point d'étape qui précède chacune (P326, P366, P385) ;
+- en attente du mainteneur : questions ci-dessus.
 
 ## Partie I : extraits de la tête sortis le 26/11/2026 (point d'étape après la fusion de la PR #174, rang 0 de la branche 12 bis), figés
 

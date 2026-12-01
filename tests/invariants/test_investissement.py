@@ -639,11 +639,11 @@ def test_boucle_conjointe_b_x_de_la_fiche_5(socle, publier):
     blocs 7 et 8 d'essai (taux exogène, π^e = π* exogène), bloc d'essai 9 ; π* = 2 %, régime de
     l'état résolu (U = U^eq, régime B ; le régime H n'est pas atteint sur ce banc et n'est pas
     mesuré). **Mesure de décroissance, pas un calcul de valeur propre** : la carte d'un pas de
-    `outils/linearisation.py` tient le registre fixe, alors que S4 et F2 lisent P_{t−1} ; G^plan
-    × 1,001 au pas 0, écart des grandeurs réelles (`_ratios_reels`) au contrôle apparié, enveloppe
-    par fenêtres de 240 pas, module apparent de la dernière fenêtre (pas 2 160 à 2 399). Racine
-    nominale hors de la mesure (grandeurs réelles seules). Publié aux vitesses des blocs 2 à 6
-    × 0,5 et × 2, **régime B, sans verdict (#114 ; P140)**."""
+    `outils/linearisation.py` tenait alors le registre fixe (avant #231), alors que S4 et F2
+    lisent P_{t−1} ; G^plan × 1,001 au pas 0, écart des grandeurs réelles (`_ratios_reels`) au
+    contrôle apparié, enveloppe par fenêtres de 240 pas, module apparent de la dernière fenêtre
+    (pas 2 160 à 2 399). Racine nominale hors de la mesure (grandeurs réelles seules). Publié aux
+    vitesses des blocs 2 à 6 × 0,5 et × 2, **régime B, sans verdict (#114 ; P140)**."""
     sentier = socle.sentier(0.02)
     reels = sans(socle, "banque", "banque_centrale")
     lignes = []

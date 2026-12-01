@@ -14,9 +14,10 @@ aux tours 1 à 12 (pas 0 à 11, comme `test_banque_centrale.py`), chacun contre
 un contrôle apparié sans choc, à chaque π*.
 
 - **Communs** : π^e_1 − π^e_1,contrôle = (1 − c) Δ à 1e−15 et du signe de Δ
-  (délai : π^e_1 ne lit que π_{−1}, inchangé) ; r̂*_T − r̂*_0 = (a_I/n_a) Σ(π_{t−1}
-  − π*_t) à 1e−12 sur tout l'horizon ; π^e > −1 à chaque ouverture ; aucun
-  arrêt du noyau.
+  (délai : π^e_1 ne lit que π_{−1}, inchangé) ; r̂*_T − r̂*_0 = (a_I/n_a)
+  Σ[ln(1 + π_{t−1}) − ln(1 + π*_t)] à 1e−12 sur tout l'horizon (BC2 en log, P415,
+  #131 ; identité écrite avant l'essai sous BC2 arithmétique, Σ(π_{t−1} − π*_t),
+  même seuil) ; π^e > −1 à chaque ouverture ; aucun arrêt du noyau.
 - **Sur 720 pas** (λ_e = 0,2, valeur de la table) : V1, π^e_{t+1} = (1 − c) π^e_t
   + c π_{t−1}, implémentation de référence du test, à 1e−15 ; V2, délai de deux
   tours : si P diffère du contrôle pour la première fois au pas k, π^e
@@ -43,8 +44,11 @@ un contrôle apparié sans choc, à chaque π*.
   (rang 6 de J3-c) : le « ratio de sacrifice » devient le **coût en chômage
   d'un choc d'anticipations de ± 1 point** (D3, `ETIQUETTE_SANS_TAUX`), publié
   avec sa valeur analytique 1/(λ_e λ_w β (1 + π*)) ; r̂* − r̄ au pas 2 159 est
-  publié aux trois λ_e comme **continuum propre au banc** (D2,
-  `ETIQUETTE_CONTINUUM`). Contrôle prospectif de `macro`, sans déplacer (a) :
+  publié aux trois λ_e (D2, `ETIQUETTE_D2`) : publié jusqu'à P415 comme
+  « continuum propre au banc » (`ETIQUETTE_D2_ANTERIEURE`, terme de Jensen de la
+  forme arithmétique de BC2), étiquette corrigée prospectivement par P435 :
+  transitoire, sans continuum sous BC2 en log. Contrôle prospectif de `macro`,
+  sans déplacer (a) :
   ln(W_0/W_0,c) = ln((1 + π* + Δ)/(1 + π*))/n_a à 1e−15 (coefficient effectif de
   T3).
 
@@ -111,8 +115,14 @@ SEUIL_DU_CLASSEMENT_FLOTTANT = 1e-12
 # Contrôle prospectif de `macro` sur le coefficient effectif de T3 (item 7 du rang 6).
 SEUIL_T3 = 1e-15
 ETIQUETTE_SANS_TAUX = "banc sans canal du taux"
-ETIQUETTE_CONTINUUM = ("continuum propre au banc (exigences.md § 2.7), terme de Jensen de BC2, "
-                       "banc sans canal du taux ; issue #131")
+# D2 : étiquette en vigueur depuis P415 et P435 (libellé de `monnaie`, correction prospective) ;
+# l'étiquette antérieure reste publiée à côté, comme publication antérieure.
+ETIQUETTE_D2 = ("transitoire, sans continuum sous BC2 en log (P415) : r̂* − r̂*_c = a_I × écart "
+                "moyen de ln P sur les 12 pas lus (identité télescopique) ; le continuum de D2 "
+                "(terme de Jensen de la forme arithmétique, ≈ +1e−3 point) a disparu ; banc sans "
+                "canal du taux ; issue #131")
+ETIQUETTE_D2_ANTERIEURE = ("continuum propre au banc (exigences.md § 2.7), terme de Jensen de "
+                           "BC2, banc sans canal du taux ; issue #131")
 CHOCS = {"π^e_0 + 1 point": (CHOC, False), "π^e_0 − 1 point": (-CHOC, False),
          "G^plan × 1,01 aux tours 1 à 12": (0.0, True)}
 CHOCS_DE_PI_E = ("π^e_0 + 1 point", "π^e_0 − 1 point")
@@ -249,8 +259,8 @@ def test_e_aucun_arret_du_noyau(bancs, publier):
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
 def test_communs_delai_signe_identite_de_r_hat_et_domaine(bancs, pi, publier):
     """P87, communs : π^e_1 − π^e_1,contrôle = (1 − c) Δ à 1e−15, du signe de Δ (nul sous le
-    choc de G^plan) ; r̂*_T − r̂*_0 = (a_I/n_a) Σ(π_{t−1} − π*_t) à 1e−12 sur tout l'horizon de
-    chaque essai ; π^e > −1 à chaque ouverture."""
+    choc de G^plan) ; r̂*_T − r̂*_0 = (a_I/n_a) Σ[ln(1 + π_{t−1}) − ln(1 + π*_t)] (BC2 en log,
+    P415) à 1e−12 sur tout l'horizon de chaque essai ; π^e > −1 à chaque ouverture."""
     a_I = PARAMETRES_DE_REFERENCE.banque_centrale.a_I.valeur
     pire_delai, pire_identite = 0.0, 0.0
     for (p, lam, nom), essai in bancs.items():
@@ -268,7 +278,8 @@ def test_communs_delai_signe_identite_de_r_hat_et_domaine(bancs, pi, publier):
         else:
             assert math.copysign(1.0, ecart_1) == math.copysign(1.0, delta), (lam, nom)
         ouvertures_pi_etoile = [essai.initial.pi_etoile] + essai["pi_etoile"][:-1]
-        somme = sum(x - y for x, y in zip(essai.pi_prec(), ouvertures_pi_etoile))
+        somme = sum(math.log1p(x) - math.log1p(y)
+                    for x, y in zip(essai.pi_prec(), ouvertures_pi_etoile))
         identite = abs(essai["r_hat_etoile"][-1] - essai.initial.r_hat_etoile
                        - a_I / N_A * somme)
         pire_identite = max(pire_identite, identite)
@@ -276,7 +287,8 @@ def test_communs_delai_signe_identite_de_r_hat_et_domaine(bancs, pi, publier):
         assert min(essai.ouverture_pi_e() + essai["pi_e"][-1:]) > -1.0
     publier(f"Boucle T3 ↔ BC3 (P87), communs, π* = {100 * pi:g} % ({ETIQUETTE})", [
         f"max |π^e_1 − π^e_1,contrôle − (1 − c) Δ| = {pire_delai:.1e} (seuil 1e−15), signe de Δ ; "
-        f"max |r̂*_T − r̂*_0 − (a_I/n_a) Σ(π_{{t−1}} − π*)| = {pire_identite:.1e} (seuil 1e−12) ; "
+        f"max |r̂*_T − r̂*_0 − (a_I/n_a) Σ[ln(1 + π_{{t−1}}) − ln(1 + π*)]| = {pire_identite:.1e} "
+        "(seuil 1e−12) ; "
         "π^e > −1 à chaque ouverture"])
 
 
@@ -561,7 +573,8 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
 
 def test_publie_continuum_de_r_hat(bancs, socle, publier):
     """D2 (décision du mainteneur du 14/11/2026), publié sans verdict : r̂* − r̄ au pas 2 159, en
-    point, pour λ_e ∈ {0,1 ; 0,2 ; 0,4} et les chocs ± 1 point de π^e_0, aux trois π*."""
+    point, pour λ_e ∈ {0,1 ; 0,2 ; 0,4} et les chocs ± 1 point de π^e_0, aux trois π*. Étiquette
+    `ETIQUETTE_D2` depuis P415 et P435 ; l'étiquette antérieure est rappelée sous la mesure."""
     for pi in socle.POINTS_PI:
         r_bar = socle.sentier(pi).par.rbar
         lignes = []
@@ -573,8 +586,11 @@ def test_publie_continuum_de_r_hat(bancs, socle, publier):
                 assert len(essai["r_hat_etoile"]) == NB_PAS_LONG
                 valeurs.append(f"{nom} : {100 * (essai['r_hat_etoile'][-1] - r_bar):+.4e} point")
             lignes.append(f"λ_e = {lam:g} : " + " ; ".join(valeurs))
-        publier(f"r̂* − r̄ au pas 2 159 (D2), π* = {100 * pi:g} % ({ETIQUETTE_CONTINUUM} ; "
-                f"{ETIQUETTE})", lignes + ["sans verdict"])
+        publier(f"r̂* − r̄ au pas 2 159 (D2), π* = {100 * pi:g} % ({ETIQUETTE_D2} ; "
+                f"{ETIQUETTE})", lignes + [
+                    "sans verdict",
+                    f"publication antérieure (jusqu'à P415, étiquette corrigée par P435) : "
+                    f"« {ETIQUETTE_D2_ANTERIEURE} »"])
 
 
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])

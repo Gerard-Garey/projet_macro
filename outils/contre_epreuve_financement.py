@@ -245,7 +245,7 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
                  + par.lambda_w / n * (math.log(1 / (1 + par.mu_bar) / omega_m1)
                                        - par.beta * (o["U_m1"] - par.U_eq)))  # T3
     i_CB = (1 + o["r_hat"]) * (1 + pi_c) + a_pi * (pi_prec - pi_c) - 1  # BC1
-    r_hat_1 = o["r_hat"] + a_I / n * (pi_prec - pi_c)  # BC2
+    r_hat_1 = o["r_hat"] + a_I / n * (math.log1p(pi_prec) - math.log1p(pi_c))  # BC2, forme en log (P415)
     pi_e_1 = o["pi_e"] + par.lambda_e / n * (pi_prec - o["pi_e"])  # BC3
 
     # Phase 2 : plans (N2 à N4, N8, H2 à H5, S1 à S4, E1, E3, E4).

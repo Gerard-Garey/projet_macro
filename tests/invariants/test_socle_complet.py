@@ -29,8 +29,8 @@ dont les méthodes d'étape lisent une table modifiée (`bloc_9_compose`), des e
 - **bornes (c)** de la fiche 6 sous le refus de la moitié du crédit aux tours 1 à 12 (#140,
   P150) : critère au docstring du test ;
 - **#131, point 2** (mesure, constat sans verdict du modèle ; protocole de `monnaie` écrit avant
-  l'essai, `17c26c2`) : terme de Jensen de BC2 sous les formes (A), bloc 8 réel, et (L), BC2 en
-  log par sous-classe du bloc 8 dans `tests/` ; seuls les contrôles de validité K1 à K4 sont
+  l'essai, `17c26c2`) : terme de Jensen de BC2 sous les formes (L), bloc 8 réel depuis P415, et
+  (A), forme historique, par sous-classe du bloc 8 dans `tests/` ; seuls les contrôles de validité K1 à K4 sont
   assertés, la classification (F), (C) ou (I) est publiée.
 
 Réaffirmés avec le bloc 9 réel (P162) : « Délais » des fiches 5 et 6, signe et date exacts sur la
@@ -39,7 +39,8 @@ chaîne E3, E6, E5 → H6, F3.
 Publiés sans verdict (lignes (b)) : marge de caisse (h_max), retour après −5 % à n_a = 52 (appel
 direct, critère 11), θ_H aux deux sens (C52), racine dominante et temps de doublement sous φ = 0
 (C62 : choc de 1 %, F11, et régime linéaire, décision du mainteneur du 15/11/2026 ; racine
-identifiée sur le moteur, maquette en regard, #166), marge de
+identifiée sur le moteur, maquette en regard, #166 ; écart d'homogénéité E à ε/10 et marque
+« hors régime linéaire » si E > 1e−3, #147, P430), marge de
 `sec:finances_publiques-caisse`, et, remesurés à la table T1 (#171) : nombre de tours de
 rationnement au retour d'une baisse de 5 % sous une encaisse visée à ν_G = 1 (n°1, P274, bloc 9
 dérivé dans `tests/`), premier pas d'un écart d'un point du taux directeur sous φ = 0 (n°4),
@@ -1384,6 +1385,12 @@ def test_bornes_plafond_desactive_sous_douze_tours(socle, nom, choc, publier):
 # Placement raté (ς_B = 1) aux pas 5 à 7, θ_Tr composé à tous les pas : #153, critère 1.
 PAS_DU_PLACEMENT_RATE_153 = (5, 6, 7)
 NB_PAS_153 = 36
+# P432 (30/11/2026), correction prospective : publié avec le cas π* = 10 %, θ_Tr = 0,3.
+SANS_OBJET_153 = (
+    "sous-critère « montant de la ligne 20 nul au pas 7, phase 6 » : sans objet depuis P415 et "
+    "P432 (correction prospective) ; ancienne prémisse : montant 0,0 exactement sous BC2 "
+    "arithmétique, ligne à l'échelle de repli ; ancien verdict : tenu ; branche de repli "
+    "couverte par les trois tests d'appel direct de tests/unitaires/test_noyau_grand_livre.py")
 
 
 @pytest.mark.parametrize("pi, theta_Tr", [(0.02, 0.3), (0.10, 0.2), (0.10, 0.3)])
@@ -1391,9 +1398,15 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     """#153, critère 1 (avis de `monnaie`, § 1.4, écrit avant l'essai ; ADR 0016, I) : ς_B = 1
     aux pas 5 à 7 et θ_Tr composé à tous les pas (`bloc_9_compose`) vident le compte du Trésor
     (S^CB effondrée) ; 36 pas sans aucun `ArretNoyau` (l'appel lèverait). À π* = 10 %,
-    θ_Tr = 0,3 (avant le repli : `DefautComptable` au pas 7, phase 6, ligne 20, S = 0) : le
-    montant de la ligne 20 au pas 7, phase 6, est nul, et sa porte ΔH est contrôlée à
-    min(S^Bk, S^CB) de l'ouverture du pas 7, > 0, avec |résidu| ≤ ε S. θ_Tr ≥ 0,35 exclu à
+    θ_Tr = 0,3 (avant le repli : `DefautComptable` au pas 7, phase 6, ligne 20, S = 0) : la
+    porte ΔH de la ligne 20 au pas 7, phase 6, est contrôlée à min(S^Bk, S^CB) de l'ouverture
+    du pas 7, > 0, avec |résidu| ≤ ε S. Le sous-critère « montant de la ligne 20 nul » est
+    **sans objet depuis P415 et P432** (correction prospective, décision du mainteneur du
+    30/11/2026) : sous BC2 arithmétique, le montant valait 0,0 exactement et la ligne prenait
+    l'échelle de repli (tenu) ; sous BC2 en log, il vaut un arrondi (−2,8e−17 mesuré), et la
+    ligne prend l'échelle ordinaire, de même valeur. La branche de repli de
+    `_echelle_de_ligne` est couverte par les trois tests d'appel direct
+    `…echelle_de_repli…` de `tests/unitaires/test_noyau_grand_livre.py`. θ_Tr ≥ 0,35 exclu à
     l'écriture du critère de #153, l'identité cumulée s'arrêtant alors sous échelle
     effondrée ; levé par #195 (ADR 0017), ce banc est jugé dans `test_echelle_effondree.py`.
     À l'ancienne règle (échelle nulle sans repli), seul le cas 10 %, θ_Tr = 0,3 s'arrête dans ce banc
@@ -1421,14 +1434,14 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     (porte,) = [(residu, s) for ligne, residu, s in controles if ligne == "20"]
     montants = dict(next(m for ph, m in r.clotures[7] if ph == "6"))
     if (pi, theta_Tr) == (0.10, 0.3):
-        assert all(x == 0.0 for _, x in montants["20"])
         assert porte[1] == attendue > 0.0
         assert abs(porte[0]) <= CADRE.tolerance_identite_pas * porte[1]
     publier(f"#153, Trésor vidé, π* = {100 * pi:g} %, θ_Tr = {theta_Tr:g} ({ETIQUETTE})", [
         f"{NB_PAS_153} pas sans arrêt ; pas 7, phase 6, ligne 20 : montant "
         f"{sum(x for _, x in montants['20']):.3e}, échelle {porte[1]:.3e} "
         f"(min(S^Bk, S^CB) = {attendue:.3e}, S^CB = {s_cb:.3e}), "
-        f"|résidu|/S = {abs(porte[0]) / porte[1]:.2e}"])
+        f"|résidu|/S = {abs(porte[0]) / porte[1]:.2e}"]
+        + ([SANS_OBJET_153] if (pi, theta_Tr) == (0.10, 0.3) else []))
 
 
 # --------------------------------------------------------------------------
@@ -1728,23 +1741,35 @@ def _ecarts_de_taux_sous_phi_nul(socle, sentier, facteur, nb_pas):
     """Choc θ_G × `facteur` aux tours 1 à 12 contre un contrôle apparié, tous deux sous φ = 0 :
     (Δi_CB signé par pas, choqué moins contrôle, sur les pas relevés de la trajectoire choquée,
     arrêt publié)."""
+    (ecarts, arret), = _ecarts_apparies_sous_phi_nul(socle, sentier, (facteur,), nb_pas)
+    return ecarts, arret
+
+
+def _ecarts_apparies_sous_phi_nul(socle, sentier, facteurs, nb_pas):
+    """Comme `_ecarts_de_taux_sous_phi_nul`, un passage choqué par facteur de `facteurs`, tous
+    appariés au même contrôle sans choc sous φ = 0, déroulé une fois (déterministe : un contrôle
+    par passage donnerait la même série au bit) : liste de (Δi_CB, arrêt publié)."""
     tables = _sous_phi_nul(socle, sentier)
     _, c = derouler(socle, sentier, nb_pas, parametres=tables)
-    s = Releve()
-    arret = f"aucun arrêt sur {nb_pas} pas"
-    try:
-        derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
-                 bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
-    except (RefusDuMoteur, DefautComptable) as refus:
-        # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_publiques-
-        # impots`) : la trajectoire choquée sort d'un domaine ; fait publié, sans verdict.
-        arret = f"arrêt au pas {len(s.pas)} : {refus}"
-    # Rang k de la série = pas t = k de la trajectoire choquée (tour k + 1, `sec:cadre-calendrier`)
-    # : les deux trajectoires partent de l'état initial, pas 0 (#171, n°4).
-    assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
     assert [p["t"] for p in c.pas] == list(range(len(c.pas)))
-    return [b["variables"]["i_CB"] - a["variables"]["i_CB"]
-            for a, b in zip(c.pas, s.pas)], arret
+    rendus = []
+    for facteur in facteurs:
+        s = Releve()
+        arret = f"aucun arrêt sur {nb_pas} pas"
+        try:
+            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
+                     bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
+        except (RefusDuMoteur, DefautComptable) as refus:
+            # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_
+            # publiques-impots`) : la trajectoire choquée sort d'un domaine ; fait publié, sans
+            # verdict.
+            arret = f"arrêt au pas {len(s.pas)} : {refus}"
+        # Rang k de la série = pas t = k de la trajectoire choquée (tour k + 1, `sec:cadre-
+        # calendrier`) : les deux trajectoires partent de l'état initial, pas 0 (#171, n°4).
+        assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
+        rendus.append(([b["variables"]["i_CB"] - a["variables"]["i_CB"]
+                        for a, b in zip(c.pas, s.pas)], arret))
+    return rendus
 
 
 # Identification de la racine dominante sur la série Δi_CB du moteur (#166 ; critère des tests C62
@@ -1805,6 +1830,27 @@ def racine_dominante(ecarts):
     if fin - debut < PAS_MINIMAL_DE_LA_FENETRE:
         return _sans_racine(f"fenêtre de {fin - debut} pas (pas {debut} à {fin - 1}), moins de "
                             f"{PAS_MINIMAL_DE_LA_FENETRE}")
+    return _prony_sur_la_fenetre(x, debut, fin)
+
+
+def racine_sur_la_fenetre(ecarts, debut, fin):
+    """Racine de la série signée `ecarts` par le même ajustement que `racine_dominante`, sur la
+    fenêtre imposée [debut ; fin[ (#147, P430 : celle de la série à ε, imposée à la série à
+    ε/10). Aucune racine, avec son motif, si la série s'arrête avant `fin`, si la fenêtre compte
+    moins de `PAS_MINIMAL_DE_LA_FENETRE` pas, ou dans les cas de `racine_dominante` propres à la
+    fenêtre (maximum nul ou non fini, cible de norme nulle)."""
+    x = np.asarray(ecarts, dtype=float)
+    if len(x) < fin:
+        return _sans_racine(f"série de {len(x)} pas, arrêtée avant la fin de la fenêtre imposée "
+                            f"(pas {debut} à {fin - 1})")
+    if fin - debut < PAS_MINIMAL_DE_LA_FENETRE:
+        return _sans_racine(f"fenêtre de {fin - debut} pas (pas {debut} à {fin - 1}), moins de "
+                            f"{PAS_MINIMAL_DE_LA_FENETRE}")
+    return _prony_sur_la_fenetre(x, debut, fin)
+
+
+def _prony_sur_la_fenetre(x, debut, fin):
+    """Ajustement de Prony d'ordre `ORDRE_PRONY` de `x` sur [debut ; fin[ (`racine_dominante`)."""
     echelle = float(np.max(np.abs(x[debut:fin])))
     if not (math.isfinite(echelle) and echelle > 0.0):
         return _sans_racine(f"maximum de la fenêtre nul ou non fini ({echelle!r})")
@@ -1865,6 +1911,96 @@ def test_racine_dominante_sur_des_series_synthetiques():
                         np.ones(ORDRE_PRONY), np.zeros(100 - ORDRE_PRONY)]
     r = racine_dominante(cible_nulle)
     assert r.racine is None and r.motif.startswith("cible de l'ajustement de norme nulle"), r
+
+
+def test_ecart_d_homogeneite_et_racine_sur_la_fenetre_sur_des_series_synthetiques():
+    """`ecart_d_homogeneite` et `racine_sur_la_fenetre` (#147, P430), sur des réponses
+    synthétiques x_t(ε) = ε u_t + c ε² v_t, de partie quadratique connue :
+    - réponse linéaire (c = 0) : E nul à l'arrondi près (≤ 1e−12) ;
+    - partie quadratique v = u² : E = c (ε − ε/10) max_W |u²| / max_W |u + c (ε/10) u²|, à
+      1e−9 relatif ;
+    - déphasage pur (même enveloppe, phase décalée de c ε) : E en est de l'ordre, alors que le
+      rapport des maxima de |Δi|/ε aux deux amplitudes reste à 1e−3 près de 1 (ce que le
+      rapport de maxima de #147 ne voyait pas) ;
+    - `racine_sur_la_fenetre` sur la fenêtre de `racine_dominante` redonne sa racine au bit ;
+    - motifs : série à ε/10 arrêtée avant la fin de la fenêtre, fenêtre vide, réponse à ε/10
+      nulle ; série trop courte et fenêtre trop étroite pour `racine_sur_la_fenetre`."""
+    t = np.arange(NB_PAS_LINEAIRE)
+    eps = EPSILON_LINEAIRE
+    u = 1.0001 ** t * np.cos(math.radians(0.2) * t) + 0.5 * 0.99 ** t
+    r = racine_dominante(eps * u)
+    assert r.motif is None
+    e, motif = ecart_d_homogeneite(eps * u, eps / 10 * u, eps, r.debut, r.fin)
+    assert motif is None and e <= 1e-12, e
+    c = 10.0
+    w = slice(r.debut, r.fin)
+    e, motif = ecart_d_homogeneite(eps * u + c * eps ** 2 * u ** 2,
+                                   eps / 10 * u + c * (eps / 10) ** 2 * u ** 2, eps, r.debut, r.fin)
+    attendu = (c * (eps - eps / 10) * np.max(np.abs(u[w] ** 2))
+               / np.max(np.abs(u[w] + c * eps / 10 * u[w] ** 2)))
+    assert motif is None and abs(e / attendu - 1.0) <= 1e-9, (e, attendu)
+
+    def oscillation(phase):
+        return np.cos(math.radians(0.2) * t + phase)
+    c = 1e3
+    a, b = eps * oscillation(c * eps), eps / 10 * oscillation(c * eps / 10)
+    e, motif = ecart_d_homogeneite(a, b, eps, 1350, 2700)
+    rapport = np.max(np.abs(a[1350:])) / eps / (np.max(np.abs(b[1350:])) / (eps / 10))
+    assert motif is None and 0.5 * c * 0.9 * eps <= e <= 2.0 * c * 0.9 * eps, e
+    assert abs(rapport - 1.0) <= 1e-3, rapport
+    sur_la_fenetre = racine_sur_la_fenetre(eps * u, r.debut, r.fin)
+    assert sur_la_fenetre == r, (sur_la_fenetre, r)
+    for arguments, debut_du_motif in (((eps * u, eps / 10 * u[:r.fin - 1], eps, r.debut, r.fin),
+                                       "série à ε/10"),
+                                      ((eps * u, eps / 10 * u, eps, 100, 100), "fenêtre vide"),
+                                      ((eps * u, np.zeros(len(u)), eps, r.debut, r.fin),
+                                       "maximum de la réponse à ε/10")):
+        e, motif = ecart_d_homogeneite(*arguments)
+        assert e is None and motif.startswith(debut_du_motif), (debut_du_motif, motif)
+    for serie, debut, fin, debut_du_motif in ((u[:500], 100, 600, "série de 500 pas"),
+                                              (u, 100, 100 + PAS_MINIMAL_DE_LA_FENETRE - 1,
+                                               "fenêtre de")):
+        refus = racine_sur_la_fenetre(serie, debut, fin)
+        assert refus.racine is None and refus.motif.startswith(debut_du_motif), refus
+    nan = (eps * u).copy()
+    nan[r.debut + 5] = math.nan
+    e, motif = ecart_d_homogeneite(nan, eps / 10 * u, eps, r.debut, r.fin)
+    assert e is None and motif.startswith("écart point à point non fini"), motif
+
+
+def test_marque_d_homogeneite_publiee_sur_des_series_synthetiques():
+    """`_homogeneite_publiee` (#147, P430 ; audit du rang 7, M-1) : aucune marque si E ≤ 1e−3 ;
+    « hors régime linéaire » si E > 1e−3 ; « régime linéaire non établi » si E n'est pas
+    mesurable (série à ε/10 arrêtée avant la fin de la fenêtre) ; « non mesurée » sans racine
+    à ε ; λ(ε/10) lu sur la fenêtre imposée de la série à ε, non sur sa fenêtre propre."""
+    t = np.arange(NB_PAS_LINEAIRE)
+    eps = EPSILON_LINEAIRE
+    u = 1.0001 ** t * np.cos(math.radians(0.2) * t) + 0.5 * 0.99 ** t
+    r = racine_dominante(eps * u)
+    marques = [ligne for ligne in _homogeneite_publiee(r, eps * u, eps / 10 * u)
+               if ligne.startswith("marque")]
+    assert marques == []
+    c = 1e3
+    lignes = _homogeneite_publiee(r, eps * u + c * eps ** 2 * u ** 2,
+                                  eps / 10 * u + c * (eps / 10) ** 2 * u ** 2)
+    assert lignes[-1].startswith("marque : racine du moteur hors régime linéaire"), lignes
+    lignes = _homogeneite_publiee(r, eps * u, eps / 10 * u[:r.fin - 1])
+    assert lignes[-1].startswith("marque : régime linéaire non établi"), lignes
+    assert _homogeneite_publiee(_sans_racine("aucune"), eps * u, eps / 10 * u) == [
+        "homogénéité (#147, P430) : non mesurée, aucune racine identifiée à ε"]
+    # Série à ε/10 dont la fenêtre propre diffère (croissance tardive à partir du pas 2 400, qui
+    # raccourcit la fenêtre de `racine_dominante`) : λ(ε/10) publié est celui de la fenêtre
+    # imposée de la série à ε, non celui de la fenêtre propre.
+    controle = eps / 10 * u.copy()
+    tardif = t >= 2400
+    controle[tardif] += eps / 10 * (1.02 ** (t[tardif] - 2400) - 1.0)
+    propre = racine_dominante(controle)
+    impose = racine_sur_la_fenetre(controle, r.debut, r.fin)
+    assert (propre.debut, propre.fin) != (r.debut, r.fin), (propre, r)
+    assert abs(propre.racine - impose.racine) > 1e-6, (propre.racine, impose.racine)
+    publie = _homogeneite_publiee(r, eps * u, controle)[0]
+    assert f"(λ(ε/10) : {_racine_publiee(impose.racine)})" in publie, publie
+    assert _racine_publiee(propre.racine) not in publie, publie
 
 
 def _racine_publiee(z):
@@ -1930,9 +2066,66 @@ def _premier_ecart_d_un_point(ecarts):
             f"{abs(ecarts[t]):.4e} (contre {precedent})")
 
 
-# Mesure complémentaire de C62 en régime linéaire (décision du mainteneur du 15/11/2026).
-FACTEUR_LINEAIRE = 1.0 + 1e-6
+# Mesure complémentaire de C62 en régime linéaire (décision du mainteneur du 15/11/2026) :
+# amplitude de référence ε, la mesure publiée ; contrôle d'homogénéité à ε/10 (#147, P430).
+EPSILON_LINEAIRE = 1e-6
+FACTEUR_LINEAIRE = 1.0 + EPSILON_LINEAIRE
+FACTEUR_DE_CONTROLE = 1.0 + EPSILON_LINEAIRE / 10
 NB_PAS_LINEAIRE = 2700
+# Écart d'homogénéité E (#147, définition P430, correction prospective écrite après les
+# observations de #147, déclarée comme telle) : au-delà, la racine publiée porte la marque
+# « hors régime linéaire ».
+SEUIL_D_HOMOGENEITE = 1e-3
+
+
+def ecart_d_homogeneite(ecarts, ecarts_de_controle, epsilon, debut, fin):
+    """Écart d'homogénéité E de P430 (#147), sans dimension, sur la fenêtre W = [debut ; fin[ :
+    max_W |Δi_t(ε)/ε − Δi_t(ε/10)/(ε/10)| / max_W |Δi_t(ε/10)/(ε/10)|, `ecarts` relevés sous
+    l'amplitude `epsilon`, `ecarts_de_controle` sous `epsilon`/10, chacun apparié à son contrôle
+    sans choc. Point à point, phase comprise ; normalisé par le maximum de la fenêtre (aucune
+    division par un pas nul). Rend (E, None), ou (None, motif) si une série s'arrête avant `fin`,
+    si la fenêtre est vide, si le dénominateur est nul ou non fini, ou si le numérateur est non
+    fini (NaN dans une série, audit du rang 7, M-2)."""
+    if not 0 <= debut < fin:
+        return None, f"fenêtre vide (pas {debut} à {fin - 1})"
+    for nom, serie in (("ε", ecarts), ("ε/10", ecarts_de_controle)):
+        if len(serie) < fin:
+            return None, (f"série à {nom} de {len(serie)} pas, arrêtée avant la fin de la "
+                          f"fenêtre (pas {debut} à {fin - 1})")
+    a = np.asarray(ecarts[debut:fin], dtype=float) / epsilon
+    b = np.asarray(ecarts_de_controle[debut:fin], dtype=float) / (epsilon / 10)
+    denominateur = float(np.max(np.abs(b)))
+    if not (math.isfinite(denominateur) and denominateur > 0.0):
+        return None, f"maximum de la réponse à ε/10 nul ou non fini ({denominateur!r})"
+    numerateur = float(np.max(np.abs(a - b)))
+    if not math.isfinite(numerateur):
+        return None, f"écart point à point non fini ({numerateur!r})"
+    return numerateur / denominateur, None
+
+
+def _homogeneite_publiee(r, ecarts, ecarts_de_controle):
+    """Lignes publiées du contrôle d'homogénéité de P430 sur la fenêtre de `r` (identification
+    de la série à ε) : E, |λ(ε) − λ(ε/10)|, et la marque « hors régime linéaire » si E dépasse
+    `SEUIL_D_HOMOGENEITE` (P430) ; si E n'est pas mesurable, la marque distincte « régime
+    linéaire non établi » (extension prospective de P430 sur avis de `macro`, 01/12/2026 : ce cas
+    constate l'absence de preuve, non une non-linéarité) ; la racine publiée reste visible."""
+    if r.racine is None:
+        return ["homogénéité (#147, P430) : non mesurée, aucune racine identifiée à ε"]
+    e, motif = ecart_d_homogeneite(ecarts, ecarts_de_controle, EPSILON_LINEAIRE, r.debut, r.fin)
+    controle = racine_sur_la_fenetre(ecarts_de_controle, r.debut, r.fin)
+    ecart_des_racines = ("aucune racine à ε/10 sur la même fenêtre ("
+                         f"{controle.motif})" if controle.racine is None else
+                         f"|λ(ε) − λ(ε/10)| = {abs(r.racine - controle.racine):.1e} (λ(ε/10) : "
+                         f"{_racine_publiee(controle.racine)})")
+    mesure = f"E = {e:.1e}" if e is not None else f"E non mesurable ({motif})"
+    lignes = [(f"homogénéité (#147, P430 ; contrôle θ_G × (1 + 1e−7), même fenêtre, pas "
+               f"{r.debut} à {r.fin - 1}) : {mesure}, seuil {SEUIL_D_HOMOGENEITE:g} ; "
+               f"{ecart_des_racines}")]
+    if e is None:
+        lignes.append(f"marque : régime linéaire non établi ({motif})")
+    elif e > SEUIL_D_HOMOGENEITE:
+        lignes.append("marque : racine du moteur hors régime linéaire (E au-delà du seuil, P430)")
+    return lignes
 
 
 @pytest.mark.parametrize("pi", [0.02, 0.10])
@@ -1942,15 +2135,22 @@ def test_temps_de_doublement_en_regime_lineaire(socle, maquette, pi, publier):
     racine dominante identifiée sur la série Δi_CB du moteur (`racine_dominante`, #166 : module,
     argument, temps de doublement si le module dépasse 1), ou motif de son absence ; racine de la
     maquette conjointe en regard ; arrêt publié avec son pas, sans valeur attendue (critère
-    précisé avant l'essai, M34, feuille de route § 1)."""
-    ecarts, arret = _ecarts_de_taux_sous_phi_nul(socle, socle.sentier(pi), FACTEUR_LINEAIRE,
-                                                 NB_PAS_LINEAIRE)
+    précisé avant l'essai, M34, feuille de route § 1).
+    Contrôle d'homogénéité (#147, P430, critère écrit avant l'essai, correction prospective
+    déclarée) : passage à θ_G × (1 + 1e−7), apparié au même contrôle sans choc ; E
+    (`ecart_d_homogeneite`) et |λ(ε) − λ(ε/10)| (`racine_sur_la_fenetre`) sur la fenêtre de la
+    série à ε ; marque « hors régime linéaire » si E > 1e−3, publiée sans échec du test."""
+    (ecarts, arret), (ecarts_de_controle, arret_de_controle) = _ecarts_apparies_sous_phi_nul(
+        socle, socle.sentier(pi), (FACTEUR_LINEAIRE, FACTEUR_DE_CONTROLE), NB_PAS_LINEAIRE)
     r = racine_dominante(ecarts)
     moteur = (f"moteur : aucune racine identifiée ({r.motif})" if r.racine is None else
               f"moteur (Prony, ordre {ORDRE_PRONY}, pas {r.debut} à {r.fin - 1}, résidu relatif "
               f"{r.residu:.1e}) : {_racine_publiee(r.racine)}")
     publier(f"C62 en régime linéaire, choc θ_G × (1 + 1e−6), φ = 0, π* = {100 * pi:g} % "
-            f"({ETIQUETTE} ; sans verdict)", [moteur, _maquette_en_regard(maquette, pi), arret])
+            f"({ETIQUETTE} ; sans verdict)",
+            [moteur, _maquette_en_regard(maquette, pi), arret,
+             *_homogeneite_publiee(r, ecarts, ecarts_de_controle),
+             f"contrôle θ_G × (1 + 1e−7) : {arret_de_controle}"])
 
 
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
@@ -2204,9 +2404,10 @@ def _probance_des_bornes(bornes, choc, controle):
         f"même dénominateur (pas {t_l})",
         f"écart relatif de stock (L^c_t − L^choc_t)/L^c_t : max {relatifs[t_r]:.4e} (pas {t_r}) ; "
         f"au pas {fin} {relatifs[fin]:.4e}, ln(p^choc/p^c) {ln_p:.4e}, r̂*^choc − r̂*^c de "
-        f"clôture {ecart_r_hat:.4e} (fraction par an) : {lecture} ; à l'arrivée subsiste un "
-        f"résidu de niveau des prix d'ordre deux sous la forme (A) de BC2 (#131), continuum du niveau des prix porté par la racine nominale "
-        f"(exigences § 2.7), nul à la précision flottante près sous (L) (mesuré hors test)",
+        f"clôture {ecart_r_hat:.4e} (fraction par an) : {lecture} ; sous la forme (L) de BC2, "
+        f"exécutée depuis P415 (#131), aucun résidu de niveau des prix d'ordre deux à l'arrivée ; "
+        f"sous la forme (A), historique, il subsistait (continuum du niveau des prix porté par "
+        f"la racine nominale, exigences § 2.7 ; mesuré hors test)",
         "Div_Bk = 0 (ligne 15, fiche 7) aux pas : " + (str(div_bk) if div_bk else "aucun")]
 
 
@@ -2241,15 +2442,14 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, bo
     dénominateur, avec son pas ; l'écart relatif (L^c_t − L^choc_t)/L^c_t, max sur 720 pas avec
     son pas, et sa valeur au dernier pas à côté de ln(p^choc/p^c) et de r̂*^choc − r̂*^c de
     clôture au même pas : au dernier pas, l'écart est encore surtout transitoire (r̂* n'est pas
-    revenu) ; à l'arrivée subsiste, sous la forme (A) de BC2, un résidu de niveau des prix
-    d'ordre deux : BC2 cumule les glissements sur 12 pas et ancre le niveau au premier ordre.
-    C'est un continuum du niveau des prix porté par la racine nominale (exigences § 2.7 ;
-    formes (A) et (L) de BC2 : #131), qui disparaît sous (L). Mesuré hors test au pas
-    H − 1 = 14 227 (H = `H_131`), même choc, contrôle apparié, (L) par
-    `bloc_8_compose(taux_neutre_suivant_en_log)` : ln(p^choc/p^c) = −8,9e−7, −2,1e−6 et
-    −5,3e−6 à π* = 0, 2 % et 10 % sous (A), au plus 4e−14 en valeur absolue sous (L) ; commande
-    et sortie au message du commit qui écrit ce libellé (avis de `macro` et de `monnaie`,
-    décision du mainteneur) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si aucune borne ne
+    revenu) ; sous la forme (A) de BC2, historique, subsistait à l'arrivée un résidu de niveau
+    des prix d'ordre deux (BC2 cumulait les glissements sur 12 pas et n'ancrait le niveau qu'au
+    premier ordre : continuum du niveau des prix porté par la racine nominale, exigences
+    § 2.7), qui disparaît sous la forme (L), exécutée depuis P415 (#131). Mesuré hors test au
+    pas H − 1 = 14 227 (H = `H_131`), même choc, contrôle apparié, avant P415 : ln(p^choc/p^c)
+    = −8,9e−7, −2,1e−6 et −5,3e−6 à π* = 0, 2 % et 10 % sous (A), au plus 4e−14 en valeur
+    absolue sous (L) ; commande et sortie au message du commit qui écrit ce libellé (avis de
+    `macro` et de `monnaie`, décision du mainteneur) ; pas où Div_Bk = 0 (ligne 15, fiche 7). Si aucune borne ne
     s'active : « tenu, non probant pour le délai de désactivation » (verdict
     visé par le mainteneur le 28/11/2026 ; non probant de façon structurelle, le refus ne
     portant que sur la hausse demandée et le crédit refusé étant redemandé : suite à #210). En
@@ -2302,11 +2502,12 @@ NB_PAS_K2 = 720
 ARITHMETIQUE, LOG = "(A)", "(L)"
 
 
-def taux_neutre_suivant_en_log(r_hat, pi_prec, pi_etoile, a_I_pas):
-    """BC2 en log, forme (L) de #131 : r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1}) −
-    ln(1 + π*_t)], par an ; même signature que `bloc_8.taux_neutre_suivant`. Essai dans `tests/`,
-    sans balise d'équation (la forme exécutée par le moteur reste BC2 arithmétique)."""
-    return r_hat + a_I_pas * (math.log1p(pi_prec) - math.log1p(pi_etoile))
+def taux_neutre_suivant_arithmetique(r_hat, pi_prec, pi_etoile, a_I_pas):
+    """BC2 arithmétique, forme (A) de #131, historique (exécutée par le moteur jusqu'à P415) :
+    r̂*_{t+1} = r̂*_t + (a_I/n_a)(π_{t−1} − π*_t), par an ; même signature que
+    `bloc_8.taux_neutre_suivant`. Référence de la mesure dans `tests/`, sans balise d'équation
+    (la forme exécutée par le moteur est BC2 en log, P415)."""
+    return r_hat + a_I_pas * (pi_prec - pi_etoile)
 
 
 def bloc_8_compose(taux_neutre):
@@ -2314,7 +2515,7 @@ def bloc_8_compose(taux_neutre):
     `bloc_8.taux_neutre_suivant`) ; sous-classe sans attribut d'instance, même déclaration
     (composition dans `tests/`, précédent `bloc_9_compose`, jamais un drapeau dans `src/`, F1).
     Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change : sa
-    fidélité est soumise à K2 (`test_131_k2_sous_classe_arithmetique_au_bit`)."""
+    fidélité est soumise à K2 (`test_131_k2_copie_du_bloc_8_au_bit`)."""
 
     def phase_1(self, vue):
         table = vue.parametres.banque_centrale
@@ -2340,10 +2541,11 @@ def bloc_8_compose(taux_neutre):
 
 
 def _ordonnanceur_131(socle, sentier, forme):
-    """Socle complet aux tables du sentier ; bloc 8 réel sous (A), composé en log sous (L)."""
+    """Socle complet aux tables du sentier ; bloc 8 réel sous (L) (P415), composé sous la forme
+    arithmétique historique sous (A)."""
     rendus = socle.blocs_du_socle_complet()
-    if forme == LOG:
-        bc = bloc_8_compose(taux_neutre_suivant_en_log)
+    if forme == ARITHMETIQUE:
+        bc = bloc_8_compose(taux_neutre_suivant_arithmetique)
         rendus = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in rendus)
     return ordo.assembler(PHASES, rendus, socle.parametres_du_sentier(sentier),
                           socle.ENTREES_DU_SOCLE)
@@ -2373,10 +2575,12 @@ class Trajectoire131(NamedTuple):
     etat: schema.EtatPays  # état d'ouverture du pas H (dernier état atteint si arrêt)
 
 
-def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131):
+def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131, choc_r_hat=0.0):
     sentier = socle.sentier(PI_131, lambda_e=lambda_e)
     o = _ordonnanceur_131(socle, sentier, forme)
     etat = socle.etat_initial(sentier, choc_pi_e0=delta)
+    if choc_r_hat != 0.0:
+        etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + choc_r_hat)
     releve = _ReleveDe131(etat)
     passe = tuple(reversed(etat.registre_prix))  # P_{−13}, …, P_{−1}
     entrees = socle.entrees_du_tour()
@@ -2398,6 +2602,18 @@ def mesure_131(socle):
     return {(forme, lam, delta): _trajectoire_131(socle, forme, lam, delta)
             for forme in (ARITHMETIQUE, LOG) for lam in LAMBDAS_131
             for delta in (0.0, *CHOCS_131)}
+
+
+# C11 (P427) : choc sur r̂*_0, bloc 8 réel (L) ; contrôle apparié : `mesure_131[LOG, λ_e, 0.0]`.
+CHOC_R_HAT_C11 = 0.005  # δ sur r̂*_0, fraction par an (+0,5 point, mesure de `monnaie`)
+
+
+@pytest.fixture(scope="module")
+def c11_131(socle):
+    """λ_e → `Trajectoire131` : bloc 8 réel (L), r̂*_0 + δ depuis l'état initial résolu, π* = 2 %,
+    H pas, aux trois λ_e de `LAMBDAS_131`."""
+    return {lam: _trajectoire_131(socle, LOG, lam, 0.0, choc_r_hat=CHOC_R_HAT_C11)
+            for lam in LAMBDAS_131}
 
 
 def _moyenne_de_fenetre(serie, fin):
@@ -2468,7 +2684,7 @@ def _au_bit(valeur):
     return valeur
 
 
-def test_131_k2_sous_classe_arithmetique_au_bit(socle):
+def test_131_k2_copie_du_bloc_8_au_bit(socle):
     """K2 (#131) : `bloc_8_compose(bloc_8.taux_neutre_suivant)` reproduit au bit le bloc 8 réel,
     λ_e = 0,2, Δ = +0,01, 720 pas : à chaque pas, états de fin de pas (tous les champs du
     schéma), variables du pas, grandeurs d'ouverture et montants exécutés de chaque ligne (et
@@ -2518,6 +2734,29 @@ def test_131_k3_identites_telescopiques(mesure_131, publier):
             [f"{forme}, λ_e = {lam:g}, Δ = {_delta_131(delta)} : {r:+.3e}"
              for (forme, lam, delta), r in residus.items()])
     assert all(abs(r) <= SEUIL_K3 for r in residus.values()), residus
+
+
+def test_131_c11_arrivee_du_niveau_des_prix_apres_un_choc_sur_r_hat(mesure_131, c11_131,
+                                                                   publier):
+    """C11 (P427 ; fiche 8, critère 6 (e)) sous BC2 en log : après un choc δ = +0,5 point sur
+    r̂*_0 depuis l'état initial résolu, π* = 2 %, bloc 8 réel, contrôle apparié sans choc
+    (`mesure_131`, (L), Δ = 0), L = ln(P_t/P_t,c) moyen sur [H − 12 ; H − 1], H = 14 228 pas :
+    |L + δ/a_I| ≤ ε_L = 4e−8 (seuil « niveau ramené au sentier » du protocole de #131) à chacun
+    des trois λ_e : a_I est un coefficient de niveau, l'arrivée ne dépend pas de λ_e. Aucun arrêt
+    du noyau ni refus du moteur. R = r̂*_t − r̂*_t,c sur la même fenêtre, publié sans seuil."""
+    lignes, ecarts = [], {}
+    for lam, essai in c11_131.items():
+        assert essai.arret is None, (lam, len(essai.prix) - 13, essai.arret)
+        controle = mesure_131[LOG, lam, 0.0]
+        assert controle.arret is None, (lam, controle.arret)
+        r, ln_p = _r_et_l(essai, controle, H_131)
+        cible = -CHOC_R_HAT_C11 / (essai.a_I_pas * N_A)
+        ecarts[lam] = ln_p - cible
+        lignes.append(f"λ_e = {lam:g} : L = {ln_p:+.9e} ; −δ/a_I = {cible:+.9e} ; écart "
+                      f"{ln_p - cible:+.2e} ; R = {r:+.2e} point")
+    publier(f"#131, C11 (P427), choc δ = {CHOC_R_HAT_C11:+g} sur r̂*_0, π* = 2 %, H = {H_131} "
+            f"pas, BC2 en log (seuil |L + δ/a_I| ≤ {EPSILON_L:g} ; {ETIQUETTE})", lignes)
+    assert all(abs(e) <= EPSILON_L for e in ecarts.values()), ecarts
 
 
 def _mesures_131(mesure_131, fin=H_131):
@@ -2612,7 +2851,8 @@ def _arrivee_a_l_echelle_nominale(etat, etat_c):
 
 def test_131_mesure_du_terme_de_jensen_publiee(mesure_131, socle, publier):
     """#131, point 2 (constat sans verdict du modèle, visa `monnaie`) : à π* = 2 %, par forme
-    ((A) bloc 8 réel, (L) BC2 en log), λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes
+    ((L) bloc 8 réel, BC2 en log depuis P415 ; (A) forme arithmétique historique, composée),
+    λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes
     sur [H − 12 ; H − 1], H = 14 228 pas : R = r̂*_t − r̂*_t,c (point de % par an), r̂*_t,c − r̄ ;
     L = ln(P_t/P_t,c), ln(P_t/P*_t) avec P*_t = P_0 (1 + π*)^{t/n_a}, P_0 simulé du contrôle
     apparié ; coefficient en Δ², R/Δ² (R et Δ en fraction), et L/Δ² (hors protocole) ; D_R =

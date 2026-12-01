@@ -639,7 +639,7 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
            + par.lambda_w / n * (math.log(omega_c / omega_m1) - par.beta * (o["U_m1"] - par.U_eq)))  # T3
     W = math.exp(lnW)
     i_CB = (1 + o["r_hat"]) * (1 + pi_c) + par.a_pi * (pi_prec - pi_c) - 1  # BC1
-    s["r_hat_1"] = o["r_hat"] + par.a_I / n * (pi_prec - pi_c)  # BC2
+    s["r_hat_1"] = o["r_hat"] + par.a_I / n * (math.log1p(pi_prec) - math.log1p(pi_c))  # BC2, forme en log (P415)
     c_e = par.lambda_e / n
     s["pi_e_1"] = (1 - c_e) * o["pi_e"] + c_e * pi_prec  # BC3, forme convexe exécutée (P92, P93)
     s["pi_cible_1"] = pi_c  # BC4
