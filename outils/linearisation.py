@@ -107,7 +107,12 @@ leur nature (critère de stabilité au pas de P428) : ces lectures sont faites
 seuil de 1e−9 des lignes structurelles est à l'échelle du bruit en ε/h ;
 constat M2 d'`audit`). Les lignes y sortent comme au pas de l'outil : leur
 structure (hors diagonale nulle) est une propriété de la carte, non du pas. À
-tout autre pas, `lecture_du_socle` refuse `controles=False` (audit, m3).
+tout autre pas, `lecture_du_socle`, `linearisations_du_registre` et
+`ecart_du_registre` refusent `controles=False` (audit, m3 ; #234, point 2).
+Le côté mêlé (`CoteIndetermine`) n'est pas un contrôle de P428 à seuil, mais
+une condition de définition : sans côté lu, aucune colonne de régime n'existe
+(ni J⁺, ni J⁻, ni σ₂/σ₁ à publier) ; il est refusé à tout pas, contrôles ou
+non (#234, point 3).
 
 **Racines déclarées** (P428 ; `macro`, § 1.3), identifiées sur la jacobienne
 réduite de chaque régime : racine nominale, valeur propre 1, vecteur propre
@@ -537,8 +542,9 @@ def jacobiennes_par_regime(carte: Carte, colonnes: Sequence[int] | None = None,
     """Colonnes de la jacobienne par régime de l'emploi (P428 ; `macro`, § 1.2) : côté lu aux
     points x0 ± h e_j et x0 ± 2h e_j (`Carte.avec_regime`) ; différence unilatérale du second
     ordre du côté où chaque régime est réalisé ; colonne neutre (quatre points du même régime) :
-    différence centrée, commune. Refus : aucune colonne (`LinearisationRefusee`) ; côté mêlé
-    (`CoteIndetermine`) ; si `controles`,
+    différence centrée, commune. Refus à tout pas, contrôles ou non (conditions de définition,
+    non contrôles de P428 : sans elles, aucune colonne de régime n'existe ; #234, point 3) :
+    aucune colonne (`LinearisationRefusee`) ; côté mêlé (`CoteIndetermine`). Si `controles`,
     aucune colonne au coude (`AucunCoude`) ou J⁺ − J⁻ de rang supérieur à 1,
     σ₂ > `seuil_rang_un` σ₁ (`CoudeMultiple`) ; sans `controles` (pas de stabilité au pas),
     σ₂/σ₁ est mesuré et rendu, sans refus."""
@@ -650,7 +656,8 @@ def linearisation_par_regime(carte: Carte, structurelles: Mapping[str, float],
     (nom → c) contrôlée dans les deux régimes, hors diagonale ≤ `SEUIL_HORS_DIAGONALE` et
     |diag − c| ≤ `SEUIL_DIAGONALE`, puis sortie exacte de la carte (ligne et colonne).
     `controles=False` (lectures aux pas de `PAS_DE_CONTROLE`, `ecarts_au_pas`) : résidu, lignes
-    structurelles et coude mesurés et rendus, sans refus."""
+    structurelles et coude mesurés et rendus, sans refus ; le côté mêlé (`CoteIndetermine`) reste
+    refusé, condition de définition des colonnes de régime (`jacobiennes_par_regime`)."""
     inconnues = sorted(set(structurelles) - set(carte.noms))
     if inconnues:
         raise ValueError(f"lignes structurelles hors de la carte : {inconnues}")
@@ -844,6 +851,14 @@ def racines_du_socle(lin: LinearisationParRegime,
                            "gauche"))
 
 
+def _garder_les_controles(pas_relatif: float, controles: bool, objet: str) -> None:
+    """Garde des contrôles de P428 (audit, m3 ; #234, point 2) : `controles=False` n'est admis
+    qu'aux pas de `PAS_DE_CONTROLE`, sinon `ValueError`."""
+    if not controles and pas_relatif not in PAS_DE_CONTROLE:
+        raise ValueError(f"{objet} au pas {pas_relatif!r} sans les contrôles de P428 : "
+                         f"refusée (admise aux seuls pas de PAS_DE_CONTROLE {PAS_DE_CONTROLE})")
+
+
 def lecture_du_socle(etat: object, ordonnanceur: object, pi_barre: float,
                      entrees: EntreesDuTour = EntreesDuTour((), ()),
                      pas_relatif: float = PAS_RELATIF, *, controles: bool = True) -> LectureDuSocle:
@@ -854,9 +869,7 @@ def lecture_du_socle(etat: object, ordonnanceur: object, pi_barre: float,
     à leurs seuils à tout pas). Les contrôles de P428 sont obligatoires à tout pas hors de
     `PAS_DE_CONTROLE` : `controles=False` n'est admis qu'à ces pas (`ecarts_au_pas`), pour
     qu'aucune lecture publiée ne contourne les refus (audit, m3)."""
-    if not controles and pas_relatif not in PAS_DE_CONTROLE:
-        raise ValueError(f"lecture du socle au pas {pas_relatif!r} sans les contrôles de P428 : "
-                         f"refusée (admise aux seuls pas de PAS_DE_CONTROLE {PAS_DE_CONTROLE})")
+    _garder_les_controles(pas_relatif, controles, "lecture du socle")
     carte = carte_du_moteur(etat, ordonnanceur, coordonnees_du_socle(len(etat.registre_prix) - 1),
                             pi_barre, entrees)
     structurelles = lignes_structurelles_du_socle(ordonnanceur.parametres, pi_barre)
@@ -906,32 +919,38 @@ def conditionnement(jac: np.ndarray, valeur: complex) -> tuple[complex, float]:
 
 def linearisations_du_registre(etat: object, ordonnanceur: object, pi_barre: float,
                                entrees: EntreesDuTour = EntreesDuTour((), ()),
-                               pas_relatif: float = PAS_RELATIF
+                               pas_relatif: float = PAS_RELATIF, *, controles: bool = True
                                ) -> tuple[LinearisationParRegime, LinearisationParRegime]:
     """Linéarisations réduites à 13 niveaux du registre et à 12 niveaux, R_0 sur la variété
-    (`prix_precedent_sur_la_variete`), mêmes planchers, contrôles de P428 compris."""
+    (`prix_precedent_sur_la_variete`), mêmes planchers, contrôles de P428 compris. `controles` :
+    voir `linearisation_par_regime` ; `controles=False` n'est admis qu'aux pas de
+    `PAS_DE_CONTROLE`, même garde que `lecture_du_socle` (#234, point 2)."""
+    _garder_les_controles(pas_relatif, controles, "linéarisations du registre")
     tous = coordonnees_du_socle(len(etat.registre_prix) - 1)
     structurelles = lignes_structurelles_du_socle(ordonnanceur.parametres, pi_barre)
     planchers = planchers_du_pas(etat, ordonnanceur, entrees)
     treize = linearisation_par_regime(
         carte_du_moteur(etat, ordonnanceur, tous, pi_barre, entrees, planchers=planchers),
-        structurelles, pas_relatif)
+        structurelles, pas_relatif, controles)
     douze = linearisation_par_regime(
         carte_du_moteur(etat, ordonnanceur, tuple(n for n in tous if n != nom_du_registre(0)),
                         pi_barre, entrees, planchers=planchers,
                         prix_precedent=prix_precedent_sur_la_variete(ordonnanceur.parametres)),
-        structurelles, pas_relatif)
+        structurelles, pas_relatif, controles)
     return treize, douze
 
 
 def ecart_du_registre(etat: object, ordonnanceur: object, pi_barre: float,
                       entrees: EntreesDuTour = EntreesDuTour((), ()),
-                      pas_relatif: float = PAS_RELATIF) -> dict[str, float]:
+                      pas_relatif: float = PAS_RELATIF, *, controles: bool = True
+                      ) -> dict[str, float]:
     """Contrôle du registre (P428 ; `macro`, § 1.1 (a)), par régime : écart des spectres de
     module > `MODULE_DU_REGISTRE` des jacobiennes réduites à 13 niveaux et à 12 niveaux, R_0 sur
-    la variété ; seuil `SEUIL_REGISTRE`, au pas de l'outil (décision du 01/12/2026)."""
+    la variété ; seuil `SEUIL_REGISTRE`, au pas de l'outil (décision du 01/12/2026).
+    `controles` : voir `linearisations_du_registre` (écart d'information aux pas de
+    `PAS_DE_CONTROLE`, sans refus de P428)."""
     treize, douze = linearisations_du_registre(etat, ordonnanceur, pi_barre, entrees,
-                                               pas_relatif)
+                                               pas_relatif, controles=controles)
     return {r: ecart_de_spectres(np.linalg.eigvals(treize.jacobienne(r)),
                                  np.linalg.eigvals(douze.jacobienne(r))) for r in REGIMES}
 
@@ -1001,7 +1020,11 @@ def racines_de_la_maquette(pi_barre: float, regime: str) -> np.ndarray:
 
 def verdict_s1(rayon: float) -> str:
     """Verdict de S1 sur un rayon (P428) : « < 1 » si ρ_c < 1 − 1e−6 ; « non tenu » si
-    ρ_c ≥ 1 + 1e−6 ; « indéterminé » dans la bande (rapport au mainteneur)."""
+    ρ_c ≥ 1 + 1e−6 ; « indéterminé » dans la bande (rapport au mainteneur). Un rayon non fini
+    (NaN, ±∞) n'est pas une lecture : refus (`LinearisationRefusee` ; #234, point 4), testé en
+    premier (NaN échoue aux deux comparaisons et tomberait dans la bande)."""
+    if not math.isfinite(rayon):
+        raise LinearisationRefusee(f"rayon {rayon!r} non fini : aucun verdict de S1")
     if rayon < 1.0 - BANDE_D_INDETERMINATION:
         return "< 1"
     if rayon >= 1.0 + BANDE_D_INDETERMINATION:

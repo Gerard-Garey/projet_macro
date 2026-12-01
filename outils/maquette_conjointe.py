@@ -828,7 +828,8 @@ def parametres_socle(pi: float = 0.02, n_a: int = 12, facteurs: dict[str, float]
     paramètres rendus ici : les variantes construites ensuite par `replace` (bissection en φ hors de {0 ; 1},
     `sec:finances_publiques-conditions` ; configuration de la fiche à ϑ = 0, `parametres_fiche`) sont des
     explorations hors domaine assumées, antérieures à ce contrôle et hors de la marge conjointe (audit du
-    rang 6 de la ligne 15, Q2)."""
+    rang 6 de la ligne 15, Q2). Les variantes en ζ sous φ = 0 (`rayon_phi_zeta`, donc `zeta_critique`, et
+    `zeta_bascule_c62`) sont contrôlées après leur remplacement (#234, point 5)."""
     par = replace(BASE, pi_cible=pi, n_a=n_a, nu_G=NU_G)
     if facteurs:
         par = replace(par, **{k: getattr(par, k) * f for k, f in sorted(facteurs.items())})
@@ -1131,8 +1132,11 @@ BORNES_ZETA = (2.0, 8.0)
 
 
 def rayon_phi_zeta(pi: float, phi: float, zeta: float) -> float:
-    """Lecture (c), pire des deux régimes, à couverture φ (E4) et ζ donnés."""
-    return rayon_c(replace(parametres_socle(pi), phi=phi, zeta=zeta))
+    """Lecture (c), pire des deux régimes, à couverture φ (E4) et ζ donnés ; jeu contrôlé par
+    `es.controler_domaine` après le remplacement (φ ∈ {0 ; 1}, 0 ≤ ζ ≤ 20 ; #234, point 5)."""
+    par = replace(parametres_socle(pi), phi=phi, zeta=zeta)
+    es.controler_domaine(par)
+    return rayon_c(par)
 
 
 @lru_cache(maxsize=None)
@@ -1149,9 +1153,17 @@ def racine_dominante(par) -> complex:
 @lru_cache(maxsize=None)
 def zeta_bascule_c62() -> float:
     """ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 2 %, ϑ = 0,10, ν_H = 1 an et λ_w = 1 (C62 ligne (b)), le reste à la
-    table de `BASE` ; bissection sur [2 ; 20]."""
+    table de `BASE` ; bissection sur [2 ; 20]. Chaque jeu évalué est contrôlé par `es.controler_domaine` après le
+    remplacement (#234, point 5)."""
     par = replace(parametres_socle(0.02), phi=0.0, vartheta=0.10, nu_H=1.0, lambda_w=1.0)
-    return frontiere(lambda z: rayon_c(replace(par, zeta=z)), 2.0, 20.0)
+    es.controler_domaine(par)
+
+    def rayon_de(z: float) -> float:
+        jeu = replace(par, zeta=z)
+        es.controler_domaine(jeu)
+        return rayon_c(jeu)
+
+    return frontiere(rayon_de, 2.0, 20.0)
 
 
 def argument_dominant(par) -> float:
