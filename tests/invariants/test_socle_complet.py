@@ -2759,6 +2759,43 @@ def test_131_c11_arrivee_du_niveau_des_prix_apres_un_choc_sur_r_hat(mesure_131, 
     assert all(abs(e) <= EPSILON_L for e in ecarts.values()), ecarts
 
 
+ETA_C1 = 0.01  # fraction de δ/a_I : seuil du changement de signe de P2 (critère de #236)
+TOURS_D_UNE_PARTIE = 120
+
+
+def test_131_c1_rattrapage_partiel_puis_changement_de_signe(mesure_131, c11_131, publier):
+    """Rattrapage du niveau des prix après un choc δ = +0,5 point sur r̂*_0 (#236 ; critère de
+    `monnaie` écrit avant l'essai, § 2), λ_e = 0,2, bloc 8 réel (L), π* = 2 %, contrôle apparié
+    `mesure_131[(L), 0,2, 0]`, H = 14 228 pas ; g_t = L_t + δ/a_I, L_t = ln(P_t/P_t,c), écart au
+    point d'arrivée −δ/a_I (C11). Propriétés (signe, ordre, délai ; aucune valeur reproduite) :
+
+    - P1, rattrapage partiel en une partie : g_t > 0 pour t ∈ [0 ; 119] et 0 < g_119 < g_{−1} = δ/a_I
+      (« plus qu'une partie », énoncé destiné au joueur) ;
+    - P2, changement de signe ultérieur : il existe t ∈ [120 ; H − 1] tel que g_t < −η δ/a_I,
+      η = 0,01 ;
+    - P3, arrivée (C11, réassertée sur les mêmes données) : |L̄_[H−12 ; H−1] + δ/a_I| ≤ ε_L = 4e−8.
+
+    Dépend de la calibration (a_I, λ_e ; #163) : un échec après recalibration est un changement de
+    résultat à rapporter, pas un test à ajuster."""
+    essai, controle = c11_131[0.2], mesure_131[LOG, 0.2, 0.0]
+    assert essai.arret is None and controle.arret is None, (essai.arret, controle.arret)
+    cible = CHOC_R_HAT_C11 / (essai.a_I_pas * N_A)  # δ/a_I
+    g = [math.log(a / b) + cible for a, b in zip(essai.prix[12:], controle.prix[12:])]  # t = −1, …
+    g_moins_un, g_fin_de_partie = g[0], g[TOURS_D_UNE_PARTIE]
+    minimum = min(range(TOURS_D_UNE_PARTIE, H_131), key=lambda t: g[t + 1])
+    _, ln_p = _r_et_l(essai, controle, H_131)
+    publier(f"#236, C1 : rattrapage du niveau des prix, choc δ = {CHOC_R_HAT_C11:+g} sur r̂*_0, "
+            f"λ_e = 0,2, π* = 2 %, H = {H_131} pas ({ETIQUETTE})", [
+                f"g_−1 = {g_moins_un:+.6e} ; δ/a_I = {cible:+.6e} ; g_119 = {g_fin_de_partie:+.6e}",
+                f"min g_t sur [120 ; H − 1] = {g[minimum + 1]:+.6e} au pas {minimum} ; seuil "
+                f"−η δ/a_I = {-ETA_C1 * cible:+.6e}",
+                f"L̄ + δ/a_I = {ln_p + cible:+.2e} (seuil {EPSILON_L:g})"])
+    assert all(x > 0.0 for x in g[1:TOURS_D_UNE_PARTIE + 1])  # P1
+    assert 0.0 < g_fin_de_partie < g_moins_un and g_moins_un == cible
+    assert g[minimum + 1] < -ETA_C1 * cible, (minimum, g[minimum + 1])  # P2
+    assert abs(ln_p + cible) <= EPSILON_L, ln_p + cible  # P3
+
+
 def _mesures_131(mesure_131, fin=H_131):
     """(forme, λ_e, Δ) → (R, L) à l'horizon `fin`, Δ ≠ 0."""
     return {(forme, lam, delta): _r_et_l(mesure_131[forme, lam, delta],
