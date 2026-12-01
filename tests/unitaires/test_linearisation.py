@@ -547,6 +547,23 @@ def test_sans_controles_mesures_rendues_sans_refus(linearisation):
     assert linearisation.linearisation_par_regime(decalee, {}, controles=False).residu > 1e-12
 
 
+def test_colonnes_vides_refusees(linearisation):
+    """Audit, m4 : `jacobiennes_par_regime` sans colonne à dériver est refusée en tête
+    (`LinearisationRefusee`), jamais un `IndexError` sur les valeurs singulières."""
+    carte = carte_a_coude(linearisation)
+    with pytest.raises(linearisation.LinearisationRefusee, match="aucune colonne"):
+        linearisation.jacobiennes_par_regime(carte, colonnes=())
+
+
+@pytest.mark.parametrize("pas", [1e-6, 2e-6, 1.0000001e-6, 1e-8])
+def test_lecture_sans_controles_refusee_hors_des_pas_de_controle(linearisation, pas):
+    """Audit, m3 : `lecture_du_socle(..., controles=False)` est refusée à tout pas hors de
+    `PAS_DE_CONTROLE` (pas de l'outil compris), avant toute évaluation de la carte."""
+    assert pas not in linearisation.PAS_DE_CONTROLE
+    with pytest.raises(ValueError, match="sans les contrôles de P428"):
+        linearisation.lecture_du_socle(None, None, 0.02, pas_relatif=pas, controles=False)
+
+
 def test_carte_sans_observation_du_coude_refusee(linearisation):
     """Une carte sans `avec_regime` n'a pas de jacobiennes par régime : refus typé."""
     carte = carte_lineaire(linearisation, np.eye(2) * 0.5, [1.0, 2.0], [1.0, 1.0])
