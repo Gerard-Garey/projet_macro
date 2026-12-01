@@ -371,4 +371,4 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
          f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]"),
         (f"au point frontière, a_π ≈ {a_pi:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone où le "
          "signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
-         "« Principe de Taylor non tenu »), non mesurée, soumise à `jeu`")])
+         "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")])
