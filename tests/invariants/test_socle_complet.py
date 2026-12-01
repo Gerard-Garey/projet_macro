@@ -39,7 +39,8 @@ chaîne E3, E6, E5 → H6, F3.
 Publiés sans verdict (lignes (b)) : marge de caisse (h_max), retour après −5 % à n_a = 52 (appel
 direct, critère 11), θ_H aux deux sens (C52), racine dominante et temps de doublement sous φ = 0
 (C62 : choc de 1 %, F11, et régime linéaire, décision du mainteneur du 15/11/2026 ; racine
-identifiée sur le moteur, maquette en regard, #166), marge de
+identifiée sur le moteur, maquette en regard, #166 ; écart d'homogénéité E à ε/10 et marque
+« hors régime linéaire » si E > 1e−3, #147, P430), marge de
 `sec:finances_publiques-caisse`, et, remesurés à la table T1 (#171) : nombre de tours de
 rationnement au retour d'une baisse de 5 % sous une encaisse visée à ν_G = 1 (n°1, P274, bloc 9
 dérivé dans `tests/`), premier pas d'un écart d'un point du taux directeur sous φ = 0 (n°4),
@@ -1740,23 +1741,35 @@ def _ecarts_de_taux_sous_phi_nul(socle, sentier, facteur, nb_pas):
     """Choc θ_G × `facteur` aux tours 1 à 12 contre un contrôle apparié, tous deux sous φ = 0 :
     (Δi_CB signé par pas, choqué moins contrôle, sur les pas relevés de la trajectoire choquée,
     arrêt publié)."""
+    (ecarts, arret), = _ecarts_apparies_sous_phi_nul(socle, sentier, (facteur,), nb_pas)
+    return ecarts, arret
+
+
+def _ecarts_apparies_sous_phi_nul(socle, sentier, facteurs, nb_pas):
+    """Comme `_ecarts_de_taux_sous_phi_nul`, un passage choqué par facteur de `facteurs`, tous
+    appariés au même contrôle sans choc sous φ = 0, déroulé une fois (déterministe : un contrôle
+    par passage donnerait la même série au bit) : liste de (Δi_CB, arrêt publié)."""
     tables = _sous_phi_nul(socle, sentier)
     _, c = derouler(socle, sentier, nb_pas, parametres=tables)
-    s = Releve()
-    arret = f"aucun arrêt sur {nb_pas} pas"
-    try:
-        derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
-                 bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
-    except (RefusDuMoteur, DefautComptable) as refus:
-        # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_publiques-
-        # impots`) : la trajectoire choquée sort d'un domaine ; fait publié, sans verdict.
-        arret = f"arrêt au pas {len(s.pas)} : {refus}"
-    # Rang k de la série = pas t = k de la trajectoire choquée (tour k + 1, `sec:cadre-calendrier`)
-    # : les deux trajectoires partent de l'état initial, pas 0 (#171, n°4).
-    assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
     assert [p["t"] for p in c.pas] == list(range(len(c.pas)))
-    return [b["variables"]["i_CB"] - a["variables"]["i_CB"]
-            for a, b in zip(c.pas, s.pas)], arret
+    rendus = []
+    for facteur in facteurs:
+        s = Releve()
+        arret = f"aucun arrêt sur {nb_pas} pas"
+        try:
+            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
+                     bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
+        except (RefusDuMoteur, DefautComptable) as refus:
+            # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_
+            # publiques-impots`) : la trajectoire choquée sort d'un domaine ; fait publié, sans
+            # verdict.
+            arret = f"arrêt au pas {len(s.pas)} : {refus}"
+        # Rang k de la série = pas t = k de la trajectoire choquée (tour k + 1, `sec:cadre-
+        # calendrier`) : les deux trajectoires partent de l'état initial, pas 0 (#171, n°4).
+        assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
+        rendus.append(([b["variables"]["i_CB"] - a["variables"]["i_CB"]
+                        for a, b in zip(c.pas, s.pas)], arret))
+    return rendus
 
 
 # Identification de la racine dominante sur la série Δi_CB du moteur (#166 ; critère des tests C62
@@ -1817,6 +1830,27 @@ def racine_dominante(ecarts):
     if fin - debut < PAS_MINIMAL_DE_LA_FENETRE:
         return _sans_racine(f"fenêtre de {fin - debut} pas (pas {debut} à {fin - 1}), moins de "
                             f"{PAS_MINIMAL_DE_LA_FENETRE}")
+    return _prony_sur_la_fenetre(x, debut, fin)
+
+
+def racine_sur_la_fenetre(ecarts, debut, fin):
+    """Racine de la série signée `ecarts` par le même ajustement que `racine_dominante`, sur la
+    fenêtre imposée [debut ; fin[ (#147, P430 : celle de la série à ε, imposée à la série à
+    ε/10). Aucune racine, avec son motif, si la série s'arrête avant `fin`, si la fenêtre compte
+    moins de `PAS_MINIMAL_DE_LA_FENETRE` pas, ou dans les cas de `racine_dominante` propres à la
+    fenêtre (maximum nul ou non fini, cible de norme nulle)."""
+    x = np.asarray(ecarts, dtype=float)
+    if len(x) < fin:
+        return _sans_racine(f"série de {len(x)} pas, arrêtée avant la fin de la fenêtre imposée "
+                            f"(pas {debut} à {fin - 1})")
+    if fin - debut < PAS_MINIMAL_DE_LA_FENETRE:
+        return _sans_racine(f"fenêtre de {fin - debut} pas (pas {debut} à {fin - 1}), moins de "
+                            f"{PAS_MINIMAL_DE_LA_FENETRE}")
+    return _prony_sur_la_fenetre(x, debut, fin)
+
+
+def _prony_sur_la_fenetre(x, debut, fin):
+    """Ajustement de Prony d'ordre `ORDRE_PRONY` de `x` sur [debut ; fin[ (`racine_dominante`)."""
     echelle = float(np.max(np.abs(x[debut:fin])))
     if not (math.isfinite(echelle) and echelle > 0.0):
         return _sans_racine(f"maximum de la fenêtre nul ou non fini ({echelle!r})")
@@ -1877,6 +1911,96 @@ def test_racine_dominante_sur_des_series_synthetiques():
                         np.ones(ORDRE_PRONY), np.zeros(100 - ORDRE_PRONY)]
     r = racine_dominante(cible_nulle)
     assert r.racine is None and r.motif.startswith("cible de l'ajustement de norme nulle"), r
+
+
+def test_ecart_d_homogeneite_et_racine_sur_la_fenetre_sur_des_series_synthetiques():
+    """`ecart_d_homogeneite` et `racine_sur_la_fenetre` (#147, P430), sur des réponses
+    synthétiques x_t(ε) = ε u_t + c ε² v_t, de partie quadratique connue :
+    - réponse linéaire (c = 0) : E nul à l'arrondi près (≤ 1e−12) ;
+    - partie quadratique v = u² : E = c (ε − ε/10) max_W |u²| / max_W |u + c (ε/10) u²|, à
+      1e−9 relatif ;
+    - déphasage pur (même enveloppe, phase décalée de c ε) : E en est de l'ordre, alors que le
+      rapport des maxima de |Δi|/ε aux deux amplitudes reste à 1e−3 près de 1 (ce que le
+      rapport de maxima de #147 ne voyait pas) ;
+    - `racine_sur_la_fenetre` sur la fenêtre de `racine_dominante` redonne sa racine au bit ;
+    - motifs : série à ε/10 arrêtée avant la fin de la fenêtre, fenêtre vide, réponse à ε/10
+      nulle ; série trop courte et fenêtre trop étroite pour `racine_sur_la_fenetre`."""
+    t = np.arange(NB_PAS_LINEAIRE)
+    eps = EPSILON_LINEAIRE
+    u = 1.0001 ** t * np.cos(math.radians(0.2) * t) + 0.5 * 0.99 ** t
+    r = racine_dominante(eps * u)
+    assert r.motif is None
+    e, motif = ecart_d_homogeneite(eps * u, eps / 10 * u, eps, r.debut, r.fin)
+    assert motif is None and e <= 1e-12, e
+    c = 10.0
+    w = slice(r.debut, r.fin)
+    e, motif = ecart_d_homogeneite(eps * u + c * eps ** 2 * u ** 2,
+                                   eps / 10 * u + c * (eps / 10) ** 2 * u ** 2, eps, r.debut, r.fin)
+    attendu = (c * (eps - eps / 10) * np.max(np.abs(u[w] ** 2))
+               / np.max(np.abs(u[w] + c * eps / 10 * u[w] ** 2)))
+    assert motif is None and abs(e / attendu - 1.0) <= 1e-9, (e, attendu)
+
+    def oscillation(phase):
+        return np.cos(math.radians(0.2) * t + phase)
+    c = 1e3
+    a, b = eps * oscillation(c * eps), eps / 10 * oscillation(c * eps / 10)
+    e, motif = ecart_d_homogeneite(a, b, eps, 1350, 2700)
+    rapport = np.max(np.abs(a[1350:])) / eps / (np.max(np.abs(b[1350:])) / (eps / 10))
+    assert motif is None and 0.5 * c * 0.9 * eps <= e <= 2.0 * c * 0.9 * eps, e
+    assert abs(rapport - 1.0) <= 1e-3, rapport
+    sur_la_fenetre = racine_sur_la_fenetre(eps * u, r.debut, r.fin)
+    assert sur_la_fenetre == r, (sur_la_fenetre, r)
+    for arguments, debut_du_motif in (((eps * u, eps / 10 * u[:r.fin - 1], eps, r.debut, r.fin),
+                                       "série à ε/10"),
+                                      ((eps * u, eps / 10 * u, eps, 100, 100), "fenêtre vide"),
+                                      ((eps * u, np.zeros(len(u)), eps, r.debut, r.fin),
+                                       "maximum de la réponse à ε/10")):
+        e, motif = ecart_d_homogeneite(*arguments)
+        assert e is None and motif.startswith(debut_du_motif), (debut_du_motif, motif)
+    for serie, debut, fin, debut_du_motif in ((u[:500], 100, 600, "série de 500 pas"),
+                                              (u, 100, 100 + PAS_MINIMAL_DE_LA_FENETRE - 1,
+                                               "fenêtre de")):
+        refus = racine_sur_la_fenetre(serie, debut, fin)
+        assert refus.racine is None and refus.motif.startswith(debut_du_motif), refus
+    nan = (eps * u).copy()
+    nan[r.debut + 5] = math.nan
+    e, motif = ecart_d_homogeneite(nan, eps / 10 * u, eps, r.debut, r.fin)
+    assert e is None and motif.startswith("écart point à point non fini"), motif
+
+
+def test_marque_d_homogeneite_publiee_sur_des_series_synthetiques():
+    """`_homogeneite_publiee` (#147, P430 ; audit du rang 7, M-1) : aucune marque si E ≤ 1e−3 ;
+    « hors régime linéaire » si E > 1e−3 ; « régime linéaire non établi » si E n'est pas
+    mesurable (série à ε/10 arrêtée avant la fin de la fenêtre) ; « non mesurée » sans racine
+    à ε ; λ(ε/10) lu sur la fenêtre imposée de la série à ε, non sur sa fenêtre propre."""
+    t = np.arange(NB_PAS_LINEAIRE)
+    eps = EPSILON_LINEAIRE
+    u = 1.0001 ** t * np.cos(math.radians(0.2) * t) + 0.5 * 0.99 ** t
+    r = racine_dominante(eps * u)
+    marques = [ligne for ligne in _homogeneite_publiee(r, eps * u, eps / 10 * u)
+               if ligne.startswith("marque")]
+    assert marques == []
+    c = 1e3
+    lignes = _homogeneite_publiee(r, eps * u + c * eps ** 2 * u ** 2,
+                                  eps / 10 * u + c * (eps / 10) ** 2 * u ** 2)
+    assert lignes[-1].startswith("marque : racine du moteur hors régime linéaire"), lignes
+    lignes = _homogeneite_publiee(r, eps * u, eps / 10 * u[:r.fin - 1])
+    assert lignes[-1].startswith("marque : régime linéaire non établi"), lignes
+    assert _homogeneite_publiee(_sans_racine("aucune"), eps * u, eps / 10 * u) == [
+        "homogénéité (#147, P430) : non mesurée, aucune racine identifiée à ε"]
+    # Série à ε/10 dont la fenêtre propre diffère (croissance tardive à partir du pas 2 400, qui
+    # raccourcit la fenêtre de `racine_dominante`) : λ(ε/10) publié est celui de la fenêtre
+    # imposée de la série à ε, non celui de la fenêtre propre.
+    controle = eps / 10 * u.copy()
+    tardif = t >= 2400
+    controle[tardif] += eps / 10 * (1.02 ** (t[tardif] - 2400) - 1.0)
+    propre = racine_dominante(controle)
+    impose = racine_sur_la_fenetre(controle, r.debut, r.fin)
+    assert (propre.debut, propre.fin) != (r.debut, r.fin), (propre, r)
+    assert abs(propre.racine - impose.racine) > 1e-6, (propre.racine, impose.racine)
+    publie = _homogeneite_publiee(r, eps * u, controle)[0]
+    assert f"(λ(ε/10) : {_racine_publiee(impose.racine)})" in publie, publie
+    assert _racine_publiee(propre.racine) not in publie, publie
 
 
 def _racine_publiee(z):
@@ -1942,9 +2066,66 @@ def _premier_ecart_d_un_point(ecarts):
             f"{abs(ecarts[t]):.4e} (contre {precedent})")
 
 
-# Mesure complémentaire de C62 en régime linéaire (décision du mainteneur du 15/11/2026).
-FACTEUR_LINEAIRE = 1.0 + 1e-6
+# Mesure complémentaire de C62 en régime linéaire (décision du mainteneur du 15/11/2026) :
+# amplitude de référence ε, la mesure publiée ; contrôle d'homogénéité à ε/10 (#147, P430).
+EPSILON_LINEAIRE = 1e-6
+FACTEUR_LINEAIRE = 1.0 + EPSILON_LINEAIRE
+FACTEUR_DE_CONTROLE = 1.0 + EPSILON_LINEAIRE / 10
 NB_PAS_LINEAIRE = 2700
+# Écart d'homogénéité E (#147, définition P430, correction prospective écrite après les
+# observations de #147, déclarée comme telle) : au-delà, la racine publiée porte la marque
+# « hors régime linéaire ».
+SEUIL_D_HOMOGENEITE = 1e-3
+
+
+def ecart_d_homogeneite(ecarts, ecarts_de_controle, epsilon, debut, fin):
+    """Écart d'homogénéité E de P430 (#147), sans dimension, sur la fenêtre W = [debut ; fin[ :
+    max_W |Δi_t(ε)/ε − Δi_t(ε/10)/(ε/10)| / max_W |Δi_t(ε/10)/(ε/10)|, `ecarts` relevés sous
+    l'amplitude `epsilon`, `ecarts_de_controle` sous `epsilon`/10, chacun apparié à son contrôle
+    sans choc. Point à point, phase comprise ; normalisé par le maximum de la fenêtre (aucune
+    division par un pas nul). Rend (E, None), ou (None, motif) si une série s'arrête avant `fin`,
+    si la fenêtre est vide, si le dénominateur est nul ou non fini, ou si le numérateur est non
+    fini (NaN dans une série, audit du rang 7, M-2)."""
+    if not 0 <= debut < fin:
+        return None, f"fenêtre vide (pas {debut} à {fin - 1})"
+    for nom, serie in (("ε", ecarts), ("ε/10", ecarts_de_controle)):
+        if len(serie) < fin:
+            return None, (f"série à {nom} de {len(serie)} pas, arrêtée avant la fin de la "
+                          f"fenêtre (pas {debut} à {fin - 1})")
+    a = np.asarray(ecarts[debut:fin], dtype=float) / epsilon
+    b = np.asarray(ecarts_de_controle[debut:fin], dtype=float) / (epsilon / 10)
+    denominateur = float(np.max(np.abs(b)))
+    if not (math.isfinite(denominateur) and denominateur > 0.0):
+        return None, f"maximum de la réponse à ε/10 nul ou non fini ({denominateur!r})"
+    numerateur = float(np.max(np.abs(a - b)))
+    if not math.isfinite(numerateur):
+        return None, f"écart point à point non fini ({numerateur!r})"
+    return numerateur / denominateur, None
+
+
+def _homogeneite_publiee(r, ecarts, ecarts_de_controle):
+    """Lignes publiées du contrôle d'homogénéité de P430 sur la fenêtre de `r` (identification
+    de la série à ε) : E, |λ(ε) − λ(ε/10)|, et la marque « hors régime linéaire » si E dépasse
+    `SEUIL_D_HOMOGENEITE` (P430) ; si E n'est pas mesurable, la marque distincte « régime
+    linéaire non établi » (extension prospective de P430 sur avis de `macro`, 01/12/2026 : ce cas
+    constate l'absence de preuve, non une non-linéarité) ; la racine publiée reste visible."""
+    if r.racine is None:
+        return ["homogénéité (#147, P430) : non mesurée, aucune racine identifiée à ε"]
+    e, motif = ecart_d_homogeneite(ecarts, ecarts_de_controle, EPSILON_LINEAIRE, r.debut, r.fin)
+    controle = racine_sur_la_fenetre(ecarts_de_controle, r.debut, r.fin)
+    ecart_des_racines = ("aucune racine à ε/10 sur la même fenêtre ("
+                         f"{controle.motif})" if controle.racine is None else
+                         f"|λ(ε) − λ(ε/10)| = {abs(r.racine - controle.racine):.1e} (λ(ε/10) : "
+                         f"{_racine_publiee(controle.racine)})")
+    mesure = f"E = {e:.1e}" if e is not None else f"E non mesurable ({motif})"
+    lignes = [(f"homogénéité (#147, P430 ; contrôle θ_G × (1 + 1e−7), même fenêtre, pas "
+               f"{r.debut} à {r.fin - 1}) : {mesure}, seuil {SEUIL_D_HOMOGENEITE:g} ; "
+               f"{ecart_des_racines}")]
+    if e is None:
+        lignes.append(f"marque : régime linéaire non établi ({motif})")
+    elif e > SEUIL_D_HOMOGENEITE:
+        lignes.append("marque : racine du moteur hors régime linéaire (E au-delà du seuil, P430)")
+    return lignes
 
 
 @pytest.mark.parametrize("pi", [0.02, 0.10])
@@ -1954,15 +2135,22 @@ def test_temps_de_doublement_en_regime_lineaire(socle, maquette, pi, publier):
     racine dominante identifiée sur la série Δi_CB du moteur (`racine_dominante`, #166 : module,
     argument, temps de doublement si le module dépasse 1), ou motif de son absence ; racine de la
     maquette conjointe en regard ; arrêt publié avec son pas, sans valeur attendue (critère
-    précisé avant l'essai, M34, feuille de route § 1)."""
-    ecarts, arret = _ecarts_de_taux_sous_phi_nul(socle, socle.sentier(pi), FACTEUR_LINEAIRE,
-                                                 NB_PAS_LINEAIRE)
+    précisé avant l'essai, M34, feuille de route § 1).
+    Contrôle d'homogénéité (#147, P430, critère écrit avant l'essai, correction prospective
+    déclarée) : passage à θ_G × (1 + 1e−7), apparié au même contrôle sans choc ; E
+    (`ecart_d_homogeneite`) et |λ(ε) − λ(ε/10)| (`racine_sur_la_fenetre`) sur la fenêtre de la
+    série à ε ; marque « hors régime linéaire » si E > 1e−3, publiée sans échec du test."""
+    (ecarts, arret), (ecarts_de_controle, arret_de_controle) = _ecarts_apparies_sous_phi_nul(
+        socle, socle.sentier(pi), (FACTEUR_LINEAIRE, FACTEUR_DE_CONTROLE), NB_PAS_LINEAIRE)
     r = racine_dominante(ecarts)
     moteur = (f"moteur : aucune racine identifiée ({r.motif})" if r.racine is None else
               f"moteur (Prony, ordre {ORDRE_PRONY}, pas {r.debut} à {r.fin - 1}, résidu relatif "
               f"{r.residu:.1e}) : {_racine_publiee(r.racine)}")
     publier(f"C62 en régime linéaire, choc θ_G × (1 + 1e−6), φ = 0, π* = {100 * pi:g} % "
-            f"({ETIQUETTE} ; sans verdict)", [moteur, _maquette_en_regard(maquette, pi), arret])
+            f"({ETIQUETTE} ; sans verdict)",
+            [moteur, _maquette_en_regard(maquette, pi), arret,
+             *_homogeneite_publiee(r, ecarts, ecarts_de_controle),
+             f"contrôle θ_G × (1 + 1e−7) : {arret_de_controle}"])
 
 
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
