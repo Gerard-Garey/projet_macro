@@ -106,7 +106,8 @@ leur nature (critère de stabilité au pas de P428) : ces lectures sont faites
 `controles=False`, contrôles mesurés et publiés mais sans refus (à 1e−7, le
 seuil de 1e−9 des lignes structurelles est à l'échelle du bruit en ε/h ;
 constat M2 d'`audit`). Les lignes y sortent comme au pas de l'outil : leur
-structure (hors diagonale nulle) est une propriété de la carte, non du pas.
+structure (hors diagonale nulle) est une propriété de la carte, non du pas. À
+tout autre pas, `lecture_du_socle` refuse `controles=False` (audit, m3).
 
 **Racines déclarées** (P428 ; `macro`, § 1.3), identifiées sur la jacobienne
 réduite de chaque régime : racine nominale, valeur propre 1, vecteur propre
@@ -536,7 +537,8 @@ def jacobiennes_par_regime(carte: Carte, colonnes: Sequence[int] | None = None,
     """Colonnes de la jacobienne par régime de l'emploi (P428 ; `macro`, § 1.2) : côté lu aux
     points x0 ± h e_j et x0 ± 2h e_j (`Carte.avec_regime`) ; différence unilatérale du second
     ordre du côté où chaque régime est réalisé ; colonne neutre (quatre points du même régime) :
-    différence centrée, commune. Refus : côté mêlé (`CoteIndetermine`) ; si `controles`,
+    différence centrée, commune. Refus : aucune colonne (`LinearisationRefusee`) ; côté mêlé
+    (`CoteIndetermine`) ; si `controles`,
     aucune colonne au coude (`AucunCoude`) ou J⁺ − J⁻ de rang supérieur à 1,
     σ₂ > `seuil_rang_un` σ₁ (`CoudeMultiple`) ; sans `controles` (pas de stabilité au pas),
     σ₂/σ₁ est mesuré et rendu, sans refus."""
@@ -544,6 +546,8 @@ def jacobiennes_par_regime(carte: Carte, colonnes: Sequence[int] | None = None,
         raise LinearisationRefusee("carte sans observation du coude")
     k = len(carte.x0)
     colonnes = tuple(range(k)) if colonnes is None else tuple(colonnes)
+    if not colonnes:
+        raise LinearisationRefusee("aucune colonne à dériver par régime (audit, m4)")
     f0, _ = carte.avec_regime(carte.x0)
     m = len(colonnes)
     plus, moins, centree = (np.empty((k, m)) for _ in range(3))
@@ -847,11 +851,12 @@ def lecture_du_socle(etat: object, ordonnanceur: object, pi_barre: float,
     registre), lignes structurelles sorties (`lignes_structurelles_du_socle`), soit 36
     coordonnées réduites, racines nominale et de E^CB identifiées, rayon de chaque régime.
     `controles` : voir `linearisation_par_regime` (les racines déclarées restent identifiées
-    à leurs seuils à tout pas). Au pas de l'outil (`PAS_RELATIF`), les contrôles de P428 sont
-    obligatoires : `controles=False` y est refusé (seuls les pas de `PAS_DE_CONTROLE` en sont
-    dispensés, `ecarts_au_pas`), pour qu'aucune lecture publiée ne contourne les refus."""
-    if not controles and pas_relatif == PAS_RELATIF:
-        raise ValueError("lecture du socle au pas de l'outil sans les contrôles de P428 : refusée")
+    à leurs seuils à tout pas). Les contrôles de P428 sont obligatoires à tout pas hors de
+    `PAS_DE_CONTROLE` : `controles=False` n'est admis qu'à ces pas (`ecarts_au_pas`), pour
+    qu'aucune lecture publiée ne contourne les refus (audit, m3)."""
+    if not controles and pas_relatif not in PAS_DE_CONTROLE:
+        raise ValueError(f"lecture du socle au pas {pas_relatif!r} sans les contrôles de P428 : "
+                         f"refusée (admise aux seuls pas de PAS_DE_CONTROLE {PAS_DE_CONTROLE})")
     carte = carte_du_moteur(etat, ordonnanceur, coordonnees_du_socle(len(etat.registre_prix) - 1),
                             pi_barre, entrees)
     structurelles = lignes_structurelles_du_socle(ordonnanceur.parametres, pi_barre)
