@@ -48,10 +48,10 @@ def test_paire_complexe_retrouvee(linearisation, rayon, angle):
 
 def test_valeurs_reelles_et_variable_nulle(linearisation):
     """Matrice triangulaire : valeurs propres = diagonale (0,75 ; 0,5 ; 0), une variable nulle au
-    point fixe (échelle au plancher déclaré)."""
+    point fixe (échelle au plancher de la carte d'essai, 1)."""
     m = [[0.75, 0.2, 0.0], [0.0, 0.5, 3.0], [0.0, 0.0, 0.0]]
     carte = carte_lineaire(linearisation, m, [2.0, 0.3, 0.0], [1.0, 1.0, 1.0])
-    assert carte.echelle[2] == linearisation.PLANCHER_D_ECHELLE
+    assert carte.echelle[2] == 1.0
     valeurs = linearisation.valeurs_propres(carte)
     assert np.max(np.abs(valeurs - np.array([0.75, 0.5, 0.0]))) <= SEUIL
 
