@@ -1798,8 +1798,8 @@ def releve() -> list[Chiffre]:
             "couverture φ = 0, π̄ = 0, ζ = 2, pire des deux régimes, lecture (c)",
             lambda: rayon_phi_zeta(0.0, 0.0, 2.0), ou=socle_fp)
     # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
-    # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; écart publié, republication en 8,48 au
-    # rang 9 de la ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026).
+    # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; republiée en 8,48 au rang 9 de la
+    # ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026), 8,76 barré.
     ajouter("c62.zeta_bascule.pi0.02", "8{,}48", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
             "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp)
@@ -1970,7 +1970,7 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
     ("docs/blocs/calibration.md", "> Valeurs de la maquette conjointe. Le m"):
         ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 8,76 : ζ de bascule "
          "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, mesuré sous la forme (A) de BC2, périmé (en vigueur : "
-         "`c62.zeta_bascule.pi0.02`, en écart jusqu'à la republication en 8,48)",
+         "`c62.zeta_bascule.pi0.02`, republié en 8,48 dans la spécification)",
          ("1,0008906", "0,084", "1,0082205", "0,10", "8,76")),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"):
         ("demi-vie sous la forme (A) de BC2, périmée (en vigueur : 275,8 tours, publiée 276, `socle.demi_vie.pi0.02`) ; "
