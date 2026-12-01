@@ -23,7 +23,9 @@ pilote.
 
 import ast
 import dataclasses
+import fnmatch
 import importlib.util
+import inspect
 import io
 import math
 import os
@@ -210,7 +212,14 @@ def test_points_fixes_et_racine_nominale(maquette):
 # indicative, cause de la non-reproduction non établie) est une valeur d'origine (#168) : la spécification la cite
 # comme telle à côté de 0,95, sa remesure à la table T1 (ligne 11 de tab:changements-v3x), relevée et reproduite.
 # Un chiffre en vigueur qui passe en écart, ou en « sans objet », fait échouer la batterie.
-ECARTS_ATTENDUS = frozenset()
+# Écarts connus, avec leur motif : 8,76 (C62 ligne (b)) est la valeur sous la forme (A) de BC2, oubliée au passage qui a
+# barré les valeurs (A) ; la maquette sous (L) donne 8,48. Quand `docwriter` republiera 8,48 (rang 9 de la ligne 15),
+# l'écart disparaîtra et `test_ensemble_des_ecarts_fige` échouera : le commit `tests:` qui suit le `docs:` vide alors ce
+# dictionnaire (`ECARTS_MOTIFS = {}`), et les deux sont poussés ensemble.
+ECARTS_MOTIFS = {
+    "c62.zeta_bascule.pi0.02": "valeur sous la forme (A) de BC2, republication en 8,48 au rang 9 de la ligne 15 (#116, #131)",
+}
+ECARTS_ATTENDUS = frozenset(ECARTS_MOTIFS)
 ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hausse.contre_epreuve"}
 #
 # Calibration du socle (M34) : la spécification republiée au rang 9 (`docwriter`, commits 9cb6ab9 à 1f86f0a) écrit
@@ -247,13 +256,14 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
 def test_ensemble_des_ecarts_fige(maquette):
-    """Liste exacte : 7 chiffres non reproduits sur 148, aucun en écart (`ECARTS_ATTENDUS`), 6 sans objet à la table
+    """Liste exacte : 8 chiffres non reproduits sur 176, dont 1 en écart connu (`ECARTS_ATTENDUS`, motif dans
+    `ECARTS_MOTIFS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
     table T1, sont reproduits."""
     r = maquette.calculer()
-    assert len(r["releve"]) == 148
-    assert not ECARTS_ATTENDUS and len(SANS_OBJET_M34) == 6 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
+    assert len(r["releve"]) == 176
+    assert len(SANS_OBJET_M34) == 6 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert {x["ident"] for x in r["releve"] if not x["reproduit"]} == NON_REPRODUITS_ATTENDUS
     assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} == ECARTS_ATTENDUS
     assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} == SANS_OBJET_M34
@@ -269,8 +279,12 @@ def test_ensemble_des_ecarts_fige(maquette):
     sortie = io.StringIO()
     maquette.afficher(r, sortie)
     bilan = sortie.getvalue().splitlines()[-1]
-    assert "0 écarts : aucun" in bilan and "1 valeurs d'origine : instabilite17.a.n_a4.hausse" in bilan
-    assert "ÉCART" not in sortie.getvalue()
+    assert f"{len(ECARTS_ATTENDUS)} écarts : {', '.join(sorted(ECARTS_ATTENDUS))}" in bilan
+    assert "1 valeurs d'origine : instabilite17.a.n_a4.hausse" in bilan
+    # L'écart connu est visible dans la sortie texte et dans le JSON, jamais masqué par une exclusion.
+    lignes_ecart = [l for l in sortie.getvalue().splitlines() if "ÉCART" in l]
+    assert [l.split()[0] for l in lignes_ecart] == sorted(ECARTS_ATTENDUS)
+    assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
 
 def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
@@ -307,7 +321,8 @@ def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
 # remplacée. Les autres caches du module sont indexés par des paramètres complets (`etat_socle`, `carte_socle`,
 # `lectures`) ou ne lisent pas la table (`_paragraphes`) ; `test_caches_lisant_la_table_recenses` tient la liste.
 CACHES_LISANT_BASE = ("carte_offre", "carte_investissement", "carte_menages", "grille_socle", "complements_socle",
-                      "marge_conjointe", "frontiere_marge", "phi_star", "variantes_F")
+                      "marge_conjointe", "frontiere_marge", "phi_star", "zeta_critique", "zeta_bascule_c62",
+                      "variantes_F")
 CACHES_INDEXES_PAR_LES_PARAMETRES = ("etat_socle", "carte_socle", "lectures", "_paragraphes")
 
 
@@ -721,8 +736,9 @@ def test_stocks_tenus_et_racine_nominale_sur_chaque_carte_publiee(maquette, monk
     branches = maquette.branches_grille() + maquette.branches_ajoutees() + maquette.branches_complementaires()
     grille = maquette.branches_grille() + maquette.branches_ajoutees()
     # Marge : frontière des deux régimes, frontière du régime de hausse, ×2, ×2 avec a_I ×0,001 et ×0,01 ;
-    # grille G augmentée aussi à π̄ = 0 et 10 % (pires branches publiées).
-    attendu = (6 + 2 * len(branches) + 2 * 2 * (len(maquette.PHI_TABLE) + 1) + 2 * 5 + 2 * 2 * len(grille)
+    # grille G augmentée aussi à π̄ = 0 et 10 % (pires branches publiées) ; φ = 0 à ζ = 2 et 20 (π̄ = 2 et 10 %) et à
+    # ζ_c, ζ = 2 et ζ de la table (π̄ = 0), cités par la fiche de calibration et par C62 (#116).
+    attendu = (6 + 2 * len(branches) + 2 * 2 * (len(maquette.PHI_TABLE) + 1) + 2 * 5 + 2 * 7 + 2 * 2 * len(grille)
                + len(maquette.variantes_F()))
     assert len(cas) == attendu
     variantes = {(v["configuration"], v["lambda_ti"], v["taux"], v["B6"], v["financement"], v["regime"])
@@ -923,6 +939,140 @@ def test_point_fixe_controle_sur_chaque_carte_publiee(maquette, monkeypatch):
     monkeypatch.undo()
     r2 = dict(r, residus=dict(r["residus"], cas_controles=1.0))
     assert maquette.controles_tenus(r2)
+
+
+CARTES_PARTIELLES = {"offre": "carte_offre", "investissement": "carte_investissement", "menages": "carte_menages"}
+
+
+def _cle_partielle(maquette, nom, positionnels, nommes):
+    """Cas d'une carte partielle, arguments complets (valeurs par défaut comprises) : deux écritures du même appel
+    donnent la même clé."""
+    lie = inspect.signature(getattr(maquette, CARTES_PARTIELLES[nom])).bind(*positionnels, **nommes)
+    lie.apply_defaults()
+    return nom, tuple(lie.arguments.items())
+
+
+def test_point_fixe_controle_sur_chaque_carte_partielle_publiee(maquette, monkeypatch, capsys):
+    """#116 : le résidu du point fixe des maquettes `offre`, `investissement` et `menages` est contrôlé sur chaque
+    carte dont un chiffre du relevé est publié, et sur elles seules (`cas_partiels`) : cartes appelées par le calcul
+    ou la cause de chaque chiffre, hors des pas intérieurs d'une bissection, dont seule la carte à la frontière
+    trouvée compte. Un résidu sur une seule de ces cartes remonte au contrôle et donne le code de sortie 2."""
+    vues, en_bissection = set(), [False]
+
+    def espion(nom):
+        carte = getattr(maquette, CARTES_PARTIELLES[nom])
+
+        def appel(*positionnels, **nommes):
+            if not en_bissection[0]:
+                vues.add(_cle_partielle(maquette, nom, positionnels, nommes))
+            return carte(*positionnels, **nommes)
+        appel.__signature__ = inspect.signature(carte)
+        return appel
+
+    frontiere = maquette.frontiere
+
+    def frontiere_espionnee(rayon_de, bas, haut):
+        en_bissection[0] = True
+        try:
+            x = frontiere(rayon_de, bas, haut)
+        finally:
+            en_bissection[0] = False
+        rayon_de(x)  # carte à la frontière publiée
+        return x
+
+    for nom in CARTES_PARTIELLES:
+        monkeypatch.setattr(maquette, CARTES_PARTIELLES[nom], espion(nom))
+    monkeypatch.setattr(maquette, "frontiere", frontiere_espionnee)
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    for c in maquette.releve():
+        maquette.evaluer(c, lignes, fiches)
+    monkeypatch.undo()
+    cas = maquette.cas_partiels()
+    assert {nom for nom, _, _ in cas} == set(maquette.MAQUETTES_PARTIELLES) == set(CARTES_PARTIELLES)
+    assert vues == {_cle_partielle(maquette, *x) for x in cas}
+    # Le résidu publié par maquette partielle est celui de `cas_partiels`, sous la tolérance.
+    r = maquette.calculer()
+    residus = maquette.residus_cas_partiels()
+    assert {k: r["residus"][k] for k in residus} == residus and max(residus.values()) <= maquette.TOL_POINT_FIXE
+    # Chaque carte compte : un résidu sur la seule carte n_a = 4 des ménages remonte au contrôle et au code de sortie.
+    visee = maquette.carte_menages(0.8, "hausse", "a", n_a=4)
+    residu = maquette.residu_point_fixe
+    monkeypatch.setattr(maquette, "residu_point_fixe", lambda c: 1.0 if c is visee else residu(c))
+    assert maquette.residus_cas_partiels() == dict(residus, menages=1.0)
+    # Un résidu non fini sur la dernière carte des ménages se propage (un `max` natif le masquerait).
+    assert cas[-1] == ("menages", (0.8, "hausse", "a"), {"n_a": 4})
+    monkeypatch.setattr(maquette, "residu_point_fixe", lambda c: math.nan if c is visee else residu(c))
+    assert math.isnan(maquette.residus_cas_partiels()["menages"])
+    monkeypatch.undo()
+    r2 = dict(r, residus=dict(r["residus"], menages=1.0))
+    assert maquette.controles_tenus(r2)
+    # Un résidu non fini est hors tolérance, où qu'il soit dans la liste.
+    assert maquette.controles_tenus(dict(r, residus=dict(r["residus"], menages=math.nan)))
+    monkeypatch.setattr(maquette, "calculer", lambda: r2)
+    assert maquette.main([]) == 2
+    monkeypatch.undo()
+    capsys.readouterr()
+
+
+def test_chaque_ligne_de_fiche_citant_la_maquette_relevee_ou_hors_releve(maquette):
+    """#116 : chaque ligne de fiche qui nomme la maquette (outil, issue #65 ou « maquette conjointe », lecture (a) du
+    critère) ou qui porte ses chiffres sans la nommer (`LIGNES_SANS_NOM`), avec un nombre décimal hors valeur barrée,
+    est relevée (`LIGNES_FICHES`, chaque nombre couvert ou exclu : `test_releve_couvre_chaque_chiffre_recense`) ou
+    déclarée hors relevé avec son motif et ses nombres figés (`FICHES_HORS_RELEVE`) ; aucune déclaration n'est
+    périmée ni double ; un identifiant cité par un motif est au relevé. L'annotation qui cite 1,9921 est classée."""
+    fiches = maquette.lire_toutes_fiches()
+    citant = set(maquette.lignes_citant_la_maquette(fiches))
+    sans_nom = maquette.lignes_sans_nom(fiches)
+    relevees = set(maquette.lignes_fiches(fiches))
+    hors = maquette.lignes_hors_releve(fiches)
+    # Une ligne sans nom n'est pas trouvée par la règle (sinon sa mention est inutile) et porte un nombre décimal.
+    assert sans_nom and not set(sans_nom) & citant
+    assert all(re.search(r"\d+,\d+", maquette.sans_barres_md(fiches[f][i - 1])) for f, i in sans_nom)
+    citant |= set(sans_nom)
+    assert citant and len(set(hors)) == len(hors) == len(maquette.FICHES_HORS_RELEVE)
+    assert citant - relevees - set(hors) == set()
+    assert set(hors) <= citant and not relevees & set(hors)
+    idents = [c.ident for c in maquette.releve()]
+    for ((fichier, _), (motif, nombres)), (_, i) in zip(maquette.FICHES_HORS_RELEVE.items(), hors):
+        assert motif.strip(), fichier
+        # Nombres figés : une ligne modifiée (nombre ajouté, retiré ou barré) se réexamine.
+        assert nombres == tuple(re.findall(r"\d+,\d+", maquette.sans_barres_md(fiches[fichier][i - 1]))), (fichier, i)
+        for nom in re.findall(r"`([a-z0-9_]+\.[^`]+)`", motif):
+            assert fnmatch.filter(idents, nom), (fichier, i, nom)
+    exemple = {(f, i) for f, i in citant if "1,9921" in fiches[f][i - 1]}
+    assert exemple and exemple <= set(hors)
+    # Le classement porte sur toutes les fiches de docs/blocs, y compris hors des fichiers de `LIGNES_FICHES`.
+    assert {f for f, _ in hors} - {f for f, _ in maquette.LIGNES_FICHES}
+
+
+def test_ligne_ne_portant_que_des_nombres_barres_non_selectionnee(maquette):
+    """Une ligne qui nomme la maquette mais ne porte que des nombres barrés (`~~0,286~~`) n'est pas sélectionnée : la
+    recherche du nombre se fait sur la ligne sans valeurs barrées, non sur la ligne brute."""
+    fiches = {"docs/blocs/essai.md": ["maquette conjointe : ~~0,286~~ et ~~0,632~~",
+                                      "maquette conjointe : ~~0,286~~ puis 0,282",
+                                      "maquette conjointe, sans nombre décimal",
+                                      "autre ligne : 0,5"]}
+    assert maquette.lignes_citant_la_maquette(fiches) == [("docs/blocs/essai.md", 2)]
+
+
+def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
+    """Une valeur barrée d'une fiche (`~~…~~`, Markdown) sort du recensement et de la recherche des motifs, comme
+    `\\barre{…}` dans la spécification ; un `~~` non refermé est refusé."""
+    s = maquette.sans_barres_md
+    ligne = "vaut ~~0,286~~ et ~~0,632~~ ; 0,282"
+    propre = s(ligne)
+    assert len(propre) == len(ligne) and "0,282" in propre
+    assert not any(x in propre for x in ("0,286", "0,632", "~~"))
+    assert s("sans barre, 0,5") == "sans barre, 0,5"
+    with pytest.raises(ValueError):
+        s("ouvert ~~0,1 et rien")
+    # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)) n'y sont écrits que barrés.
+    fiches = maquette.lire_fiches()
+    recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
+    fiche9 = "docs/blocs/finances_publiques.md"
+    assert {(fiche9, "0,282"), (fiche9, "0,620")} <= recenses
+    assert not {(fiche9, "0,286"), (fiche9, "0,632")} & recenses
+    assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
 
 
 def _ligne_de(carte, nom):
