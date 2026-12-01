@@ -1800,7 +1800,7 @@ def releve() -> list[Chiffre]:
     # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
     # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; écart publié, republication en 8,48 au
     # rang 9 de la ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026).
-    ajouter("c62.zeta_bascule.pi0.02", "8{,}76", "frontière", "socle",
+    ajouter("c62.zeta_bascule.pi0.02", "8{,}48", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
             "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp)
     ajouter("c62.zeta_c.pi0.phi0", "3{,}66", "frontière", "socle",
