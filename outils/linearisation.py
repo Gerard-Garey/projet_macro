@@ -121,9 +121,19 @@ degré 1 en nominal, ADR 0012, C1) ; racine de E^CB, valeur propre 1/Γ̄,
 vecteur propre **à gauche** g = gradient mis à l'échelle de
 E^CB = V^stock de la banque centrale, restreint aux coordonnées. Pour
 chacune : une seule valeur propre à `SEUIL_VALEUR_PROPRE` de la valeur
-déclarée, résidu du vecteur ≤ `SEUIL_VECTEUR_PROPRE`, toute autre valeur
-propre à au moins `SEPARATION` ; sinon `RacineNonAttribuable` (rapport sans
-verdict sur la branche, exigences § 2.7). Le rayon ρ_c est le plus grand
+déclarée, résidu du vecteur ≤ `SEUIL_VECTEUR_PROPRE` ; sinon
+`RacineNonAttribuable` (rapport sans verdict sur la branche, exigences § 2.7).
+**Contrôle de robustesse de l'attribution** (décision du mainteneur du
+01/12/2026, #243, option 4 de `monnaie`), qui remplace le refus par
+`SEPARATION` : si d'autres valeurs propres sont à moins de `SEPARATION` de c
+(racine quasi double), ρ_c, λ* et sa nature sont recalculés pour chaque
+attribution possible (chacune de ces valeurs propres retirée au lieu de la
+valeur propre identifiée, pour chaque racine déclarée) ; la lecture de la
+valeur propre identifiée est publiée si les écarts de ρ_c et de λ* restent
+≤ `SEUIL_PAS` et la nature inchangée, avec la séparation et la mention
+« racine quasi double, sans effet sur ρ_c » (`mention_de_separation`) ;
+sinon `RacineNonAttribuable`. Aucun seuil nouveau ; sans racine quasi
+double, le chemin de calcul est celui d'avant la décision. Le rayon ρ_c est le plus grand
 module des valeurs propres restantes (sans dimension ; carte d'un pas au
 point fixe, pas 0 depuis l'état initial résolu) ; λ* est la racine
 dominante, publiée avec sa nature, sa demi-vie ln 0,5/ln |λ*| et sa période
@@ -154,6 +164,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib.util
+import itertools
 import math
 import re
 import sys
@@ -182,7 +193,8 @@ SEUIL_HORS_DIAGONALE = 1e-12  # ligne structurelle : hors diagonale de S⁻¹JS 
 SEUIL_DIAGONALE = 1e-9  # ligne structurelle : |diag − c| (§ 1.3)
 SEUIL_VALEUR_PROPRE = 1e-8  # racine déclarée : |λ − c| d'une seule valeur propre (§ 1.3)
 SEUIL_VECTEUR_PROPRE = 1e-7  # racine déclarée : ‖J v − c v‖/‖v‖ ou ‖g J − c g‖/‖g‖ (§ 1.3)
-SEPARATION = 1e-4  # racine déclarée : distance minimale des autres valeurs propres à c (§ 1.3)
+# Racine déclarée : en deçà, autre valeur propre voisine de c, attribution contrôlée (§ 1.3 ; #243).
+SEPARATION = 1e-4
 SEUIL_REGISTRE = 1e-7  # spectres de module > MODULE_DU_REGISTRE, 13 contre 12 niveaux (§ 1.1 (a))
 MODULE_DU_REGISTRE = 1e-3
 SEUIL_PAS = 1e-7  # |ρ_c(h) − ρ_c(1e−6)| et |λ*(h) − λ*(1e−6)| (§ 1.6 (b))
@@ -709,19 +721,35 @@ class RacineDeclaree:
 @dataclass(frozen=True)
 class Identification:
     """Racine déclarée identifiée : valeur propre retenue, |λ − c|, résidu du vecteur,
-    distance minimale des autres valeurs propres à c."""
+    distance minimale des autres valeurs propres à c, indices des valeurs propres à moins de
+    `SEPARATION` de c (racine quasi double si non vide ; #243)."""
 
     nom: str
     valeur_propre: complex
     ecart: float
     residu_vecteur: float
     separation: float
+    voisines: tuple[int, ...]
+
+    @property
+    def quasi_double(self) -> bool:
+        """Autre valeur propre à moins de `SEPARATION` de c : attribution contrôlée (#243)."""
+        return bool(self.voisines)
+
+
+def mention_de_separation(ident: Identification) -> str:
+    """Séparation publiée d'une racine déclarée, avec la mention « racine quasi double, sans
+    effet sur ρ_c » si elle est sous `SEPARATION` (décision du 01/12/2026, #243) : la lecture
+    n'est alors rendue que si le contrôle de robustesse de `lire_rayon` l'a tenue."""
+    texte = f"{ident.nom} : séparation {ident.separation:.3e}"
+    return texte + (" (racine quasi double, sans effet sur ρ_c)" if ident.quasi_double else "")
 
 
 def identifier(jac: np.ndarray, valeurs: np.ndarray, racine: RacineDeclaree) -> int:
     """Indice dans `valeurs` (valeurs propres de `jac`) de la racine déclarée : une seule valeur
-    propre à `SEUIL_VALEUR_PROPRE` de c, résidu du vecteur ≤ `SEUIL_VECTEUR_PROPRE`, toute autre
-    à au moins `SEPARATION` de c ; sinon `RacineNonAttribuable`."""
+    propre à `SEUIL_VALEUR_PROPRE` de c, résidu du vecteur ≤ `SEUIL_VECTEUR_PROPRE` ; sinon
+    `RacineNonAttribuable`. Une autre valeur propre à moins de `SEPARATION` de c n'est pas un
+    refus ici : `lire_rayon` contrôle la robustesse de l'attribution (#243)."""
     return _identifier(jac, valeurs, racine)[0]
 
 
@@ -742,11 +770,11 @@ def _identifier(jac: np.ndarray, valeurs: np.ndarray,
     if not residu <= SEUIL_VECTEUR_PROPRE:
         raise RacineNonAttribuable(f"{racine.nom} : résidu du vecteur propre à {racine.cote} "
                                    f"{residu:.3e} > {SEUIL_VECTEUR_PROPRE:.0e}")
-    if not separation >= SEPARATION:
-        raise RacineNonAttribuable(f"{racine.nom} : autre valeur propre à {separation:.3e} de "
-                                   f"{c!r} (séparation {SEPARATION:.0e})")
+    if math.isnan(separation):
+        raise RacineNonAttribuable(f"{racine.nom} : séparation non définie (valeur propre NaN)")
+    voisines = tuple(int(j) for j in np.flatnonzero(distances < SEPARATION) if j != i)
     return i, Identification(racine.nom, complex(valeurs[i]), float(distances[i]), residu,
-                             separation)
+                             separation, voisines)
 
 
 def nature_racine(z: complex) -> tuple[str, float | None]:
@@ -765,7 +793,8 @@ def demi_vie(rayon: float) -> float | None:
 @dataclass(frozen=True)
 class Lecture:
     """Rayon hors des racines déclarées : identifications, valeurs propres restantes triées,
-    ρ_c, λ*, nature, période et demi-vie en tours."""
+    ρ_c, λ*, nature, période et demi-vie en tours ; plus grand écart de ρ_c et de λ* entre les
+    attributions possibles d'une racine quasi double (0 sans racine quasi double ; #243)."""
 
     identifications: tuple[Identification, ...]
     restantes: np.ndarray
@@ -774,11 +803,17 @@ class Lecture:
     nature: str
     periode: float | None
     demi_vie: float | None
+    ecart_d_attribution: float
 
 
 def lire_rayon(jac: np.ndarray, racines: Sequence[RacineDeclaree]) -> Lecture:
     """Identifie chaque racine déclarée (`identifier`), les retire, et lit le rayon des valeurs
-    propres restantes."""
+    propres restantes. Racine quasi double (autre valeur propre à moins de `SEPARATION` de c) :
+    contrôle de robustesse de l'attribution (décision du 01/12/2026, #243) — ρ_c, λ* et sa
+    nature sont recalculés pour chaque autre attribution possible (produit des candidates de
+    chaque racine, sans valeur propre attribuée deux fois) ; un écart de ρ_c ou de λ* au-delà
+    de `SEUIL_PAS`, ou une nature changée, est un refus (`RacineNonAttribuable`). La lecture
+    publiée est celle des valeurs propres identifiées, calculée comme sans racine quasi double."""
     valeurs = np.linalg.eigvals(jac)
     retirees, identifications = [], []
     for racine in racines:
@@ -790,8 +825,20 @@ def lire_rayon(jac: np.ndarray, racines: Sequence[RacineDeclaree]) -> Lecture:
     restantes = trier(np.delete(valeurs, retirees))
     lam = complex(restantes[0])
     nature, periode = nature_racine(lam)
+    ecart = 0.0
+    candidates = [(i,) + ident.voisines for i, ident in zip(retirees, identifications)]
+    for attribution in itertools.islice(itertools.product(*candidates), 1, None):
+        if len(set(attribution)) < len(attribution):
+            continue  # une valeur propre attribuée à deux racines : attribution impossible
+        autre = complex(trier(np.delete(valeurs, list(attribution)))[0])
+        ecart = max(ecart, abs(abs(autre) - abs(lam)), abs(autre - lam))
+        if not ecart <= SEUIL_PAS or nature_racine(autre)[0] != nature:
+            raise RacineNonAttribuable(
+                f"racine quasi double : attribution {attribution} au lieu de {tuple(retirees)}, "
+                f"écart de ρ_c ou de λ* {ecart:.3e} (seuil {SEUIL_PAS:.0e}), nature "
+                f"{nature_racine(autre)[0]} contre {nature}")
     return Lecture(tuple(identifications), restantes, abs(lam), lam, nature, periode,
-                   demi_vie(abs(lam)))
+                   demi_vie(abs(lam)), ecart)
 
 
 def vecteur_nominal(noms: Sequence[str], x0: np.ndarray, echelle: np.ndarray) -> np.ndarray:
