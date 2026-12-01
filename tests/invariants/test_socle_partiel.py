@@ -793,7 +793,10 @@ def test_linearisation_tendance_lue_dans_l_unite_a_croissance_demographique(socl
     valeurs = linearisation.valeurs_propres(carte)
     # π* reconduite depuis l'ouverture (BC4 à levier fermé) : valeur propre 1, racine unitaire
     # de la cible en vigueur, qu'aucun bloc ne ramène (constat M1 de l'audit du rang 3 de J3-c).
-    attendues = sorted([1.0, 1.0 - 3.0 / N_A] + [1.0 / sentier.facteurs[socle.NOMINAL]]
+    # Γ̄ lu sur l'outil, égal au bit au Γ^e du moteur, jamais sur le facteur du sentier du script
+    # (consigne de `macro`, Q2 du rang 3 de la ligne 15 ; #231).
+    gamma_barre = linearisation.facteur_de_tendance("u.m.", parametres, pi)
+    attendues = sorted([1.0, 1.0 - 3.0 / N_A] + [1.0 / gamma_barre]
                        * len(postes) + [0.0] * (len(noms) - len(postes) - 2), reverse=True)
     ecart_max = float(max(abs(valeurs - attendues)))
     assert ecart_max <= 1e-8
@@ -807,7 +810,8 @@ def test_linearisation_refuse_franchement_une_variable_au_bord_de_son_domaine(so
                                                                              linearisation):
     """C3 (#112) : la différence centrée n'est pas définie au bord d'un domaine strict. Res = 0
     sur le sentier, perturbée de −h, fait arrêter le noyau (`DefautComptable`) : refus franc,
-    jamais une valeur propre. Le traitement de Res, B_H et B_CB revient à S1 (J3-f)."""
+    jamais une valeur propre. Au socle, Res, B_H et B_CB sortent de la carte comme lignes
+    structurelles (`linearisation_par_regime`, #231)."""
     sentier = socle.sentier(0.02)
     etat = socle.etat_initial(sentier)
     assert etat.Res == 0.0
