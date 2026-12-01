@@ -807,10 +807,11 @@ def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     """À la table calibrée (λ_w = 0,18, #45), la lecture (c) de l'ensemble (β, a_π, η_r) reste sous 1 sur [1 ; 2]
     (0,99749 à ×1, 0,99718 à ×2 sous BC2 en log, P415) et passe 1 à 2,7831 (2,7826 sous la forme arithmétique),
     égale à la frontière du régime de hausse : recherchée sur
-    `BORNES_MARGE` = [1 ; 3] (décision du mainteneur du 17/11/2026), elle est publiée chiffrée, reproduite depuis
-    la republication du rang 9. Les racines (c) à ×2 sont réelles positives sous 1, sans période."""
+    `BORNES_MARGE` = [1 ; 2,9] (décisions du mainteneur du 17/11/2026 et du 01/12/2026, #231 : à 3, a_π = 1,5 est
+    hors domaine), elle est publiée chiffrée, reproduite depuis la republication du rang 9. Les racines (c) à ×2
+    sont réelles positives sous 1, sans période."""
     m = maquette.marge_conjointe()
-    assert maquette.BORNES_MARGE == (1.0, 3.0)
+    assert maquette.BORNES_MARGE == (1.0, 2.9)
     assert maquette.rayon_c(maquette._ensemble(1.0)) < 1 and maquette.rayon_c(maquette._ensemble(2.0)) < 1
     assert round(m["facteur"], 4) == round(maquette.frontiere_marge("hausse"), 4) == 2.7831
     for x in m["x2"].values():
@@ -859,7 +860,8 @@ def test_frontiere_ou_aucune_echantillonne_l_interieur(maquette):
 
 def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     """À λ_w = 1 (`a_lambda_w_un`, avant #45), la frontière de la marge conjointe est dans `BORNES_MARGE` ; la
-    bissection sur [1 ; 3] la rend égale, à 1e−12 près, à celle sur [1 ; 2], intervalle d'avant le 17/11/2026."""
+    bissection sur `BORNES_MARGE` = [1 ; 2,9] la rend égale, à 1e−12 près, à celle sur [1 ; 2], intervalle d'avant le
+    17/11/2026."""
     maquette = a_lambda_w_un
     m = maquette.marge_conjointe()
     f = m["facteur"]
@@ -876,16 +878,28 @@ def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
 
 def test_frontiere_de_la_marge_en_regime_de_hausse(maquette):
     """La frontière du régime de hausse sépare la lecture (c) de ce régime de part et d'autre de 1, et n'est pas
-    en deçà de la frontière du pire des deux régimes ; recherchée sur `BORNES_MARGE` = [1 ; 3] (décision du
-    mainteneur du 17/11/2026, #130 : à ϑ = 0,15 et ν_H = 1 elle dépasse 2 ; à ν_H = 1,1, #62, elle revient
+    en deçà de la frontière du pire des deux régimes ; recherchée sur `BORNES_MARGE` = [1 ; 2,9] ([1 ; 3] par décision
+    du mainteneur du 17/11/2026, borne haute 2,9 le 01/12/2026, #231 ; #130 : à ϑ = 0,15 et ν_H = 1 elle dépasse 2 ; à ν_H = 1,1, #62, elle revient
     à 1,9693 ; à λ_w = 0,18, #45, elle vaut 2,7826, et 2,7831 sous BC2 en log, P415)."""
     f_h = maquette.frontiere_marge("hausse")
-    assert maquette.BORNES_MARGE == (1.0, 3.0) and not hasattr(maquette, "BORNES_MARGE_HAUSSE")  # une seule (#172)
+    assert maquette.BORNES_MARGE == (1.0, 2.9) and not hasattr(maquette, "BORNES_MARGE_HAUSSE")  # une seule (#172)
     assert maquette.BORNES_MARGE[0] < f_h < maquette.BORNES_MARGE[1]
     assert round(f_h, 4) == 2.7831
     rayon = lambda f: maquette.lectures(maquette._ensemble(f), "hausse").rayon_c  # noqa: E731
     assert rayon(f_h - 1e-6) < 1 < rayon(f_h + 1e-6)
     assert f_h >= maquette.marge_conjointe()["facteur"]
+
+
+def test_parametres_du_socle_refuses_hors_domaine(maquette):
+    """Décision du mainteneur du 01/12/2026 (#231) : `parametres_socle` refuse un paramètre hors domaine comme le
+    moteur (`HorsDomaine`, jamais d'écrêtage) ; a_π ×3 = 1,5 sort de 0 < a_π < 1,5, d'où la borne haute 2,9 de
+    `BORNES_MARGE`, où l'ensemble (β, a_π, η_r) reste dans le domaine et la lecture (c) au-dessus de 1."""
+    with pytest.raises(maquette.es.HorsDomaine, match="a_pi = 1.5"):
+        maquette.parametres_socle(0.02, facteurs={"a_pi": 3.0})
+    with pytest.raises(maquette.es.HorsDomaine, match="a_pi"):
+        maquette._ensemble(3.0)
+    assert maquette._ensemble(maquette.BORNES_MARGE[1]).a_pi == 0.5 * 2.9 < 1.5
+    assert maquette.rayon_c(maquette._ensemble(maquette.BORNES_MARGE[1])) > 1
 
 
 def test_paire_sous_la_racine_reelle_a_a_I_reduit(a_nu_H_un):

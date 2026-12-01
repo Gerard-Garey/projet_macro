@@ -820,10 +820,19 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
 
 def parametres_socle(pi: float = 0.02, n_a: int = 12, facteurs: dict[str, float] | None = None):
     """Paramètres du socle : table T1 de M34 (`tab:calibration` ; paramètres non recalibrés à leur valeur indicative),
-    lue dans `BASE`, ν_G retenu, π* = π̄ et vitesses multipliées."""
+    lue dans `BASE`, ν_G retenu, π* = π̄ et vitesses multipliées.
+
+    Domaine contrôlé comme le moteur (décision du mainteneur du 01/12/2026, #231) : un paramètre hors des
+    conditions `*-conditions` (0 < a_π < 1,5 compris) est refusé par `es.controler_domaine` (`HorsDomaine`),
+    jamais écrêté ; les tables du moteur refusent le même ensemble (`varier`). Le contrôle porte sur les seuls
+    paramètres rendus ici : les variantes construites ensuite par `replace` (bissection en φ hors de {0 ; 1},
+    `sec:finances_publiques-conditions` ; configuration de la fiche à ϑ = 0, `parametres_fiche`) sont des
+    explorations hors domaine assumées, antérieures à ce contrôle et hors de la marge conjointe (audit du
+    rang 6 de la ligne 15, Q2)."""
     par = replace(BASE, pi_cible=pi, n_a=n_a, nu_G=NU_G)
     if facteurs:
         par = replace(par, **{k: getattr(par, k) * f for k, f in sorted(facteurs.items())})
+    es.controler_domaine(par)
     return par
 
 
@@ -996,8 +1005,11 @@ GAINS_ENSEMBLE = ("beta", "a_pi", "eta_r")
 # 17/11/2026 (#45, M34) : à λ_w = 0,18, la lecture (c) passe 1 à 2,7826, au-delà de 2 ; à λ_w = 1, la frontière sur
 # [1 ; 3] égale celle sur [1 ; 2] à 4,5e−13 près (1,70128). Le même intervalle sert à la frontière d'un seul régime
 # de l'emploi (`frontiere_marge`), élargi à [1 ; 3] par la même décision (#130, M34) : à ϑ = 0,15, la lecture (c) du
-# régime de hausse passe 1 au-delà de 2 (une seule constante depuis #172).
-BORNES_MARGE = (1.0, 3.0)
+# régime de hausse passe 1 au-delà de 2 (une seule constante depuis #172). Borne haute ramenée à 2,9 par décision du
+# mainteneur du 01/12/2026 (#231, rang 6 de la ligne 15) : à 3, a_π = 0,5 × 3 = 1,5 sort du domaine 0 < a_π < 1,5
+# (`sec:banque_centrale-conditions`), que `parametres_socle` et les tables du moteur refusent ; la frontière (2,7831)
+# est inchangée, la bissection ne lisant à la borne haute que le côté de 1.
+BORNES_MARGE = (1.0, 2.9)
 
 
 def branches_grille() -> tuple[tuple[str, tuple[tuple[str, float], ...]], ...]:
@@ -2531,8 +2543,9 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     for nom, rayon in r["complements_socle"]:
         p(f"  {nom:24} {_f(rayon)}")
     m = r["marge_conjointe"]
+    bornes = " ; ".join(f"{b:g}".replace(".", ",") for b in BORNES_MARGE)
     p(f"Marge conjointe de {', '.join(GAINS_ENSEMBLE)} (facteur commun, lecture (c), pire des deux régimes, π̄ = 2 %) "
-      f": frontière ×{_f(m['facteur'], 4)} (bissection sur [{BORNES_MARGE[0]:g} ; {BORNES_MARGE[1]:g}]) ; à ×2 : "
+      f": frontière ×{_f(m['facteur'], 4)} (bissection sur [{bornes}]) ; à ×2 : "
       + " ; ".join(f"{regime} {_f(x['rayon'])}, {x['nature']}, période {_f(x['periode'], 1)}"
                    for regime, x in m["x2"].items()))
     p("")
