@@ -252,13 +252,13 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
 def test_ensemble_des_ecarts_fige(maquette):
-    """Liste exacte : 7 chiffres non reproduits sur 176, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    """Liste exacte : 7 chiffres non reproduits sur 186, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
     table T1, sont reproduits."""
     r = maquette.calculer()
-    assert len(r["releve"]) == 176
+    assert len(r["releve"]) == 186
     assert len(SANS_OBJET_M34) == 6 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert {x["ident"] for x in r["releve"] if not x["reproduit"]} == NON_REPRODUITS_ATTENDUS
     assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} == ECARTS_ATTENDUS
