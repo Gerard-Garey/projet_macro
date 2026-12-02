@@ -38,9 +38,13 @@ la table est un contrôle de validité (refus sinon : la republication après #1
 Dépassement : t_m = argmin g_t sur [t_0 ; N − 1], valeur −g_{t_m}/g_ref. Choc A (sans ambiguïté) :
 t_p = argmax |L_t| sur [0 ; N − 1], réduction 1 − L_{t_p+120}/L_{t_p}.
 
-**Précision publiée.** Pourcentage publié en entier : |mesuré − publié| ≤ 0,5 point (+1e−12), règle de
-`comparer` d'`outils/etat_stationnaire.py` (arrondi au plus proche, décision du 05/10/2026, point 2) ;
-indice de pas : égalité exacte. Aucune autre tolérance.
+**Précision publiée.** Pourcentage : |mesuré − publié| ≤ 0,5 × 10^(−d) point (+1e−12), d étant le nombre
+de décimales publiées, règle de `comparer` d'`outils/etat_stationnaire.py` (arrondi au plus proche,
+décision du 05/10/2026, point 2) : ±0,5 point pour un pourcentage publié en entier ; ±0,05 point pour
+les deux valeurs publiées à une décimale, part rattrapée en 120 tours et réduction 120 tours après le
+pic (décision du mainteneur du 01/12/2026 au rang 4 de #163 : à λ_e = 0,30, toutes deux s'arrondissaient
+à « 41 % », et la liaison au texte exige une occurrence par grandeur). Indice de pas : égalité exacte.
+Aucune autre tolérance.
 
 **Contrôles de validité** (verdict « non concluant » si l'un échoue) : aucun `ArretNoyau` ni
 `ArretMoteur` sur C, R et A ; paramètres du sentier égaux à ceux de la table ; L_{−1} = 0 exactement
@@ -232,8 +236,9 @@ def controles(m: Mesure) -> list[tuple[str, bool]]:
 
 
 def comparer_valeur(grandeur: str, publie: str, mesure: float) -> tuple[float, float, bool]:
-    """(écart, seuil, concordance) : pourcentage publié en entier, |écart| ≤ 0,5 point + 1e−12
-    (`comparer` d'`outils/etat_stationnaire.py`) ; indice de pas, égalité exacte."""
+    """(écart, seuil, concordance) : pourcentage, |écart| ≤ 0,5 × 10^(−d) point + 1e−12, d décimales
+    publiées (`comparer` d'`outils/etat_stationnaire.py` : 0,5 en entier, 0,05 à une décimale) ; indice
+    de pas, égalité exacte."""
     if grandeur.endswith(", pas"):
         ecart = mesure - int(publie)
         return ecart, 0.0, ecart == 0

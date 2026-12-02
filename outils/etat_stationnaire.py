@@ -173,7 +173,7 @@ class Parametres:
     lambda_H: float = 0.4
     a_pi: float = 0.5
     a_I: float = 0.25
-    lambda_e: float = 0.2
+    lambda_e: float = 0.3
     varsigma_L: float = 0.0
     varsigma_B: float = 0.0
     p_0: float = 1.0
@@ -304,7 +304,7 @@ DECLARATIONS: dict[str, tuple[str, str, str]] = {
                  "H4"),
     "a_pi": ("points de taux par point d'écart", "tab:calibration (indicative)", "BC1"),
     "a_I": ("par an, gain", "tab:calibration (indicative)", "BC2"),
-    "lambda_e": ("par an, vitesse", "tab:calibration (indicative)", "BC3"),
+    "lambda_e": ("par an, vitesse", "tab:calibration ; #163 (L. Ball, 1993, tableau III)", "BC3"),
     "varsigma_L": ("fraction, entrée de scénario", "nulle hors scénario (décision M31)", "F1"),
     "varsigma_B": ("fraction, entrée de scénario", "nulle hors scénario (décision M33)", "E11"),
     "p_0": ("u.m. par u.v.", "normalisation (numéraire), part de `macro` § 0", "sec:production"),

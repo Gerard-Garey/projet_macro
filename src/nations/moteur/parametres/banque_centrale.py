@@ -56,8 +56,26 @@ A_I = Parametre(
     domaine("a_I > 0 (sec:banque_centrale-conditions)", lambda x: x > 0.0))
 
 LAMBDA_E = Parametre(
-    "lambda_e", "λ_e", 0.2, "par an, taux de flux",
-    "tab:calibration (indicative) ; M32 ; unité P65",
+    "lambda_e", "λ_e", 0.3, "par an, taux de flux",
+    "Calé sur le haut de la fourchette du ratio de sacrifice de L. Ball, « What Determines the Sacrifice "
+    "Ratio? », NBER Working Paper 4306, mars 1993, tableau III (moyennes par pays, données "
+    "trimestrielles, de 3,0 % à 11,7 % d'une année de production par point de baisse de l'inflation "
+    "tendancielle ; OCDE, 1960 à 1991, indice des prix à la consommation, PNB ou PIB réel ; définition "
+    "p. 4-6 ; consulté le 01/12/2026). Règle : plus petit λ_e de la grille {0,20 ; 0,21 ; … ; 0,60} tel "
+    "que SR_Y^Ball ≤ 11,7 % à π̄ = 2 %, sous λ_wβ = 0,36 (M34 ; Galí, 2010, NBER WP 15758, tableau 1). "
+    "Écart déclaré à la source antérieure : λ_e = 0,30 par an, soit 0,075 par trimestre en conversion "
+    "linéaire d'une vitesse (P65), est au-dessus du consensus de gain constant rapporté par L. Gáti "
+    "(« Monetary policy & anchored expectations: an endogenous gain learning model », ECB Working Paper "
+    "2685, juillet 2022, p. 20), de 0,01 à 0,05 par trimestre : « The consensus in the literature on "
+    "estimating learning gains is that if the true model is one with constant gain learning, then the "
+    "gain lies between 0.01-0.05 » ; l'écart est de 0,025 par trimestre au-dessus de la borne haute. "
+    "Le point de référence de 0,05 est en p. 21 : « Since the estimation and calibration literature "
+    "has settled on the number 0.05 in particular as the benchmark ». Gáti rapporte en p. 20 "
+    "l'estimation de Branch et Evans (2006), 0,062 par trimestre (Branch et Evans non lus). "
+    "Lecture déclarée : π^e de BC3 est assimilée à l'ordonnée à l'origine de la règle de prévision de "
+    "Gáti (éq. 15 à 20, p. 12-13), qui s'interprète comme une anticipation de long terme, alors que π^e "
+    "sert d'anticipation à un an dans la règle de salaire. "
+    "tab:calibration ; M32 ; #163 (outils/ratio_de_sacrifice.py) ; unité P65",
     ("eq:banque_centrale-anticipation",), vitesse(_N_A))
 
 THETA_CB = Parametre(
