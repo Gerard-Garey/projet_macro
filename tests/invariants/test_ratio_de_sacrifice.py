@@ -7,7 +7,11 @@ par `outils/ratio_de_sacrifice.py` (`mesurer`), chargé par son chemin. Seuils d
 
 - T1, identité de BC3 : |Σ_{t<T}(π_{t−1} − π^e_t)/n_a − (π^e_T − π^e_0)/λ_e| ≤ 1e−11 (fraction-années,
   absolu, seuil de #131), sur la trajectoire choquée, T = H ;
-- T2, signe et profil : SR_U partiel à 120 tours > 0, et SR_U partiel à 720 tours > SR_U partiel à 120 ;
+- T2′, signe (correction prospective de T2, décision du mainteneur du 02/12/2026, #163) : SR_U partiel à
+  120 tours > 0 et SR_U(H) > 0 ; publiés sans seuil : le maximum du cumul de SR_U, son tour, et la part de
+  SR_U(H) payée à 120 tours. L'ancienne clause de profil de T2 (SR_U partiel à 720 tours > SR_U partiel à
+  120 tours, critère du 01/12/2026) reste codée, en échec attendu : elle est mal posée, le cumul oscillant
+  sous le mode lent D5 ;
 - T3, linéaire contre moteur : |SR_U(H)/SR_U^lin(∞) − 1| ≤ 1 %, régime « baisse ».
 
 Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 à T3 (non concluant sinon) ;
@@ -58,11 +62,27 @@ def test_t1_identite_de_bc3(outil, mesure, publier):
     assert abs(mesure.identite_t1) <= outil.SEUIL_T1
 
 
-def test_t2_signe_et_profil(outil, mesure, publier):
+def test_t2_prime_signe(outil, mesure, publier):
+    """T2′ (correction prospective, décision du mainteneur du 02/12/2026) : SR_U(120) > 0 et SR_U(H) > 0 ;
+    maximum du cumul de SR_U, son tour et part payée à 120 tours publiés sans seuil."""
     partiels = {T: outil.sr_u(mesure.choc, mesure.controle, T) for T in TOURS_T2}
-    publier(f"#163, T2 : SR_U partiel, λ_e = {mesure.parametres['lambda_e']:g}, π̄₀ = 2 %",
-            [f"{T} tours : {x:.4f} années-point par point" for T, x in partiels.items()])
+    maximum, tour = outil.cumul_maximal(mesure)
+    publier(f"#163, T2′ : SR_U partiel, λ_e = {mesure.parametres['lambda_e']:g}, π̄₀ = 2 %, H = {mesure.H}",
+            [*(f"{T} tours : {x:.4f} années-point par point" for T, x in partiels.items()),
+             f"H tours : {mesure.sr_u:.4f} années-point par point",
+             f"maximum du cumul (sans seuil) : {maximum:.4f}, SR_U({tour}), cumul des tours 0 à {tour - 1}",
+             f"part de SR_U(H) payée à 120 tours (sans seuil) : {partiels[120]:.4f} / {mesure.sr_u:.4f} = "
+             f"{100 * partiels[120] / mesure.sr_u:.1f} %"])
     assert partiels[120] > 0.0
+    assert mesure.sr_u > 0.0
+
+
+@pytest.mark.xfail(strict=True, reason="#163 : non tenu au critère du 01/12/2026 (2,5729 < 2,6213) : clause mal "
+                   "posée, le cumul oscille sous le mode lent D5 ; correction prospective T2′")
+def test_t2_profil_critere_du_1er_decembre(outil, mesure):
+    """Ancienne clause de profil de T2 (critère du 01/12/2026), gardée comme trace : SR_U partiel à 720 tours
+    > SR_U partiel à 120 tours."""
+    partiels = {T: outil.sr_u(mesure.choc, mesure.controle, T) for T in TOURS_T2}
     assert partiels[720] > partiels[120]
 
 
@@ -76,6 +96,8 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
     assert abs(ecart) <= outil.SEUIL_T3
 
 
+@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; VALEURS_PUBLIEES et leur texte "
+                   "republiés par le commit docs: de fin de branche (P242), qui lève cette marque")
 def test_valeurs_liees_au_texte_reproduites(outil, mesure):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
     de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`)."""

@@ -79,7 +79,7 @@ lus dans l'outil, non déplacés ; à chaque branche et chaque π̄ :
   régime puis le pire des deux, maquette en regard ; un passage de 1 dans [1 ; 2,9] est vérifié
   pour la marge publiée (pire des deux régimes ; sans passage, la publication serait « marge
   ≥ 2,9 (domaine de a_π) ») ; la frontière de chaque régime est publiée si elle est dans
-  l'intervalle, « ≥ 2,9 » sinon, sans échec (lecture de la session, audit Q1) ; la valeur de la
+  l'intervalle, « ≥ 2,9 (domaine de a_π) » sinon (un seul libellé), sans échec (lecture de la session, audit Q1) ; la valeur de la
   frontière n'est soumise à aucun seuil.
 
 Concordance avec la maquette, stabilité au pas et contrôle du registre sont des critères de la
@@ -109,11 +109,12 @@ RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "a_I", "a_pi", "lambda_e"})
 # où λ* est réelle positive ; publiés « nature non robuste, période non publiée ». Contrôlée dans
 # les deux sens dans `test_verdict_s1_sur_la_grille`. Constante de test observée (P423) : à
 # λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
-# 10 %) le devient (régime de baisse), d'où neuf cas.
+# 10 %) le devient (régime de baisse), d'où neuf cas. À λ_e = 2,7 (#163 sous Ball, 1994, PR #240),
+# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas.
 NATURE_NON_ROBUSTE = frozenset({
     ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
     ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
-    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.10)})
+    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -359,9 +360,10 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
     """Marge conjointe, mesure sans seuil (P428, § 1.4 ; décision du mainteneur du 01/12/2026) :
     facteur commun de β, a_π et η_r où ρ_c passe 1, bissection de la maquette (`frontiere`,
     `ITERATIONS_BISSECTION`) sur `BORNES_MARGE` = [1 ; 2,9], π̄ = 2 %, chaque régime puis le pire
-    des deux, maquette en regard ; un passage de 1 dans [1 ; 2,9] est vérifié pour la marge publiée,
-    le pire des deux régimes (sans passage : « marge ≥ 2,9 (domaine de a_π) » publiée, et échec) ;
-    la frontière d'un régime sans passage est publiée « ≥ 2,9 », sans échec. Aucun seuil sur la
+    des deux, maquette en regard ; sans passage de 1 dans [1 ; 2,9], la marge du pire des deux régimes
+    est publiée « ≥ 2,9 (domaine de a_π) », sans échec (amendement prospectif C5 du 02/12/2026, PR #240 ;
+    auparavant, échec), comme la frontière d'un régime sans passage (un seul libellé) ; le moteur et la
+    maquette s'accordent sur l'existence du passage. Aucun seuil sur la
     valeur de la frontière (mesure sans seuil). Lectures mises en commun entre les trois
     bissections (même facteur, même lecture, contrôles de P428 à chacune)."""
     assert maquette.BORNES_MARGE == (1.0, 2.9)
@@ -377,29 +379,28 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
     rayons = {"pire": lambda x: lire(x).rayon}
     rayons.update({r: (lambda x, r=r: lire(x).lectures[r].rayon) for r in linearisation.REGIMES})
     sans_passage = [cle for cle, rayon in rayons.items() if not rayon(bas) < 1.0 < rayon(haut)]
-    if "pire" in sans_passage:
-        publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6)",
-                ["pire : marge ≥ 2,9 (domaine de a_π)"])
-        pytest.fail("aucun passage de 1 dans [1 ; 2,9] pour la marge publiée (pire des régimes)")
     debut = time.perf_counter()
     moteur = {cle: maquette.frontiere(rayon, bas, haut) for cle, rayon in rayons.items()
               if cle not in sans_passage}
     duree = time.perf_counter() - debut
     reference = {r: maquette.frontiere_marge(r) for r in linearisation.REGIMES}
-    # Même publication sur le moteur et la maquette : passage de 1 dans [1 ; 2,9] ou « ≥ 2,9 »
-    # (`maquette.MARGE_SANS_PASSAGE`, décision du mainteneur du 01/12/2026, #163 rang 4).
-    assert all((r in moteur) == (reference[r] is not None) for r in linearisation.REGIMES), (
-        sans_passage, reference)
     reference["pire"] = maquette.marge_conjointe()["facteur"]
+    # Même publication sur le moteur et la maquette : passage de 1 dans [1 ; 2,9] ou « ≥ 2,9 (domaine de a_π) »
+    # sans échec (`maquette.MARGE_SANS_PASSAGE`, un seul libellé pour chaque régime et pour le pire des deux :
+    # décision du mainteneur du 01/12/2026, #163 rang 4 ; amendement prospectif C5 du 02/12/2026, PR #240).
+    assert all((cle in moteur) == (reference[cle] is not None) for cle in ("pire", *linearisation.REGIMES)), (
+        sans_passage, reference)
     base = socle.script().Parametres()
-    a_pi = base.a_pi * moteur["pire"]
-    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6 ; mesure sans seuil)", [
+    lignes = [
         *(f"{cle} : ×{moteur[cle]:.10f} (maquette ×{reference[cle]:.10f}, écart "
           f"{moteur[cle] - reference[cle]:+.1e})" if cle in moteur
-          else f"{cle} : marge ≥ 2,9 (domaine de a_π)" for cle in ("pire", *linearisation.REGIMES)),
+          else f"{cle} : marge {maquette.MARGE_SANS_PASSAGE}" for cle in ("pire", *linearisation.REGIMES)),
         (f"rayon à la borne haute ×{str(haut).replace('.', ',')} : pire {rayons['pire'](haut):.6f} ; bissection sur "
          f"[{bas:g} ; {haut:g}], {maquette.ITERATIONS_BISSECTION} itérations ; {len(lectures)} "
-         f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]"),
-        (f"au point frontière, a_π ≈ {a_pi:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone où le "
-         "signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
-         "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")])
+         f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]")]
+    if "pire" in moteur:
+        lignes.append(
+            f"au point frontière, a_π ≈ {base.a_pi * moteur['pire']:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone "
+            "où le signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
+            "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")
+    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6 ; mesure sans seuil)", lignes)

@@ -2775,8 +2775,11 @@ def test_131_c1_rattrapage_partiel_puis_changement_de_signe(mesure_131, c11_131,
       η = 0,01 ;
     - P3, arrivée (C11, réassertée sur les mêmes données) : |L̄_[H−12 ; H−1] + δ/a_I| ≤ ε_L = 4e−8.
 
-    Dépend de la calibration (a_I, λ_e ; #163) : un échec après recalibration est un changement de
-    résultat à rapporter, pas un test à ajuster."""
+    λ_e est figé à 0,2 par le banc de #131 (`mesure_131`, `c11_131`), non lu dans la table : le
+    recalage de λ_e pour #163 (0,30 puis 2,7 sous Ball, 1994 ; PR #240) ne change pas ce test, et
+    les propriétés P1 à P3 à la valeur de la table n'y sont pas mesurées. Dépend de a_I (table) : un
+    échec après recalibration de a_I est un changement de résultat à rapporter, pas un test à
+    ajuster."""
     essai, controle = c11_131[0.2], mesure_131[LOG, 0.2, 0.0]
     assert essai.arret is None and controle.arret is None, (essai.arret, controle.arret)
     cible = CHOC_R_HAT_C11 / (essai.a_I_pas * N_A)  # δ/a_I
