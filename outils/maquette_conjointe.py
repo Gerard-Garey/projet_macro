@@ -2240,29 +2240,33 @@ EXCLUS: dict[tuple[str, str], str] = {
                                               "la calibration indicative, non un chiffre de la maquette (le sien, "
                                               "381,6, est barré ; en vigueur : 770,2, relevé)",
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
-    # Mesures du moteur à λ_e = 0,30 (#163, rang 4 ; publiées par `tests/invariants/test_socle_complet.py`),
-    # republiées avec les chiffres de la maquette ; celles à λ_e = 0,2 sont barrées.
-    ("sec:finances_publiques-conditions", "1,0009003"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "0,0864"): "argument mesuré sur le moteur en régime linéaire, en degrés, "
-                                                     "non sur la maquette (0,0863)",
-    ("sec:finances_publiques-conditions", "1,0081410"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "4169"): "période mesurée sur le moteur, non sur la maquette",
-    ("sec:finances_publiques-conditions", "5,2"): "résidu relatif de l'identification sur le moteur (5,2e−10)",
-    ("sec:finances_publiques-conditions", "7,2"): "résidu relatif de l'identification sur le moteur (7,2e−9)",
-    ("sec:finances_publiques-conditions", "2,01"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,01e−3)",
-    ("sec:finances_publiques-conditions", "3,64"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (3,64e−3)",
-    ("sec:finances_publiques-conditions", "1,52"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (1,52e−2)",
-    ("sec:finances_publiques-conditions", "0,928"): "maximum de |Δi_CB| sur le moteur, choc de 1 %",
+    # Mesures du moteur à λ_e = 2,7 (#163, calé sous Ball (1994) ; publiées par `tests/invariants/test_socle_complet.py`),
+    # republiées avec les chiffres de la maquette ; celles à λ_e = 0,30 et 0,2 sont barrées.
+    ("sec:finances_publiques-conditions", "1,0009688"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "0,0910"): "argument mesuré sur le moteur en régime linéaire, en degrés, "
+                                                     "non sur la maquette (0,0909)",
+    ("sec:finances_publiques-conditions", "3957"): "période mesurée sur le moteur, non sur la maquette (3958)",
+    ("sec:finances_publiques-conditions", "3,7"): "résidu relatif de l'identification sur le moteur (3,7e−10)",
+    ("sec:finances_publiques-conditions", "1,0100205"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "4,9"): "résidu relatif de l'identification sur le moteur (4,9e−8)",
+    ("sec:finances_publiques-conditions", "3,6"): "écart en module entre moteur et maquette à 10 % (3,6e−6)",
+    ("sec:finances_publiques-conditions", "1,5"): "valeur de ti au pas 571 du moteur (1,5e−281), mesure de macro",
+    ("sec:finances_publiques-conditions", "923,75"): "calcul du décalage de l'arrêt, ln(10^4)/ln ρ, sur le moteur",
+    ("sec:finances_publiques-conditions", "571,25"): "arrêt prédit du moteur au choc de 1 % (1 495 − 923,75)",
+    ("sec:finances_publiques-conditions", "2,50"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,50e−3)",
+    ("sec:finances_publiques-conditions", "4,61"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,61e−3)",
+    ("sec:finances_publiques-conditions", "4,48"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,48e−2)",
+    ("sec:finances_publiques-conditions", "1,657"): "maximum de |Δi_CB| sur le moteur, choc de 1 %, pas 452 à 571",
     ("sec:finances_publiques-conditions", "0,10"): "entrée : ϑ de la variante où le signe bascule",
     # Lignes de fiches de `LIGNES_FICHES` (#116) : clé (fichier, nombre).
     ("docs/blocs/finances_publiques.md", "0,1"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,25"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,5"): "entrée : couverture φ",
-    ("docs/blocs/calibration.md", "1,0009003"): "mesure du moteur en régime linéaire (forme (L), λ_e = 0,30), non de "
+    ("docs/blocs/calibration.md", "1,0009688"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,7), non de "
                                                 "la maquette",
-    ("docs/blocs/calibration.md", "0,0864"): "argument mesuré sur le moteur en régime linéaire, en degrés, non sur la "
-                                             "maquette (0,0863)",
-    ("docs/blocs/calibration.md", "1,0081410"): "mesure du moteur en régime linéaire (forme (L), λ_e = 0,30), non de "
+    ("docs/blocs/calibration.md", "0,0910"): "argument mesuré sur le moteur en régime linéaire, en degrés, non sur la "
+                                             "maquette (0,0909)",
+    ("docs/blocs/calibration.md", "1,0100205"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,7), non de "
                                                 "la maquette",
     ("docs/blocs/calibration.md", "1,0008907"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
     ("docs/blocs/calibration.md", "1,0082166"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
@@ -2275,8 +2279,9 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/calibration.md", "1,0580"): "lecture (a) à la calibration indicative, citée comme telle",
     ("docs/blocs/calibration.md", "0,586"): "frontière en ν_H à la calibration indicative, disparue à la table T1 "
                                             "(sans objet au relevé : `instabilite17.frontiere_nu_H`)",
-    ("docs/blocs/calibration.md", "0,604"): "frontière en h à la calibration indicative, disparue à la table T1 "
-                                            "(sans objet au relevé : `instabilite17.frontiere_h`)",
+    # 0,604, frontière en h à la calibration indicative disparue à la table T1 (sans objet au relevé :
+    # `instabilite17.frontiere_h`), n'est plus exclu : à λ_e = 2,7 (#163), φ* à 10 % (`finances.phi_star.pi0.1`,
+    # relevé dans cette fiche) a la même valeur publiée, et la clé (fiche, nombre) est couverte par le relevé.
     ("docs/blocs/calibration.md", "0,924"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "
