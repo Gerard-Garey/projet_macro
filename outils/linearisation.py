@@ -1035,7 +1035,13 @@ def ecarts_au_pas(lire: Callable[[float, bool], LectureDuSocle],
 def ecart_a_la_maquette(lecture: Lecture, racines_maquette: Sequence[complex],
                         nombre: int = NOMBRE_DE_RACINES_COMPAREES) -> float:
     """max |λ_i(moteur) − λ_i(maquette)| sur les `nombre` plus grandes racines restantes, dans
-    l'ordre de `trier` (P428 ; `macro`, § 1.5)."""
+    l'ordre de `trier` (P428 ; `macro`, § 1.5).
+
+    Limite déclarée : sur une branche à racine quasi double, `lecture.restantes` est celle de
+    l'attribution identifiée ; `lire_rayon` ne contrôle la robustesse de l'attribution que sur ρ_c
+    et λ* (première restante), non sur les suivantes, qu'une autre attribution peut déplacer
+    jusqu'à `SEPARATION`, au-dessus de `SEUIL_MAQUETTE`. L'écart rendu vaut pour l'attribution
+    identifiée (`lecture.identifications`, `ecart_d_attribution`)."""
     moteur, maquette = trier(lecture.restantes)[:nombre], trier(racines_maquette)[:nombre]
     if len(moteur) < nombre or len(maquette) < nombre:
         raise ValueError(f"moins de {nombre} racines à comparer")
