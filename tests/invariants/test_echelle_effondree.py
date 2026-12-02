@@ -83,7 +83,11 @@ def espionner_le_second_temps(monkeypatch):
     return releves
 
 
-@pytest.mark.parametrize("theta_Tr", [0.35, 0.4])
+@pytest.mark.parametrize("theta_Tr", [0.35, pytest.param(0.4, marks=pytest.mark.xfail(
+    strict=True, raises=ArretMoteur,
+    reason="#163, #247 : depuis λ_e = 2,7 (décision du mainteneur du 02/12/2026), arrêt au pas "
+           "113, phase 5, bloc investissement, ti = 0 hors du domaine S6 (ϱ_L déflaté par π*, "
+           "S1, M28 : tu* explose) ; à λ_e = 0,30, arrêt déjà au pas 138, hors fenêtre"))])
 @pytest.mark.parametrize("pi", POINTS_PI)
 def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi, theta_Tr,
                                                           publier):
@@ -100,9 +104,10 @@ def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi
                 f"pas déroulés : {len(releve.pas)} ; arrêt : {arret!r}",
                 f"instances jugées au second temps (|r| > ε S) : {len(second)} ; règles et "
                 f"objets : {regles} ; max |r| / (ε (S + F)) = {pire:.3e}"])
-    assert arret is None, arret
+    assert pire <= 1.0  # critère propre au noyau, vérifié avant tout arrêt
+    if arret is not None:
+        raise arret  # « sans arrêt » : seul échec admis par la marque de θ_Tr = 0,4
     assert len(releve.pas) == NB_PAS
-    assert pire <= 1.0
 
 
 @pytest.mark.parametrize("theta_Tr", [0.2, 0.3])

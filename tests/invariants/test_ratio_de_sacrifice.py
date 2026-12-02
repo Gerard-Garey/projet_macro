@@ -96,8 +96,6 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
     assert abs(ecart) <= outil.SEUIL_T3
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; VALEURS_PUBLIEES et leur texte "
-                   "republiés par le commit docs: de fin de branche (P242), qui lève cette marque")
 def test_valeurs_liees_au_texte_reproduites(outil, mesure):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
     de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`)."""

@@ -1710,7 +1710,12 @@ def _paiements_d_avant_m36(p):
     return p["2"] + p["6"] + (p["11a"] + p["11b"] + p["11c"])
 
 
-@pytest.mark.parametrize("pi", POINTS_PI)
+@pytest.mark.parametrize("pi", [pytest.param(0.0, marks=pytest.mark.xfail(
+    strict=True, raises=AssertionError,
+    reason="#163 : depuis λ_e = 2,7 (décision du mainteneur du 02/12/2026), sous −5 % aux tours "
+           "1 à 12, i_CB = −2,1137e−5 par an au pas 14 : gardes max(0 ; ·) de E8 actives, "
+           "identité au bit de M36 rompue à ce seul pas (seuil entre λ_e = 2,6 et 2,7)")),
+    *POINTS_PI[1:]])
 def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, publier):
     """C219 (v), partie testée : sans choc, 720 pas, et sous les deux chocs de la propriété de
     `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,

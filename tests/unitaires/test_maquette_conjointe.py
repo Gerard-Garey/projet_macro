@@ -108,8 +108,6 @@ def test_rapide(deux_executions):
     assert duree < DUREE_MAX
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; chiffres de la maquette republiés dans la "
-                   "spécification par le commit docs: de fin de branche, qui lève cette marque")
 def test_releve_couvre_chaque_chiffre_recense(maquette):
     lignes = maquette.lire_spec()
     releve = maquette.releve()
@@ -137,8 +135,6 @@ def _lever_barres(ligne):
     return levee
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; chiffres de la maquette republiés dans la "
-                   "spécification par le commit docs: de fin de branche, qui lève cette marque")
 def test_chaque_chiffre_releve_a_sa_ligne(maquette):
     """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les six
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent :
@@ -631,15 +627,15 @@ def test_verdicts_des_deux_grilles(maquette):
 # π̄ = 0, 2,89e−3 à 2 %, 1,05e−2 à 10 %). L'amas compte 8 racines dans J et J_var aux six cas, à E2 comme à E3.
 # Toutes les autres racines sont appariées à `TOL_APPARIEMENT` ; `TOL_RACINE_MULTIPLE` (1e−7) reste réservé au
 # comptage des racines en 1/Γ̄ retirées (décision du mainteneur du 01/12/2026, #243). Pire appariement à λ_e de la
-# table (0,30), h = 1e−6 : à π̄ = 0, 9,74e−8 (hausse) et 1,015e−7 (baisse), sur la paire 0,190 ± 0,245i et
-# 0,192 ± 0,248i (module ≈ 0,31) ; 2,1e−8 à 2 % ; 2,1e−8 à 10 % (racine réelle 0,9902) ; marge 9,85 sous
-# `TOL_APPARIEMENT` (mesures du 01/12/2026 ; à λ_e = 0,2 : 9,60e−8 et 9,86e−8 à π̄ = 0, et non 9,36e−8 et 9,78e−8
-# publiés le 17/11/2026, écart non expliqué). C'est du bruit des différences finies, sensible au pas (à π̄ = 0,
+# table (2,7, #163 sous Ball (1994)), h = 1e−6 : à π̄ = 0, 9,85e−8 (hausse) et 1,091e−7 (baisse), sur les paires
+# 0,148 ± 0,270i et 0,109 ± 0,283i (module ≈ 0,30) ; 2,5e−8 à 2 % ; 8,3e−9 à 10 % ; marge 9,17 sous
+# `TOL_APPARIEMENT` (mesures du 02/12/2026 ; à λ_e = 0,30 : 9,74e−8 et 1,015e−7 à π̄ = 0, marge 9,85 ; à
+# λ_e = 0,2 : 9,60e−8 et 9,86e−8, et non 9,36e−8 et 9,78e−8 publiés le 17/11/2026, écart non expliqué). C'est du bruit des différences finies, sensible au pas (à π̄ = 0,
 # baisse, λ_e = 0,30 : 2,1e−8 à `PAS_RELATIF` = 1e−5, 2,8e−6 à 1e−7 ; mesures de `macro` et de `monnaie`), J et
 # J_var ayant le même spectre hors des racines retirées.
 SEUIL_AMAS_NUL = 1e-5
 RACINES_DE_L_AMAS_NUL = 8
-# Décision du mainteneur du 01/12/2026 (#243) : 9,8 fois le pire écart mesuré (1,015e−7), 470 fois sous la plus petite
+# Décision du mainteneur du 01/12/2026 (#243) : 9,17 fois le pire écart mesuré (1,091e−7 à λ_e = 2,7), 470 fois sous la plus petite
 # distance entre racines distinctes de J_var hors amas nul et hors 1/Γ̄ (4,77e−4, mesure de `monnaie`, douze cas) :
 # l'appariement glouton ne peut confondre deux racines distinctes.
 TOL_APPARIEMENT = 1e-6
@@ -1160,12 +1156,14 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
     with pytest.raises(ValueError):
         s("ouvert ~~0,1 et rien")
     # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)), puis 0,282 et 0,620 (λ_e = 0,2, avant la
-    # calibration de #163), n'y sont écrits que barrés ; 0,270 et 0,615 en vigueur (λ_e = 0,30).
+    # calibration de #163), puis 0,270 et 0,615 (λ_e = 0,30), n'y sont écrits que barrés ; 0,244 et 0,604 en vigueur
+    # (λ_e = 2,7, #163 sous Ball (1994)).
     fiches = maquette.lire_fiches()
     recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
     fiche9 = "docs/blocs/finances_publiques.md"
-    assert {(fiche9, "0,270"), (fiche9, "0,615")} <= recenses
-    assert not {(fiche9, "0,286"), (fiche9, "0,632"), (fiche9, "0,282"), (fiche9, "0,620")} & recenses
+    assert {(fiche9, "0,244"), (fiche9, "0,604")} <= recenses
+    assert not {(fiche9, "0,286"), (fiche9, "0,632"), (fiche9, "0,282"), (fiche9, "0,620"), (fiche9, "0,270"),
+                (fiche9, "0,615")} & recenses
     assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
 
 

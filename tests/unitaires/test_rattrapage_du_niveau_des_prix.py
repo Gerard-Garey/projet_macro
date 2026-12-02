@@ -92,22 +92,18 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("x, pas", "342").search("pas 342,5") and _motif("x, pas", "342").search("pas 342, puis")
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; valeurs publiées republiées par le commit "
-                   "docs: de fin de branche (P242), qui lève cette marque")
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
     assert all(tenu for _, tenu in outil.controles(mesure)), outil.controles(mesure)
     lignes = outil.table(mesure)
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
-    assert seuils == {"40,9": 0.05 + 1e-12, "80": 0.5 + 1e-12, "17": 0.5 + 1e-12, "41,3": 0.05 + 1e-12}
+    assert seuils == {"50,0": 0.05 + 1e-12, "81": 0.5 + 1e-12, "12": 0.5 + 1e-12, "83,5": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
     assert outil.executer(mesure, strict=True) == 0
     assert "Verdict : reproduit" in capsys.readouterr().out
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; valeurs publiées republiées par le commit "
-                   "docs: de fin de branche (P242), qui lève cette marque")
 def test_codes_de_discordance_et_de_non_concluant(outil, mesure, capsys):
     """Code 1 si une valeur s'écarte (pas du pic décalé d'un pas), 2 si un contrôle de validité
     échoue (arrêt capté) ; sans `--strict`, 0."""

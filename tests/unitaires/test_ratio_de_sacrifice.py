@@ -109,8 +109,6 @@ def test_lambda_e_de_la_table_retenu_par_la_courbe_publiee(outil):
     assert script.Parametres().lambda_e == lam
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : λ_e recalé sous Ball (1994) ; valeur publiée de tab:calibration "
-                   "republiée par le commit docs: de fin de branche (P242), qui lève cette marque")
 def test_lambda_e_publie_egal_a_la_table(outil):
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     (_, _, publie, _, _), = [v for v in outil.VALEURS_PUBLIEES if v[4] == "P"]
