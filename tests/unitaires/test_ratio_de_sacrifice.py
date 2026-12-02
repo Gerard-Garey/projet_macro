@@ -31,6 +31,8 @@ import pytest
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.noyau.diagnostics import ArretNoyau
+from nations.scenarios.initial import EchelleNonRepresentable, Normalisation, NormalisationHorsDomaine
+from nations.scenarios.stationnaire import ConditionViolee, EtatStationnaireInexistant
 
 RACINE = Path(__file__).resolve().parents[2]
 SPECIFICATION = RACINE / "docs" / "specification" / "nations_et_marches.tex"
@@ -285,7 +287,28 @@ def test_verdict_tenu_qualifie_par_c4_bis(outil):
     """C4 bis, publié sans seuil : une branche de sensibilité au-dessus de la borne qualifie le verdict tenu,
     sans le changer."""
     assert outil.verdict_tenu([]) == "tenu"
-    assert outil.verdict_tenu(["a_pi ×2", "a_I ×2"]) == "tenu, non robuste à a_pi ×2, a_I ×2"
+    assert outil.verdict_tenu(["a_π ×2"]) == "tenu, non robuste à a_π ×2"
+    # libellé publié mot pour mot (fiche de la banque centrale, annotation du 02/12/2026)
+    assert outil.verdict_tenu(["a_π ×2", "a_I ×2"]) == "tenu, non robuste à a_π ×2 et a_I ×2"
+    assert outil.verdict_tenu(["a_π ×0.5", "a_π ×2", "a_I ×2"]) == "tenu, non robuste à a_π ×0.5, a_π ×2 et a_I ×2"
+    assert [outil.LIBELLES_TYPOGRAPHIQUES[nom] for nom, _ in outil.BRANCHES_DE_SENSIBILITE] == [
+        "a_π", "a_π", "a_I", "a_I"]
+
+
+def test_verdict_de_la_courbe_publiee_exige_les_conditions_de_c3(outil, monkeypatch):
+    """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` exige, comme le
+    verdict tenu de `--grille`, une courbe sans remontée (M1) et un λ retenu au plus `LAMBDA_MAXIMAL`."""
+    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    assert outil.retenu_par_la_courbe_publiee(lam)
+    assert not outil.retenu_par_la_courbe_publiee(lam + 0.1)
+    # remontée sous la borne, sans effet sur le point retenu (2,7, premier franchissement) : refusé
+    monkeypatch.setattr(outil, "COURBE_PUBLIEE", ((0.2, 5.0), (2.7, 2.9), (3.0, 2.5), (3.1, 2.8)))
+    assert outil.regle(outil.COURBE_PUBLIEE) == (2.7, 2.7) and outil.remontees(outil.COURBE_PUBLIEE) == [3.1]
+    assert not outil.retenu_par_la_courbe_publiee(2.7)
+    # seul le contrôle M tient la borne : λ retenu 5 > 4, refusé
+    monkeypatch.setattr(outil, "COURBE_PUBLIEE", ((0.2, 5.0), (4.0, 3.0), (5.0, 2.0), (6.0, 1.0)))
+    assert outil.regle(outil.COURBE_PUBLIEE) == (5.0, 5.0) and outil.remontees(outil.COURBE_PUBLIEE) == []
+    assert not outil.retenu_par_la_courbe_publiee(5.0)
 
 
 def test_main_code_2_courbe_non_monotone_au_point_retenu_inchange(outil, grille_substituee, monkeypatch, capsys):
@@ -308,12 +331,17 @@ def test_main_code_2_courbe_non_monotone_au_point_retenu_inchange(outil, grille_
 
 
 def test_main_code_2_sur_refus_type_seulement(outil, monkeypatch, capsys):
-    """Un refus typé (outil de S1, script de l'état stationnaire, noyau, moteur, `MesureRefusee` de l'outil) est
+    """Un refus typé (outil de S1, script de l'état stationnaire, couche des scénarios, noyau, moteur,
+    `MesureRefusee` de l'outil) est
     non concluant ; toute autre exception, `ValueError` non identifiée comprise (m-d), est un défaut de l'outil
     et remonte."""
     socle, lin, _ = outil.modules()
     for refus in (lin.RacineNonAttribuable("essai"), ArretMoteur("essai"), ArretNoyau("essai"),
-                  socle.script().HorsDomaine("essai"), outil.MesureRefusee("essai")):
+                  socle.script().HorsDomaine("essai"), socle.script().ReferenceNonPubliee(0.02, 12, -1e-3),
+                  EtatStationnaireInexistant((ConditionViolee("essai", 0.0, "essai"),)),
+                  NormalisationHorsDomaine("essai"),
+                  EchelleNonRepresentable(Normalisation(1.0, 1.0, 1.0), "essai", float("nan")),
+                  outil.MesureRefusee("essai")):
         def lever(strict, refus=refus):
             raise refus
         monkeypatch.setattr(outil, "executer_defaut", lever)

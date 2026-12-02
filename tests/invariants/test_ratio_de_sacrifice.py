@@ -11,7 +11,7 @@ par `outils/ratio_de_sacrifice.py` (`mesurer`), chargé par son chemin. Seuils d
   120 tours > 0 et SR_U(H) > 0 ; publiés sans seuil : le maximum du cumul de SR_U, son tour, et la part de
   SR_U(H) payée à 120 tours. L'ancienne clause de profil de T2 (SR_U partiel à 720 tours > SR_U partiel à
   120 tours, critère du 01/12/2026) reste codée, en échec attendu : elle est mal posée, le cumul oscillant
-  sous le mode lent D5 ;
+  sous la paire dominante complexe ;
 - T3, linéaire contre moteur : |SR_U(H)/SR_U^lin(∞) − 1| ≤ 1 %, régime « baisse ».
 
 Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 à T3 (non concluant sinon) ;
@@ -77,8 +77,8 @@ def test_t2_prime_signe(outil, mesure, publier):
     assert mesure.sr_u > 0.0
 
 
-@pytest.mark.xfail(strict=True, reason="#163 : non tenu au critère du 01/12/2026 (2,5729 < 2,6213) : clause mal "
-                   "posée, le cumul oscille sous le mode lent D5 ; correction prospective T2′")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#163 : non tenu au critère du 01/12/2026 (2,5729 < 2,6213) : clause mal "
+                   "posée, le cumul oscille sous la paire dominante complexe ; correction prospective T2′")
 def test_t2_profil_critere_du_1er_decembre(outil, mesure):
     """Ancienne clause de profil de T2 (critère du 01/12/2026), gardée comme trace : SR_U partiel à 720 tours
     > SR_U partiel à 120 tours."""
