@@ -3,7 +3,9 @@
 **Verdict** : « S1 tenu sur le moteur », visa du mainteneur du 01/12/2026 (P421) : ρ_c < 1 − 1e−6
 à chacune des 31 branches (29 de G et ζ ×0,5 et ×2) et à chacun des trois π̄, pire des deux
 régimes de l'emploi ; pire branche « vitesses ×0,5 » à π̄ = 0, ρ_c = 0,99882480 (mesure du
-rang 6, publiée par `test_verdict_s1_sur_la_grille`).
+rang 6, à λ_e = 0,2). Republié à λ_e = 0,30 (#163, visa du mainteneur du 02/12/2026) : « < 1 » à
+toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936 (publiée par
+`test_verdict_s1_sur_la_grille`).
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
@@ -19,10 +21,12 @@ rang 6, publiée par `test_verdict_s1_sur_la_grille`).
   contrôlée dans les deux sens : une racine réelle hors de la liste, ou un cas de la liste
   redevenu complexe, fait échouer le test (audit n1).
 
-**Constat** : séparation minimale des racines déclarées 1,14e−4 (seuil 1e−4), λ_w ×2, π̄ = 10 %,
-régime de hausse, racine de E^CB (publiée par `test_controles_de_p428_a_chaque_branche`).
+**Constat à λ_e = 0,2** (publié jusqu'à #163, remplacé) : séparation minimale des racines déclarées
+1,14e−4 (seuil 1e−4), λ_w ×2, π̄ = 10 %, régime de hausse, racine de E^CB. À λ_e = 0,30 : séparation
+minimale 1,126e−5 (a_I ×0,5, π̄ = 10 %, baisse, E^CB), publiée par
+`test_controles_de_p428_a_chaque_branche`.
 
-**À λ_e = 0,30** (calibration de #163, rang 4 ; verdict soumis au visa du mainteneur) : sous
+**À λ_e = 0,30** (calibration de #163, rang 4 ; verdict visé par le mainteneur le 02/12/2026) : sous
 l'ancien critère de séparation, la branche « a_I ×0,5 » à π̄ = 10 % était refusée (E^CB à
 4,884e−5 de la racine voisine en hausse, 1,126e−5 en baisse) : « S1 non établi », verdict qui reste
 publié. Sous le contrôle de robustesse de l'attribution (décision du mainteneur du 01/12/2026,
