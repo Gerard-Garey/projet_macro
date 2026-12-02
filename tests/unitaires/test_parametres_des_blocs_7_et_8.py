@@ -38,7 +38,7 @@ ATTENDUS = {
     "varpi_L": (0.02, "par an, taux de flux"), "varpi_D": (0.01, "par an, taux de flux"),
     "vartheta": (0.15, "fraction"),
     "a_pi": (0.5, "sans dimension"), "a_I": (0.25, "par an, taux de flux"),
-    "lambda_e": (0.2, "par an, taux de flux"), "theta_CB": (0.0, "fraction"),
+    "lambda_e": (2.7, "par an, taux de flux"), "theta_CB": (0.0, "fraction"),
     "pi_etoile": (0.02, "par an, taux de croissance"),
     "r_bar": (0.01, "par an, taux de croissance"),
 }

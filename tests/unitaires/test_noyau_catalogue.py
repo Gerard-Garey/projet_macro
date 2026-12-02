@@ -275,3 +275,11 @@ def test_secteurs_des_termes_derives_des_colonnes():
     t_f = cat.LIGNE["7"].termes[1]
     double = dataclasses.replace(t_f, colonne_moins="banque_centrale")
     assert (double.secteur_plus, double.secteur_moins) == ("etat", "banque_centrale")
+
+
+def test_bilan_des_menages_depots_et_titres_seuls():
+    """Garde du critère V_H = D_H au socle (#215) : le bilan des ménages ne compte que D_H et B_H,
+    à l'actif. Avec B_H nul au bit à chaque pas (`test_stationnarite_du_socle_complet`,
+    `NULLES_AU_BIT`), V_H = D_H exactement, et les deux écritures de Y_o (YD − i_D V_H/n_a,
+    YD − i_D D_H/n_a) coïncident. Un poste de plus (billets au J5, actifs au J6) rouvre le critère."""
+    assert cat.POSTES_DU_BILAN["menages"] == (("D_H", 1.0), ("B_H", 1.0))

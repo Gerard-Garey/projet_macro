@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -63,9 +63,18 @@ Maquette linéarisée de la boucle conjointe des blocs 2 à 9, écrite depuis le
 
 ```bash
 uv run python outils/maquette_conjointe.py [--json FICHIER]
+uv run python outils/maquette_conjointe.py --motifs-m27 [--json FICHIER]
 ```
 
-Codes de sortie : 0 si chaque carte tient son point fixe, trouve sa racine nominale, garde la variété des identités invariante, ne franchit aucun coude et n'a, en 1/Γ̄, que les racines déclarées des stocks tenus en niveau, quels que soient les écarts aux valeurs publiées (ils sont publiés) ; 2 sinon ; sortie identique à l'octet d'une exécution à l'autre ; les tests sont dans `tests/unitaires/test_maquette_conjointe.py`.
+Codes de sortie : 0 si chaque carte tient son point fixe, trouve sa racine nominale, garde la variété des identités invariante, ne franchit aucun coude et n'a, en 1/Γ̄, que les racines déclarées des stocks tenus en niveau, quels que soient les écarts aux valeurs publiées (ils sont publiés) ; 2 sinon ; sortie identique à l'octet d'une exécution à l'autre ; les tests sont dans `tests/unitaires/test_maquette_conjointe.py`. Une marge conjointe sans passage de 1 sur l'intervalle de bissection est publiée « ≥ 2,9 (domaine de a_π) », sans échec. `--motifs-m27` ne mesure que le critère de l'issue #190 (motifs de la décision M27 à la table T1, décision P458) : code 0 si les contrôles de ce critère sont tenus, 2 sinon ; les conditions d'arrêt constatées sont publiées sans changer le code de sortie.
+
+Ratio de sacrifice d'une désinflation sur le socle complet et calibration de λ_e (issue #163 ; source : L. Ball, 1994, chapitre 5 de *Monetary Policy*, tableau 5.3, p. 170, borne de 2,92 % d'une année de production par point) : SR_U, SR_Y, SR_Y^Ball et k_O à π̄₀ = 2 % (avec verdicts) et 10 % (sans verdict), forme linéaire, sensibilité à a_π et a_I, mode identifié D5 ; `--grille` applique la règle de choix sur la grille G′ = {0,20 ; 0,30 ; … ; 4,00}, contrôlée en monotonie sur {5 ; 6 ; … ; 12} (plusieurs minutes) :
+
+```bash
+uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]
+```
+
+Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1) ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
 
 Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre ; issue #66) :
 
@@ -74,6 +83,14 @@ uv run python outils/contre_epreuve_financement.py [--json FICHIER] [--chrono]
 ```
 
 Code de sortie 0 si les contrôles internes (sentier stationnaire, homogénéité, convergence de Newton, dérivabilité, seuil de λ_ti encadré par sa grille) passent, 2 sinon ; les écarts aux valeurs publiées sont publiés, jamais bloquants ; sortie identique à l'octet hors `--chrono`. La concordance des deux écritures des variantes est vérifiée par `tests/unitaires/test_concordance_maquettes.py`.
+
+Rattrapage du niveau des prix après un choc sur le taux neutre d'ouverture et un choc d'anticipation, sur le socle complet : les sept valeurs de l'énoncé destiné au joueur (`sec:banque_centrale-restitution`), avec les paramètres lus dans la table (issue #236) :
+
+```bash
+uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]
+```
+
+Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
 
 Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, commit, image, coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble et par image ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issue #105). Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
