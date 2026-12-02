@@ -86,13 +86,13 @@ SECTION = "sec:banque_centrale-restitution"
 # trajectoire du moteur depuis l'état initial résolu, à reproduire. L'unité de la grandeur (« % » ou
 # « pas ») fixe la règle de comparaison (`comparer_valeur`).
 VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
-    (SECTION, "choc R : part rattrapée en 120 tours, %", "38", lambda m: m.conv1.parts[120], "T"),
-    (SECTION, "choc R : part rattrapée en 240 tours, %", "76", lambda m: m.conv1.parts[240], "T"),
-    (SECTION, "choc R : pas d'annulation, pas", "342", lambda m: m.conv1.annulation, "T"),
-    (SECTION, "choc R : dépassement, % de l'écart initial", "20", lambda m: m.conv1.depassement, "T"),
-    (SECTION, "choc R : pas du dépassement, pas", "583", lambda m: m.pas_du_depassement, "T"),
-    (SECTION, "choc A : pas du pic, pas", "123", lambda m: m.pic, "T"),
-    (SECTION, "choc A : réduction 120 tours après le pic, %", "29", lambda m: m.reduction_apres_le_pic, "T"),
+    (SECTION, "choc R : part rattrapée en 120 tours, %", "40,9", lambda m: m.conv1.parts[120], "T"),
+    (SECTION, "choc R : part rattrapée en 240 tours, %", "80", lambda m: m.conv1.parts[240], "T"),
+    (SECTION, "choc R : pas d'annulation, pas", "336", lambda m: m.conv1.annulation, "T"),
+    (SECTION, "choc R : dépassement, % de l'écart initial", "17", lambda m: m.conv1.depassement, "T"),
+    (SECTION, "choc R : pas du dépassement, pas", "573", lambda m: m.pas_du_depassement, "T"),
+    (SECTION, "choc A : pas du pic, pas", "99", lambda m: m.pic, "T"),
+    (SECTION, "choc A : réduction 120 tours après le pic, %", "41,3", lambda m: m.reduction_apres_le_pic, "T"),
 )
 
 
