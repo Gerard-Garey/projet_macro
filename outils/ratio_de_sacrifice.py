@@ -740,7 +740,8 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
         print(f"  écart des régimes : SR_U^lin(∞) hausse − baisse = {h - bs:+.2e}")
     print(f"  SR_Y(H) = {m.sr_y:.4f} % d'une année de production par point (100 Σ_t<H ln(y_c/y)/n_a, y réalisée, "
           f"fenêtre [0 ; H − 1]) ; SR_Y(H′) = {m.sr_y_prime:.4f}")
-    print(f"  k_O = SR_Y/SR_U = {m.sr_y / m.sr_u:.4f} (sans seuil ; Blinder, 1987, 2,5, rapporté par Ball, 1993, p. 3)")
+    print(f"  k_O = SR_Y/SR_U = {m.sr_y / m.sr_u:.4f} (sans seuil ; coefficient de la loi d'Okun de 2,5 "
+          "qu'applique Ball, 1993, p. 3, au ratio de 2,1 points de chômage par point d'inflation de Blinder, 1987)")
     bl = m.ball
     print(f"  SR_Y^Ball = {_f(bl.valeur)} % d'une année de production par point (Ball, 1993, p. 4-6, transposée) : "
           f"t_c = {bl.t_c} ({bl.regle}) ; TI_−1 = {_f(bl.ti_pic, '.6f')} ; TI_tc = {_f(bl.ti_creux, '.6f')} ; "
