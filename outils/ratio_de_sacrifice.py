@@ -4,8 +4,9 @@ ligne 15 bis).
 **Objet.** Mesure le coût d'une baisse permanente d'un point de la cible π* (choc de cible, Δ = 1 point,
 0,01 par an), en chômage (SR_U) et en production (SR_Y, SR_Y^Ball), sur le moteur complet et sur sa forme
 linéaire ; applique la règle de choix de λ_e (critères de `monnaie`, écrits avant l'essai et approuvés par
-le mainteneur le 01/12/2026, sous son visa a priori, P454 ; décisions D1 à D6 du même jour). Seul λ_e
-est calibré (D1) : a_π et a_I restent ceux de la table.
+le mainteneur le 01/12/2026, sous son visa a priori, P454 ; décisions D1 à D6 du même jour ; réouverture
+sous Ball (1994), critères C1 à C6 écrits avant l'essai et approuvés le 02/12/2026, option (a), PR #240).
+Seul λ_e est calibré (D1) : a_π et a_I restent ceux de la table, λ_w β = 0,36 (M34).
 
 **Banc** : socle complet (blocs 2 à 9 réels, table T1, ν_G = 1,15, BC2 sous la forme en logarithme, bloc 8
 réel, n_a = 12), état initial résolu à π̄₀ (`tests/invariants/socle_partiel.py`, chargé par son chemin),
@@ -24,7 +25,7 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
 - SR_U(H) = Σ_{t<H} (U_t − U_{t,c})/(n_a Δ), années-point de chômage par point de désinflation, Δ = 0,01 ;
 - SR_Y(H) = 100 Σ_{t<H} ln(y_{t,c}/y_t)/n_a, % d'une année de production par point (Δ = 1 point) ;
   y : production réalisée (u.v. par pas) ; k_O = SR_Y/SR_U, sans seuil ;
-- SR_Y^Ball : définition de L. Ball (1993, p. 4-6) transposée (§ 2.4 des critères) : x_t = (P_t/P_{t−1})^{n_a}
+- SR_Y^Ball : définition de L. Ball (1994, p. 157 et 160-161) transposée (§ 2.4 des critères, C1) : x_t = (P_t/P_{t−1})^{n_a}
   − 1 en points (x_t stationnaire, lu sur le registre passé, pour t < 0) ; TI_t, moyenne de x sur
   [t − 13 ; t + 13] ; pic au tour −1 ; creux t_c : premier t ≥ 13 tel que TI_t < TI_s pour tout
   s ∈ [t − 12 ; t + 12] ∖ {t} et TI_t ≤ TI_{−1} − 0,5 Δ, cherché tant que TI_{t+12} existe ; à défaut,
@@ -44,33 +45,57 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
 **Contrôles** (non concluant si l'un échoue) : R0, |U_{t,c} − U^eq| ≤ 1e−12 sur [0 ; H − 1] ; R1,
 |SR(H) − SR(H′)| ≤ 1e−3 SR(H), H′ = ⌈0,75 H⌉, pour SR_U et SR_Y ; R2, |SR_U^lin(∞) − SR_U^lin(H)|
 ≤ 1e−3 SR_U^lin(∞) ; R3, |U_{H−1} − U_{H−1,c}| ≤ 1e−6 et |ln(y_{H−1}/y_{H−1,c})| ≤ 1e−6 ; R4, aucun
-`ArretNoyau` ni `ArretMoteur` ni refus ; charge de U sur le vecteur nominal ≤ 1e−6.
+`ArretNoyau` ni `ArretMoteur` ni refus ; charge de U sur le vecteur nominal ≤ 1e−6. R2 et la charge
+nominale portent sur la forme linéaire : exigés à π̄₀ = 2 % ; mesurés et publiés à 10 % ; sur les points
+de grille (`--grille`) et les branches de sensibilité, mesurés sans forme linéaire, seuls R0, R1, R3, R4
+et le creux de SR_Y^Ball sont exigés.
 
-**Verdicts** (à π̄₀ = 2 %) : borne de la règle, SR_Y^Ball ≤ 11,7 % ; T3, |SR_U(H)/SR_U^lin(∞) − 1| ≤ 1 %
-(régime « baisse ») ; sensibilité, |SR_U^branche/SR_U^réf − 1| ≤ 1 % aux branches a_π et a_I ×0,5 et ×2 ;
-mode identifié D5, |λ| < 1 − 1e−6. À π̄₀ = 10 %, les mêmes grandeurs sont publiées sans verdict.
+**Verdicts** (à π̄₀ = 2 %) : borne de la règle, SR_Y^Ball ≤ 2,92 % (C2) ; T3, |SR_U(H)/SR_U^lin(∞) − 1|
+≤ 1 % (régime « baisse ») ; sensibilité, |SR_U^branche/SR_U^réf − 1| ≤ 1 % aux branches a_π et a_I ×0,5
+et ×2, contrôles R0 à R4 exigés sur chaque branche ; mode identifié D5, |λ| < 1 − 1e−6. C4 bis, publié
+sans seuil : SR_Y^Ball aux mêmes branches ; si une branche dépasse la borne, le verdict tenu se publie
+« tenu, non robuste à <branche> ». C6, publié sans seuil : t_c en tours, en regard des 2 à 29 trimestres de
+Ball (1994, tableau 5.1, p. 167), k_O, les quatre grandeurs de `jeu`. À π̄₀ = 10 %, les mêmes grandeurs
+sont publiées sans verdict. Hypothèse déclarée : le ratio est supposé invariant à Δ (Ball exige une
+baisse d'au moins 2 points).
 
 **Mode identifié D5** : racine réelle positive restante (hors racines déclarées) de plus grand module
 (règle d'identification de l'outil, déclarée : à la calibration indicative, elle rend les trois valeurs de
 `macro`, 0,996933, 0,996188 et 0,995840 à 0, 2 et 10 %) ; publiée à 1e−8 aux trois π̄ et par régime, avec
 ses charges (vecteurs normés à 1 en norme infinie), son conditionnement, sa sensibilité à λ_ti, a_I et λ_e
-×0,5 et ×2, et la plus grande racine restante hors de la dominante, qui signale une coalescence en paire
-complexe (λ_ti ×2).
+×0,5 et ×2, et la racine suivante (plus grande racine restante hors de la dominante et de D5), qui signale
+une coalescence d'autres racines en paire complexe (λ_ti ×2). Révision prospective de la règle (décision du
+mainteneur du 02/12/2026) : sur une branche, si la plus grande racine réelle positive restante est sous la
+fenêtre de coalescence [v − s ; d + s] (d et v : D5 et sa voisine réelle à la référence, même π̄ et même
+régime ; s = d − v), D5 a coalescé avec sa voisine réelle : la paire complexe restante de plus grand module
+dans la fenêtre et de partie imaginaire au plus s (garde de coalescence, qui écarte une paire étrangère de
+la fenêtre), hors de la paire dominante, est publiée (module, argument) avec la mention « D5 coalescé
+avec sa voisine réelle » (cas de λ_ti ×0,5 à 2 %), au lieu de la plus grande racine réelle positive restante.
+À la référence, D5 s'identifie sans fenêtre (règle réelle) ; sans voisine réelle, ou si s = 0, la fenêtre
+est publiée « — » et seule la détection de coalescence est désactivée sur les branches.
 
 **Quatre grandeurs de `jeu`** (critère 19 (e) (ii), précision prospective) : écart transitoire e_t,
 (π_t − π_{t,c}) + Δ pour le glissement π_t = P_t/P_{t−12} − 1, ln(y_t/y_{t,c}) pour la production ; cran
 de 0,1 point (glissement) et 0,1 % (production) ; e_60 ; t*, premier tour à partir duquel |e_t| < 1 cran
 jusqu'à H − 1 ; parts de SR_U et SR_Y payées aux tours 60 et 120, pic du chômage, tour des 90 % de SR_U(H) ;
-dépassement après le premier changement de signe de e_t (signe, ampleur maximale, tour).
+dépassement après le premier changement de signe de e_t (signe, ampleur maximale, tour), cherché parmi
+les seuls e_t de signe opposé au signe initial.
 
-**Règle de choix** (`--grille`) : G_λ = {0,20 ; 0,21 ; … ; 0,60} ; λ_e retenu = min{λ ∈ G_λ :
-SR_Y^Ball(λ′) ≤ 11,7 % pour tout λ′ ≥ λ de G_λ}, sur la valeur non arrondie ; s'il diffère du premier
-point qui tient la borne (non-monotonie), non concluant (arrêt pour rapport). La courbe publiée par la
-dernière exécution est `COURBE_PUBLIEE` (valeurs à six décimales) ; le test unitaire vérifie, sans
-réexécuter la grille, que la règle appliquée à cette courbe rend λ_e de la table.
+**Règle de choix** (`--grille`, C3) : G′ = {0,20 ; 0,30 ; … ; 4,00}, 39 points, complétée du contrôle de
+monotonie M = {5 ; 6 ; … ; 12} ; λ_e retenu = min{λ ∈ G′ : SR_Y^Ball(λ′) ≤ 2,92 % pour tout λ′ ≥ λ de
+G′ ∪ M}, sur la valeur non arrondie ; si la courbe remonte entre deux points consécutifs de G′ ∪ M
+(courbe non monotone, même sans effet sur le point retenu ; un λ retenu différent du premier point qui
+tient la borne en est un cas), ou si λ retenu dépasse 4, non concluant (arrêt pour rapport). La courbe
+publiée par la dernière exécution est `COURBE_PUBLIEE` (G′ puis M, valeurs à six décimales) ; le test
+unitaire vérifie, sans réexécuter la grille, que la règle appliquée à cette courbe rend λ_e de la table.
+Règle antérieure, gardée comme trace (verdict « tenu » à λ_e = 0,30, publié, P454) : G_λ = {0,20 ; 0,21 ;
+… ; 0,60}, borne 11,7 % de L. Ball, NBER WP 4306, 1993, tableau III, source antérieure, à l'échelle d'un
+trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est exactement 4).
 
 **Commande** : `uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]`. Codes de sortie sous
-`--strict` : 0 tenu, 1 non tenu, 2 non concluant ; sans `--strict`, toujours 0.
+`--strict` : 0 tenu, 1 non tenu, 2 non concluant (refus typé du moteur ou de l'outil de S1 compris) ; sans
+`--strict`, toujours 0. Refus typés : `LinearisationRefusee` (outil de S1), `HorsDomaine` (script de l'état
+stationnaire), `ArretNoyau`, `ArretMoteur` et `MesureRefusee` (outil) ; toute autre exception remonte.
 
 **Liaison au texte (P242, étendue).** `VALEURS_PUBLIEES` porte λ_e retenu, SR_U, SR_Y et SR_Y^Ball à 2 % ;
 `tests/unitaires/test_ratio_de_sacrifice.py` vérifie qu'elles figurent hors de `\\barre{…}` dans leur
@@ -111,8 +136,17 @@ DELTA = 0.01  # baisse de la cible, fraction par an (1 point)
 PI_CRITERE = 0.02  # π̄₀ du critère
 PI_PUBLIE = 0.10  # π̄₀ publié sans critère
 POINTS_PI_D5 = (0.0, 0.02, 0.10)
-GRILLE = tuple(round(0.20 + 0.01 * k, 2) for k in range(41))  # G_λ, par an, 41 points
-BORNE_BALL = 11.7  # % d'une année de production par point (Ball, 1993, tableau III, maximum)
+GRILLE = tuple(round(0.20 + 0.10 * k, 2) for k in range(39))  # G′, par an, 39 points (C3)
+GRILLE_MONOTONIE = tuple(float(k) for k in range(5, 13))  # M, contrôle de monotonie, par an (C3)
+LAMBDA_MAXIMAL = 4.0  # point retenu au-delà : arrêt pour rapport (C3)
+# C2 : % d'une année de production par point de baisse de l'inflation tendancielle. L. Ball, « What
+# Determines the Sacrifice Ratio? », chap. 5 de N. G. Mankiw (dir.), *Monetary Policy*, University of
+# Chicago Press pour le NBER, 1994 (NBER c8332), tableau 5.3, p. 170 : données trimestrielles, maximum des
+# neuf moyennes par pays (Allemagne, 2,92) ; définitions p. 157 et 160-161 ; vérifié sur le PDF du NBER le
+# 02/12/2026. Source antérieure, à l'échelle d'un trimestre : NBER WP 4306, 1993, tableau III, 11,7.
+BORNE_BALL = 2.92
+OKUN_BALL = 2.0  # coefficient d'Okun de Ball (1994, note 5, p. 170), au lieu du 2,5 de WP 4306, p. 3
+TC_BALL = (2, 29)  # durées des épisodes de Ball (1994, tableau 5.1, p. 167), en trimestres
 H_MIN = 720
 DEMI_VIES = 20  # H = max(720 ; ⌈20 t½⌉)
 DEMI_FENETRE_TI = 13  # moyenne centrée de 27 tours (9 trimestres de Ball)
@@ -141,21 +175,26 @@ TOUR_E = 60
 CRAN = 0.001  # 0,1 point (glissement) ou 0,1 % (production), en fraction
 PART_DU_COUT = 0.9
 SEUIL_PARTIE_IMAGINAIRE = 1e-12
+MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 
 # Courbe SR_Y^Ball(λ) publiée par la dernière exécution de `--grille` (λ, % d'une année de production par
-# point, six décimales), à π̄₀ = 2 %, tête de la mesure : `TETE_DE_LA_COURBE` (exécution du 01/12/2026,
-# 246 s ; λ_e passé explicitement à chaque point, la table n'entre pas dans la courbe).
-TETE_DE_LA_COURBE = "90e560bbf1e37f42306b19bb33e4b3a7bf13b475"
+# point, six décimales), à π̄₀ = 2 %, G′ puis M, tête de la mesure : `TETE_DE_LA_COURBE`, outil du commit
+# `code:` de #163 (exécution du 02/12/2026, 298,6 s ; λ_e passé explicitement à chaque point, la table n'entre
+# pas dans la courbe ; les points 0,20 à 0,60 reproduisent au millionième la courbe du 01/12/2026, tête
+# 90e560b). Aucune remontée de la courbe, aucun contrôle R en échec.
+TETE_DE_LA_COURBE = "commit code: de #163"  # marqueur : SHA porté par la session au commit
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
-    (0.20, 15.316529), (0.21, 14.785610), (0.22, 14.307663), (0.23, 13.876063), (0.24, 13.465674),
-    (0.25, 13.075630), (0.26, 12.705059), (0.27, 12.367968), (0.28, 12.059654), (0.29, 11.751222),
-    (0.30, 11.468078), (0.31, 11.206351), (0.32, 10.944523), (0.33, 10.701399), (0.34, 10.473853),
-    (0.35, 10.252853), (0.36, 10.043847), (0.37, 9.839934), (0.38, 9.641309), (0.39, 9.451724),
-    (0.40, 9.270015), (0.41, 9.092703), (0.42, 8.920335), (0.43, 8.753385), (0.44, 8.594944),
-    (0.45, 8.439991), (0.46, 8.291457), (0.47, 8.146400), (0.48, 8.010779), (0.49, 7.878192),
-    (0.50, 7.751701), (0.51, 7.631172), (0.52, 7.516470), (0.53, 7.403146), (0.54, 7.294859),
-    (0.55, 7.191401), (0.56, 7.092544), (0.57, 6.998098), (0.58, 6.907834), (0.59, 6.816364),
-    (0.60, 6.733723),
+    (0.20, 15.316529), (0.30, 11.468078), (0.40, 9.270015), (0.50, 7.751701), (0.60, 6.733723),
+    (0.70, 6.020667), (0.80, 5.494450), (0.90, 5.094450), (1.00, 4.765298), (1.10, 4.500255),
+    (1.20, 4.282817), (1.30, 4.091928), (1.40, 3.930925), (1.50, 3.793963), (1.60, 3.668573),
+    (1.70, 3.560428), (1.80, 3.463210), (1.90, 3.375317), (2.00, 3.298482), (2.10, 3.225453),
+    (2.20, 3.161199), (2.30, 3.099579), (2.40, 3.045102), (2.50, 2.994632), (2.60, 2.947764),
+    (2.70, 2.904129), (2.80, 2.863418), (2.90, 2.825354), (3.00, 2.789689), (3.10, 2.757724),
+    (3.20, 2.726173), (3.30, 2.696472), (3.40, 2.668449), (3.50, 2.643190), (3.60, 2.618101),
+    (3.70, 2.594329), (3.80, 2.571788), (3.90, 2.551390), (4.00, 2.530994),
+    # contrôle de monotonie M
+    (5.00, 2.373729), (6.00, 2.268239), (7.00, 2.193173), (8.00, 2.136685), (9.00, 2.092940),
+    (10.00, 2.058124), (11.00, 2.029756), (12.00, 2.005775),
 )
 
 SECTION_CALIBRATION = "tab:calibration"
@@ -264,10 +303,15 @@ def parametre_effectif(branche: Branche, radical: str, nom: str) -> float:
 # --------------------------------------------------------------------------
 
 
+class MesureRefusee(Exception):
+    """Refus typé de l'outil : horizon sans ρ_c dans ]0 ; 1[, forçage et linéarisation de S1 à des points
+    différents. Non concluant dans `main`, comme les refus typés du moteur et de l'outil de S1."""
+
+
 def horizon(rayon: float) -> tuple[float, int]:
     """(t½ en tours, H) : H = max(720 ; ⌈20 t½⌉), t½ = ln 0,5/ln ρ_c."""
     if not 0.0 < rayon < 1.0:
-        raise ValueError(f"ρ_c = {rayon!r} hors de ]0 ; 1[ : aucun horizon")
+        raise MesureRefusee(f"ρ_c = {rayon!r} hors de ]0 ; 1[ : aucun horizon")
     t_demi = math.log(0.5) / math.log(rayon)
     return t_demi, max(H_MIN, math.ceil(DEMI_VIES * t_demi))
 
@@ -437,6 +481,15 @@ class Lineaire:
     arrivee_U: float  # U_∞ − U^eq (fraction)
 
 
+def mention_de_retrait(ident, regime: str) -> str:
+    """Motif du refus de la forme linéaire : le mode nominal est quasi double, son retrait d'une somme
+    modale n'est pas robuste (la mention de S1, « sans effet sur ρ_c », ne s'applique pas ici)."""
+    _, lin, _ = modules()
+    return (f"{ident.nom} ({regime}) : racine quasi double (séparation {ident.separation:.3e} < "
+            f"{lin.SEPARATION:g}, valeurs propres voisines {ident.voisines}) ; retrait du mode nominal non "
+            "robuste dans la somme modale : SR_U^lin refusée")
+
+
 def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
     """SR_U^lin par régime : x_{k+1} = J x_k + b, x_0 = 0, b colonne structurelle de π* × (−Δ)/s_π* ;
     U_t du moteur = x_{t+1} ; mode nominal (identifié par `identifier`) retiré ; refus si une autre valeur propre est à moins
@@ -449,7 +502,7 @@ def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
     colonne = lin.colonnes_hors_spectre(carte, [j], lin.PAS_RELATIF)[:, 0]
     li = lec.linearisation
     if not np.array_equal(li.x0, carte.x0[[carte.noms.index(n) for n in li.noms]]):
-        raise ValueError("carte du forçage et linéarisation de S1 au point différent")
+        raise MesureRefusee("carte du forçage et linéarisation de S1 au point différent")
     b = colonne[[carte.noms.index(n) for n in li.noms]] * (-DELTA / carte.echelle[j])
     iU = li.noms.index("U")
     sU = li.echelle[iU]
@@ -460,7 +513,7 @@ def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
         w, V = np.linalg.eig(jac)
         k_nom, ident = lin._identifier(jac, w, nominal)
         if ident.voisines:  # retrait d'une racine quasi double non robuste dans une somme modale (m1)
-            raise lin.RacineNonAttribuable(lin.mention_de_separation(ident))
+            raise lin.RacineNonAttribuable(mention_de_retrait(ident, regime))
         Wb = np.linalg.solve(V, b)
         infini = a_h = arrivee = 0.0
         for k in range(len(w)):
@@ -484,31 +537,85 @@ def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
 
 @dataclass(frozen=True)
 class ModeD5:
-    valeur: float | None  # racine réelle positive restante de plus grand module
-    second: complex | None  # plus grande racine restante hors de la racine dominante (et de sa conjuguée)
-    charges: dict  # côté → {nom: charge}
+    valeur: float | None  # D5 réel : racine réelle positive restante de plus grand module ; None sinon
+    paire: complex | None  # D5 coalescé avec sa voisine réelle : paire (représentant de partie imaginaire > 0)
+    suivante: complex | None  # plus grande racine restante hors dominante et D5 (représentant Im ≥ 0)
+    charges: dict  # côté → {nom: charge} (D5 réel seulement)
     conditionnement: float | None
 
 
-def mode_d5(lec, regime: str) -> ModeD5:
-    """Mode identifié D5 : racine réelle positive restante (hors racines déclarées) de plus grand module
-    (règle d'identification de l'outil, déclarée : à la calibration indicative, elle rend les valeurs de
-    `macro`, 0,996933, 0,996188 et 0,995840 à 0, 2 et 10 %) ; charges des vecteurs propres à droite et à
-    gauche (coordonnées mises à l'échelle, normés à 1 en norme infinie) ; conditionnement. Publie aussi la
-    plus grande racine restante hors de la dominante et de sa conjuguée (`second`), qui signale une
-    coalescence de racines réelles en paire complexe."""
+@dataclass(frozen=True)
+class FenetreD5:
+    bas: float  # v − s
+    haut: float  # d + s
+    separation: float  # s = d − v > 0, borne aussi la partie imaginaire d'une paire coalescée
+
+
+def fenetre_d5(lec, regime: str) -> FenetreD5 | None:
+    """Fenêtre de coalescence de D5, lue à la référence (calibration de la table, même π̄ et même régime) :
+    [v − s ; d + s], d et v les deux plus grandes racines réelles positives restantes (D5 et sa voisine
+    réelle), s = d − v leur séparation ; None s'il y en a moins de deux ou si s = 0 (séparation non définie :
+    la détection de coalescence est alors désactivée sur les branches, D5 y reste identifié par la règle
+    réelle)."""
+    reelles = sorted((z.real for z in lec.lectures[regime].restantes
+                      if abs(z.imag) <= SEUIL_PARTIE_IMAGINAIRE and z.real > 0.0), reverse=True)
+    if len(reelles) < 2 or reelles[0] == reelles[1]:
+        return None
+    d, v = reelles[0], reelles[1]
+    return FenetreD5(v - (d - v), d + (d - v), d - v)
+
+
+def mode_d5(lec, regime: str, fenetre: FenetreD5 | None) -> ModeD5:
+    """Mode identifié D5 (règle d'identification de l'outil, déclarée, révisée de façon prospective par
+    décision du mainteneur du 02/12/2026, #163) :
+
+    1. D5 réel : la plus grande racine réelle positive restante (hors racines déclarées), si `fenetre` est
+       None ou si elle est au moins à la borne basse de `fenetre` (`fenetre_d5`, lue à la référence) ; à la
+       référence, D5 s'identifie sans fenêtre (`fenetre` = None : règle antérieure inchangée ; à la
+       calibration indicative, elle rend les valeurs de `macro`, 0,996933, 0,996188 et 0,995840 à 0, 2 et
+       10 %) ; sur une branche dont la référence n'a pas de fenêtre (pas de voisine réelle, ou s = 0), de
+       même ;
+    2. sinon, D5 coalescé avec sa voisine réelle : la paire complexe restante de plus grand module dans
+       `fenetre` et de partie imaginaire |Im z| ≤ s (garde de coalescence : une paire étrangère de la fenêtre,
+       par exemple 0,986 ± 0,028i à 10 % pour s = 0,0070, est écartée), hors de la paire dominante (première
+       restante, si elle est complexe) ; publiée en (module, argument), sans charges ;
+    3. sinon, D5 non identifié (ni valeur, ni paire).
+
+    La borne haute d + s de `fenetre` n'agit que sur une paire ; un D5 réel peut la dépasser (η_r ×2 à 2 % :
+    0,997180 > 0,997043).
+
+    D5 réel : charges des vecteurs propres à droite et à gauche (coordonnées mises à l'échelle, normés à 1 en
+    norme infinie) et conditionnement. `suivante` : plus grande racine restante hors de la dominante (et de
+    sa conjuguée) et hors de D5 (et de sa conjuguée), qui signale une coalescence d'autres racines réelles en
+    paire complexe (λ_ti ×2).
+
+    Limite déclarée : `restantes` est celle de l'attribution identifiée par `lire_rayon`, dont la
+    robustesse n'est contrôlée que sur ρ_c et λ* ; sur une branche à racine quasi double, la valeur
+    D5 et `suivante`, s'ils ne sont pas la première restante, valent pour cette attribution."""
     _, lin, _ = modules()
     li = lec.linearisation
     jac = li.jacobienne(regime)
-    restantes = list(lec.lectures[regime].restantes)
-    dominante = restantes[0]
-    autres = [z for z in restantes
-              if abs(z - dominante) > SEUIL_PARTIE_IMAGINAIRE and abs(z - dominante.conjugate()) > SEUIL_PARTIE_IMAGINAIRE]
-    second = complex(autres[0]) if autres else None
+    restantes = [complex(z) for z in lec.lectures[regime].restantes]
+
+    def hors(z, *exclues):
+        return all(abs(z - x) > SEUIL_PARTIE_IMAGINAIRE and abs(z - x.conjugate()) > SEUIL_PARTIE_IMAGINAIRE
+                   for x in exclues)
+
     reelles = [z.real for z in restantes if abs(z.imag) <= SEUIL_PARTIE_IMAGINAIRE and z.real > 0.0]
-    if not reelles:
-        return ModeD5(None, second, {}, None)
-    valeur = max(reelles)
+    valeur = (max(reelles) if reelles and (fenetre is None or max(reelles) >= fenetre.bas) else None)
+    paire = None
+    if valeur is None and fenetre is not None:
+        dominante = restantes[0] if abs(restantes[0].imag) > SEUIL_PARTIE_IMAGINAIRE else None
+        candidates = [z for z in restantes if SEUIL_PARTIE_IMAGINAIRE < z.imag <= fenetre.separation
+                      and fenetre.bas <= abs(z) <= fenetre.haut and (dominante is None or hors(z, dominante))]
+        paire = candidates[0] if candidates else None  # restantes triées par module décroissant
+    d5 = complex(valeur) if valeur is not None else paire
+    exclues = [restantes[0]] + ([d5] if d5 is not None else [])
+    autres = [z for z in restantes if hors(z, *exclues)]
+    suivante = complex(autres[0].real, abs(autres[0].imag)) if autres else None  # représentant Im ≥ 0
+    if valeur is None:
+        kappa = lin.conditionnement(jac, paire)[1] if paire is not None else None
+        return ModeD5(None, paire, suivante, {}, kappa)
     w, V = np.linalg.eig(jac)
     k = int(np.argmin(np.abs(w - valeur)))
     wg, U = np.linalg.eig(jac.T)
@@ -518,7 +625,17 @@ def mode_d5(lec, regime: str) -> ModeD5:
     charges = {"droite": {n: float(v[li.noms.index(n)]) for n in CHARGES_D5["droite"]},
                "gauche": {n: float(u[li.noms.index(n)]) for n in CHARGES_D5["gauche"]}}
     _, kappa = lin.conditionnement(jac, w[k])
-    return ModeD5(float(valeur), second, charges, kappa)
+    return ModeD5(float(valeur), None, suivante, charges, kappa)
+
+
+def publication_d5(d5: ModeD5) -> str:
+    """D5 tel que publié : valeur réelle à 1e−8, paire coalescée (module, argument), ou non identifié."""
+    if d5.valeur is not None:
+        return f"{d5.valeur:.8f}"
+    if d5.paire is not None:
+        return (f"paire de module {abs(d5.paire):.8f} et d'argument ±{np.angle(d5.paire):.8f} rad "
+                f"({_z(d5.paire)}, {MENTION_COALESCENCE})")
+    return "non identifié"
 
 
 # --------------------------------------------------------------------------
@@ -632,18 +749,26 @@ def t_etoile(e: np.ndarray) -> int | None:
 
 
 def depassement(e: np.ndarray) -> tuple[int, float, int] | None:
-    """(signe, ampleur maximale signée, tour) après le premier changement de signe de e_t ; None sans
-    changement de signe (signes stricts, zéros exacts ignorés)."""
+    """(signe, ampleur maximale signée, tour) après le premier changement de signe de e_t, cherchée parmi
+    les seuls e_t de signe opposé au signe initial (un retour au signe initial n'est pas un dépassement) ;
+    None sans changement de signe (signes stricts, zéros exacts ignorés)."""
     non_nuls = np.flatnonzero(e != 0.0)
     if len(non_nuls) == 0:
         return None
     signe0 = np.sign(e[non_nuls[0]])
-    change = np.flatnonzero(np.sign(e) == -signe0)
-    if len(change) == 0:
+    opposes = np.flatnonzero(np.sign(e) == -signe0)
+    if len(opposes) == 0:
         return None
-    debut = int(change[0])
-    k = debut + int(np.argmax(np.abs(e[debut:])))
+    k = int(opposes[int(np.argmax(np.abs(e[opposes])))])
     return int(np.sign(e[k])), float(e[k]), k
+
+
+def cumul_maximal(m: Mesure) -> tuple[float, int]:
+    """(max_T SR_U(T), T), T ∈ [1 ; H] : maximum du cumul de SR_U et son horizon T (somme des tours 0 à T − 1),
+    publiés sans seuil (T2′, correction prospective de T2, décision du mainteneur du 02/12/2026)."""
+    cumul = np.cumsum((m.choc.U - m.controle.U)[:m.H])
+    fin = int(np.argmax(cumul)) + 1
+    return sr_u(m.choc, m.controle, fin), fin
 
 
 def quatre_grandeurs(m: Mesure) -> dict:
@@ -669,8 +794,9 @@ def quatre_grandeurs(m: Mesure) -> dict:
 
 
 def regle(courbe) -> tuple[float | None, float | None]:
-    """(λ retenu par la règle du § 1.4, premier point qui tient la borne), sur `courbe` [(λ, SR_Y^Ball)]
-    triée par λ croissant ; valeurs non arrondies ; un SR_Y^Ball non fini ne tient pas la borne."""
+    """(λ retenu par la règle C3, premier point qui tient la borne), sur `courbe` [(λ, SR_Y^Ball)], G′ et
+    contrôle de monotonie M compris, triée par λ croissant ; valeurs non arrondies ; un SR_Y^Ball non fini
+    ne tient pas la borne. Un λ retenu hors de G′ (dans M) signale qu'aucun point de G′ ne tient la règle."""
     points = sorted(courbe)
     tient = [math.isfinite(s) and s <= BORNE_BALL for _, s in points]
     retenu = None
@@ -682,11 +808,20 @@ def regle(courbe) -> tuple[float | None, float | None]:
     return retenu, premier
 
 
+def remontees(courbe) -> list[float]:
+    """Points de `courbe` [(λ, SR_Y^Ball)], dans l'ordre de la grille, où SR_Y^Ball remonte par rapport au point
+    précédent (courbe non monotone : cas d'arrêt de C3). Précondition : points finis (une comparaison à un
+    NaN est fausse) ; les points non finis sont rangés dans `non_concluants` par `executer_grille` avant le
+    test de monotonie."""
+    return [b for (_, sa), (b, sb) in zip(courbe, courbe[1:]) if sb > sa]
+
+
 def point_de_grille(lam: float) -> dict:
-    """SR_Y^Ball à λ_e = `lam`, π̄₀ = 2 %, sur H lu par S1 à la branche (sans forme linéaire)."""
+    """SR_Y^Ball à λ_e = `lam`, π̄₀ = 2 %, sur H lu par S1 à la branche (sans forme linéaire) ; contrôles
+    R0, R1, R3, R4 et creux (`controles`)."""
     m = mesurer(PI_CRITERE, {"lambda_e": lam}, avec_lineaire=False)
     return {"lambda": lam, "H": m.H, "rayon": m.rayon, "ball": m.ball, "sr_u": m.sr_u, "sr_y": m.sr_y,
-            "arret": any(a is not None for a in m.arrets.values())}
+            "arret": any(a is not None for a in m.arrets.values()), "controles": controles(m)}
 
 
 # --------------------------------------------------------------------------
@@ -740,13 +875,17 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
         print(f"  écart des régimes : SR_U^lin(∞) hausse − baisse = {h - bs:+.2e}")
     print(f"  SR_Y(H) = {m.sr_y:.4f} % d'une année de production par point (100 Σ_t<H ln(y_c/y)/n_a, y réalisée, "
           f"fenêtre [0 ; H − 1]) ; SR_Y(H′) = {m.sr_y_prime:.4f}")
-    print(f"  k_O = SR_Y/SR_U = {m.sr_y / m.sr_u:.4f} (sans seuil ; coefficient de la loi d'Okun de 2,5 "
-          "qu'applique Ball, 1993, p. 3, au ratio de 2,1 points de chômage par point d'inflation de Blinder, 1987)")
+    print(f"  k_O = SR_Y/SR_U = {m.sr_y / m.sr_u:.4f} (C6, sans seuil ; coefficient de la loi d'Okun de "
+          f"{OKUN_BALL:g} qu'applique Ball, 1994, note 5, p. 170, au ratio de 2,1 points de chômage par point "
+          "d'inflation de Blinder, 1987)")
     bl = m.ball
-    print(f"  SR_Y^Ball = {_f(bl.valeur)} % d'une année de production par point (Ball, 1993, p. 4-6, transposée) : "
-          f"t_c = {bl.t_c} ({bl.regle}) ; TI_−1 = {_f(bl.ti_pic, '.6f')} ; TI_tc = {_f(bl.ti_creux, '.6f')} ; "
-          f"dénominateur {_f(bl.denominateur, '.6f')} point ; numérateur {_f(bl.numerateur, '.6f')} % sur "
-          f"[0 ; t_c + 12] ; part après t_c {_f(bl.part_apres_creux, '.4f')}")
+    print(f"  SR_Y^Ball = {_f(bl.valeur)} % d'une année de production par point (Ball, 1994, p. 157 et 160-161, "
+          f"transposée) : t_c = {bl.t_c} ({bl.regle}) ; TI_−1 = {_f(bl.ti_pic, '.6f')} ; TI_tc = "
+          f"{_f(bl.ti_creux, '.6f')} ; dénominateur {_f(bl.denominateur, '.6f')} point ; numérateur "
+          f"{_f(bl.numerateur, '.6f')} % sur [0 ; t_c + 12] ; part après t_c {_f(bl.part_apres_creux, '.4f')}")
+    if bl.t_c is not None:
+        print(f"  t_c (C6, sans seuil) = {bl.t_c} tours, soit {bl.t_c / 3:.1f} trimestres, en regard des "
+              f"{TC_BALL[0]} à {TC_BALL[1]} trimestres des épisodes de Ball (1994, tableau 5.1, p. 167)")
     print(f"  T1 (identité de BC3, T = H) : {m.identite_t1:+.3e} fraction-années (seuil {SEUIL_T1:g})")
     q = quatre_grandeurs(m)
     print("  Quatre grandeurs de `jeu` (écart transitoire e_t ; cran 0,1 point ou 0,1 %) :")
@@ -758,6 +897,9 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
         f"tour {T} : SR_U {100 * u:.2f} %, SR_Y {100 * y:.2f} %" for T, (u, y) in q["parts"].items())
         + f" ; pic du chômage {100 * q['pic_U'][0]:+.4f} point au tour {q['pic_U'][1]} ; 90 % de SR_U(H) au "
           f"tour {q['tour_90']}")
+    maximum, fin = cumul_maximal(m)
+    print(f"    T2′ (sans seuil) : maximum du cumul SR_U({fin}) = {maximum:.4f} (tours 0 à {fin - 1}) ; part de "
+          f"SR_U(H) payée à 120 tours {100 * m.partiels_u[120] / m.sr_u:.1f} %")
     for nom, d in q["depassement"].items():
         texte = "aucun changement de signe" if d is None else (
             f"signe {'+' if d[0] > 0 else '−'}, ampleur {100 * d[1]:+.4f} {'point' if nom == 'glissement' else '%'}"
@@ -779,7 +921,7 @@ def executer_defaut(strict: bool) -> int:
         if not all(t for _, t in ctrl):
             code = 2 if pi == PI_CRITERE else code
     m = mesures[PI_CRITERE]
-    verdicts = []
+    verdicts, non_robuste = [], []  # non_robuste : branches de C4 bis au-dessus de la borne
     if code != 2:
         borne = m.ball.valeur <= BORNE_BALL
         verdicts.append((f"borne de la règle : SR_Y^Ball = {m.ball.valeur:.6f} ≤ {BORNE_BALL}", borne))
@@ -787,20 +929,28 @@ def executer_defaut(strict: bool) -> int:
         t3 = abs(m.sr_u / li.infini - 1.0)
         verdicts.append((f"T3 : |SR_U(H)/SR_U^lin(∞) − 1| = {t3:.4%} ≤ {SEUIL_T3:.0%} ({REGIME_DU_CRITERE})",
                          t3 <= SEUIL_T3))
-        print("Sensibilité (d), π̄₀ = 2 %, SR_U(H) à H de chaque branche :")
+        print("Sensibilité (d), π̄₀ = 2 %, SR_U(H) à H de chaque branche, contrôles R0 à R4 exigés ; C4 bis, "
+              "SR_Y^Ball publié sans seuil :")
         for nom, f in BRANCHES_DE_SENSIBILITE:
             base = valeur_de_la_table(nom)
             mb = mesurer(PI_CRITERE, {nom: base * f}, avec_lineaire=False)
-            ok_b = all(a is None for a in mb.arrets.values())
+            ctrl_b = controles(mb)
+            ok_b = all(t for _, t in ctrl_b)
             ecart = mb.sr_u / m.sr_u - 1.0 if ok_b else math.nan
-            print(f"  {nom} ×{f:g} = {base * f:g} : H = {mb.H} ; SR_U = {_f(mb.sr_u)} ; écart {ecart:+.4%}")
+            print(f"  {nom} ×{f:g} = {base * f:g} : H = {mb.H} ; SR_U = {_f(mb.sr_u)} ; écart {ecart:+.4%} ; "
+                  f"SR_Y^Ball = {_f(mb.ball.valeur, '.6f')} % (t_c = {mb.ball.t_c})")
+            for libelle, tenu in ctrl_b:
+                if not tenu:
+                    print(f"    [NON TENU] {libelle}")
             if not ok_b:
                 code = 2
+            elif mb.ball.valeur > BORNE_BALL:
+                non_robuste.append(f"{nom} ×{f:g}")
             verdicts.append((f"sensibilité {nom} ×{f:g} : |écart| ≤ {SEUIL_SENSIBILITE:.0%}",
                              ok_b and abs(ecart) <= SEUIL_SENSIBILITE))
         retenu, premier = regle(COURBE_PUBLIEE)
         verdicts.append((f"λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe publiée "
-                         f"({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE[:7]})",
+                         f"({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})",
                          retenu == premier == m.parametres["lambda_e"]))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
         for section, grandeur, publie, fonction, _ in VALEURS_PUBLIEES:
@@ -812,16 +962,20 @@ def executer_defaut(strict: bool) -> int:
     for pi in POINTS_PI_D5:
         branche = construire(pi)
         lec = lecture(branche)
+        fenetres = {}
         for regime in ("hausse", "baisse"):
-            d5 = mode_d5(lec, regime)
+            fenetres[regime] = fenetre = fenetre_d5(lec, regime)
+            d5 = mode_d5(lec, regime, None)  # à la référence, D5 s'identifie sans fenêtre (règle réelle)
             if d5.valeur is None:
-                print(f"  π̄ = {pi:g}, {regime} : aucune racine réelle positive restante ; seconde racine "
-                      f"{_z(d5.second)}")
+                print(f"  π̄ = {pi:g}, {regime} : aucune racine réelle positive restante ; D5 non identifié")
                 verdicts.append((f"D5 identifié à π̄ = {pi:g} ({regime})", False))
                 continue
+            texte_fenetre = ("—" if fenetre is None
+                             else f"[{fenetre.bas:.8f} ; {fenetre.haut:.8f}], s = {fenetre.separation:.8f}")
             print(f"  π̄ = {pi:g}, {regime} : λ = {d5.valeur:.8f} ; t½ {math.log(.5) / math.log(d5.valeur):.1f} "
-                  f"tours ; seconde racine {_z(d5.second)} ; κ = {d5.conditionnement:.1f} ; droite "
-                  + ", ".join(f"{n} {c:+.3f}" for n, c in d5.charges["droite"].items()) + " ; gauche "
+                  f"tours ; racine suivante (hors dominante et D5) {_z(d5.suivante)} ; κ = "
+                  f"{d5.conditionnement:.1f} ; fenêtre de coalescence {texte_fenetre} ; "
+                  "droite " + ", ".join(f"{n} {c:+.3f}" for n, c in d5.charges["droite"].items()) + " ; gauche "
                   + ", ".join(f"{n} {c:+.3f}" for n, c in d5.charges["gauche"].items()))
             verdicts.append((f"D5 à π̄ = {pi:g} ({regime}) : |λ| = {d5.valeur:.8f} < 1 − {BANDE_D5:g}",
                              abs(d5.valeur) < 1.0 - BANDE_D5))
@@ -833,9 +987,12 @@ def executer_defaut(strict: bool) -> int:
                 verdicts.append((f"D5, branche {nom} ×{f:g} à π̄ = {pi:g} : lecture de S1", False))
                 code = 2
                 continue
-            modes = {r: mode_d5(lb, r) for r in ("hausse", "baisse")}
-            print(f"    {nom} ×{f:g} : " + " ; ".join(
-                f"{r} {_f(d.valeur, '.8f')} (seconde racine {_z(d.second)})" for r, d in modes.items()))
+            textes = []
+            for r, fe in fenetres.items():
+                d = mode_d5(lb, r, fe)  # fenêtre « — » (None) : coalescence non détectée, règle réelle
+                textes.append(f"{r} {publication_d5(d)} (racine suivante {_z(d.suivante)}"
+                              + (" ; fenêtre —)" if fe is None else ")"))
+            print(f"    {nom} ×{f:g} : " + " ; ".join(textes))
     print("Verdicts (π̄₀ = 2 %) :")
     for libelle, tenu in verdicts:
         print(f"  [{'tenu' if tenu else 'NON TENU'}] {libelle}")
@@ -843,37 +1000,52 @@ def executer_defaut(strict: bool) -> int:
         print("Verdict : non concluant")
         return 2 if strict else 0
     tenu = all(t for _, t in verdicts)
-    print("Verdict : " + ("tenu" if tenu else "non tenu"))
+    print("Verdict : " + (verdict_tenu(non_robuste) if tenu else "non tenu"))
     return 0 if (tenu or not strict) else 1
+
+
+def verdict_tenu(non_robuste: list[str]) -> str:
+    """Verdict tenu, qualifié par C4 bis : « tenu, non robuste à <branche> » si une branche de sensibilité
+    dépasse la borne de Ball (sans effet sur le code de sortie)."""
+    return "tenu" + (f", non robuste à {', '.join(non_robuste)}" if non_robuste else "")
 
 
 def executer_grille(strict: bool) -> int:
     lam_table = valeur_de_la_table("lambda_e")
-    print(f"Ratio de sacrifice (#163), grille G_λ — tête {tete_git()}")
-    print(f"Banc : {ENTETE_BANC} ; π̄₀ = 2 % ; λ_e de la table = {lam_table:g} par an")
+    print(f"Ratio de sacrifice (#163), grille G′ et contrôle de monotonie M — tête {tete_git()}")
+    print(f"Banc : {ENTETE_BANC} ; π̄₀ = 2 % ; λ_e de la table = {lam_table:g} par an ; borne {BORNE_BALL} % "
+          "(Ball, 1994, tableau 5.3, p. 170)")
     debut = time.perf_counter()
     courbe, non_concluants = [], []
-    for lam in GRILLE:
+    for lam in GRILLE + GRILLE_MONOTONIE:
         pt = point_de_grille(lam)
         bl = pt["ball"]
-        print(f"  λ_e = {lam:.2f} : ρ_c = {pt['rayon']:.8f} ; H = {pt['H']} ; SR_Y^Ball = {_f(bl.valeur, '.6f')} % "
-              f"(t_c = {bl.t_c}, {bl.regle}, dénominateur {_f(bl.denominateur, '.4f')}) ; SR_U = {_f(pt['sr_u'])} ; "
-              f"SR_Y = {_f(pt['sr_y'])}" + (" ; ARRÊT" if pt["arret"] else ""), flush=True)
-        if pt["arret"] or not math.isfinite(bl.valeur):
+        echecs = [libelle for libelle, tenu in pt["controles"] if not tenu]
+        print(f"  λ_e = {lam:.2f}{' (M)' if lam in GRILLE_MONOTONIE else ''} : ρ_c = {pt['rayon']:.8f} ; "
+              f"H = {pt['H']} ; SR_Y^Ball = {_f(bl.valeur, '.6f')} % (t_c = {bl.t_c}, {bl.regle}, dénominateur "
+              f"{_f(bl.denominateur, '.4f')}) ; SR_U = {_f(pt['sr_u'])} ; SR_Y = {_f(pt['sr_y'])}"
+              + "".join(f" ; NON TENU : {e}" for e in echecs), flush=True)
+        if pt["arret"] or echecs or not math.isfinite(bl.valeur):
             non_concluants.append(lam)
         courbe.append((lam, bl.valeur))
     retenu, premier = regle(courbe)
     print(f"Durée : {time.perf_counter() - debut:.1f} s")
     print("Courbe (λ, SR_Y^Ball) : " + " ; ".join(f"({lam:.2f}, {s:.6f})" for lam, s in courbe))
-    print(f"Règle : λ_e retenu = {retenu} ; premier point qui tient la borne {BORNE_BALL} % = {premier}")
+    hausses = remontees(courbe)
+    print(f"Règle : λ_e retenu = {retenu} ; premier point qui tient la borne {BORNE_BALL} % = {premier} ; "
+          f"points où la courbe remonte : {hausses or 'aucun'}")
     if non_concluants:
-        print(f"Verdict : non concluant (points sans SR_Y^Ball : {non_concluants})")
+        print(f"Verdict : non concluant (points sans SR_Y^Ball ou contrôle R en échec : {non_concluants})")
+        return 2 if strict else 0
+    if hausses:  # C3 : courbe non monotone, cas d'arrêt, même si le point retenu n'en dépend pas (M1)
+        print(f"Verdict : non concluant (courbe non monotone, remontée aux points {hausses} ; arrêt pour rapport)")
         return 2 if strict else 0
     if retenu is None:
-        print("Verdict : non tenu (aucun point de G_λ ne tient la règle)")
+        print("Verdict : non tenu (aucun point de G′ ne tient la règle ; arrêt pour rapport)")
         return 1 if strict else 0
-    if retenu != premier:
-        print("Verdict : non concluant (non-monotonie : λ retenu différent du premier franchissement)")
+    if retenu > LAMBDA_MAXIMAL:  # seul le contrôle M tient la borne : aucun point de G′
+        print(f"Verdict : non concluant (λ retenu {retenu:g} > {LAMBDA_MAXIMAL:g}, aucun point de G′ ; arrêt "
+              "pour rapport)")
         return 2 if strict else 0
     tenu = retenu == lam_table
     print("Verdict : " + ("tenu (λ_e de la table = λ retenu)" if tenu
@@ -883,13 +1055,17 @@ def executer_grille(strict: bool) -> int:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--grille", action="store_true", help="SR_Y^Ball sur G_λ et règle de choix de λ_e")
+    parser.add_argument("--grille", action="store_true", help="SR_Y^Ball sur G′ et M, règle de choix de λ_e (C3)")
     parser.add_argument("--strict", action="store_true",
                         help="code 1 si non tenu, 2 si le verdict est « non concluant »")
     args = parser.parse_args(argv)
     try:
         return executer_grille(args.strict) if args.grille else executer_defaut(args.strict)
-    except Exception as exc:  # refus du moteur ou de l'outil de S1 : non concluant, jamais « non tenu »
+    except (modules()[1].LinearisationRefusee, modules()[0].script().HorsDomaine, ArretNoyau, ArretMoteur,
+            MesureRefusee) as exc:
+        # refus typé du moteur, de l'outil de S1, du script de l'état stationnaire (domaine) ou de l'outil
+        # (`MesureRefusee`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
+        # non identifiée comprise, est un défaut de l'outil et remonte
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
         return 2 if args.strict else 0
 
