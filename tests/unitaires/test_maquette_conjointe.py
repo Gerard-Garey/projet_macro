@@ -422,12 +422,13 @@ def test_variantes_de_vitesse_de_l_offre_relatives_a_la_table(maquette, monkeypa
 
 
 def test_branche_x2_sans_a_I_racine_reelle_a_la_table_calibree(maquette):
-    """À la table calibrée (λ_w = 0,18, #45), la frontière du régime de hausse revient au-delà de 2 (2,7831 sous BC2
-    en log, P415 ; 2,7826 sous la forme arithmétique) : la lecture (c) de la branche ×2 sans a_I est une racine
-    réelle positive sous 1 dans les deux régimes, à a_I ×0,001 et ×0,01, et son écart à 1 est mesurable (8,44e−6 et
-    8,52e−5 sous BC2 en log, à peu près proportionnel à a_I)."""
+    """À la table calibrée (λ_w = 0,18, #45), la frontière du régime de hausse revient au-delà de 2 (2,7965 à
+    λ_e = 0,30, #163 ; 2,7831 à λ_e = 0,2 sous BC2 en log, P415 ; 2,7826 sous la forme arithmétique) : la lecture (c)
+    de la branche ×2 sans a_I est une racine réelle positive sous 1 dans les deux régimes, à a_I ×0,001 et ×0,01, et
+    son écart à 1 est mesurable (8,44e−6 et 8,51e−5 à λ_e = 0,30 ; 8,44e−6 et 8,52e−5 à λ_e = 0,2 ; à peu près
+    proportionnel à a_I)."""
     assert maquette.BASE.lambda_w == 0.18 and maquette.BASE.nu_H == 1.1
-    assert round(maquette.frontiere_marge("hausse"), 4) == 2.7831
+    assert round(maquette.frontiere_marge("hausse"), 4) == 2.7965
     for f_aI in (1e-3, 1e-2):
         for regime in ("hausse", "baisse"):
             l = maquette.lectures(maquette._ensemble_sans_aI(f_aI), regime)
@@ -607,17 +608,26 @@ def test_verdicts_des_deux_grilles(maquette):
 # multiplicité : même nombre de racines de module ≤ `SEUIL_AMAS_NUL` dans J et J_var. Seuil 1e−5 : marge de 90
 # sur le plus grand module mesuré de l'amas (1,10e−7), de 96 sous la plus petite racine non nulle (9,57e−4 à
 # π̄ = 0, 2,89e−3 à 2 %, 1,05e−2 à 10 %). L'amas compte 8 racines dans J et J_var aux six cas, à E2 comme à E3.
-# Toutes les autres racines restent appariées à `TOL_RACINE_MULTIPLE` (1e−7), avec une marge mince à π̄ = 0 : pire
-# écart 9,36e−8 (hausse) et 9,78e−8 (baisse), sur la paire 0,190 ± 0,242i et 0,188 ± 0,250i (module ≈ 0,31) ;
-# 2,0e−8 à 2 %, 5,5e−9 à 10 %. C'est du bruit des différences finies, sensible au pas : à π̄ = 0, 2,0e−8 à
-# `PAS_RELATIF` = 1e−5 et 2,6e−6 à 1e−7 (mesures du 17/11/2026, pas de la maquette inchangé, 1e−6).
+# Toutes les autres racines sont appariées à `TOL_APPARIEMENT` ; `TOL_RACINE_MULTIPLE` (1e−7) reste réservé au
+# comptage des racines en 1/Γ̄ retirées (décision du mainteneur du 01/12/2026, #243). Pire appariement à λ_e de la
+# table (0,30), h = 1e−6 : à π̄ = 0, 9,74e−8 (hausse) et 1,015e−7 (baisse), sur la paire 0,190 ± 0,245i et
+# 0,192 ± 0,248i (module ≈ 0,31) ; 2,1e−8 à 2 % ; 2,1e−8 à 10 % (racine réelle 0,9902) ; marge 9,85 sous
+# `TOL_APPARIEMENT` (mesures du 01/12/2026 ; à λ_e = 0,2 : 9,60e−8 et 9,86e−8 à π̄ = 0, et non 9,36e−8 et 9,78e−8
+# publiés le 17/11/2026, écart non expliqué). C'est du bruit des différences finies, sensible au pas (à π̄ = 0,
+# baisse, λ_e = 0,30 : 2,1e−8 à `PAS_RELATIF` = 1e−5, 2,8e−6 à 1e−7 ; mesures de `macro` et de `monnaie`), J et
+# J_var ayant le même spectre hors des racines retirées.
 SEUIL_AMAS_NUL = 1e-5
 RACINES_DE_L_AMAS_NUL = 8
+# Décision du mainteneur du 01/12/2026 (#243) : 9,8 fois le pire écart mesuré (1,015e−7), 470 fois sous la plus petite
+# distance entre racines distinctes de J_var hors amas nul et hors 1/Γ̄ (4,77e−4, mesure de `monnaie`, douze cas) :
+# l'appariement glouton ne peut confondre deux racines distinctes.
+TOL_APPARIEMENT = 1e-6
 
 
 def _retirer(brutes, variete, tol):
     """Valeurs propres brutes qui ne s'apparient à aucune valeur propre de la variété : amas des racines nulles
-    apparié par multiplicité (`SEUIL_AMAS_NUL`), autres racines par appariement glouton à `tol`."""
+    apparié par multiplicité (`SEUIL_AMAS_NUL`), autres racines par appariement glouton à `tol`
+    (`TOL_APPARIEMENT`)."""
     amas_brut = sum(abs(z) <= SEUIL_AMAS_NUL for z in brutes)
     amas_variete = sum(abs(z) <= SEUIL_AMAS_NUL for z in variete)
     assert amas_brut == amas_variete == RACINES_DE_L_AMAS_NUL, (amas_brut, amas_variete)
@@ -642,7 +652,7 @@ def test_spectre_restreint_retire_les_racines_des_identites(maquette, pi, regime
     assert np.max(np.linalg.norm(Gs @ J - Gs * inv, axis=1) / np.linalg.norm(Gs, axis=1)) <= maquette.TOL_GAUCHE
     assert maquette.TOL_GAUCHE <= 1e-8
     tol = maquette.TOL_RACINE_MULTIPLE
-    retirees = _retirer(np.linalg.eigvals(J), np.linalg.eigvals(J_var), tol)
+    retirees = _retirer(np.linalg.eigvals(J), np.linalg.eigvals(J_var), TOL_APPARIEMENT)
     assert len(retirees) == n_id and all(abs(z - inv) <= tol for z in retirees)
     s = maquette.lectures_socle(pi, regime)
     assert s.residu_gauche <= maquette.TOL_GAUCHE
@@ -801,15 +811,16 @@ def test_couverture_phi(maquette):
 
 def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     """À la table calibrée (λ_w = 0,18, #45), la lecture (c) de l'ensemble (β, a_π, η_r) reste sous 1 sur [1 ; 2]
-    (0,99749 à ×1, 0,99718 à ×2 sous BC2 en log, P415) et passe 1 à 2,7831 (2,7826 sous la forme arithmétique),
-    égale à la frontière du régime de hausse : recherchée sur
+    (0,99726 à ×1, 0,99718 à ×2 à λ_e = 0,30, #163 ; 0,99749 et 0,99718 à λ_e = 0,2 sous BC2 en log, P415) et passe
+    1 à 2,7965 (2,7831 à λ_e = 0,2 ; 2,7826 sous la forme arithmétique), égale à la frontière du régime de hausse :
+    recherchée sur
     `BORNES_MARGE` = [1 ; 2,9] (décisions du mainteneur du 17/11/2026 et du 01/12/2026, #231 : à 3, a_π = 1,5 est
     hors domaine), elle est publiée chiffrée, reproduite depuis la republication du rang 9. Les racines (c) à ×2
     sont réelles positives sous 1, sans période."""
     m = maquette.marge_conjointe()
     assert maquette.BORNES_MARGE == (1.0, 2.9)
     assert maquette.rayon_c(maquette._ensemble(1.0)) < 1 and maquette.rayon_c(maquette._ensemble(2.0)) < 1
-    assert round(m["facteur"], 4) == round(maquette.frontiere_marge("hausse"), 4) == 2.7831
+    assert round(m["facteur"], 4) == round(maquette.frontiere_marge("hausse"), 4) == 2.7965
     for x in m["x2"].values():
         assert x["nature"] == "réelle positive" and x["periode"] is None and x["rayon"] < 1
     assert max(x["rayon"] for x in m["x2"].values()) == maquette.rayon_c(maquette._ensemble(2.0))
@@ -862,7 +873,8 @@ def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     m = maquette.marge_conjointe()
     f = m["facteur"]
     sur_1_2 = maquette.frontiere(lambda x: maquette.rayon_c(maquette._ensemble(x)), 1.0, 2.0)
-    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7015  # 1,7013 sous BC2 arithmétique
+    # 1,7110 à λ_e = 0,30 (#163) ; 1,7015 à λ_e = 0,2 ; 1,7013 sous BC2 arithmétique
+    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7110
     base, ens = maquette.parametres_socle(0.02), maquette._ensemble(1.5)
     modifies = {c.name for c in dataclasses.fields(base) if getattr(base, c.name) != getattr(ens, c.name)}
     assert modifies == set(maquette.GAINS_ENSEMBLE) == {"beta", "a_pi", "eta_r"}
@@ -876,14 +888,25 @@ def test_frontiere_de_la_marge_en_regime_de_hausse(maquette):
     """La frontière du régime de hausse sépare la lecture (c) de ce régime de part et d'autre de 1, et n'est pas
     en deçà de la frontière du pire des deux régimes ; recherchée sur `BORNES_MARGE` = [1 ; 2,9] ([1 ; 3] par décision
     du mainteneur du 17/11/2026, borne haute 2,9 le 01/12/2026, #231 ; #130 : à ϑ = 0,15 et ν_H = 1 elle dépasse 2 ; à ν_H = 1,1, #62, elle revient
-    à 1,9693 ; à λ_w = 0,18, #45, elle vaut 2,7826, et 2,7831 sous BC2 en log, P415)."""
+    à 1,9693 ; à λ_w = 0,18, #45, elle vaut 2,7826, et 2,7831 sous BC2 en log, P415 ; 2,7965 à λ_e = 0,30, #163)."""
     f_h = maquette.frontiere_marge("hausse")
     assert maquette.BORNES_MARGE == (1.0, 2.9) and not hasattr(maquette, "BORNES_MARGE_HAUSSE")  # une seule (#172)
     assert maquette.BORNES_MARGE[0] < f_h < maquette.BORNES_MARGE[1]
-    assert round(f_h, 4) == 2.7831
+    assert round(f_h, 4) == 2.7965 and maquette.publication_marge("hausse") == "2,7965"
     rayon = lambda f: maquette.lectures(maquette._ensemble(f), "hausse").rayon_c  # noqa: E731
     assert rayon(f_h - 1e-6) < 1 < rayon(f_h + 1e-6)
     assert f_h >= maquette.marge_conjointe()["facteur"]
+
+
+def test_frontiere_de_la_marge_en_regime_de_baisse_publiee_au_dela_du_domaine(maquette):
+    """Décision du mainteneur du 01/12/2026 (#163, rang 4) : à λ_e = 0,30, la lecture (c) du régime de baisse reste
+    sous 1 sur `BORNES_MARGE` = [1 ; 2,9] (0,99961 à 2,9 ; frontière 2,8904 à λ_e = 0,2) ; sa frontière est publiée
+    « ≥ 2,9 » (`MARGE_SANS_PASSAGE`), sans erreur et sans élargir l'intervalle (a_π ×3 = 1,5 est hors domaine)."""
+    assert maquette.BORNES_MARGE == (1.0, 2.9)
+    assert maquette.frontiere_marge("baisse") is None
+    assert maquette.publication_marge("baisse") == maquette.MARGE_SANS_PASSAGE == "≥ 2,9"
+    rayon = lambda f: maquette.lectures(maquette._ensemble(f), "baisse").rayon_c  # noqa: E731
+    assert rayon(maquette.BORNES_MARGE[1]) < 1
 
 
 def test_parametres_du_socle_refuses_hors_domaine(maquette):
@@ -1095,12 +1118,13 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
     assert s("sans barre, 0,5") == "sans barre, 0,5"
     with pytest.raises(ValueError):
         s("ouvert ~~0,1 et rien")
-    # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)) n'y sont écrits que barrés.
+    # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)), puis 0,282 et 0,620 (λ_e = 0,2, avant la
+    # calibration de #163), n'y sont écrits que barrés ; 0,270 et 0,615 en vigueur (λ_e = 0,30).
     fiches = maquette.lire_fiches()
     recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
     fiche9 = "docs/blocs/finances_publiques.md"
-    assert {(fiche9, "0,282"), (fiche9, "0,620")} <= recenses
-    assert not {(fiche9, "0,286"), (fiche9, "0,632")} & recenses
+    assert {(fiche9, "0,270"), (fiche9, "0,615")} <= recenses
+    assert not {(fiche9, "0,286"), (fiche9, "0,632"), (fiche9, "0,282"), (fiche9, "0,620")} & recenses
     assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
 
 

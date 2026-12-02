@@ -4,9 +4,13 @@ Liaison au texte (P242, étendue à cet outil par décision du mainteneur du 01/
 de `VALEURS_PUBLIEES` figure hors de `\\barre{…}` dans le paragraphe « Énoncé destiné au joueur, taux
 neutre retenu par la règle » de `sec:banque_centrale-restitution`, avec son unité (« N\\,\\% » ou
 « pas N ») ; et l'outil la reproduit à la précision publiée (pourcentage publié en entier : 0,5 point ;
-indice de pas : égalité exacte), contrôles de validité tenus, code 0 sous `--strict`. Codes 1
-(discordance) et 2 (non concluant) vérifiés sur une mesure altérée. Une mesure (trois trajectoires de
-720 pas, environ 1,5 s) pour tout le module.
+à une décimale, part en 120 tours et réduction après le pic : 0,05 point, décision du mainteneur du
+01/12/2026 au rang 4 de #163 ; indice de pas : égalité exacte), contrôles de validité tenus, code 0 sous
+`--strict`. Codes 1
+(discordance) et 2 (non concluant) vérifiés sur une mesure altérée. Propriétés P1 et P2 du critère de
+#236 à λ_e de la table (décision 3 de #236, décision du mainteneur du 01/12/2026 au rang 4 de #163 :
+`LAMBDAS_131` inchangé, la valeur calibrée couverte ici). Une mesure (trois trajectoires de 720 pas,
+environ 1,5 s) pour tout le module.
 """
 
 import dataclasses
@@ -78,7 +82,9 @@ def test_valeurs_publiees_ecrites_hors_barre_dans_le_paragraphe(outil, paragraph
 
 def test_une_valeur_barree_n_est_pas_lue(maquette):
     """Le motif ne lit pas une valeur barrée (`sans_barres` la blanchit avant la recherche), ni un
-    nombre dont il ne serait qu'une partie."""
+    nombre dont il ne serait qu'une partie ; une valeur à une décimale est lue entière."""
+    assert _motif("x, %", "40,9").search("de 40,9\\,\\%") and not _motif("x, %", "0,9").search("40,9\\,\\%")
+    assert not _motif("x, %", "9").search("40,9\\,\\%")
     texte = maquette.sans_barres("réduit de \\barre{77\\,\\%} 76\\,\\% ; au pas \\barre{342}")
     assert _motif("x, %", "76").search(texte) and not _motif("x, %", "77").search(texte)
     assert not _motif("x, pas", "342").search(texte)
@@ -90,6 +96,9 @@ def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
     assert all(tenu for _, tenu in outil.controles(mesure)), outil.controles(mesure)
     lignes = outil.table(mesure)
     assert len(lignes) == 7
+    # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
+    seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
+    assert seuils == {"40,9": 0.05 + 1e-12, "80": 0.5 + 1e-12, "17": 0.5 + 1e-12, "41,3": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
     assert outil.executer(mesure, strict=True) == 0
     assert "Verdict : reproduit" in capsys.readouterr().out
@@ -106,3 +115,29 @@ def test_codes_de_discordance_et_de_non_concluant(outil, mesure, capsys):
     assert outil.executer(arret, strict=False) == 0
     sortie = capsys.readouterr().out
     assert "discordance (1 valeur(s) sur 7)" in sortie and "non concluant" in sortie
+
+
+ETA_C1 = 0.01  # fraction de δ/a_I : seuil du changement de signe de P2 (critère de #236)
+TOURS_D_UNE_PARTIE = 120
+
+
+def test_p1_et_p2_a_lambda_e_de_la_table(outil, mesure):
+    """Propriétés P1 et P2 du critère de #236 (signe, ordre, délai ; aucune valeur reproduite), à λ_e de
+    la table, sur les 720 pas de l'outil (P3, l'arrivée, demande H = 14 228 pas : elle reste assertée à
+    λ_e ∈ `LAMBDAS_131` par `tests/invariants/test_socle_complet.py`) :
+
+    - P1, rattrapage partiel en une partie : g_t > 0 pour t ∈ [0 ; 119] et 0 < g_119 < g_{−1} = δ/a_I ;
+    - P2, changement de signe ultérieur : il existe t ∈ [120 ; N − 1] tel que g_t < −η δ/a_I, η = 0,01.
+
+    Un échec après recalibration est un changement de résultat à rapporter (condition d'arrêt 8 de #163),
+    pas un test à ajuster."""
+    from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
+
+    assert mesure.parametres["lambda_e"] == PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    assert all(a is None for a in mesure.arrets.values()), mesure.arrets
+    g = mesure.g  # g_t, t = −1, …, N − 1 (indice t + 1)
+    cible = mesure.parametres["delta"] / mesure.parametres["a_I"]
+    assert g[0] == cible
+    assert all(x > 0.0 for x in g[1:TOURS_D_UNE_PARTIE + 1])  # P1
+    assert 0.0 < g[TOURS_D_UNE_PARTIE] < g[0]
+    assert min(g[TOURS_D_UNE_PARTIE + 1:]) < -ETA_C1 * cible  # P2

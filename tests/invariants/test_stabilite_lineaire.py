@@ -22,6 +22,14 @@ rang 6, publiée par `test_verdict_s1_sur_la_grille`).
 **Constat** : séparation minimale des racines déclarées 1,14e−4 (seuil 1e−4), λ_w ×2, π̄ = 10 %,
 régime de hausse, racine de E^CB (publiée par `test_controles_de_p428_a_chaque_branche`).
 
+**À λ_e = 0,30** (calibration de #163, rang 4 ; verdict soumis au visa du mainteneur) : sous
+l'ancien critère de séparation, la branche « a_I ×0,5 » à π̄ = 10 % était refusée (E^CB à
+4,884e−5 de la racine voisine en hausse, 1,126e−5 en baisse) : « S1 non établi », verdict qui reste
+publié. Sous le contrôle de robustesse de l'attribution (décision du mainteneur du 01/12/2026,
+#243), cette lecture est rendue (écart entre attributions 0, ρ_c = 0,99817032 en hausse, pire
+régime) et la séparation publiée avec la mention « racine quasi double, sans effet sur ρ_c ». Les
+mesures (pire branche, marge conjointe, réserve (c) à neuf cas) sont publiées par les tests.
+
 **Banc** : celui de la branche de référence (`test_linearisation_du_socle.py`, rang 5) — socle
 complet (blocs 2 à 9 réels), tables alignées sur le sentier du script, ν_G = 1,15, état initial
 résolu, pas 0, sans scénario — à chaque branche de la grille G et à chaque π̄ ∈ {0 ; 2 % ; 10 %}.
@@ -95,11 +103,13 @@ RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "a_I", "a_pi", "lambda_e"})
 # Réserve (c) du visa (décision du mainteneur du 01/12/2026) : (branche, π̄) où la nature de λ*
 # n'est pas robuste (égalité des régimes ou changement de mode dominant), cas observés au rang 6
 # où λ* est réelle positive ; publiés « nature non robuste, période non publiée ». Contrôlée dans
-# les deux sens dans `test_verdict_s1_sur_la_grille`.
+# les deux sens dans `test_verdict_s1_sur_la_grille`. Constante de test observée (P423) : à
+# λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
+# 10 %) le devient (régime de baisse), d'où neuf cas.
 NATURE_NON_ROBUSTE = frozenset({
     ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
     ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
-    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02)})
+    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -372,6 +382,10 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
               if cle not in sans_passage}
     duree = time.perf_counter() - debut
     reference = {r: maquette.frontiere_marge(r) for r in linearisation.REGIMES}
+    # Même publication sur le moteur et la maquette : passage de 1 dans [1 ; 2,9] ou « ≥ 2,9 »
+    # (`maquette.MARGE_SANS_PASSAGE`, décision du mainteneur du 01/12/2026, #163 rang 4).
+    assert all((r in moteur) == (reference[r] is not None) for r in linearisation.REGIMES), (
+        sans_passage, reference)
     reference["pire"] = maquette.marge_conjointe()["facteur"]
     base = socle.script().Parametres()
     a_pi = base.a_pi * moteur["pire"]

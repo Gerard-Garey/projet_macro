@@ -18,7 +18,8 @@ un contrôle apparié sans choc, à chaque π*.
   Σ[ln(1 + π_{t−1}) − ln(1 + π*_t)] à 1e−12 sur tout l'horizon (BC2 en log, P415,
   #131 ; identité écrite avant l'essai sous BC2 arithmétique, Σ(π_{t−1} − π*_t),
   même seuil) ; π^e > −1 à chaque ouverture ; aucun arrêt du noyau.
-- **Sur 720 pas** (λ_e = 0,2, valeur de la table) : V1, π^e_{t+1} = (1 − c) π^e_t
+- **Sur 720 pas** (λ_e de la table : 0,2 à l'écriture du critère, 0,30 depuis la calibration de
+  #163, lu dans la table hors de `LAMBDAS`) : V1, π^e_{t+1} = (1 − c) π^e_t
   + c π_{t−1}, implémentation de référence du test, à 1e−15 ; V2, délai de deux
   tours : si P diffère du contrôle pour la première fois au pas k, π^e
   d'ouverture ne s'écarte de (1 − c)^t Δ qu'au pas k + 2 (à 1e−15 jusqu'au pas
@@ -44,7 +45,7 @@ un contrôle apparié sans choc, à chaque π*.
   (rang 6 de J3-c) : le « ratio de sacrifice » devient le **coût en chômage
   d'un choc d'anticipations de ± 1 point** (D3, `ETIQUETTE_SANS_TAUX`), publié
   avec sa valeur analytique 1/(λ_e λ_w β (1 + π*)) ; r̂* − r̄ au pas 2 159 est
-  publié aux trois λ_e (D2, `ETIQUETTE_D2`) : publié jusqu'à P415 comme
+  publié aux trois λ_e de `LAMBDAS` (D2, `ETIQUETTE_D2`) : publié jusqu'à P415 comme
   « continuum propre au banc » (`ETIQUETTE_D2_ANTERIEURE`, terme de Jensen de la
   forme arithmétique de BC2), étiquette corrigée prospectivement par P435 :
   transitoire, sans continuum sous BC2 en log. Contrôle prospectif de `macro`,
@@ -96,8 +97,13 @@ FENETRE_V5 = range(660, 720)
 DEBUT_V6 = 600
 FENETRE_C = range(2148, 2160)
 PAS_DES_SIGNES = 24
+# Variantes de (c), de D2 et de D3, écrites avant l'essai et étiquetées par leur λ_e ; λ_e de la table
+# (0,30 depuis la calibration de #163, rang 4) est lu hors de cette liste (décision du mainteneur du
+# 01/12/2026) : il porte V1 à V6, (a), le contrôle prospectif et D3 « à la calibration ».
 LAMBDAS = (0.1, 0.2, 0.4)
 LAMBDA_DE_LA_TABLE = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+# λ_e publiés par D3 : les variantes, puis λ_e de la table s'il n'en est pas une.
+LAMBDAS_DE_D3 = LAMBDAS + (() if LAMBDA_DE_LA_TABLE in LAMBDAS else (LAMBDA_DE_LA_TABLE,))
 # Seuils écrits avant l'essai (P87, P94).
 SEUIL_BC3 = 1e-15
 SEUIL_R_HAT = 1e-12
@@ -212,8 +218,10 @@ def executer(socle, pi, lambda_e, nb_pas, choc_pi_e0=0.0, choc_g=False):
 @pytest.fixture(scope="module")
 def bancs(socle):
     """(π*, λ_e, essai) → Essai : contrôle et chocs ± 1 point de π^e_0 sur 2 160 pas à chaque λ_e
-    de (c) ; choc de G^plan sur 720 pas à λ_e de la table. Les critères de 720 pas lisent les
-    720 premiers pas des essais de 2 160 pas à λ_e = 0,2 (même trajectoire, déterministe)."""
+    de (c) (`LAMBDAS`) ; à λ_e de la table, hors de `LAMBDAS`, contrôle et chocs ± 1 point sur
+    720 pas ; choc de G^plan sur 720 pas à λ_e de la table. Les critères de 720 pas lisent les
+    essais à λ_e de la table (les 720 premiers pas, si λ_e de la table est dans `LAMBDAS` : même
+    trajectoire, déterministe)."""
     rendus = {}
     for pi in socle.POINTS_PI:
         for lam in LAMBDAS:
@@ -221,6 +229,12 @@ def bancs(socle):
             for nom in CHOCS_DE_PI_E:
                 rendus[pi, lam, nom] = executer(socle, pi, lam, NB_PAS_LONG,
                                                 choc_pi_e0=CHOCS[nom][0])
+        if LAMBDA_DE_LA_TABLE not in LAMBDAS:
+            rendus[pi, LAMBDA_DE_LA_TABLE, CONTROLE] = executer(socle, pi, LAMBDA_DE_LA_TABLE,
+                                                                NB_PAS)
+            for nom in CHOCS_DE_PI_E:
+                rendus[pi, LAMBDA_DE_LA_TABLE, nom] = executer(
+                    socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_pi_e0=CHOCS[nom][0])
         rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"] = executer(
             socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_g=True)
     return rendus
@@ -540,16 +554,18 @@ def cout_analytique(pi, lambda_e):
 def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier):
     """D3 (décision du mainteneur du 14/11/2026), publié sans verdict ni seuil : coût en chômage
     d'un choc d'anticipations de ± 1 point (ex-« ratio de sacrifice » de P87), années-point de
-    chômage par point de π^e_0, écart au contrôle apparié, aux trois λ_e et aux trois π*, sur
-    720 pas, et sur 2 160 pas à λ_e = 0,1 (troncature) ; valeur analytique
+    chômage par point de π^e_0, écart au contrôle apparié, aux λ_e de `LAMBDAS_DE_D3` (variantes
+    de `LAMBDAS` et λ_e de la table, « à la calibration », décision du mainteneur du 01/12/2026) et
+    aux trois π*, sur 720 pas, et sur 2 160 pas à λ_e = 0,1 (troncature) ; valeur analytique
     1/(λ_e λ_w β (1 + π*)) à côté ; variante en production réalisée N5. Publié « non calibré,
     #163 » (M34 : λ_e, a_π et a_I non calibrés)."""
     for pi in socle.POINTS_PI:
         lignes = []
-        for lam in LAMBDAS:
+        for lam in LAMBDAS_DE_D3:
             controle = bancs[pi, lam, CONTROLE]
             _concluant(controle)
             horizons = (NB_PAS, NB_PAS_LONG) if lam == min(LAMBDAS) else (NB_PAS,)
+            etiquette = " (table, à la calibration)" if lam == LAMBDA_DE_LA_TABLE else ""
             for nb_pas in horizons:
                 chomage, production = {}, {}
                 for nom in CHOCS_DE_PI_E:
@@ -559,7 +575,7 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
                                                                     CHOCS[nom][0], nb_pas)
                 moyenne = sum(chomage.values()) / len(chomage)
                 lignes.append(
-                    f"λ_e = {lam:g}, {nb_pas} pas : chômage + 1 → "
+                    f"λ_e = {lam:g}{etiquette}, {nb_pas} pas : chômage + 1 → "
                     f"{chomage['π^e_0 + 1 point']:.4f}, − 1 → {chomage['π^e_0 − 1 point']:.4f}, "
                     f"moyenne {moyenne:.4f} ; analytique 1/(λ_e λ_w β (1 + π*)) = "
                     f"{cout_analytique(pi, lam):.4f} ; variante en production réalisée N5 "
