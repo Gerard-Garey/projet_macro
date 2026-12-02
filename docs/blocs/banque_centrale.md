@@ -1251,6 +1251,8 @@ Les chiffres nouveaux de cet avis viennent des mêmes scripts. Ce sont des résu
 
 π\* figure déjà dans `tab:calibration` (l. 2453). Seuls changent son propriétaire et sa source (§ 9.8).
 
+> *Annotation du 02/12/2026 (#163, condition C7 ; décisions du mainteneur du 01/12/2026, D1 à D6, et visa du 02/12/2026 ; décision M32 inchangée).* Seul λ_e est calibré : **0,30 par an** (λ_e/n_a = 0,025 par pas), plus petit point de la grille {0,20 ; … ; 0,60} dont le ratio de sacrifice au sens de L. Ball (1993, tableau III, données trimestrielles) tient le haut de la fourchette, 11,7 % d'une année de production par point, à π̄ = 2 % (11,47 % mesuré ; `uv run python outils/ratio_de_sacrifice.py --strict`, verdict « tenu »). a_π = 0,5 et k_I = a_I = 0,25 par an restent indicatifs, non calibrés (D1) : ils n'entrent qu'au second ordre dans le ratio de sacrifice. La mention « **Calibré au J3** » des trois lignes ci-dessus est remplacée par cette annotation ; la source de λ_e (Gáti, 0,05 par trimestre) est remplacée par celle de `tab:calibration`, l'écart au consensus de Gáti (0,075 par trimestre, au-dessus de 0,01 à 0,05) étant déclaré. Méthode et chiffres : spécification, `sec:calibration`, « Calibration de λ_e sur le ratio de sacrifice, verdict ».
+
 **Conditions déclarées, contrôlées au chargement, jamais par écrêtage** :
 - **0 < a_π < 1,5** (réserve 3 du § 5). Toutes les calibrations à a_π = 1,5 sont instables sur G en régime de baisse (§ 3.C-4, clause II.7).
 - **k_I > 0.** k_I = 0 redonnerait la règle à taux naturel fixe (variante T, écartée) : biais de 2 points par point d'erreur sur r\* (§ 3.V).
@@ -1357,6 +1359,7 @@ Une fois les trois neutralisées, le résidu vaut 0,019 point *[05/10/2026 (#84,
 4. **Racine dominante lente.**
    - Demi-vie de 275 tours sous C-HS. Après un choc permanent, r̂\* traîne : glissement +0,214 au tour 60, au-delà d'un cran, signalé (condition 10).
    - Hors de la boucle conjointe, π^e seule résorbe 18,3 % d'un écart par an, soit une demi-vie de 41,2 tours (remesuré : 1 − (1 − 0,2/12)^12 = 0,1826). Le récit de `jeu`, « environ un cinquième par an », est cohérent.
+   - *Annotation du 02/12/2026 (#163).* À λ_e = 0,30 : 26,2 % par an, demi-vie de 27,4 tours (1 − (1 − 0,30/12)^12 = 0,2620, calcul direct) ; le récit « environ un cinquième par an » n'est plus cohérent avec cette valeur (reformulation renvoyée à `monnaie` et `jeu`). Le ratio de sacrifice du défaut 2 est remplacé par la mesure de #163 sur le socle complet : 10,61 années-point de chômage et 11,47 % d'une année de production par point (SR_Y^Ball), à π̄ = 2 %.
 5. **Mémoire de r̂\*.** Après 120 tours de taux tenu un point bas, r̂\* vaut encore 1,35 % au tour 360, contre r̄ = 1 % (§ 7, réponse 7, sous T9 nominal).
 6. **Taux directeur négatif possible**, sans billet pour y échapper.
    - i_D < 0 dès que i_CB < ϖ_D = 1 % (§ 6.4 (b)).
