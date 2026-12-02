@@ -1307,8 +1307,9 @@ def cas_partiels() -> tuple[tuple[str, tuple, dict[str, object]], ...]:
 
     (maquette, arguments positionnels, arguments nommés) de `carte_offre`, `carte_investissement` ou `carte_menages`,
     écrits comme dans `releve` : chaque variante publiée (vitesses, ψ_ξ, λ_μ, λ_w, λ_ti, lectures, θ_H, résultat,
-    n_a), la carte à chaque frontière publiée (ψ_ξ, λ_ti) et chaque point de l'échantillon des frontières sans objet
-    (ν_H, h ; `frontiere_ou_aucune`). Ordre fixe ; un cas présent dans deux familles est contrôlé deux fois.
+    n_a), la carte à chaque frontière publiée (ψ_ξ, λ_ti ; h et ν_H des motifs de M27) et chaque point de l'échantillon
+    des frontières sans objet (ν_H, h ; `frontiere_ou_aucune`) et de celles des motifs de M27 (`frontiere_m27`). Ordre
+    fixe ; un cas présent dans deux familles est contrôlé deux fois.
     """
     cas: list[tuple[str, tuple, dict[str, object]]] = []
     # Offre : prix figé, règle P1 à P3, salaires T2 et T3, marge constante (sec:travail-conditions, sec:prix-conditions).
@@ -1342,6 +1343,19 @@ def cas_partiels() -> tuple[tuple[str, tuple, dict[str, object]], ...]:
     cas += [("menages", (1.0, regime), {"resultat": "cout_moyen"}) for regime in ("hausse", "baisse")]
     for nom, (bas, haut) in (("nu_H", (0.3, 2.0)), ("h", (0.3, 1.0))):
         cas += [("menages", (0.8, "hausse", "a"), {nom: x}) for x in [bas] + _points_interieurs(bas, haut) + [haut]]
+    # Ménages, motifs de M27 (#190) : table du motif 1 (O1, O2 et la cible, vitesses de C26) ; lecture (a), θ_H = 1,
+    # échantillons de `frontiere_m27` en h et ν_H, et carte à chaque frontière publiée.
+    for lecture in tuple(lecture for _, lecture in OPTIONS_MOTIF_1) + ("cible",):
+        cas += [("menages", (th, regime, lecture), {"vitesses": v})
+                for th in THETAS_M27 for regime in REGIMES_M27 for v in VITESSES_M27]
+    for regime in REGIMES_M27:
+        for nom, (bas, haut) in (("h", BORNES_H_M27), ("nu_H", BORNES_NU_H_M27)):
+            xs = [bas] + _points_interieurs(bas, haut) + [haut]
+            cas += [("menages", (1.0, regime, "a"), {nom: x}) for x in xs]
+            f = frontiere_ou_aucune(lambda x, nom=nom, regime=regime:
+                                    spectre(carte_menages(1.0, regime, "a", **{nom: x})).rayon, bas, haut)
+            if f is not None:
+                cas.append(("menages", (1.0, regime, "a"), {nom: f}))
     cas.append(("menages", (0.8, "hausse", "a"), {"n_a": 4}))
     return tuple(cas)
 
@@ -1622,6 +1636,25 @@ def releve() -> list[Chiffre]:
                 _extremes(lambda a: spectre(carte_menages(a[0], a[1], "a")).periode, lect_a, quel),
                 motif="17 à 19 tours", ou=ins,
                 cause=_cause_periodes_menages(lect_a, "a"))
+    # Domaine de la clause C26 (#190, P458) : table du motif 1 de `releve_motifs_m27`, options O1 et O2 réunies
+    # (`OPTIONS_MOTIF_1`), θ_H, régimes et vitesses de `THETAS_M27`, `REGIMES_M27` et `VITESSES_M27` ; R_c : lecture
+    # de la cible au même point. Extrêmes à six décimales.
+    def table_m27(lectures):
+        return [(lecture, th, regime, v) for lecture in lectures for th in THETAS_M27 for regime in REGIMES_M27
+                for v in VITESSES_M27]
+
+    def rayon_m27(x):
+        lecture, th, regime, v = x
+        return spectre(carte_menages(th, regime, lecture, vitesses=v)).rayon
+    lectures_m27 = tuple(lecture for _, lecture in OPTIONS_MOTIF_1)
+    for quel, pub in (("min", "0,927199"), ("max", "0,992530")):
+        ajouter(f"menages_inflation.motifs_m27.R.{quel}", pub, "rayon", "menages",
+                "O1 (hs_glissement_pas) et O2 (hs_glissement) sur le domaine de C26 : θ_H ∈ {0,8 ; 1}, deux régimes, "
+                "vitesses ×0,5, ×1, ×2 (#190)", _extremes(rayon_m27, table_m27(lectures_m27), quel))
+    for quel, pub in (("min", "0,937459"), ("max", "0,991745")):
+        ajouter(f"menages_inflation.motifs_m27.R_c.{quel}", pub, "rayon", "menages",
+                "lecture de la cible (R_c) aux points de la table du motif 1, domaine de C26 (#190)",
+                _extremes(rayon_m27, table_m27(("cible",)), quel))
     courant[0] = ("tab:instabilites",)
     for th, pubs in ((0.8, ("0,9831", "0,9835")), (1.0, ("1,0019", "0,9965"))):
         for regime, pub in zip(("hausse", "baisse"), pubs):
@@ -1641,6 +1674,29 @@ def releve() -> list[Chiffre]:
             f"poids h où le rayon passe 1 sur [0,3 ; 1], {config_17}",
             lambda: frontiere_ou_aucune(rayon_h, 0.3, 1.0),
             cause=_cause_sans_frontiere(f"h, {config_17}", rayon_h, 0.3, 1.0))
+    # Frontières du motif 2 à T1 (#190, P458) : lecture (a), θ_H = 1, `frontiere_m27` sur h ∈ `BORNES_H_M27` et
+    # ν_H ∈ `BORNES_NU_H_M27`, comme `releve_motifs_m27` ; trois décimales.
+    def rayon_h_m27(regime):
+        return lambda h: spectre(carte_menages(1.0, regime, "a", h=h)).rayon
+
+    def rayon_nu_H_m27(regime):
+        return lambda nu: spectre(carte_menages(1.0, regime, "a", nu_H=nu)).rayon
+    for ident, pub, regime, nom, rayon_de, bornes in (
+            ("instabilite17.motifs_m27.frontiere_h.hausse", "0,966", "hausse", "h", rayon_h_m27, BORNES_H_M27),
+            ("instabilite17.motifs_m27.frontiere_nu_H.hausse", "1,041", "hausse", "ν_H", rayon_nu_H_m27,
+             BORNES_NU_H_M27),
+            ("instabilite17.motifs_m27.frontiere_nu_H.baisse", "1,234", "baisse", "ν_H", rayon_nu_H_m27,
+             BORNES_NU_H_M27)):
+        config = f"lecture (a), θ_H = 1, régime de {regime}"
+        ajouter(ident, pub, "frontière", "menages",
+                f"{nom} où le rayon passe 1 sur [{_virgule(bornes[0])} ; {_virgule(bornes[1])}], {config} "
+                "(`frontiere_m27`, #190)",
+                lambda rayon_de=rayon_de, regime=regime, bornes=bornes: frontiere_m27(rayon_de(regime),
+                                                                                      *bornes)["frontiere"],
+                ou=courant[0] + men, cause=_cause_sans_frontiere(f"{nom}, {config}", rayon_de(regime), *bornes))
+    ajouter("instabilite17.motifs_m27.R.O1.max", "0,991432", "rayon", "menages",
+            "O1 (hs_glissement_pas) sur le domaine de C26 : θ_H ∈ {0,8 ; 1}, deux régimes, vitesses ×0,5, ×1, ×2 "
+            "(#190)", _extremes(rayon_m27, table_m27((OPTIONS_MOTIF_1[0][1],)), "max"))
     # 1,0415 : valeur de la fiche « ménages » (§ 3.C-10, point 3), à la calibration indicative, non reproduite
     # (1,09, publié barré dans tab:changements-v3x, l. 115, non remesuré ici ; cause non établie selon la même
     # ligne), citée comme telle ; la même ligne publie
@@ -1857,6 +1913,16 @@ def releve() -> list[Chiffre]:
     ajouter("fiches.instabilite17.frontiere_h.echantillon.max", "0,983113", "rayon", "menages",
             f"plus grand rayon aux 11 points de [0,3 ; 1] en h, {config_17} (`frontiere_ou_aucune`)",
             lambda: max(rayon_h(x) for x in [0.3] + _points_interieurs(0.3, 1.0) + [1.0]), ou=men)
+    # Annotation du 02/12/2026 de la fiche « ménages » (§ 8, #190, P458) : période à une décimale et plus grand rayon
+    # de l'échantillon en h de `frontiere_m27`, lecture (a), θ_H = 1, régime de baisse (aucune frontière en h) ; h_f,
+    # ν_H,f et 1,001931 sont relevés ci-dessus.
+    ajouter("fiches.motifs_m27.a.theta1.0.hausse.periode", "17,8", "période", "menages",
+            "lecture (a), θ_H = 1, régime de hausse, paire dominante, une décimale",
+            _per(lambda: carte_menages(1.0, "hausse", "a")), ou=men)
+    ajouter("fiches.motifs_m27.frontiere_h.baisse.echantillon.max", "0,996549", "rayon", "menages",
+            f"plus grand rayon aux {ECHANTILLONS_INTERIEURS + 2} points de [{_virgule(BORNES_H_M27[0])} ; "
+            f"{_virgule(BORNES_H_M27[1])}] en h, lecture (a), θ_H = 1, régime de baisse (`frontiere_m27`)",
+            lambda: max(r for _, r in frontiere_m27(rayon_h_m27("baisse"), *BORNES_H_M27)["echantillon"]), ou=men)
     ajouter("fiches.instabilite17.a.n_a4.hausse", "0,947928", "rayon", "menages",
             "lecture (a), θ_H = 0,8, régime de hausse, n_a = 4, six décimales",
             _r(lambda: carte_menages(0.8, "hausse", "a", n_a=4)), ou=men)
@@ -1911,8 +1977,9 @@ PARAGRAPHES = (
 # exact de la ligne). Table φ de la fiche 9 (finances_publiques.md, § 7, « Réponses aux huit questions de `macro` »,
 # point 2), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2 (fiche de
 # calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture (a) à la
-# table T1 (fiche « ménages », § 3.C-10, point 3, et § 8). Une ligne de fiche qui cite la maquette
-# (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé (`FICHES_HORS_RELEVE`).
+# table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une ligne de
+# fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
+# (`FICHES_HORS_RELEVE`).
 LIGNES_FICHES = (
     ("docs/blocs/finances_publiques.md", "     | π̄ = 2 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     | π̄ = 10 % : rayon |"),
@@ -1924,6 +1991,7 @@ LIGNES_FICHES = (
     ("docs/blocs/calibration.md", "- **Test zéro à φ = 1** (demandé par `monnaie`"),
     ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P269 ;"),
     ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P268, P276, P269 ;"),
+    ("docs/blocs/menages.md", "  *Annotation du 02/12/2026 (#190, P458 ; motif tenu"),
 )
 
 # Une ligne de fiche cite la maquette si elle la nomme : l'outil, son issue (#65) ou « maquette conjointe » (#116,
@@ -2105,6 +2173,7 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:prix-conditions", "96"): "borne de la bande de périodes exigée (critère), non une mesure",
     ("sec:prix-conditions", "1,7"): "écart de la période relevée à m = 0,6 à la borne de 96 tours (96 − 94,3)",
     ("sec:menages-inflation", "0,93"): "effet d'un point de glissement sur le budget, non une valeur propre",
+    ("sec:menages-inflation", "0,8"): "entrée de la maquette : θ_H (domaine de C26, `THETAS_M27`)",
     ("sec:menages-conditions", "0,8"): "entrée de la maquette : θ_H",
     ("sec:menages-conditions", "0,498"): "part d'une vente imprévue versée aux ménages, non remesurée ici (fiche 9)",
     ("sec:investissement-conditions", "1,4"): "entrée de la maquette : σ = 1,4/12 an",
