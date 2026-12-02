@@ -555,8 +555,10 @@ def resolution_e5(socle):
            "géométrique de π^{*,pas}",
 )
 def test_i1_e5_superneutralite_des_allocations_de_la_resolution(resolution_e5, publier):
-    """I1-e5 (fiche 5, superneutralité C15 ; seuil « fixé avec #49 », jamais fixé ; P331 (d) :
-    1e−3, choix de conception déclaré ; source : critères de `macro`, partie J, `17c26c2`),
+    """I1-e5 (fiche 5, superneutralité C15 ; seuil « fixé avec #49 » : 0,1 point adopté le
+    04/10/2026 pour le critère 13 de la fiche 8 (report dans la fiche ménages : D4, #215) ;
+    P331 (d) : 1e−3, choix de conception déclaré, critère distinct (décision du 29/11/2026) ;
+    source : critères de `macro`, partie J, `17c26c2`),
     critère recopié : « Grandeurs, sur la résolution (pas 0) à π* ∈ {0 ; 2 % ; 10 %} :
     V_H/(n_a·Y_o) et C/Y_o, avec Y_o = YD − i_D·D_H/n_a et V_H = D_H (B_H ≡ 0). Critère :
     (max − min)/(valeur à 2 %) ≤ 1e−3 pour chacune des deux grandeurs. Si le critère n'est pas
