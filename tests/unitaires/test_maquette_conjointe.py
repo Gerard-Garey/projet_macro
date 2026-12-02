@@ -1222,3 +1222,120 @@ def test_chaque_valeur_d_origine_a_son_jumeau_reproduit(maquette):
         x, y = maquette.evaluer(c, lignes, fiches), maquette.evaluer(jumeau, lignes, fiches)
         assert y["verdict"] == "reproduit" and x["remesure"] == y["remesure"]
         assert maquette.juger_origines([x, y])[0]["verdict"] == "origine"
+
+
+# --- Motifs de M27 à la table T1 : critère de #190 (P458), § 1.10 -------------------------------------------------
+# Propriétés de `releve_motifs_m27` énoncées par le critère : déterminisme, concordance au point de T1 avec `releve()`,
+# refus explicite d'un passage multiple, verdict « indéterminé » dans la bande δ. Aucune valeur mesurée n'est recopiée.
+
+
+@pytest.fixture(scope="module")
+def motifs_m27(maquette):
+    return maquette.releve_motifs_m27()
+
+
+def test_motifs_m27_deterministe_en_sous_processus():
+    """Deux exécutions de `--motifs-m27` en sous-processus : code 0 et sorties identiques à l'octet."""
+    sorties = []
+    for _ in range(2):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--motifs-m27"], capture_output=True, cwd=RACINE,
+                           check=False)
+        assert r.returncode == 0, r.stderr.decode("utf-8")
+        sorties.append(r.stdout)
+    assert sorties[0] == sorties[1]
+
+
+def test_motifs_m27_controles_et_concordance_au_point_T1(maquette, motifs_m27):
+    """Contrôles du § 1.5 tenus, et valeurs au point de T1 (vitesses = 1, h = 1, ν_H de la table) égales à celles que
+    `releve()` rend pour les mêmes clés, recalculées ici indépendamment de la concordance interne."""
+    r = motifs_m27
+    assert maquette.controles_motifs_m27(r) == []
+    assert r["controles"]["cartes"] > len(r["table"])
+    calculs = {c.ident: c.calcul for c in maquette.releve()}
+    au_point = [x for x in r["table"] if x["vitesses"] == 1.0]
+    assert len(au_point) == len(maquette.OPTIONS_MOTIF_1) * len(maquette.THETAS_M27) * len(maquette.REGIMES_M27)
+    for x in au_point:
+        assert x["R"] == calculs[f"menages_inflation.{x['lecture']}.theta{x['theta_H']}.{x['regime']}"]()
+        assert x["R_c"] == calculs[f"menages.rayon.theta{x['theta_H']}.{x['regime']}"]()
+    for th in maquette.THETAS_M27:
+        for regime in maquette.REGIMES_M27:
+            assert (r["frontieres"][f"{th:g}"][regime]["point_T1"]["R"]
+                    == calculs[f"instabilite17.a.theta{th}.{regime}"]())
+    # Table du motif 1 : 24 cartes (O1, O2 × θ_H × régime × vitesses), au standard C26 (P458).
+    assert len(r["table"]) == 24
+    assert {(x["option"], x["theta_H"], x["regime"], x["vitesses"]) for x in r["table"]} == {
+        (o, th, reg, v) for o, _ in maquette.OPTIONS_MOTIF_1 for th in maquette.THETAS_M27
+        for reg in maquette.REGIMES_M27 for v in maquette.VITESSES_M27}
+    assert r["empreinte"].keys() == r["empreinte_base"].keys()
+
+
+def test_frontiere_m27_refuse_un_passage_multiple(maquette):
+    """Un passage double sous deux bornes stables est publié comme refus (message de `frontiere_ou_aucune`), jamais
+    comme frontière ni comme « aucune frontière » ; le verdict du motif 2 qui en dépend est « indéterminé »."""
+    double = maquette.frontiere_m27(lambda x: 0.9 + 0.3 * math.sin(math.pi * x), 0.0, 1.0)
+    assert double["frontiere"] is None and double["sens"] is None
+    assert "2 passages de 1" in double["refus"]
+    assert len(double["echantillon"]) == maquette.ECHANTILLONS_INTERIEURS + 2
+    aucune = maquette.frontiere_m27(lambda x: 0.5, 0.0, 1.0)
+    regimes = {"hausse": {"h": double, "nu_H": aucune}, "baisse": {"h": aucune, "nu_H": aucune}}
+    assert maquette.verdict_motif_2(regimes)["verdict"] == "indéterminé"
+    unique = maquette.frontiere_m27(lambda x: 0.45 + x, 0.0, 1.0)
+    assert unique["refus"] is None and unique["sens"] == "stable sous la frontière"
+    assert unique["bas"] < unique["frontiere"] < unique["haut"]
+
+
+def _lignes_m27(maquette, rayon, rayon_c=0.9, **remplacements):
+    """Table synthétique du motif 1 : R = `rayon` et R_c = `rayon_c` partout, sauf aux points (option, θ_H, vitesses)
+    de `remplacements` (clé « O1_1.0_1.0 », ou « O1_1.0_hausse_1.0 » pour un seul régime ; valeur (R, R_c))."""
+    lignes = []
+    for option, lecture in maquette.OPTIONS_MOTIF_1:
+        for th in maquette.THETAS_M27:
+            for regime in maquette.REGIMES_M27:
+                for v in maquette.VITESSES_M27:
+                    R, Rc = remplacements.get(f"{option}_{th}_{regime}_{v}",
+                                              remplacements.get(f"{option}_{th}_{v}", (rayon, rayon_c)))
+                    lignes.append({"option": option, "lecture": lecture, "theta_H": th, "regime": regime,
+                                   "vitesses": v, "R": R, "R_c": Rc})
+    return lignes
+
+
+def test_verdict_motif_1_indetermine_dans_la_bande(maquette):
+    """§ 1.6 : un R utile dans [1 − δ ; 1 + δ] rend le verdict « indéterminé » ; hors de la bande, du même côté, le
+    verdict est rendu ; un R_c dans la bande à vitesses = 1 exclut le point et rend le verdict indéterminé."""
+    d = maquette.DELTA_M27
+    dedans, dehors = 1 + d / 2, 1 + 2 * d
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 1 - 2 * d))["verdict"] == "tombé"
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O1_1.0_1.0": (dedans, 0.9)}))["verdict"] == (
+        "indéterminé")
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O1_1.0_1.0": (dehors, 0.9)}))["verdict"] == "tenu"
+    # « Tenu » exige les deux régimes : O1 instable en hausse seulement donne « à reformuler » (audit, constat 1).
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O1_1.0_hausse_1.0": (dehors, 0.9)}))[
+        "verdict"] == "à reformuler"
+    # Non tenu (O1 stable au point de calibration) : un R dans la bande ailleurs, sans R > 1 + δ, laisse indéterminé ;
+    # au-dessus de la bande, « à reformuler ».
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O2_0.8_2.0": (dedans, 0.9)}))["verdict"] == (
+        "indéterminé")
+    assert maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O2_0.8_2.0": (dehors, 0.9)}))["verdict"] == (
+        "à reformuler")
+    # R_c dans la bande au point de calibration : point exclu, verdict indéterminé.
+    v = maquette.verdict_motif_1(_lignes_m27(maquette, 0.5, **{"O2_0.8_1.0": (0.5, 1 - d / 2)}))
+    assert v["verdict"] == "indéterminé" and len(v["exclus"]) == len(maquette.REGIMES_M27)
+
+
+def test_verdict_motif_2_indetermine_dans_la_bande(maquette):
+    """§ 1.7 : un échantillon dans la bande δ rend le verdict « indéterminé » ; le même rayon hors de la bande, du
+    côté stable, donne « tombé » (aucune frontière) ; une frontière en h laissant h = 1 instable donne « tenu »."""
+    d = maquette.DELTA_M27
+
+    def regimes(h, nu):
+        f = maquette.frontiere_m27
+        return {reg: {"h": f(h, 0.0, 1.0), "nu_H": f(nu, 0.3, 2.0)} for reg in maquette.REGIMES_M27}
+
+    assert maquette.verdict_motif_2(regimes(lambda x: 1 - d / 2, lambda x: 0.5))["verdict"] == "indéterminé"
+    assert maquette.verdict_motif_2(regimes(lambda x: 0.5, lambda x: 1 - d / 2))["verdict"] == "indéterminé"
+    assert maquette.verdict_motif_2(regimes(lambda x: 1 - 2 * d, lambda x: 1 - 2 * d))["verdict"] == "tombé"
+    assert maquette.verdict_motif_2(regimes(lambda x: 0.5, lambda x: 0.5 + x / 2))["verdict"] == "à reformuler"
+    assert maquette.verdict_motif_2(regimes(lambda x: 0.45 + x, lambda x: 0.5))["verdict"] == "tenu"
+    # Frontière en h laissant h = 1 du côté stable : hors critère, « indéterminé » (décision du 02/12/2026 ; audit,
+    # constat 2).
+    assert maquette.verdict_motif_2(regimes(lambda x: 1.45 - x, lambda x: 0.5))["verdict"] == "indéterminé"
