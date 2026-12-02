@@ -94,8 +94,10 @@ trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est ex
 
 **Commande** : `uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]`. Codes de sortie sous
 `--strict` : 0 tenu, 1 non tenu, 2 non concluant (refus typé du moteur ou de l'outil de S1 compris) ; sans
-`--strict`, toujours 0. Refus typés : `LinearisationRefusee` (outil de S1), `HorsDomaine` (script de l'état
-stationnaire), `ArretNoyau`, `ArretMoteur` et `MesureRefusee` (outil) ; toute autre exception remonte.
+`--strict`, toujours 0. Refus typés : `LinearisationRefusee` (outil de S1), `HorsDomaine` et
+`ReferenceNonPubliee` (script de l'état stationnaire), `EtatStationnaireInexistant`, `NormalisationHorsDomaine`
+et `EchelleNonRepresentable` (couche des scénarios), `ArretNoyau`, `ArretMoteur` et `MesureRefusee` (outil) ;
+toute autre exception remonte.
 
 **Liaison au texte (P242, étendue).** `VALEURS_PUBLIEES` porte λ_e retenu, SR_U, SR_Y et SR_Y^Ball à 2 % ;
 `tests/unitaires/test_ratio_de_sacrifice.py` vérifie qu'elles figurent hors de `\\barre{…}` dans leur
@@ -126,6 +128,8 @@ from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES
 from nations.noyau.diagnostics import ArretNoyau
 from nations.observation.observateur import FinDePas
+from nations.scenarios.initial import EchelleNonRepresentable, NormalisationHorsDomaine
+from nations.scenarios.stationnaire import EtatStationnaireInexistant
 
 RACINE = Path(__file__).resolve().parents[1]
 INVARIANTS = RACINE / "tests" / "invariants"
@@ -166,6 +170,7 @@ BANDE_D5 = 1e-6
 REGIME_DU_CRITERE = "baisse"
 RETARD_DU_GLISSEMENT = 6.5 / 12  # B : retard du glissement lu par BC3, en années
 BRANCHES_DE_SENSIBILITE = (("a_pi", 0.5), ("a_pi", 2.0), ("a_I", 0.5), ("a_I", 2.0))
+LIBELLES_TYPOGRAPHIQUES = {"a_pi": "a_π", "a_I": "a_I"}  # noms publiés des branches (verdict de C4 bis)
 BRANCHES_D5 = (("lambda_ti", 0.5), ("lambda_ti", 2.0), ("a_I", 0.5), ("a_I", 2.0),
                ("lambda_e", 0.5), ("lambda_e", 2.0))
 CHARGES_D5 = {"droite": ("B_Bk", "K_vol", "K", "L", "r_hat_etoile"),
@@ -945,13 +950,13 @@ def executer_defaut(strict: bool) -> int:
             if not ok_b:
                 code = 2
             elif mb.ball.valeur > BORNE_BALL:
-                non_robuste.append(f"{nom} ×{f:g}")
+                non_robuste.append(f"{LIBELLES_TYPOGRAPHIQUES[nom]} ×{f:g}")
             verdicts.append((f"sensibilité {nom} ×{f:g} : |écart| ≤ {SEUIL_SENSIBILITE:.0%}",
                              ok_b and abs(ecart) <= SEUIL_SENSIBILITE))
         retenu, premier = regle(COURBE_PUBLIEE)
         verdicts.append((f"λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe publiée "
                          f"({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})",
-                         retenu == premier == m.parametres["lambda_e"]))
+                         retenu_par_la_courbe_publiee(m.parametres["lambda_e"])))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
         for section, grandeur, publie, fonction, _ in VALEURS_PUBLIEES:
             ecart, seuil, ok = comparer(publie, fonction(m))
@@ -1004,10 +1009,24 @@ def executer_defaut(strict: bool) -> int:
     return 0 if (tenu or not strict) else 1
 
 
+def retenu_par_la_courbe_publiee(lam: float) -> bool:
+    """λ_e = `lam` est le λ retenu par la règle C3 sur `COURBE_PUBLIEE` : premier point qui tient la borne,
+    courbe sans remontée (cas d'arrêt de C3, M1) et λ retenu au plus `LAMBDA_MAXIMAL` (dans G′), mêmes
+    conditions que le verdict « tenu » de `executer_grille`."""
+    retenu, premier = regle(COURBE_PUBLIEE)
+    return (retenu is not None and retenu == premier == lam and not remontees(COURBE_PUBLIEE)
+            and retenu <= LAMBDA_MAXIMAL)
+
+
 def verdict_tenu(non_robuste: list[str]) -> str:
-    """Verdict tenu, qualifié par C4 bis : « tenu, non robuste à <branche> » si une branche de sensibilité
-    dépasse la borne de Ball (sans effet sur le code de sortie)."""
-    return "tenu" + (f", non robuste à {', '.join(non_robuste)}" if non_robuste else "")
+    """Verdict tenu, qualifié par C4 bis : « tenu, non robuste à <b1>, <b2> et <b3> » (libellés
+    typographiques, « et » avant la dernière) si des branches de sensibilité dépassent la borne de Ball
+    (sans effet sur le code de sortie)."""
+    if not non_robuste:
+        return "tenu"
+    liste = non_robuste[0] if len(non_robuste) == 1 else (
+        ", ".join(non_robuste[:-1]) + " et " + non_robuste[-1])
+    return f"tenu, non robuste à {liste}"
 
 
 def executer_grille(strict: bool) -> int:
@@ -1061,9 +1080,11 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return executer_grille(args.strict) if args.grille else executer_defaut(args.strict)
-    except (modules()[1].LinearisationRefusee, modules()[0].script().HorsDomaine, ArretNoyau, ArretMoteur,
-            MesureRefusee) as exc:
-        # refus typé du moteur, de l'outil de S1, du script de l'état stationnaire (domaine) ou de l'outil
+    except (modules()[1].LinearisationRefusee, modules()[0].script().HorsDomaine,
+            modules()[0].script().ReferenceNonPubliee, EtatStationnaireInexistant, NormalisationHorsDomaine,
+            EchelleNonRepresentable, ArretNoyau, ArretMoteur, MesureRefusee) as exc:
+        # refus typé du moteur, de la couche des scénarios (existence, normalisation, échelle), de l'outil de
+        # S1, du script de l'état stationnaire (domaine, référence non publiée) ou de l'outil
         # (`MesureRefusee`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
         # non identifiée comprise, est un défaut de l'outil et remonte
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
