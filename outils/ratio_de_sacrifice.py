@@ -182,7 +182,7 @@ MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 # `code:` de #163 (exécution du 02/12/2026, 298,6 s ; λ_e passé explicitement à chaque point, la table n'entre
 # pas dans la courbe ; les points 0,20 à 0,60 reproduisent au millionième la courbe du 01/12/2026, tête
 # 90e560b). Aucune remontée de la courbe, aucun contrôle R en échec.
-TETE_DE_LA_COURBE = "commit code: de #163"  # marqueur : SHA porté par la session au commit
+TETE_DE_LA_COURBE = "2908d7f"  # commit code: de #163 dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
     (0.20, 15.316529), (0.30, 11.468078), (0.40, 9.270015), (0.50, 7.751701), (0.60, 6.733723),
     (0.70, 6.020667), (0.80, 5.494450), (0.90, 5.094450), (1.00, 4.765298), (1.10, 4.500255),
