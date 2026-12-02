@@ -202,12 +202,12 @@ SECTION_ANTICIPATION = "sec:banque_centrale-anticipation"
 # (section, grandeur, valeur publiée, fonction de calcul dans l'unité publiée, catégorie) ; catégorie T :
 # trajectoire du moteur depuis l'état initial résolu ; P : paramètre de la table. Deux décimales.
 VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
-    (SECTION_CALIBRATION, "λ_e retenu, par an", "0,30", lambda m: m.parametres["lambda_e"], "P"),
-    (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "10,61",
+    (SECTION_CALIBRATION, "λ_e retenu, par an", "2,7", lambda m: m.parametres["lambda_e"], "P"),
+    (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,50",
      lambda m: m.sr_u, "T"),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "11,46",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,78",
      lambda m: m.sr_y, "T"),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "11,47",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,90",
      lambda m: m.ball.valeur, "T"),
 )
 
