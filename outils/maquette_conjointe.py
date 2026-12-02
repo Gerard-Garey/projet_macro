@@ -112,7 +112,8 @@ Hypothèses de maquette que la spécification ne définit pas, déclarées
   glissement π_{t−1} dans γ^e et donc aussi dans Γ^e = 1 + γ^e de H2 ; la
   lecture de l'entretien seul est publiée à côté.
 
-Usage : `uv run python outils/maquette_conjointe.py [--json FICHIER]`.
+Usage : `uv run python outils/maquette_conjointe.py [--json FICHIER]` ; `--motifs-m27 [--json FICHIER]` ne
+mesure que le critère de #190 (motifs de M27 à la table T1, P458 : `releve_motifs_m27`).
 Codes de sortie : 0 si chaque carte tient son point fixe (résidu ≤
 `TOL_POINT_FIXE` ; au socle, sur chaque carte de `cas_controles` ; aux
 maquettes partielles, sur chaque carte de `cas_partiels`, #116), chaque
@@ -2605,10 +2606,294 @@ def afficher(r: dict[str, object], sortie=None) -> None:
       f"{len(origines)} valeurs d'origine : {', '.join(x['ident'] for x in origines) or 'aucune'}")
 
 
+# --- Motifs d'écartement des ménages (M27) à la table T1 : critère de #190 (P458) -------------------------------
+# Critère écrit par `macro` avant l'essai (01/12/2026), texte entier dans `docs/feuille-de-route-historique.md`
+# (« Critère de #190 », § 1.1 à 1.12) ; décisions P458 : motif 1 au standard C26 (24 cartes et 12 R_c), motif 2 :
+# h sur [0 ; 1]. Les verdicts sont calculés mécaniquement (§ 1.6 et 1.7) ; leur adoption revient au mainteneur.
+
+DELTA_M27 = 1e-6  # bande d'indétermination [1 − δ ; 1 + δ] sur R (§ 1.6, 1.8)
+OPTIONS_MOTIF_1 = (("O1", "hs_glissement_pas"), ("O2", "hs_glissement"))  # § 1.4
+THETAS_M27 = (0.8, 1.0)
+REGIMES_M27 = ("hausse", "baisse")
+VITESSES_M27 = (0.5, 1.0, 2.0)  # C26 (ii) : calibration, ÷2 et ×2 (sec:menages-inflation)
+BORNES_H_M27 = (0.0, 1.0)  # P458 : le poids h sur tout son domaine
+BORNES_NU_H_M27 = (0.3, 2.0)  # grille de #168
+# Champs de `BASE` que lit `carte_menages` (§ 1.11), et ρ_IN au point de T1 (n_a = 12).
+CHAMPS_LUS_MENAGES = ("n_a", "g_pr", "g_N", "pi_cible", "sigma", "mu_bar", "U_eq", "lambda_v", "lambda_IN",
+                      "lambda_w", "lambda_N", "lambda_mu", "lambda_H", "nu_H", "beta", "psi_xi")
+# Valeurs à la base de la branche (`0a80260`), lues le 02/12/2026 sur `git show 0a80260:outils/etat_stationnaire.py`
+# (`Parametres()`, et `rho_IN(12, σ, g, π*)`), § 1.11.
+EMPREINTE_BASE_M27 = {"n_a": 12, "g_pr": 0.02, "g_N": 0.0, "pi_cible": 0.02, "sigma": 0.11666666666666665,
+                      "mu_bar": 0.6, "U_eq": 0.05, "lambda_v": 3.0, "lambda_IN": 1.5, "lambda_w": 0.18,
+                      "lambda_N": 3.5, "lambda_mu": 1.2, "lambda_H": 0.4, "nu_H": 1.1, "beta": 2.0, "psi_xi": 0.5,
+                      "rho_IN": 0.9960571465070801}
+
+
+def _cote_m27(rayon: float) -> str:
+    """Côté de 1 d'un rayon, bande δ comprise : « instable » (R > 1 + δ), « stable » (R < 1 − δ), « indéterminé »
+    sinon (dans la bande, ou non fini)."""
+    if not math.isfinite(rayon) or abs(rayon - 1) <= DELTA_M27:
+        return "indéterminé"
+    return "instable" if rayon > 1 else "stable"
+
+
+def empreinte_m27() -> dict[str, float]:
+    """Champs de `BASE` lus par `carte_menages`, et ρ_IN au point de T1 (§ 1.11)."""
+    c = _cadre(BASE, 12)
+    return {nom: getattr(BASE, nom) for nom in CHAMPS_LUS_MENAGES} | {
+        "rho_IN": es.rho_IN(12, BASE.sigma, c["g"], BASE.pi_cible)}
+
+
+def frontiere_m27(rayon_de, bas: float, haut: float) -> dict[str, object]:
+    """Frontière de `frontiere_ou_aucune` sur [bas ; haut], avec l'échantillon de rayons (bornes et points
+    intérieurs), le sens (côté stable) et le refus éventuel (message de l'erreur), jamais converti en frontière."""
+    xs = [bas] + _points_interieurs(bas, haut) + [haut]
+    echantillon = [(x, rayon_de(x)) for x in xs]
+    try:
+        f, refus = frontiere_ou_aucune(rayon_de, bas, haut), None
+    except ValueError as e:
+        f, refus = None, str(e)
+    sens = None if f is None else ("stable sous la frontière" if echantillon[0][1] < 1 else
+                                   "stable au-dessus de la frontière")
+    return {"bas": bas, "haut": haut, "frontiere": f, "sens": sens, "refus": refus,
+            "echantillon": [[x, r] for x, r in echantillon],
+            "dans_la_bande": [x for x, r in echantillon if _cote_m27(r) == "indéterminé"]}
+
+
+def verdict_motif_1(lignes: list[dict[str, object]]) -> dict[str, object]:
+    """Verdict du motif 1 (§ 1.6) sur les lignes de la table (clés `option`, `theta_H`, `regime`, `vitesses`, `R`,
+    `R_c`). Un point où R_c ≥ 1 − δ est exclu ; le verdict est « indéterminé » si l'un des quatre points (θ_H, régime)
+    à vitesses = 1 est exclu, ou si un R utile tombe dans la bande δ (condition d'arrêt 1)."""
+    exclus = [x for x in lignes if _cote_m27(x["R_c"]) != "stable"]
+    valides = [x for x in lignes if _cote_m27(x["R_c"]) == "stable"]
+    par_option = {}
+    for option, _ in OPTIONS_MOTIF_1:
+        cotes = [_cote_m27(x["R"]) for x in valides if x["option"] == option]
+        par_option[option] = ("instable en au moins un point" if "instable" in cotes else
+                              "stable sur S" if cotes and all(c == "stable" for c in cotes) else "indéterminé")
+    calibration = [x for x in lignes if x["vitesses"] == 1.0]
+    if any(_cote_m27(x["R_c"]) != "stable" for x in calibration):
+        return {"verdict": "indéterminé", "raison": "point (θ_H, régime) à vitesses = 1 exclu (R_c ≥ 1 − δ)",
+                "exclus": exclus, "par_option": par_option}
+    cotes_tenu = [_cote_m27(x["R"]) for x in lignes if (x["option"], x["theta_H"], x["vitesses"]) == ("O1", 1.0, 1.0)]
+    if len(cotes_tenu) == len(REGIMES_M27) and all(c == "instable" for c in cotes_tenu):
+        verdict, raison = "tenu", "R > 1 + δ pour O1 à θ_H = 1 et vitesses = 1 dans les deux régimes"
+    elif "stable" not in cotes_tenu:
+        verdict, raison = "indéterminé", "R de O1 à θ_H = 1, vitesses = 1, dans la bande δ"
+    else:
+        cotes = [_cote_m27(x["R"]) for x in valides]
+        if "instable" in cotes:
+            verdict, raison = "à reformuler", "non tenu ; R > 1 + δ en au moins un point valide de S (R_c < 1 − δ)"
+        elif all(c == "stable" for c in cotes):
+            verdict, raison = "tombé", "R < 1 − δ sur tout S, pour O1 et O2"
+        else:
+            verdict, raison = "indéterminé", "non tenu ; aucun R > 1 + δ, au moins un R dans la bande δ"
+    return {"verdict": verdict, "raison": raison, "exclus": exclus, "par_option": par_option}
+
+
+def verdict_motif_2(frontieres: dict[str, dict[str, dict[str, object]]]) -> dict[str, str]:
+    """Verdict du motif 2 (§ 1.7) sur les frontières à θ_H = 1, par régime (`{"h": …, "nu_H": …}`, sorties de
+    `frontiere_m27`). « Indéterminé » si une frontière est refusée (condition d'arrêt 2), si un échantillon tombe
+    dans la bande δ (condition 1), ou si une frontière en h laisse h = 1 du côté stable (cas que le critère ne
+    prévoit pas)."""
+    for regime, f in frontieres.items():
+        for nom, x in f.items():
+            if x["refus"] is not None:
+                return {"verdict": "indéterminé", "raison": f"frontière en {nom} refusée, régime de {regime}"}
+            if x["dans_la_bande"]:
+                return {"verdict": "indéterminé",
+                        "raison": f"rayon dans la bande δ en {nom} = {x['dans_la_bande']}, régime de {regime}"}
+    for regime, f in frontieres.items():
+        h = f["h"]
+        if (h["frontiere"] is not None and h["bas"] < h["frontiere"] < h["haut"]
+                and _cote_m27(h["echantillon"][-1][1]) == "instable"):
+            return {"verdict": "tenu", "raison": f"frontière unique h_f ∈ ]0 ; 1[, R > 1 + δ à h = 1 (régime de {regime})"}
+    if any(f["h"]["frontiere"] is not None for f in frontieres.values()):
+        return {"verdict": "indéterminé", "raison": "frontière en h avec h = 1 du côté stable : cas hors critère"}
+    for regime, f in frontieres.items():
+        if f["nu_H"]["frontiere"] is not None:
+            return {"verdict": "à reformuler",
+                    "raison": f"aucune frontière en h ; frontière ν_H,f unique sur [0,3 ; 2] (régime de {regime})"}
+    return {"verdict": "tombé", "raison": "aucune frontière, ni en h ni en ν_H, dans les deux régimes à θ_H = 1"}
+
+
+def _mesure_motifs_m27() -> dict[str, object]:
+    """Une exécution de la mesure de `releve_motifs_m27`, sans le contrôle de déterminisme."""
+    cartes = []  # (libellé, résidu du point fixe, |λ − 1| de la racine nominale) de chaque carte évaluée
+
+    def mesure(libelle: str, **kw) -> Spectre:
+        s = spectre(carte_menages(**kw))
+        cartes.append((libelle, s.residu, s.ecart_nominal))
+        return s
+
+    lignes = []
+    for option, lecture in OPTIONS_MOTIF_1:
+        for th in THETAS_M27:
+            for regime in REGIMES_M27:
+                for v in VITESSES_M27:
+                    s = mesure(f"{lecture}, θ_H = {th}, {regime}, vitesses {v}", theta_H=th, regime=regime,
+                               lecture=lecture, vitesses=v)
+                    s_c = mesure(f"cible, θ_H = {th}, {regime}, vitesses {v}", theta_H=th, regime=regime,
+                                 lecture="cible", vitesses=v)
+                    x = {"option": option, "lecture": lecture, "theta_H": th, "regime": regime, "vitesses": v,
+                         "nu_H": BASE.nu_H, "h": 1.0, "R": s.rayon, "racine": [s.racine.real, s.racine.imag],
+                         "periode": s.periode, "demi_vie": s.demi_vie, "R_c": s_c.rayon}
+                    x["verdict_partiel"] = ("exclu (R_c ≥ 1 − δ)" if _cote_m27(s_c.rayon) != "stable"
+                                            else _cote_m27(s.rayon))
+                    lignes.append(x)
+    frontieres = {}
+    for th in THETAS_M27:
+        for regime in REGIMES_M27:
+            def rayon_h(h, th=th, regime=regime):
+                return mesure(f"a, θ_H = {th}, {regime}, h = {h!r}", theta_H=th, regime=regime, lecture="a",
+                              h=h).rayon
+
+            def rayon_nu(nu, th=th, regime=regime):
+                return mesure(f"a, θ_H = {th}, {regime}, ν_H = {nu!r}", theta_H=th, regime=regime, lecture="a",
+                              nu_H=nu).rayon
+            s_t1 = mesure(f"a, θ_H = {th}, {regime}, point de T1", theta_H=th, regime=regime, lecture="a")
+            frontieres[f"{th:g}"] = frontieres.get(f"{th:g}", {}) | {regime: {
+                "h": frontiere_m27(rayon_h, *BORNES_H_M27), "nu_H": frontiere_m27(rayon_nu, *BORNES_NU_H_M27),
+                "point_T1": {"nu_H": BASE.nu_H, "h": 1.0, "R": s_t1.rayon,
+                             "racine": [s_t1.racine.real, s_t1.racine.imag], "periode": s_t1.periode}}}
+    # Concordance au point de T1 avec `releve()` (§ 1.5) : mêmes clés, égalité exacte.
+    calculs = {c.ident: c.calcul for c in releve()}
+    paires = []
+    for x in lignes:
+        if x["vitesses"] == 1.0:
+            paires.append((f"menages_inflation.{x['lecture']}.theta{x['theta_H']}.{x['regime']}", x["R"]))
+            if x["option"] == "O1":
+                paires.append((f"menages.rayon.theta{x['theta_H']}.{x['regime']}", x["R_c"]))
+    for th in THETAS_M27:
+        for regime in REGIMES_M27:
+            paires.append((f"instabilite17.a.theta{th}.{regime}", frontieres[f"{th:g}"][regime]["point_T1"]["R"]))
+    paires.append(("instabilite17.frontiere_nu_H", frontieres["0.8"]["hausse"]["nu_H"]["frontiere"]))
+    concordance = [{"ident": k, "releve": calculs[k](), "motifs": v, "egal": calculs[k]() == v} for k, v in paires]
+    empreinte = empreinte_m27()
+    a_theta_1 = {regime: {"h": frontieres["1"][regime]["h"], "nu_H": frontieres["1"][regime]["nu_H"]}
+                 for regime in REGIMES_M27}
+    motif_1, motif_2 = verdict_motif_1(lignes), verdict_motif_2(a_theta_1)
+    residu = max(cartes, key=lambda c: c[1])
+    nominale = max(cartes, key=lambda c: c[2])
+    controles = {
+        "cartes": len(cartes),
+        "residu_max": residu[1], "residu_max_carte": residu[0], "point_fixe": residu[1] <= TOL_POINT_FIXE,
+        "ecart_nominal_max": nominale[2], "ecart_nominal_max_carte": nominale[0],
+        "racine_nominale": nominale[2] <= TOL_RACINE_NOMINALE,
+        "concordance_releve": all(x["egal"] for x in concordance),
+    }
+    return {"delta": DELTA_M27, "table": lignes, "frontieres": frontieres, "concordance": concordance,
+            "empreinte": empreinte, "empreinte_base": dict(EMPREINTE_BASE_M27),
+            "empreinte_changee": sorted(k for k in EMPREINTE_BASE_M27 if empreinte[k] != EMPREINTE_BASE_M27[k]),
+            "controles": controles, "motif_1": motif_1, "motif_2": motif_2}
+
+
+def releve_motifs_m27() -> dict[str, object]:
+    """Mesure du critère de #190 (P458) sur la table en vigueur : table du motif 1 (O1 et O2 sur θ_H, régime et
+    vitesses, avec R_c), frontières h_f et ν_H,f de la lecture (a) avec leur sens et leur échantillon (verdict à
+    θ_H = 1, information à θ_H = 0,8), empreinte des paramètres lus comparée à la base `0a80260`, contrôles du
+    § 1.5, verdicts mécaniques des § 1.6 et 1.7 et conditions d'arrêt du § 1.9 constatées (1 à 5 et 7 ; la 6,
+    une source, ne se mesure pas). Le déterminisme est contrôlé par une seconde exécution de la mesure dans le même
+    processus, cache de `carte_menages` vidé (cartes recalculées), comparée à l'octet sur sa sérialisation JSON ;
+    l'identité entre deux processus est un test."""
+    r = _mesure_motifs_m27()
+    carte_menages.cache_clear()
+    seconde = _mesure_motifs_m27()
+    r["controles"]["deux_executions_identiques"] = (json.dumps(r, sort_keys=True, default=str)
+                                                    == json.dumps(seconde, sort_keys=True, default=str))
+    arrets = []
+    utiles = [x for x in r["table"] if _cote_m27(x["R_c"]) == "stable"]
+    if any(_cote_m27(x["R"]) == "indéterminé" for x in utiles) or any(
+            f[nom]["dans_la_bande"] for f in r["frontieres"]["1"].values() for nom in ("h", "nu_H")):
+        arrets.append("1 : un R utile au verdict dans [1 − δ ; 1 + δ]")
+    if any(f[nom]["refus"] is not None for f in r["frontieres"]["1"].values() for nom in ("h", "nu_H")):
+        arrets.append("2 : `frontiere_ou_aucune` refuse à θ_H = 1")
+    if not all(v for k, v in r["controles"].items() if isinstance(v, bool)):
+        arrets.append("3 : un contrôle du § 1.5 échoue")
+    if any(_cote_m27(x["R_c"]) != "stable" for x in r["table"] if (x["theta_H"], x["vitesses"]) == (1.0, 1.0)):
+        arrets.append("4 : R_c ≥ 1 − δ à θ_H = 1, vitesses = 1")
+    if r["motif_1"]["par_option"]["O2"] == "stable sur S":
+        arrets.append("5 : motif 1 « tombé » pour O2 (décision du mainteneur)")
+    if r["empreinte_changee"]:
+        arrets.append(f"7 : paramètres lus changés depuis 0a80260 : {', '.join(r['empreinte_changee'])}")
+    r["conditions_d_arret"] = arrets
+    return r
+
+
+def controles_motifs_m27(r: dict[str, object]) -> list[str]:
+    """Contrôles du § 1.5 dont dépend le code de sortie de `--motifs-m27` ; liste vide si tous sont tenus."""
+    return [f"contrôle non tenu : {k}" for k, v in r["controles"].items() if isinstance(v, bool) and not v]
+
+
+def afficher_motifs_m27(r: dict[str, object], sortie=None) -> None:
+    sortie = sortie or sys.stdout
+    p = lambda *a: print(*a, file=sortie)  # noqa: E731
+    p("Motifs d'écartement des ménages (M27) à la table T1 : critère de #190 (P458)")
+    p(f"Bande δ = {r['delta']:g} sur R ; point fixe ≤ {TOL_POINT_FIXE:g} ; racine nominale |λ − 1| ≤ "
+      f"{TOL_RACINE_NOMINALE:g} ; bissection de {ITERATIONS_BISSECTION} itérations ; maquette `menages`, n_a = 12, "
+      "coût unitaire, ν_H de la table")
+    p("")
+    p("Empreinte des paramètres lus (§ 1.11), base 0a80260 : "
+      + " ; ".join(f"{k} {v!r}" for k, v in r["empreinte"].items())
+      + f" ; changés : {', '.join(r['empreinte_changee']) or 'aucun'}"
+      + " (n_a : `BASE.n_a` publié pour contrôle ; `carte_menages` reçoit n_a = 12 en argument)")
+    c = r["controles"]
+    p(f"Contrôles (§ 1.5) sur {c['cartes']} cartes : résidu max {c['residu_max']:.1e} ({c['residu_max_carte']}) ; "
+      f"|λ − 1| max {c['ecart_nominal_max']:.1e} ({c['ecart_nominal_max_carte']}) ; deux exécutions identiques (cartes recalculées) : "
+      f"{'oui' if c['deux_executions_identiques'] else 'NON'} ; concordance avec `releve()` : "
+      f"{sum(x['egal'] for x in r['concordance'])}/{len(r['concordance'])}")
+    p("")
+    p("Motif 1 : O1 = hs_glissement_pas, O2 = hs_glissement ; h = 1 ; R_c : lecture de la cible au même point")
+    p(f"  {'opt.':4} {'θ_H':>4} {'régime':7} {'vit.':>4} {'ν_H':>4} {'h':>3} {'R':>9} {'racine dominante':>26} "
+      f"{'période':>9} {'demi-vie':>9} {'R_c':>9}  verdict partiel")
+    for x in r["table"]:
+        p(f"  {x['option']:4} {_f(x['theta_H'], 1):>4} {x['regime']:7} {_f(x['vitesses'], 1):>4} "
+          f"{_f(x['nu_H'], 1):>4} {_f(x['h'], 0):>3} {_f(x['R']):>9} {_z(x['racine']):>26} "
+          f"{_f(x['periode'], 1):>9} {_f(x['demi_vie'], 1):>9} {_f(x['R_c']):>9}  {x['verdict_partiel']}")
+    m1 = r["motif_1"]
+    p(f"  verdict du motif 1 : {m1['verdict']} ({m1['raison']}) ; par option : "
+      + " ; ".join(f"{k} {v}" for k, v in m1["par_option"].items())
+      + f" ; points exclus : {len(m1['exclus'])}")
+    p("")
+    p("Motif 2 : lecture (a), vitesses = 1 ; h sur [0 ; 1] à ν_H de la table, ν_H sur [0,3 ; 2] à h = 1")
+    for th, regimes in r["frontieres"].items():
+        role = "verdict" if th == "1" else "information, sans verdict"
+        for regime, f in regimes.items():
+            t1 = f["point_T1"]
+            p(f"  θ_H = {th.replace('.', ',')} ({role}), {regime} : point de T1 R {_f(t1['R'])}, période "
+              f"{_f(t1['periode'], 1)}")
+            for nom, x in (("h", f["h"]), ("ν_H", f["nu_H"])):
+                if x["refus"] is not None:
+                    etat = f"refus : {x['refus']}"
+                elif x["frontiere"] is None:
+                    etat = "aucune frontière"
+                else:
+                    etat = f"{nom}_f = {_f(x['frontiere'], 3)}, {x['sens']}"
+                p(f"    {nom:3} : {etat} ; échantillon "
+                  + " ".join(f"{_f(xx, 2)}:{_f(rr)}" for xx, rr in x["echantillon"]))
+    m2 = r["motif_2"]
+    p(f"  verdict du motif 2 : {m2['verdict']} ({m2['raison']})")
+    p("")
+    p("Conditions d'arrêt constatées (§ 1.9) : " + (" ; ".join(r["conditions_d_arret"]) or "aucune"))
+
+
 def main(arguments: list[str] | None = None) -> int:
     analyseur = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     analyseur.add_argument("--json", default=None, help="écrit aussi les résultats en JSON dans ce fichier")
+    analyseur.add_argument("--motifs-m27", action="store_true",
+                           help="mesure seulement le critère de #190 (motifs de M27 à la table T1, P458)")
     args = analyseur.parse_args(arguments)
+    if args.motifs_m27:
+        r = releve_motifs_m27()
+        afficher_motifs_m27(r)
+        if args.json:
+            with open(args.json, "w", encoding="utf-8") as f:
+                json.dump(r, f, ensure_ascii=False, indent=1, sort_keys=True, default=str)
+                f.write("\n")
+        echecs = controles_motifs_m27(r)
+        for echec in echecs:
+            print(echec, file=sys.stderr)
+        return 2 if echecs else 0
     r = calculer()
     afficher(r)
     if args.json:
