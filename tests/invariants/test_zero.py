@@ -32,6 +32,7 @@ Les verdicts sont des résultats finaux, soumis au mainteneur, publiés tous (é
 fixture `publier`.
 """
 
+import copy
 import dataclasses
 import math
 import re
@@ -237,15 +238,72 @@ def cle_du_pire(ecart):
     return (True, 0.0) if math.isnan(ecart) else (False, ecart)
 
 
+# Verdict à trois états (#180, règle 2) : « sans objet » n'est ni tenu ni non tenu.
+TENU, NON_TENU, SANS_OBJET = "tenu", "NON TENU", "sans objet"
+# Grandeur dont le rapport peut être sans objet → dénominateur nul (`pas_sans_objet` de la série).
+MOTIF_SANS_OBJET = {"B17": "L d'ouverture nul"}
+
+
+def faits_de_la_fenetre(serie, cle, premier, fin):
+    """Faits relevés par la série pour `cle` sur les pas t < `fin` (#180, règle 3) : valeurs
+    rapportées, pas sans objet, (t, valeur en u.m.) à S^CB = 0, et pas manquants de [premier ; fin)
+    (ni valeur, ni sans objet, ni valeur en u.m.)."""
+    valeurs = [(t, x) for t, x in serie.serie(cle) if t < fin]
+    sans_objet = [t for t in serie.pas_sans_objet(cle) if t < fin]
+    en_um = [(t, x) for t, x in serie.valeurs_a_echelle_nulle(cle) if t < fin]
+    vus = {t for t, _ in valeurs} | set(sans_objet) | {t for t, _ in en_um}
+    return valeurs, sans_objet, en_um, [t for t in range(premier, fin) if t not in vus]
+
+
+def complement(cle, sans_objet, en_um, manquants):
+    """(suffixe du détail, tenu, cause) des faits hors rapport (#180) : nombre de pas sans objet
+    (jugée aux autres pas, règle 2.4) ; à S^CB = 0, x = 0 exactement en u.m. (règle 1) ; une
+    valeur manquante ailleurs est non tenue (règle 2.3). `cause` : marqueur de la première valeur
+    en u.m. non nulle à S^CB = 0 (« S^CB = 0 : x u.m. au pas t »), `None` sans elle."""
+    suffixe, tenu, cause = "", True, None
+    if sans_objet:
+        suffixe += f" ; sans objet à {len(sans_objet)} pas ({MOTIF_SANS_OBJET[cle]})"
+    if en_um:
+        hors = [(t, x) for t, x in en_um if x != 0.0]
+        if hors:
+            suffixe += (f" ; S^CB = 0 à {len(en_um)} pas : non tenu, {cle} = {hors[0][1]!r} u.m. "
+                        f"au pas {hors[0][0]} (x = 0 exactement attendu)")
+            tenu, cause = False, f"S^CB = 0 : {hors[0][1]!r} u.m. au pas {hors[0][0]}"
+        else:
+            suffixe += (f" ; S^CB = 0 à {len(en_um)} pas (premier : {en_um[0][0]}) : x = 0 "
+                        "exactement en u.m., tenu")
+    if manquants:
+        suffixe += f" ; valeur manquante à {len(manquants)} pas (premier : {manquants[0]})"
+        tenu = False
+    return suffixe, tenu, cause
+
+
+def pire_publie(pire, seuil, cause):
+    """Pire publié dans le tuple de non-tenue : l'écart des rapports, sauf quand il tient et que
+    la non-tenue vient d'une valeur en u.m. à S^CB = 0 (#180) ; le marqueur `cause` alors."""
+    return cause if cause is not None and pire <= seuil else pire
+
+
 def juger_bande(serie, cle, c, nature, demi, nb_blocs):
-    """(pire, détail, tenu) : pour une bande, le plus grand écart des moyennes des `nb_blocs`
+    """(pire, détail, verdict) : pour une bande, le plus grand écart des moyennes des `nb_blocs`
     premiers blocs de 60 pas au centre (relatif pour « rel. ») ; pour une égalité, le plus grand
     écart absolu à chaque pas des `nb_blocs` × 60 premiers pas. Un écart NaN est le pire, et non
-    tenu."""
+    tenu. Verdict `TENU`, `NON_TENU` ou, pour une égalité dont le rapport est sans objet à chaque
+    pas de la fenêtre, `SANS_OBJET` (pire `None`) ; à un pas à S^CB = 0, x = 0 exactement en u.m. ;
+    un pas sans valeur ni fait relevé est non tenu, une série vide jamais tenue (#180)."""
     if nature == EGALITE:
-        valeurs = [(t, x) for t, x in serie.serie(cle) if t < nb_blocs * LONGUEUR_DU_BLOC]
-        pire, t = max(((abs(x - c), t) for t, x in valeurs), key=lambda p: cle_du_pire(p[0]))
-        return pire, f"max_t |x − c| = {pire:.2e} (pas {t})", pire <= demi
+        fin = nb_blocs * LONGUEUR_DU_BLOC
+        valeurs, sans_objet, en_um, manquants = faits_de_la_fenetre(serie, cle, 0, fin)
+        if set(range(fin)) <= set(sans_objet):
+            return None, f"{MOTIF_SANS_OBJET[cle]} aux pas 0 à {fin - 1}", SANS_OBJET
+        if valeurs:
+            pire, t = max(((abs(x - c), t) for t, x in valeurs), key=lambda p: cle_du_pire(p[0]))
+            detail = f"max_t |x − c| = {pire:.2e} (pas {t})"
+        else:
+            pire, detail = 0.0, "aucune valeur rapportée"
+        suffixe, tenu, cause = complement(cle, sans_objet, en_um, manquants)
+        verdict = TENU if pire <= demi and tenu else NON_TENU
+        return pire_publie(pire, demi, cause), detail + suffixe, verdict
     moyennes = serie.moyennes_par_bloc(cle)[:nb_blocs]
     assert len(moyennes) == nb_blocs, cle
     if nature == RELATIVE:
@@ -256,7 +314,45 @@ def juger_bande(serie, cle, c, nature, demi, nb_blocs):
     detail = (f"pire bloc {b + 1} (pas {moyennes[b].premier}–{moyennes[b].dernier}, "
               f"{moyennes[b].nombre} valeurs) : moyenne {moyennes[b].moyenne!r}, écart "
               f"{ecarts[b]:.2e}")
-    return ecarts[b], detail, ecarts[b] <= demi
+    return ecarts[b], detail, TENU if ecarts[b] <= demi else NON_TENU
+
+
+FENETRES_DES_BANDES = (("P", NB_P // LONGUEUR_DU_BLOC), ("L", NB_L // LONGUEUR_DU_BLOC))
+
+
+def juger_cle(serie, ligne, cle, c, nature, demi, fenetres=FENETRES_DES_BANDES):
+    """Verdicts publiés d'une clé sur chaque fenêtre, lignes non tenues (ligne, clé, fenêtre,
+    pire ou marqueur à S^CB = 0, `pire_publie`) et fenêtres sans objet (clé, fenêtre) ; « sans
+    objet » n'est pas compté non tenu."""
+    verdicts, non_tenues, sans_objet = [], [], []
+    for fenetre, nb_blocs in fenetres:
+        pire, detail, verdict = juger_bande(serie, cle, c, nature, demi, nb_blocs)
+        verdicts.append(f"{fenetre} : {verdict}, {detail}")
+        if verdict == NON_TENU:
+            non_tenues.append((ligne, cle, fenetre, pire))
+        elif verdict == SANS_OBJET:
+            sans_objet.append((cle, fenetre))
+    return verdicts, non_tenues, sans_objet
+
+
+def mention_sans_objet(sans_objet):
+    """« , B17 sans objet » (sans objet sur P et sur L) ou « , B17 sans objet sur P » ; vide sans
+    fenêtre sans objet."""
+    fenetres = {}
+    for cle, fenetre in sans_objet:
+        fenetres.setdefault(cle, []).append(fenetre)
+    return "".join(f", {cle} sans objet" + ("" if f == ["P", "L"] else " sur " + " et ".join(f))
+                   for cle, f in fenetres.items())
+
+
+def verdict_des_bandes(non_tenues, sans_objet):
+    """Verdict global publié de B1 à B26 (#180, règle 2.2 : « B1 à B26 tenues, B17 sans
+    objet »)."""
+    if non_tenues:
+        return "NON TENU : " + repr(non_tenues) + mention_sans_objet(sans_objet)
+    if sans_objet:
+        return "B1 à B26 tenues" + mention_sans_objet(sans_objet)
+    return "B1 à B26 tenues sur P et sur L"
 
 
 def test_bandes_b1_a_b26(trajectoires, publier):
@@ -264,23 +360,19 @@ def test_bandes_b1_a_b26(trajectoires, publier):
     ei, serie, _, arret = trajectoires[PI_DES_BANDES]
     assert arret is None, arret
     c = centres(ei.parametres)
-    lignes, non_tenues = [], []
+    lignes, non_tenues, sans_objet = [], [], []
     for ligne, (cles, nature, demi) in BANDES.items():
         for cle in cles:
-            verdicts = []
-            for fenetre, nb_blocs in (("P", NB_P // LONGUEUR_DU_BLOC),
-                                      ("L", NB_L // LONGUEUR_DU_BLOC)):
-                pire, detail, tenu = juger_bande(serie, cle, c[cle], nature, demi, nb_blocs)
-                verdicts.append(f"{fenetre} : {'tenu' if tenu else 'NON TENU'}, {detail}")
-                if not tenu:
-                    non_tenues.append((ligne, cle, fenetre, pire))
+            verdicts, non_tenues_cle, sans_objet_cle = juger_cle(serie, ligne, cle, c[cle],
+                                                                 nature, demi)
+            non_tenues += non_tenues_cle
+            sans_objet += sans_objet_cle
             g = GRANDEURS[cle]
             lignes.append(f"{ligne} [{cle}] {g.definition} ({g.unite} ; {g.denominateur} ; "
                           f"{g.fenetre}) ; c = {c[cle]!r} ; {nature} ± {demi:g} — "
                           + " | ".join(verdicts))
     publier("Test zéro, bandes B1 à B26, π* = 2 %, depuis scenarios.etat_initial (#176)", [
-        "verdict : " + ("NON TENU : " + repr(non_tenues) if non_tenues else
-                        "B1 à B26 tenues sur P et sur L"), *lignes])
+        "verdict : " + verdict_des_bandes(non_tenues, sans_objet), *lignes])
     assert not non_tenues, non_tenues
 
 
@@ -434,6 +526,32 @@ def test_centres_egaux_a_la_colonne_publiee(socle, publier):
 # --------------------------------------------------------------------------
 
 
+def juger_a2(serie, cle, reference, nulle, nb):
+    """(pire, mesure, verdict) d'A2 pour `cle` sur les pas t < `nb` (#180) : max_t |x_t| (grandeur
+    nulle, seuil 1e−12) ou max_t |x_t/x̄ − 1| (seuil 1e−9) ; `SANS_OBJET` (pire `None`) si le
+    rapport est sans objet à chaque pas, depuis le premier pas de la grandeur ; à S^CB = 0, x = 0
+    exactement en u.m. ; un pas sans valeur ni fait relevé est non tenu."""
+    premier = PREMIER_PAS_SUR_12_TOURS if cle in SUR_12_TOURS else 0
+    valeurs, sans_objet, en_um, manquants = faits_de_la_fenetre(serie, cle, premier, nb)
+    assert all(t >= premier for t, _ in valeurs), cle
+    if set(range(premier, nb)) <= set(sans_objet):
+        motif = MOTIF_SANS_OBJET[cle]
+        return None, f"sans objet ({motif} aux pas {premier} à {nb - 1})", SANS_OBJET
+    seuil = SEUIL_NUL if nulle else SEUIL_A2
+    if not valeurs:
+        pire, mesure = 0.0, "aucune valeur rapportée"
+    elif nulle:
+        pire, t = serie.ecart_absolu_maximal(cle, 0.0, avant=nb)
+        mesure = f"{pire:.1e} (pas {t})"
+    else:
+        pire, t = serie.ecart_relatif_maximal(cle, reference, avant=nb)
+        mesure = f"{pire:.1e} (pas {t})"
+    suffixe, tenu, cause = complement(cle, sans_objet, en_um, manquants)
+    # Un écart NaN est hors (`pire <= seuil` faux).
+    verdict = TENU if pire <= seuil and tenu else NON_TENU
+    return pire_publie(pire, seuil, cause), mesure + suffixe, verdict
+
+
 @pytest.mark.parametrize("pi", POINTS_PI)
 def test_a2_stationnarite_exacte(trajectoires, socle, pi, publier):
     """A2 : max_t |x_t/x̄ − 1| ≤ 1e−9 sur chaque pas de P, puis de L ; grandeur nulle (nullité
@@ -444,26 +562,21 @@ def test_a2_stationnarite_exacte(trajectoires, socle, pi, publier):
     sentier = socle.sentier(pi)
     nulles = {cle for cle in GRANDEURS if socle.est_nulle(cle, ei.parametres, sentier)}
     assert {cle for cle, x in c.items() if x == 0.0} <= nulles
-    lignes, hors = [], []
+    lignes, hors, sans_objet = [], [], []
     for cle in GRANDEURS:
         mesures = []
         for fenetre, nb in (("P", NB_P), ("L", NB_L)):
-            valeurs = [(t, x) for t, x in serie.serie(cle) if t < nb]
-            premier = PREMIER_PAS_SUR_12_TOURS if cle in SUR_12_TOURS else 0
-            assert valeurs[0][0] == premier and valeurs[-1][0] == nb - 1, cle
-            if cle in nulles:
-                pire, t = serie.ecart_absolu_maximal(cle, 0.0, avant=nb)
-                seuil = SEUIL_NUL
-            else:
-                pire, t = serie.ecart_relatif_maximal(cle, c[cle], avant=nb)
-                seuil = SEUIL_A2
-            mesures.append(f"{fenetre} : {pire:.1e} (pas {t})")
-            if not pire <= seuil:  # un écart NaN est hors
+            pire, mesure, verdict = juger_a2(serie, cle, c[cle], cle in nulles, nb)
+            mesures.append(f"{fenetre} : {mesure}")
+            if verdict == NON_TENU:
                 hors.append((cle, fenetre, pire))
+            elif verdict == SANS_OBJET:
+                sans_objet.append((cle, fenetre))
         lignes.append(f"{cle} : " + ("nulle, max |x|" if cle in nulles else "max |x/x̄ − 1|")
                       + f", x̄ = {c[cle]!r} — " + " | ".join(mesures))
     publier(f"Test zéro, A2 (stationnarité exacte), π* = {100 * pi:g} %, P et L (#176)", [
         "verdict : " + ("NON TENU : " + repr(hors) if hors else "tenu")
+        + mention_sans_objet(sans_objet)
         + " ; seuils 1e−9 relatif, 1e−12 pour une grandeur nulle (S^CB pour B19)", *lignes])
     assert not hors, hors
 
@@ -820,16 +933,24 @@ def test_observation_sans_effet_a_credit_nul(socle):
 
 
 class _SerieConstruite:
-    """Série d'essai construite à la main : valeurs par pas et moyennes par bloc données."""
+    """Série d'essai construite à la main : valeurs par pas, moyennes par bloc, pas sans objet et
+    valeurs en u.m. à S^CB = 0 données (les mêmes pour toute clé)."""
 
-    def __init__(self, valeurs, moyennes):
+    def __init__(self, valeurs, moyennes, sans_objet=(), a_echelle_nulle=()):
         self._valeurs, self._moyennes = valeurs, moyennes
+        self._sans_objet, self._a_echelle_nulle = sans_objet, a_echelle_nulle
 
     def serie(self, cle):
         return tuple(self._valeurs)
 
     def moyennes_par_bloc(self, cle):
         return tuple(self._moyennes)
+
+    def pas_sans_objet(self, cle):
+        return tuple(self._sans_objet)
+
+    def valeurs_a_echelle_nulle(self, cle):
+        return tuple(self._a_echelle_nulle)
 
 
 def test_juger_bande_nan_au_pire():
@@ -839,19 +960,116 @@ def test_juger_bande_nan_au_pire():
     serie = _SerieConstruite([(0, 0.0), (1, math.nan), (2, 1e-15)], [
         MoyenneDeBloc(0, 59, 60, 0.0), MoyenneDeBloc(60, 119, 60, math.nan),
         MoyenneDeBloc(120, 179, 60, 1e-4)])
-    pire, detail, tenu = juger_bande(serie, "B17", 0.0, EGALITE, SEUIL_EGALITE, 1)
-    assert math.isnan(pire) and "pas 1" in detail and not tenu
+    pire, detail, verdict = juger_bande(serie, "B17", 0.0, EGALITE, SEUIL_EGALITE, 1)
+    assert math.isnan(pire) and "pas 1" in detail and verdict == NON_TENU
     for nature in (RELATIVE, ABSOLUE):
-        pire, detail, tenu = juger_bande(serie, "B9", 1.0, nature, 0.001, 3)
-        assert math.isnan(pire) and "pire bloc 2" in detail and not tenu, nature
+        pire, detail, verdict = juger_bande(serie, "B9", 1.0, nature, 0.001, 3)
+        assert math.isnan(pire) and "pire bloc 2" in detail and verdict == NON_TENU, nature
 
 
-@pytest.mark.xfail(strict=True, raises=ValueError, reason="#180")
 def test_juger_bande_b17_sans_objet_sur_toute_la_fenetre():
     """120 pas à L d'ouverture nul (lv* = 0) : B17 n'a aucune valeur, centre `None` ; le jugement
-    sur 2 blocs ne lève pas (#180)."""
-    serie = _SerieConstruite([], [])
-    juger_bande(serie, "B17", None, EGALITE, SEUIL_EGALITE, 2)
+    sur 2 blocs ne lève pas et rend « sans objet », non compté non tenu ; le verdict global est
+    « B1 à B26 tenues, B17 sans objet » (#180, règle 2.2). Sur 12 blocs, les pas 120 à 719 n'ont
+    ni valeur ni pas sans objet : non tenu ; une série vide sans pas sans objet n'est jamais
+    tenue (règle 2.3)."""
+    serie = _SerieConstruite([], [], sans_objet=range(NB_P))
+    pire, detail, verdict = juger_bande(serie, "B17", None, EGALITE, SEUIL_EGALITE, 2)
+    assert (pire, detail, verdict) == (None, "L d'ouverture nul aux pas 0 à 119", SANS_OBJET)
+    verdicts, non_tenues, sans_objet = juger_cle(serie, "B17", "B17", None, EGALITE,
+                                                 SEUIL_EGALITE, fenetres=(("P", 2),))
+    assert verdicts == ["P : sans objet, L d'ouverture nul aux pas 0 à 119"]
+    assert non_tenues == [] and sans_objet == [("B17", "P")]
+    assert verdict_des_bandes([], [("B17", "P"), ("B17", "L")]) == (
+        "B1 à B26 tenues, B17 sans objet")
+    assert verdict_des_bandes([], []) == "B1 à B26 tenues sur P et sur L"
+    _, detail, verdict = juger_bande(serie, "B17", None, EGALITE, SEUIL_EGALITE, 12)
+    assert verdict == NON_TENU and "valeur manquante à 600 pas (premier : 120)" in detail
+    _, _, verdict = juger_bande(_SerieConstruite([], []), "B17", None, EGALITE, SEUIL_EGALITE, 2)
+    assert verdict == NON_TENU
+
+
+@pytest.fixture
+def copie_de_la_serie(trajectoires):
+    """Copie profonde de la série à π* = 2 % (720 pas), modifiable à dessein sans toucher la
+    fixture de module ; centres aux mêmes tables."""
+    ei, serie, _, _ = trajectoires[PI_DES_BANDES]
+    return copy.deepcopy(serie), centres(ei.parametres)
+
+
+def test_b17_valeur_manquante_a_credit_non_nul_non_tenue(copie_de_la_serie):
+    """Valeur de B17 retirée au pas 37, où L ≠ 0 (garde contournée à dessein, comme
+    `test_ecarts_maximaux_nan_au_pire`) : B17 non tenue, par bande comme par A2 ; jamais « sans
+    objet », constaté pas par pas sur L, pas sur une série incomplète (#180, règle 2.3)."""
+    serie, c = copie_de_la_serie
+    assert juger_bande(serie, "B17", c["B17"], EGALITE, SEUIL_EGALITE, 2)[2] == TENU
+    assert juger_a2(serie, "B17", c["B17"], False, NB_P)[2] == TENU
+    serie._series["B17"].remove(next(v for v in serie._series["B17"] if v[0] == 37))
+    _, detail, verdict = juger_bande(serie, "B17", c["B17"], EGALITE, SEUIL_EGALITE, 2)
+    assert verdict == NON_TENU and "valeur manquante à 1 pas (premier : 37)" in detail
+    _, mesure, verdict = juger_a2(serie, "B17", c["B17"], False, NB_P)
+    assert verdict == NON_TENU and "valeur manquante à 1 pas (premier : 37)" in mesure
+
+
+def test_b17_sans_objet_a_certains_pas_jugee_aux_autres(copie_de_la_serie):
+    """L = 0 aux pas 5 et 70 seulement (pas sans objet inscrits à dessein) : B17 jugée aux autres
+    pas, tenue, et le nombre de pas sans objet publié ; une valeur hors bande à un autre pas reste
+    non tenue (#180, règle 2.4)."""
+    serie, c = copie_de_la_serie
+    serie._series["B17"][:] = [v for v in serie._series["B17"] if v[0] not in (5, 70)]
+    serie._sans_objet["B17"].extend([5, 70])
+    _, detail, verdict = juger_bande(serie, "B17", c["B17"], EGALITE, SEUIL_EGALITE, 2)
+    assert verdict == TENU and "sans objet à 2 pas (L d'ouverture nul)" in detail
+    _, mesure, verdict = juger_a2(serie, "B17", c["B17"], False, NB_P)
+    assert verdict == TENU and "sans objet à 2 pas" in mesure
+    _, _, verdict = juger_bande(serie, "B17", c["B17"], EGALITE, SEUIL_EGALITE, 1)
+    assert verdict == TENU  # bloc 1 : un seul pas sans objet (5)
+    i = next(k for k, v in enumerate(serie._series["B17"]) if v[0] == 90)
+    serie._series["B17"][i] = (90, c["B17"] + 1e-6)
+    assert juger_bande(serie, "B17", c["B17"], EGALITE, SEUIL_EGALITE, 2)[2] == NON_TENU
+
+
+@pytest.mark.parametrize("V_flux, tenus", [
+    (0.0, {"B19 Res (H)": True, "B19 E^CB": True, "B19 B_CB": True, "B19 identité": True}),
+    (0.07, {"B19 Res (H)": True, "B19 E^CB": False, "B19 B_CB": True, "B19 identité": False}),
+])
+def test_b19_a_echelle_cb_nulle(copie_de_la_serie, V_flux, tenus):
+    """Pas 50 à S^CB = 0 (faits inscrits à dessein, comme les relève la série : Res = B_CB = 0,
+    E^CB = V^flux, identité = −V^flux, en u.m.) : B19 tenue si x = 0 exactement en u.m., donc si
+    V^flux = 0, non tenue sinon (#180, règle 1), par bande comme par A2 ; les autres pas jugés au
+    seuil publié. Non tenue, le tuple de non-tenue porte la valeur en u.m. qui fait échouer, et
+    non l'écart des rapports aux autres pas, qui tient."""
+    serie, c = copie_de_la_serie
+    en_um = {"B19 Res (H)": 0.0, "B19 E^CB": V_flux, "B19 B_CB": 0.0, "B19 identité": -V_flux}
+    for cle, x in en_um.items():
+        serie._series[cle][:] = [v for v in serie._series[cle] if v[0] != 50]
+        serie._a_echelle_nulle[cle].append((50, x))
+    for cle, tenu in tenus.items():
+        _, detail, verdict = juger_bande(serie, cle, c[cle], EGALITE, SEUIL_EGALITE, 2)
+        assert verdict == (TENU if tenu else NON_TENU), (cle, detail)
+        assert "S^CB = 0 à 1 pas" in detail
+        _, non_tenues, _ = juger_cle(serie, "B19", cle, c[cle], EGALITE, SEUIL_EGALITE,
+                                     fenetres=(("P", 2),))
+        if not tenu:
+            assert f"{cle} = {en_um[cle]!r} u.m. au pas 50" in detail
+            assert non_tenues == [("B19", cle, "P", f"S^CB = 0 : {en_um[cle]!r} u.m. au pas 50")]
+        else:
+            assert non_tenues == []
+    pire, mesure, verdict = juger_a2(serie, "B19 identité", 0.0, True, NB_P)
+    assert verdict == (TENU if V_flux == 0.0 else NON_TENU), mesure
+    if V_flux != 0.0:
+        assert pire == f"S^CB = 0 : {-V_flux!r} u.m. au pas 50"
+
+
+def test_a2_sans_valeur_rapportee_publiee_comme_telle():
+    """Aucune valeur rapportée sur la fenêtre (toutes à S^CB = 0, ou toutes manquantes) : A2
+    publie « aucune valeur rapportée », comme `juger_bande`, et non « 0.0e+00 (pas None) »."""
+    a_echelle_nulle = _SerieConstruite([], [], a_echelle_nulle=[(t, 0.0) for t in range(NB_P)])
+    _, mesure, verdict = juger_a2(a_echelle_nulle, "B19 E^CB", 0.0, True, NB_P)
+    assert verdict == TENU and mesure.startswith("aucune valeur rapportée ; S^CB = 0 à 120 pas")
+    _, mesure, verdict = juger_a2(_SerieConstruite([], []), "B17", 1.0, False, NB_P)
+    assert verdict == NON_TENU and mesure == (
+        "aucune valeur rapportée ; valeur manquante à 120 pas (premier : 0)")
 
 
 def test_ratio_au_pib_annuel():
