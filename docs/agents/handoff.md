@@ -20,11 +20,14 @@ La commande `/handoff` du plugin `mattpocock-skills` (et tout skill de passation
 ## Écrire
 
 1. **Terminer les tâches autorisées.** Si l'une bute sur un point de décision (visa, question de fond, batterie en échec que la session ne sait pas corriger), s'arrêter là : le handoff dira ce qui reste et pourquoi.
+   - **Rien ne tourne encore** : un sous-agent, un workflow ou une commande lancés en arrière-plan sont des tâches non terminées. Attendre leur retour et en traiter le résultat (commit, ou description en rubrique 2), ou les arrêter et le dire ; ne jamais rédiger le handoff pendant qu'ils tournent. Contrôle : la liste des tâches en arrière-plan de la session est vide.
+   - **Aucun travail n'est relancé** une fois la rédaction commencée : une tâche nouvelle, même petite, va en rubrique 1 pour la session suivante.
 2. **Commiter et pousser ce qui peut l'être.** Le handoff décrit des commits faits ; un travail qui ne peut pas être commité (en attente de visa) est décrit en rubrique 2, avec ce qu'il faut pour le refaire : en session cloud, il disparaît avec le conteneur.
 3. **Mesurer l'état** : la tête (`git rev-parse --short HEAD`, le dernier commit avant celui du handoff), les batteries de `CLAUDE.md`, « Commandes », sur cette tête (ou la raison de ne pas les lancer), la CI de cette tête (`gh api repos/Gerard-Garey/projet_macro/commits/<SHA>/check-runs`), et le compteur Fable de la branche (`docs/agents/routage.md`, § 5.2).
 4. **Réécrire `docs/handoff.md` en entier**, selon la trame et les règles de rédaction.
 5. **Commiter ce fichier seul**, domaine `docs:` (par exemple « docs: handoff de fin de branche <branche> »), et pousser. C'est le dernier commit de la session. `docs/handoff.md` n'est pas de la documentation de fond : le commit n'est pas un passage de `docwriter` (règle 9) et n'est pas soumis à l'expert pilote.
 6. **Donner dans la réponse** le chemin du fichier et le SHA de son commit.
+7. **S'arrêter.** Le handoff clôt la session : après son commit, la session ne lance plus aucun agent, aucune commande ni aucun commit, et ne reprend pas les travaux, même si un résultat arrive ou si un hook le demande. Elle répond au mainteneur et attend. Si le mainteneur relance le travail dans la même session, le handoff est périmé dès le premier commit suivant et sera réécrit en entier (« Écrire »).
 
 ## Sortir du brouillon
 
