@@ -1,11 +1,13 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
 ---
 
 # La perturbation de l'état initial est une fonction pure de `scenarios/`, hors du moteur et hors label : sept tirages à clé (SHA-256 de la graine du pays et de la grandeur), sans générateur ni ordre de tirage, sur une table fermée de variables d'anticipation et de retard
 
-> **Statut « proposé », à accepter par le mainteneur avant le rang 4** (plan de la ligne 15 ter, `docs/feuille-de-route.md`, § 1). Rédigé par `architect` sur Fable (consultation 1 sur 3 de la branche ; décision du mainteneur du 06/12/2026, Q3 (a), PR #249, commentaire 7465119933 ; `docs/agents/routage.md`, § 4.1, point 3), au rang 3 bis de J3-f1c (`claude/j3-f1c-attraction`, tête `eb47854`). Tous les points de la Décision sont une **forme proposée** ; ceux que le mainteneur doit accepter ou trancher sont repris sous « Points soumis au mainteneur » (W1 à W9). Aucun pas du moteur n'a été exécuté depuis un état perturbé pour écrire cet ADR : le critère F2 (J3) n'est pas jugé ici.
+> **Statut « accepté » le 06/12/2026, par décision du mainteneur**, avec les recommandations W1 à W9 (PR #249, commentaire 7465471117). W6 vaut lecture du critère F2 (J3), approuvée avec les précisions (i) à (iv). Texte d'origine du statut : « proposé ».
+
+> Texte d'origine : **Statut « proposé », à accepter par le mainteneur avant le rang 4** (plan de la ligne 15 ter, `docs/feuille-de-route.md`, § 1). Rédigé par `architect` sur Fable (consultation 1 sur 3 de la branche ; décision du mainteneur du 06/12/2026, Q3 (a), PR #249, commentaire 7465119933 ; `docs/agents/routage.md`, § 4.1, point 3), au rang 3 bis de J3-f1c (`claude/j3-f1c-attraction`, tête `eb47854`). Tous les points de la Décision sont une **forme proposée** ; ceux que le mainteneur doit accepter ou trancher sont repris sous « Points soumis au mainteneur » (W1 à W9). Aucun pas du moteur n'a été exécuté depuis un état perturbé pour écrire cet ADR : le critère F2 (J3) n'est pas jugé ici.
 
 ## Contexte
 
