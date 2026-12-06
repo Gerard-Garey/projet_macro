@@ -846,6 +846,14 @@ def test_juger_bande_nan_au_pire():
         assert math.isnan(pire) and "pire bloc 2" in detail and not tenu, nature
 
 
+@pytest.mark.xfail(strict=True, raises=ValueError, reason="#180")
+def test_juger_bande_b17_sans_objet_sur_toute_la_fenetre():
+    """120 pas à L d'ouverture nul (lv* = 0) : B17 n'a aucune valeur, centre `None` ; le jugement
+    sur 2 blocs ne lève pas (#180)."""
+    serie = _SerieConstruite([], [])
+    juger_bande(serie, "B17", None, EGALITE, SEUIL_EGALITE, 2)
+
+
 def test_ratio_au_pib_annuel():
     """eq:observation-ratio-pib-annuel : stock rapporté à n_a fois le flux du pas."""
     assert ratio_au_pib_annuel(24.0, 1.0, 12) == 2.0

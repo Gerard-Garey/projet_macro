@@ -230,6 +230,31 @@ def test_b17_sans_objet_a_credit_nul(releve):
                if cle != "B17" and cle not in SUR_12_TOURS)
 
 
+def ouvertures_a_echelle_cb_nulle(o, V_flux):
+    """o[0], puis o[1] sans aucune position de la banque centrale (B_CB = Res = L^CB = M^G = 0 :
+    S^CB de l'état t + 1 nulle, `eq:noyau-echelle-bilan`), V^flux de la banque centrale donnée."""
+    return [o[0], dataclasses.replace(o[1], B_CB=0.0, Res=0.0, L_CB=0.0, M_G=0.0,
+                                      V_flux_banque_centrale=V_flux)]
+
+
+@pytest.mark.xfail(strict=True, raises=ZeroDivisionError, reason="#180")
+def test_echelle_cb_nulle_sans_flux(releve):
+    """S^CB de l'état t + 1 nulle, V^flux = 0 : le pas est relevé sans exception (#180)."""
+    o, _ = releve
+    o_nul = ouvertures_a_echelle_cb_nulle(o, 0.0)
+    serie = SerieDuTestZero(o_nul[0], pas_par_an=N_A, r_bar=R_BAR)
+    relever_un_pas(serie, 0, o_nul)
+
+
+@pytest.mark.xfail(strict=True, raises=ZeroDivisionError, reason="#180")
+def test_echelle_cb_nulle_avec_flux(releve):
+    """S^CB de l'état t + 1 nulle, V^flux = 0,07 : le pas est relevé sans exception (#180)."""
+    o, _ = releve
+    o_nul = ouvertures_a_echelle_cb_nulle(o, 0.07)
+    serie = SerieDuTestZero(o_nul[0], pas_par_an=N_A, r_bar=R_BAR)
+    relever_un_pas(serie, 0, o_nul)
+
+
 @pytest.mark.parametrize("pas_par_an, erreur", [
     (0, ValueError), (-1, ValueError), (4, ValueError), (13, ValueError),
     (12.0, TypeError), (True, TypeError)])
