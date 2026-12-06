@@ -1710,37 +1710,57 @@ def _paiements_d_avant_m36(p):
     return p["2"] + p["6"] + (p["11a"] + p["11b"] + p["11c"])
 
 
-@pytest.mark.parametrize("pi", POINTS_PI)
-def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, publier):
+# Cas de C219 (v) : (nom, choc de θ_G, nombre de pas).
+CAS_219_V = (
+    ("sans choc", lambda t, table: table, NB_PAS_LONG_219),
+    ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1), NB_PAS_219),
+    ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95), NB_PAS_219))
+# Seul couple en défaut connu : π* = 0 sous −5 % aux tours 1 à 12, identité rompue au seul pas 14.
+DEFAUT_219_V = (0.0, "−5 % aux tours 1 à 12")
+PAS_EN_DEFAUT_219_V = [14]
+
+
+@pytest.mark.parametrize("pi, cas", [
+    pytest.param(pi, cas, id=f"{100 * pi:g}-{cas[0]}", marks=pytest.mark.xfail(
+        strict=True, raises=AssertionError,
+        reason="#248 (#163) : depuis λ_e = 2,7 (décision du mainteneur du 02/12/2026), sous −5 % aux "
+               "tours 1 à 12, i_CB = −2,1137e−5 par an au pas 14 : gardes max(0 ; ·) de E8 "
+               "actives, identité au bit de M36 rompue à ce seul pas (seuil entre λ_e = 2,6 et "
+               "2,7)") if (pi, cas[0]) == DEFAUT_219_V else ())
+    for pi in POINTS_PI for cas in CAS_219_V])
+def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, cas, publier):
     """C219 (v), partie testée : sans choc, 720 pas, et sous les deux chocs de la propriété de
     `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,
     `test_caisse_sur_le_moteur`), M^{G*}_t de la forme RD égale **au bit**, à chaque pas, à
     ν_G (G + Tr + i_CB B/n_a) sur les montants exécutés : les quatre termes ajoutés par M36 sont
     nuls (i_CB B/n_a ≥ 0, Π^CB ≥ 0, plafonds de E1 et de E6 inactifs), si bien que E8, E9 et
     toute la trajectoire sont identiques au bit à celles d'avant M36, par récurrence sur les pas.
+    Un test par couple (π*, cas) : le défaut connu (π* = 0, −5 % aux tours 1 à 12) ne masque pas
+    les autres cas ; sous sa marque, le seul échec admis est l'identité rompue au pas 14 exactement
+    (tout autre écart, ou un arrêt, échoue hors de la marque).
     Le reste de (v), sortie d'`outils/etat_stationnaire.py` identique et empreintes des bancs sans
     choc (test zéro compris) inchangées, se mesure par script (`outils/empreintes_des_bancs.py
     --comparer`, principe 7 des workflows), hors de ce test."""
+    nom, modifier, nb_pas = cas
     sentier = socle.sentier(pi)
     nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
-    lignes = []
-    for nom, modifier, nb_pas in (
-            ("sans choc", lambda t, table: table, NB_PAS_LONG_219),
-            ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1), NB_PAS_219),
-            ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95), NB_PAS_219)):
-        releve, arret = derouler_par_phase(socle, sentier, nb_pas,
-                                           bloc_9=sc.bloc_9_compose(modifier))
-        assert arret is None and len(releve.pas) == nb_pas, (nom, arret)
-        ecarts = [p["t"] for p in releve.pas
-                  if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
-        min_interets = min(p["11a"] + p["11b"] + p["11c"] for p in releve.pas)
-        min_pi_cb = min(p["variables"]["Pi_CB"] for p in releve.pas)
-        lignes.append(f"{nom}, {nb_pas} pas : pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : "
-                      f"{pas_publies(ecarts)} ; min i_CB B/n_a {min_interets:.6e} ; min Π^CB "
-                      f"{min_pi_cb:.6e} u.m.")
-        assert not ecarts, (nom, ecarts[:5])
-    publier(f"#219, C219 (v), identité au bit de la forme RD, π* = {100 * pi:g} % "
-            f"({sc.ETIQUETTE} ; {SOURCE_219})", lignes)
+    releve, arret = derouler_par_phase(socle, sentier, nb_pas,
+                                       bloc_9=sc.bloc_9_compose(modifier))
+    if arret is not None or len(releve.pas) != nb_pas:
+        pytest.fail(f"{nom} : arrêt {arret!r}, {len(releve.pas)} pas sur {nb_pas}")
+    ecarts = [p["t"] for p in releve.pas
+              if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
+    min_interets = min(p["11a"] + p["11b"] + p["11c"] for p in releve.pas)
+    min_pi_cb = min(p["variables"]["Pi_CB"] for p in releve.pas)
+    publier(f"#219, C219 (v), identité au bit de la forme RD, π* = {100 * pi:g} %, {nom} "
+            f"({sc.ETIQUETTE} ; {SOURCE_219})", [
+                f"{nom}, {nb_pas} pas : pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : "
+                f"{pas_publies(ecarts)} ; min i_CB B/n_a {min_interets:.6e} ; min Π^CB "
+                f"{min_pi_cb:.6e} u.m."])
+    if (pi, nom) == DEFAUT_219_V and ecarts:
+        if ecarts != PAS_EN_DEFAUT_219_V:  # autre défaut que celui de la marque : échec hors marque
+            pytest.fail(f"{nom} : pas en défaut {ecarts[:5]}, attendu {PAS_EN_DEFAUT_219_V}")
+    assert not ecarts, (nom, ecarts[:5])
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)

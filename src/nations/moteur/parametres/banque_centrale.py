@@ -56,8 +56,32 @@ A_I = Parametre(
     domaine("a_I > 0 (sec:banque_centrale-conditions)", lambda x: x > 0.0))
 
 LAMBDA_E = Parametre(
-    "lambda_e", "λ_e", 0.2, "par an, taux de flux",
-    "tab:calibration (indicative) ; M32 ; unité P65",
+    "lambda_e", "λ_e", 2.7, "par an, taux de flux",
+    "Calé sur le haut de la fourchette du ratio de sacrifice de L. Ball, « What Determines the Sacrifice "
+    "Ratio? », chap. 5 de N. G. Mankiw (dir.), Monetary Policy, University of Chicago Press pour le "
+    "NBER, 1994 (NBER c8332), tableau 5.3, p. 170 (données trimestrielles, maximum des neuf moyennes "
+    "par pays, Allemagne : 2,92 % d'une année de production par point de baisse de l'inflation "
+    "tendancielle ; OCDE, 1960 à 1991, indice des prix à la consommation, PNB ou PIB réel ; définitions "
+    "p. 157 et 160-161 ; vérifié le 02/12/2026). Règle (critère C3, décisions du mainteneur du "
+    "02/12/2026, option (a), PR #240) : λ_e retenu = plus petit λ de la grille G′ = {0,20 ; 0,30 ; … ; "
+    "4,00} tel que SR_Y^Ball(λ′) ≤ 2,92 % à π̄ = 2 % pour lui et tous les points supérieurs de G′ et du "
+    "contrôle de monotonie {5 ; 6 ; … ; 12}, sur la valeur non arrondie (SR_Y^Ball = 2,904 % à 2,7, "
+    "2,948 % à 2,6), sous λ_wβ = 0,36 (M34 ; Galí, 2010, NBER WP 15758, tableau 1). Source antérieure, "
+    "à l'échelle d'un trimestre : NBER Working Paper 4306, mars 1993, tableau III (3,0 % à 11,7 %, "
+    "sommes d'écarts trimestriels), qui retenait λ_e = 0,30 (verdict publié, P454). "
+    "Écart déclaré : λ_e = 2,7 par an, soit 0,675 par trimestre en conversion linéaire d'une vitesse "
+    "(P65), est très au-dessus du consensus de gain constant rapporté par L. Gáti "
+    "(« Monetary policy & anchored expectations: an endogenous gain learning model », ECB Working Paper "
+    "2685, juillet 2022, p. 20), de 0,01 à 0,05 par trimestre : « The consensus in the literature on "
+    "estimating learning gains is that if the true model is one with constant gain learning, then the "
+    "gain lies between 0.01-0.05 » ; l'écart est de 0,625 par trimestre au-dessus de la borne haute. "
+    "Le point de référence de 0,05 est en p. 21 : « Since the estimation and calibration literature "
+    "has settled on the number 0.05 in particular as the benchmark ». Gáti rapporte en p. 20 "
+    "l'estimation de Branch et Evans (2006), 0,062 par trimestre (Branch et Evans non lus). "
+    "Lecture déclarée : π^e de BC3 est assimilée à l'ordonnée à l'origine de la règle de prévision de "
+    "Gáti (éq. 15 à 20, p. 12-13), qui s'interprète comme une anticipation de long terme, alors que π^e "
+    "sert d'anticipation à un an dans la règle de salaire. "
+    "tab:calibration ; M32 ; #163 (outils/ratio_de_sacrifice.py) ; unité P65",
     ("eq:banque_centrale-anticipation",), vitesse(_N_A))
 
 THETA_CB = Parametre(

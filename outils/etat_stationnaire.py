@@ -47,9 +47,11 @@ une norme ϱ̄_L recalculée à chaque r̄ rend θ_G indépendant de r̄ (la
 couverture des intérêts T^cou neutralise le canal rentier, propriété testée),
 si bien que l'équation de (α) n'aurait aucune racine hors de π* = 2 % : la
 norme fixée est la seule lecture où (α) est définie. Allocations du verdict
-(liste L2, critère 13 (a) de la fiche 8) : C/Y_o, ti et tu sous le seuil de
-0,1 point, V_H/(n_a YD^HS) en invariance exacte ; les autres allocations sont
-publiées en mesure (`ALLOCATIONS_VERDICT`, `ALLOCATIONS_INVARIANTES`,
+(liste L2 du J3, critère 13 (a) de la fiche 8 ; correction prospective du
+05/10/2026, appliquée au script le 01/12/2026, #215) : C/PIB, I^vol/y et tu
+sous le seuil de 0,1 point, V_H/(n_a YD^HS) en invariance exacte ; les autres
+allocations sont publiées en mesure, dont C/Y_o et ti (liste L2 d'origine,
+verdict publié) (`ALLOCATIONS_VERDICT`, `ALLOCATIONS_INVARIANTES`,
 `ALLOCATIONS_MESUREES`).
 
 **Grille.** π̄ = π* ∈ {0 ; 2 ; 10 %} × n_a ∈ {4 ; 12 ; 52} × ν_G : ν_G = 1
@@ -173,7 +175,7 @@ class Parametres:
     lambda_H: float = 0.4
     a_pi: float = 0.5
     a_I: float = 0.25
-    lambda_e: float = 0.2
+    lambda_e: float = 2.7
     varsigma_L: float = 0.0
     varsigma_B: float = 0.0
     p_0: float = 1.0
@@ -304,7 +306,7 @@ DECLARATIONS: dict[str, tuple[str, str, str]] = {
                  "H4"),
     "a_pi": ("points de taux par point d'écart", "tab:calibration (indicative)", "BC1"),
     "a_I": ("par an, gain", "tab:calibration (indicative)", "BC2"),
-    "lambda_e": ("par an, vitesse", "tab:calibration (indicative)", "BC3"),
+    "lambda_e": ("par an, vitesse", "tab:calibration ; #163 (L. Ball, 1994, chap. 5 de Monetary Policy, tableau 5.3, p. 170)", "BC3"),
     "varsigma_L": ("fraction, entrée de scénario", "nulle hors scénario (décision M31)", "F1"),
     "varsigma_B": ("fraction, entrée de scénario", "nulle hors scénario (décision M33)", "E11"),
     "p_0": ("u.m. par u.v.", "normalisation (numéraire), part de `macro` § 0", "sec:production"),
@@ -329,7 +331,7 @@ LARGEUR_BISSECTION = 1e-14  # fraction par an
 ITERATIONS_MAX = 200
 ZETA_MINIMUM_BORNES = (2.0, 200.0)  # intervalle de recherche du minimum de Δr̄_α en ζ (#173, P273)
 TOL_ZETA_MINIMUM = 1e-3  # largeur finale de la bissection en ζ (#173, P273)
-SEUIL_SUPERNEUTRALITE = 0.001  # 0,1 point (critère 13 de la fiche 8) ; allocations : liste L2, après `mesure_alpha`
+SEUIL_SUPERNEUTRALITE = 0.001  # 0,1 point (critère 13 de la fiche 8) ; liste L2 du J3, après `mesure_alpha`
 
 POINTS_PI = (0.0, 0.02, 0.10)
 POINTS_NA = (4, 12, 52)
@@ -1543,12 +1545,15 @@ def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -
     }
 
 
-# Allocations de la lecture (α), liste L2 (critère 13 (a) de la fiche 8 ; décision du mainteneur du 05/10/2026) :
-# verdict sous le seuil de 0,1 point, invariance exacte (1e−12 relatif), mesures publiées sans verdict.
-ALLOCATIONS_VERDICT = ("C/Y_o", "ti", "tu")
+# Allocations de la lecture (α), liste L2 du J3 (critère 13 (a) de la fiche 8 ; décision du mainteneur du
+# 05/10/2026, correction prospective du J3 : I^vol/y à la place de ti, C/PIB à la place de C/Y_o, appliquée au
+# script le 01/12/2026, #215) : verdict sous le seuil de 0,1 point, invariance exacte (1e−12 relatif), mesures
+# publiées sans verdict. C/Y_o et ti (liste L2 d'origine, verdict publié) passent en mesure, en tête pour garder
+# l'ordre de `dependantes_de_zeta`.
+ALLOCATIONS_VERDICT = ("C/PIB", "I^vol/y", "tu")
 ALLOCATIONS_INVARIANTES = ("V_H/(n_a YD^HS)",)
 ALLOCATIONS_MESUREES = (
-    "I^vol/y", "K^vol/(n_a y)", "C/PIB", "G/PIB", "I/PIB", "ΔIN/PIB", "ΔIN/PIB volume", "ΔIN/PIB prix",
+    "C/Y_o", "ti", "K^vol/(n_a y)", "G/PIB", "I/PIB", "ΔIN/PIB", "ΔIN/PIB volume", "ΔIN/PIB prix",
     "C/(p v)", "G/(p v)", "I/(p v)", "ΔIN/(p v)", "T^cou/PIB",
 )
 TOL_INVARIANCE = 1e-12  # invariance exacte, relative
@@ -1565,19 +1570,20 @@ GRANDEURS_ALPHA: tuple[Grandeur, ...] = (
              "norme ϱ̄_L de S2 fixée à sa valeur de l'état résolu à π* = 2 %, r̄ = 1 %, au même n_a (décision du "
              "mainteneur du 05/10/2026, #80)", "% par an", "—", "état stationnaire",
              "sec:banque_centrale-conditions ; fiche 9 § 3.Q"),
-    Grandeur("C/Y_o", "C/Y_o, Y_o = YD − i_D V_H/n_a (verdict)", "sans dimension", "Y_o du pas", PAS,
-             "fiche 8, critère 13 (a), liste L2"),
-    Grandeur("ti", "part d'investissement visée ti (verdict ; dépend de η_r)", "fraction de la production attendue",
-             "y", "pas", "fiche 8, critère 13 (a), liste L2"),
+    Grandeur("C/Y_o", "C/Y_o, Y_o = YD − i_D V_H/n_a (mesure)", "sans dimension", "Y_o du pas", PAS,
+             "fiche 8, critère 13 (a), liste L2 d'origine, verdict publié"),
+    Grandeur("ti", "part d'investissement visée ti (mesure ; dépend de η_r)", "fraction de la production attendue",
+             "y", "pas", "fiche 8, critère 13 (a), liste L2 d'origine, verdict publié"),
     Grandeur("tu", "taux d'utilisation tu = t̄u e^{ζΔϱ} (verdict)", "fraction de la capacité normale", "y^cap", "pas",
-             "fiche 8, critère 13 (a), liste L2"),
+             "fiche 8, critère 13 (a), liste L2 du J3"),
     Grandeur("V_H/(n_a YD^HS)", "richesse sur revenu de Haig-Simons (invariance exacte, = ν_H)",
              "années de revenu de Haig-Simons", "n_a YD^HS", OUV, "fiche 8, critère 13 (a), liste L2"),
-    Grandeur("I^vol/y", "part d'investissement réalisée I^vol/y (mesure, à côté de ti)", "fraction de la production",
-             "y", "pas", "décision du 05/10/2026"),
+    Grandeur("I^vol/y", "part d'investissement réalisée I^vol/y (verdict, à la place de ti)",
+             "fraction de la production", "y", "pas", "fiche 8, critère 13 (a), liste L2 du J3"),
     Grandeur("K^vol/(n_a y)", "capital en volume K^vol/(n_a y) = κ/tu (mesure)", "années de production", "n_a y", OUV,
              "fiche 8, critère 13 (a), liste L2"),
-    Grandeur("C/PIB", "C/PIB (mesure)", "fraction du PIB", "PIB du pas", PAS, "liste L2"),
+    Grandeur("C/PIB", "C/PIB (verdict, à la place de C/Y_o)", "fraction du PIB", "PIB du pas", PAS,
+             "fiche 8, critère 13 (a), liste L2 du J3"),
     Grandeur("G/PIB", "G/PIB (mesure)", "fraction du PIB", "PIB du pas", PAS, "liste L2"),
     Grandeur("I/PIB", "I/PIB (mesure)", "fraction du PIB", "PIB du pas", PAS, "liste L2"),
     Grandeur("ΔIN/PIB", "ΔIN/PIB = γ̄ IN/PIB (mesure)", "fraction du PIB", "PIB du pas", PAS, "liste L2"),
@@ -3156,7 +3162,7 @@ def afficher(r: dict[str, object], sortie=None) -> None:
             + ALLOCATIONS_MESUREES))
     verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
     invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
-    p("- verdict des allocations (liste L2), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
+    p("- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
     p("- invariance exacte (écart relatif max − min, seuil " + f"{TOL_INVARIANCE:g}) : " + " ; ".join(

@@ -3,7 +3,9 @@
 **Verdict** : « S1 tenu sur le moteur », visa du mainteneur du 01/12/2026 (P421) : ρ_c < 1 − 1e−6
 à chacune des 31 branches (29 de G et ζ ×0,5 et ×2) et à chacun des trois π̄, pire des deux
 régimes de l'emploi ; pire branche « vitesses ×0,5 » à π̄ = 0, ρ_c = 0,99882480 (mesure du
-rang 6, publiée par `test_verdict_s1_sur_la_grille`).
+rang 6, à λ_e = 0,2). Republié à λ_e = 0,30 (#163, visa du mainteneur du 02/12/2026) : « < 1 » à
+toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936 (publiée par
+`test_verdict_s1_sur_la_grille`).
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
@@ -19,8 +21,18 @@ rang 6, publiée par `test_verdict_s1_sur_la_grille`).
   contrôlée dans les deux sens : une racine réelle hors de la liste, ou un cas de la liste
   redevenu complexe, fait échouer le test (audit n1).
 
-**Constat** : séparation minimale des racines déclarées 1,14e−4 (seuil 1e−4), λ_w ×2, π̄ = 10 %,
-régime de hausse, racine de E^CB (publiée par `test_controles_de_p428_a_chaque_branche`).
+**Constat à λ_e = 0,2** (publié jusqu'à #163, remplacé) : séparation minimale des racines déclarées
+1,14e−4 (seuil 1e−4), λ_w ×2, π̄ = 10 %, régime de hausse, racine de E^CB. À λ_e = 0,30 : séparation
+minimale 1,126e−5 (a_I ×0,5, π̄ = 10 %, baisse, E^CB), publiée par
+`test_controles_de_p428_a_chaque_branche`.
+
+**À λ_e = 0,30** (calibration de #163, rang 4 ; verdict visé par le mainteneur le 02/12/2026) : sous
+l'ancien critère de séparation, la branche « a_I ×0,5 » à π̄ = 10 % était refusée (E^CB à
+4,884e−5 de la racine voisine en hausse, 1,126e−5 en baisse) : « S1 non établi », verdict qui reste
+publié. Sous le contrôle de robustesse de l'attribution (décision du mainteneur du 01/12/2026,
+#243), cette lecture est rendue (écart entre attributions 0, ρ_c = 0,99817032 en hausse, pire
+régime) et la séparation publiée avec la mention « racine quasi double, sans effet sur ρ_c ». Les
+mesures (pire branche, marge conjointe, réserve (c) à neuf cas) sont publiées par les tests.
 
 **Banc** : celui de la branche de référence (`test_linearisation_du_socle.py`, rang 5) — socle
 complet (blocs 2 à 9 réels), tables alignées sur le sentier du script, ν_G = 1,15, état initial
@@ -50,7 +62,12 @@ lus dans l'outil, non déplacés ; à chaque branche et chaque π̄ :
   chaque branche diffère de celui de la calibration au même π̄ ;
 - résidu du point fixe ≤ 1e−12 ; huit lignes structurelles sorties (hors diagonale ≤ 1e−12,
   |diag − c| ≤ 1e−9) ; un seul coude (σ₂/σ₁ de J⁺ − J⁻ ≤ 1e−7) ; racines nominale et de E^CB
-  identifiées (1e−8, 1e−7, séparation 1e−4) : exécutés par `lecture_du_socle`, qui refuse ;
+  identifiées (1e−8, 1e−7) : exécutés par `lecture_du_socle`, qui refuse ; une autre valeur
+  propre à moins de 1e−4 de c n'est plus un refus mais un contrôle de robustesse de
+  l'attribution (décision du mainteneur du 01/12/2026, #243 : écarts de ρ_c et de λ* ≤ 1e−7
+  entre attributions, nature inchangée, sinon refus), la séparation publiée avec la mention
+  « racine quasi double, sans effet sur ρ_c » ; l'ancien critère (refus sous 1e−4) a rendu
+  « S1 non établi » à λ_e = 0,30 (a_I ×0,5, π̄ = 10 %), verdict qui reste publié ;
 - **verdict** (`verdict_s1`, pire des deux régimes de l'emploi) : « < 1 » si ρ_c < 1 − 1e−6 ;
   « non tenu » si ρ_c ≥ 1 + 1e−6 ; « indéterminé » dans la bande (échec explicite, rapport au
   mainteneur) ; publié sur 29 et sur 31 branches, à chacun des trois π̄, avec la nature, la
@@ -62,7 +79,7 @@ lus dans l'outil, non déplacés ; à chaque branche et chaque π̄ :
   régime puis le pire des deux, maquette en regard ; un passage de 1 dans [1 ; 2,9] est vérifié
   pour la marge publiée (pire des deux régimes ; sans passage, la publication serait « marge
   ≥ 2,9 (domaine de a_π) ») ; la frontière de chaque régime est publiée si elle est dans
-  l'intervalle, « ≥ 2,9 » sinon, sans échec (lecture de la session, audit Q1) ; la valeur de la
+  l'intervalle, « ≥ 2,9 (domaine de a_π) » sinon (un seul libellé), sans échec (lecture de la session, audit Q1) ; la valeur de la
   frontière n'est soumise à aucun seuil.
 
 Concordance avec la maquette, stabilité au pas et contrôle du registre sont des critères de la
@@ -90,11 +107,14 @@ RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "a_I", "a_pi", "lambda_e"})
 # Réserve (c) du visa (décision du mainteneur du 01/12/2026) : (branche, π̄) où la nature de λ*
 # n'est pas robuste (égalité des régimes ou changement de mode dominant), cas observés au rang 6
 # où λ* est réelle positive ; publiés « nature non robuste, période non publiée ». Contrôlée dans
-# les deux sens dans `test_verdict_s1_sur_la_grille`.
+# les deux sens dans `test_verdict_s1_sur_la_grille`. Constante de test observée (P423) : à
+# λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
+# 10 %) le devient (régime de baisse), d'où neuf cas. À λ_e = 2,7 (#163 sous Ball, 1994, PR #240),
+# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas.
 NATURE_NON_ROBUSTE = frozenset({
     ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
     ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
-    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02)})
+    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -215,7 +235,7 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
     branches, duree = grille
     assert len(branches) == BRANCHES_AVEC_ZETA * len(POINTS_PI)
     pires = dict.fromkeys(("residu", "hors", "diag", "rang", "valeur", "vecteur"), 0.0)
-    separation = (float("inf"), None)
+    separation, quasi_doubles = (float("inf"), None), []
     for b in branches:
         li = b.lecture.linearisation
         assert len(li.noms) == 36
@@ -236,7 +256,14 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
             for i in idents:
                 assert i.ecart <= lin_.SEUIL_VALEUR_PROPRE, (b.nom, b.pi, regime, i.nom)
                 assert i.residu_vecteur <= lin_.SEUIL_VECTEUR_PROPRE, (b.nom, b.pi, regime, i.nom)
-                assert i.separation >= lin_.SEPARATION, (b.nom, b.pi, regime, i.nom)
+                # Racine quasi double (#243) : lecture rendue, donc attribution sans effet.
+                assert i.quasi_double == (i.separation < lin_.SEPARATION), (b.nom, b.pi, regime)
+                if i.quasi_double:
+                    assert b.lecture.lectures[regime].ecart_d_attribution <= lin_.SEUIL_PAS
+                    quasi_doubles.append(
+                        f"{b.nom}, π̄ = {100 * b.pi:g} %, {regime} : {lin_.mention_de_separation(i)} "
+                        f"(écart de ρ_c et de λ* entre attributions "
+                        f"{b.lecture.lectures[regime].ecart_d_attribution:.1e}, seuil 1e−7)")
                 pires["valeur"] = max(pires["valeur"], i.ecart)
                 pires["vecteur"] = max(pires["vecteur"], i.residu_vecteur)
                 separation = min(separation, (i.separation, (b.nom, b.pi, regime, i.nom)),
@@ -249,9 +276,10 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
                  f"structurelles : hors diagonale {pires['hors']:.0e} (1e−12), |diag − c| "
                  f"{pires['diag']:.1e} (1e−9) ; σ₂/σ₁ de J⁺ − J⁻ {pires['rang']:.1e} (1e−7)"),
                 (f"racines déclarées : |λ − c| ≤ {pires['valeur']:.1e} (1e−8), résidu du vecteur "
-                 f"≤ {pires['vecteur']:.1e} (1e−7), séparation ≥ {separation[0]:.2e} (1e−4 ; "
-                 f"{separation[1][0]}, π̄ = {100 * separation[1][1]:g} %, {separation[1][2]}, "
-                 f"racine {separation[1][3]})")])
+                 f"≤ {pires['vecteur']:.1e} (1e−7), séparation minimale {separation[0]:.2e} "
+                 f"({separation[1][0]}, π̄ = {100 * separation[1][1]:g} %, {separation[1][2]}, "
+                 f"racine {separation[1][3]}) ; racines quasi doubles (séparation < 1e−4, #243) : "
+                 f"{len(quasi_doubles)}"), *quasi_doubles])
 
 
 def _tours(x):
@@ -332,9 +360,10 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
     """Marge conjointe, mesure sans seuil (P428, § 1.4 ; décision du mainteneur du 01/12/2026) :
     facteur commun de β, a_π et η_r où ρ_c passe 1, bissection de la maquette (`frontiere`,
     `ITERATIONS_BISSECTION`) sur `BORNES_MARGE` = [1 ; 2,9], π̄ = 2 %, chaque régime puis le pire
-    des deux, maquette en regard ; un passage de 1 dans [1 ; 2,9] est vérifié pour la marge publiée,
-    le pire des deux régimes (sans passage : « marge ≥ 2,9 (domaine de a_π) » publiée, et échec) ;
-    la frontière d'un régime sans passage est publiée « ≥ 2,9 », sans échec. Aucun seuil sur la
+    des deux, maquette en regard ; sans passage de 1 dans [1 ; 2,9], la marge du pire des deux régimes
+    est publiée « ≥ 2,9 (domaine de a_π) », sans échec (amendement prospectif C5 du 02/12/2026, PR #240 ;
+    auparavant, échec), comme la frontière d'un régime sans passage (un seul libellé) ; le moteur et la
+    maquette s'accordent sur l'existence du passage. Aucun seuil sur la
     valeur de la frontière (mesure sans seuil). Lectures mises en commun entre les trois
     bissections (même facteur, même lecture, contrôles de P428 à chacune)."""
     assert maquette.BORNES_MARGE == (1.0, 2.9)
@@ -350,25 +379,28 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
     rayons = {"pire": lambda x: lire(x).rayon}
     rayons.update({r: (lambda x, r=r: lire(x).lectures[r].rayon) for r in linearisation.REGIMES})
     sans_passage = [cle for cle, rayon in rayons.items() if not rayon(bas) < 1.0 < rayon(haut)]
-    if "pire" in sans_passage:
-        publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6)",
-                ["pire : marge ≥ 2,9 (domaine de a_π)"])
-        pytest.fail("aucun passage de 1 dans [1 ; 2,9] pour la marge publiée (pire des régimes)")
     debut = time.perf_counter()
     moteur = {cle: maquette.frontiere(rayon, bas, haut) for cle, rayon in rayons.items()
               if cle not in sans_passage}
     duree = time.perf_counter() - debut
     reference = {r: maquette.frontiere_marge(r) for r in linearisation.REGIMES}
     reference["pire"] = maquette.marge_conjointe()["facteur"]
+    # Même publication sur le moteur et la maquette : passage de 1 dans [1 ; 2,9] ou « ≥ 2,9 (domaine de a_π) »
+    # sans échec (`maquette.MARGE_SANS_PASSAGE`, un seul libellé pour chaque régime et pour le pire des deux :
+    # décision du mainteneur du 01/12/2026, #163 rang 4 ; amendement prospectif C5 du 02/12/2026, PR #240).
+    assert all((cle in moteur) == (reference[cle] is not None) for cle in ("pire", *linearisation.REGIMES)), (
+        sans_passage, reference)
     base = socle.script().Parametres()
-    a_pi = base.a_pi * moteur["pire"]
-    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6 ; mesure sans seuil)", [
+    lignes = [
         *(f"{cle} : ×{moteur[cle]:.10f} (maquette ×{reference[cle]:.10f}, écart "
           f"{moteur[cle] - reference[cle]:+.1e})" if cle in moteur
-          else f"{cle} : marge ≥ 2,9 (domaine de a_π)" for cle in ("pire", *linearisation.REGIMES)),
+          else f"{cle} : marge {maquette.MARGE_SANS_PASSAGE}" for cle in ("pire", *linearisation.REGIMES)),
         (f"rayon à la borne haute ×{str(haut).replace('.', ',')} : pire {rayons['pire'](haut):.6f} ; bissection sur "
          f"[{bas:g} ; {haut:g}], {maquette.ITERATIONS_BISSECTION} itérations ; {len(lectures)} "
-         f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]"),
-        (f"au point frontière, a_π ≈ {a_pi:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone où le "
-         "signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
-         "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")])
+         f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]")]
+    if "pire" in moteur:
+        lignes.append(
+            f"au point frontière, a_π ≈ {base.a_pi * moteur['pire']:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone "
+            "où le signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
+            "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")
+    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6 ; mesure sans seuil)", lignes)

@@ -1981,16 +1981,20 @@ def test_superneutralite_taux_neutre(resultat):
     reason="#80 : critère 13 de la fiche 8, défaut connu du socle (M32) ; C30, conversion linéaire, écarts nominaux",
 )
 def test_superneutralite_allocations(stationnaire, resultat):
-    """Liste L2 (critère 13 (a) de la fiche 8) : C/Y_o, ti, tu sous le seuil de 0,1 point."""
+    """Liste L2 du J3 (critère 13 (a) de la fiche 8 ; correction du 05/10/2026, #215) : C/PIB, I^vol/y, tu sous le
+    seuil de 0,1 point."""
     for allocation in stationnaire.ALLOCATIONS_VERDICT:
         assert resultat["superneutralite"]["allocations"][allocation] <= 0.001, allocation
 
 
 def test_liste_L2_et_invariance_exacte(stationnaire, resultat):
-    """Liste L2 déclarée ; V_H/(n_a YD^HS) invariante à 1e−12 relatif (= ν_H) sur le profil de (α)."""
-    assert stationnaire.ALLOCATIONS_VERDICT == ("C/Y_o", "ti", "tu")
+    """Liste L2 du J3 déclarée (C/PIB et I^vol/y à la place de C/Y_o et ti, correction du 05/10/2026 appliquée au
+    script, #215) ; C/Y_o et ti (liste L2 d'origine) publiés en mesure ; V_H/(n_a YD^HS) invariante à 1e−12 relatif
+    (= ν_H) sur le profil de (α)."""
+    assert stationnaire.ALLOCATIONS_VERDICT == ("C/PIB", "I^vol/y", "tu")
     assert stationnaire.ALLOCATIONS_INVARIANTES == ("V_H/(n_a YD^HS)",)
-    assert {"K^vol/(n_a y)", "C/PIB", "G/PIB", "I/PIB", "ΔIN/PIB", "I^vol/y"} <= set(stationnaire.ALLOCATIONS_MESUREES)
+    assert {"C/Y_o", "ti", "K^vol/(n_a y)", "G/PIB", "I/PIB", "ΔIN/PIB"} <= set(stationnaire.ALLOCATIONS_MESUREES)
+    assert not set(stationnaire.ALLOCATIONS_VERDICT) & set(stationnaire.ALLOCATIONS_MESUREES)
     sn = resultat["superneutralite"]
     assert sn["invariance"]["V_H/(n_a YD^HS)"] <= 1e-12
     for a in sn["alpha"].values():
@@ -2071,6 +2075,15 @@ def test_sensibilite_a_zeta_publiee(stationnaire, base, resultat):
     assert "ζ = 2 (illustration, sans verdict)" in texte and "ζ = 8 (table T1)" in texte
     assert "ζ = 4 (calibration indicative)" in texte
     assert "allocations dépendantes de ζ" in texte and ": C/Y_o, ti, T^cou/PIB" in texte
+
+
+def test_verdict_L2_independant_de_zeta(stationnaire, resultat):
+    """Correction du 05/10/2026 (#80, appliquée au script, #215) : aucune grandeur jugée de la liste L2 du J3 ne
+    dépend de ζ (l'étendue de ti, ≈ 0,375 × |1 − η_r/ζ| point, était un artefact de calibration). Mesuré sur
+    ζ ∈ {2 ; 4 ; 8} par `superneutralite`, non supposé."""
+    sn = resultat["superneutralite"]
+    assert sn["dependantes_de_zeta"]  # la mesure discrimine : C/Y_o, ti et T^cou/PIB en dépendent
+    assert not set(stationnaire.ALLOCATIONS_VERDICT) & set(sn["dependantes_de_zeta"])
 
 
 def test_alpha_egale_la_forme_fermee(stationnaire, base):
