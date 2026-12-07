@@ -128,3 +128,13 @@ L'ADR 0002 (pt 6 et 13) et `docs/exigences.md` § 2.6 demandent un état initial
 - **S10** (pt 8.2, 8.3) : refus défini dans le module feuille, hors de la famille `ArretMoteur` ; pôle exact refusé sous ce type.
 
 Issues : #175, #176, #122, #115, #125 ; liées : #44, #80, #120, #144, #158.
+
+## Annotations
+
+### Annotation du 07/12/2026 (ligne 15 ter, rang 10 ; #233, P500, P506 ; ADR 0019, W9, P502)
+
+Rédigée par `architect` à la consignation de la ligne 15 ter (branche `claude/j3-f1c-attraction`, tête `661f632`). Le texte d'origine ci-dessus n'est pas réécrit.
+
+1. **Point 14, sous-point 2 : signatures de `rho_IN` et `rho_K`.** Par décision du mainteneur du 06/12/2026 (#233, « Q2 révisée », P500), `rho_IN` et `rho_K` reçoivent **g_pr et g_N au lieu de g**, dans le module feuille comme dans les adaptateurs du script : `rho_IN(n, sigma, g_pr, g_N, pi)` et `rho_K(n, delta, g_pr, g_N, pi)` (`0e5f1ff`). G_r et Γ̄ y sont composés comme le moteur (P88) : G_r = f(g_pr)·f(g_N), Γ̄ = G_r·f(π̄), f(x) = (1 + x)^{1/n_a}. « Les signatures actuelles » et « ses appelants ne changent pas » ne valent donc plus pour ces deux fonctions : leurs appelants d'`outils/` (`VALEURS_PUBLIEES` d'`etat_stationnaire.py`, `carte_menages` et `empreinte_m27` de `maquette_conjointe.py`) et un test (`tests/unitaires/test_etat_stationnaire.py`) ont été adaptés dans le même commit. Les signatures d'`etat_stationnaire`, `ouverture`, `controler_etat` et `facteurs` sont inchangées. Le message de `0e5f1ff` et la décision du 07/12/2026 (P506) situent ces signatures au « point 13, sous-point 2 » : c'est une erreur de renvoi, le point 13.2 portant les motifs de l'exemption « conversion unique ».
+2. **Point 13 et Conséquences, « Reproductibilité ».** La liste fermée d'exemptions est inchangée (`facteurs`, `rho_IN`, `rho_K` y restent, `tests/invariants/test_conversion_unique.py:85-87`). « L'identité au bit exige l'ordre des opérations du script » se lit, depuis `0e5f1ff`, pour G_r et Γ̄, **l'ordre du moteur** : le résolveur leur est égal au bit à n_a = 12 (test de `e8dc6cf`). Changement de résultat visé par le mainteneur le 07/12/2026 (P505, P510) ; compositions restées sur l'ancienne forme dans `outils/` : #253.
+3. **« Ce que l'ADR ne règle pas », perturbation de l'état initial pour F2** : réglée par l'ADR 0019 (accepté le 06/12/2026, P502). `etat_initial` n'est pas modifiée et ne perturbe jamais ; l'état rendu reste le seul « état initial résolu ».

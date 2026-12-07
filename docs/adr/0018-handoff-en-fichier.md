@@ -77,3 +77,15 @@ Propres à ce dépôt :
   - **contrôle de forme seulement** : le script établit que le dernier commit ne touche que `docs/handoff.md` ; il ne dit ni si ce handoff est de fin de branche, ni si son contenu est exact.
 
 Issues : aucune. Décision prise sur instruction du mainteneur dans la branche `claude/j3-f1c-attraction` ; les commits `claude:` de gestion du dépôt qui la mettent en œuvre précèdent la ligne 15 ter (#233, #180, #235, #237).
+
+## Annotations
+
+### Annotation du 07/12/2026 (points 2 et 3 ; décision du mainteneur du 06/12/2026, P504)
+
+Rédigée par `architect` à la consignation de la ligne 15 ter. Le texte d'origine n'est pas réécrit. Constat du 06/12/2026 : un handoff (`9d1283b`) a été rédigé pendant qu'un sous-agent `coder` tournait encore en arrière-plan. Le mainteneur a précisé, le même jour, les points 2 et 3 :
+
+1. **« Terminer les tâches autorisées » (point 2)** comprend tout sous-agent, workflow ou commande en arrière-plan : la session attend leur retour et en traite le résultat, ou les arrête et le dit ; rien ne tourne pendant la rédaction, et aucun travail n'est relancé une fois la rédaction commencée (`06e84ce`, `CLAUDE.md` ; `3e20896`, `docs/agents/handoff.md`, « Écrire », étape 1).
+2. **Le mainteneur n'est plus sollicité** de « rédige le handoff » jusqu'au commit du handoff : aucune question, aucun visa attendu ; un point de décision arrête la tâche concernée (ni commit, ni contournement) et va en rubrique 3 ; tout visa est reporté à la session suivante (`3fe5a13`, `CLAUDE.md` ; `8f35bcc`, `docs/agents/handoff.md`, étape 1). C'est la lecture de « s'arrêter là sans forcer » du point 2.
+3. **Le handoff clôt la session (point 3, « le dernier de la session »)** : après son commit, plus aucun agent, commande ni commit, même si un résultat arrive ou si un hook le demande ; la session répond et s'arrête ; une reprise par le mainteneur dans la même session périme le handoff, à réécrire en entier (`06e84ce` ; `3e20896`, étape 7).
+
+Aucun effet sur les résultats ; le script `controle_handoff.sh` est inchangé.
