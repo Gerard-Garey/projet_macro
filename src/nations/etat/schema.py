@@ -17,8 +17,9 @@ Champs de `EtatPays`, dans l'ordre :
   en forme normale NFC, sans caractère de contrôle, de format ni séparateur
   de ligne ou de paragraphe, sans espace de bord ; clé de l'ordre canonique
   des pays, comparée par point de code Unicode) et `graine` (entier de
-  [0 ; 2^64[, graine explicite du pays ; lue par `scenarios.perturbation`
-  seule, aucun générateur n'est tiré) ;
+  [0 ; 2^64[, graine explicite du pays ; seul `scenarios.perturbation` en
+  tire des valeurs (ADR 0019), l'ordonnanceur la reporte telle quelle d'un
+  état au suivant ; aucun générateur n'est tiré) ;
 - les variables du **moteur** : `t` (entier de [0 ; 2^63[) et `registre_prix`, les 13
   niveaux P_{t−1}, …, P_{t−13} de l'indice des prix à l'ouverture du pas t,
   en u.m. par u.v. (spécification, P4), `registre_prix[u − 1]` = P_{t−u}

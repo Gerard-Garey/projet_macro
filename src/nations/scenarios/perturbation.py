@@ -16,7 +16,7 @@ n'entre pas dans la clé (point 9).
 
 **Formes** (point 21), c = 2u − 1 sur [−1 ; 1[ (grille de pas 2^−52, borne haute exclue,
 point 22) : facteur x′ = x × (1 + a × c) ; écart x′ = x + a × c. Des amplitudes nulles rendent
-l'état reçu au bit, sans branche.
+l'état reçu au bit hors zéro négatif (un champ à −0,0 peut devenir +0,0), sans branche.
 
 **Refus** : τ_F > 0 (`PerturbationRefusee`, avant tout tirage, tant que T_{F,t−1} n'est pas
 dans la table ; point 19.1) ; amplitude hors domaine (`AmplitudeHorsDomaine`, à la construction
