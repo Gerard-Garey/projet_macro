@@ -1167,6 +1167,66 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
     assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
 
 
+def test_exclusions_localisees_ecrites_une_fois_hors_barre(maquette):
+    """#237 (Q7) : chaque exclusion localisée (`EXCLUS_LIGNES`) désigne une ligne relevée de sa fiche, trouvée une seule
+    fois, où son nombre est écrit une seule fois hors valeur barrée ; elle ne double pas une exclusion par
+    (fichier, nombre) d'`EXCLUS`, et son motif est écrit."""
+    fiches = maquette.lire_fiches()
+    relevees = set(maquette.lignes_fiches(fiches))
+    assert maquette.EXCLUS_LIGNES
+    for (fichier, debut, nombre), motif in maquette.EXCLUS_LIGNES.items():
+        assert motif.strip() and (fichier, nombre) not in maquette.EXCLUS
+        trouve = [i for i, l in enumerate(fiches[fichier], 1) if l.startswith(debut)]
+        assert len(trouve) == 1 and (fichier, trouve[0]) in relevees, (fichier, debut, trouve)
+        ecrits = re.findall(r"(?<![\d,])" + re.escape(nombre) + r"(?!\d)",
+                            maquette.sans_barres_md(fiches[fichier][trouve[0] - 1]))
+        assert len(ecrits) == 1, (fichier, trouve[0], nombre)
+
+
+def _fiches_sans_phi_star_dans_l_annotation(maquette):
+    """Fiches relevées, en mémoire, où 0,604 (φ* à 10 %) est retiré de l'annotation du 30/11/2026 de la fiche de
+    calibration ; rend aussi le numéro de la ligne du constat de #168 (base 1)."""
+    cal = "docs/blocs/calibration.md"
+    fiches = {f: list(l) for f, l in maquette.lire_fiches().items()}
+    annotation = [i for i, l in enumerate(fiches[cal]) if l.startswith("> *Annotation du 30/11/2026 (#131, P415")]
+    constat = [i + 1 for i, l in enumerate(fiches[cal])
+               if l.startswith("> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;")]
+    assert len(annotation) == len(constat) == 1 and "0,604" in fiches[cal][annotation[0]]
+    fiches[cal][annotation[0]] = fiches[cal][annotation[0]].replace("0,604", "0,6xx")
+    return fiches, constat[0]
+
+
+def test_exclusion_localisee_ne_couvre_pas_un_chiffre_releve(maquette):
+    """#237 (Q7) : 0,604 de la ligne du constat de #168 (frontière en h de la calibration indicative) ne se lit plus
+    comme φ* à 10 % (`finances.phi_star.pi0.1`) : φ* retiré de l'annotation qui le publie, la recherche du motif ne
+    renvoie plus aucune ligne de la fiche de calibration."""
+    cal = "docs/blocs/calibration.md"
+    fiches, _ = _fiches_sans_phi_star_dans_l_annotation(maquette)
+    assert maquette.lignes_du_motif_fiches(fiches, "0,604", (cal,)) == []
+    # Témoin : sur les fiches du dépôt, φ* se lit dans l'annotation, et seulement là dans cette fiche.
+    reelles = maquette.lire_fiches()
+    annotation = next(i for i, l in enumerate(reelles[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
+    assert maquette.lignes_du_motif_fiches(reelles, "0,604", (cal,)) == [f"calibration.md:{annotation}"]
+
+
+def test_exclusion_localisee_hors_des_manquants(maquette):
+    """#237 (Q7) : si φ* à 10 % était publié 0,603, l'occurrence de 0,604 sur la ligne du constat de #168 ne serait pas
+    parmi les nombres recensés manquants (exclusion localisée), alors que celle de l'annotation, non exclue, le
+    serait (témoin)."""
+    cal = "docs/blocs/calibration.md"
+    releve = [dataclasses.replace(c, publie="0,603") if c.ident == "finances.phi_star.pi0.1" else c
+              for c in maquette.releve()]
+    assert any(c.publie == "0,603" for c in releve)
+    couverts = {(label, c.publie.replace("{,}", ",")) for c in releve for label in c.ou}
+    fiches = maquette.lire_fiches()
+    manquants = [x for x in maquette.recenser_fiches(fiches)
+                 if (x[0], x[2]) not in couverts and (x[0], x[2]) not in maquette.EXCLUS]
+    _, constat = _fiches_sans_phi_star_dans_l_annotation(maquette)
+    annotation = next(i for i, l in enumerate(fiches[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
+    assert (cal, constat, "0,604") not in manquants
+    assert (cal, annotation, "0,604") in manquants
+
+
 def _ligne_de(carte, nom):
     return carte.noms.index(nom)
 
