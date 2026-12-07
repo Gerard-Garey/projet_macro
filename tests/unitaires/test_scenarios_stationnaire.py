@@ -11,6 +11,7 @@ fermée des conditions d'existence, refus typé au pôle exact.
 
 import ast
 import dataclasses
+import math
 import re
 import subprocess
 import sys
@@ -371,3 +372,81 @@ def test_le_message_du_script_cite_la_section_de_la_condition(stationnaire):
     for identifiant, message in stationnaire.MESSAGES_DES_CONDITIONS.items():
         attendu = {sections[identifiant]} if identifiant in MESSAGES_AVEC_SECTION else set()
         assert set(re.findall(r"sec:[\w-]+", message(-1.0))) == attendu, identifiant
+
+
+# --- Facteurs composés comme le moteur (P88, #233) ---------------------------------
+
+
+@pytest.mark.parametrize("g_N", [0.0, 0.001, 0.005])
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_facteurs_egaux_au_bit_aux_grandeurs_d_ouverture_du_moteur(pi, g_N):
+    """P88 (#233) : à n_a = 12, `facteurs` rend au bit les grandeurs d'ouverture du moteur,
+    obtenues par appel direct de `GRANDEURS_OUVERTURE` jusqu'à `gamma_e` (patron de
+    `test_facteur_g_produit_des_deux_facteurs`) : G_r = `facteur_g`, Γ̄ = `Gamma_e`,
+    γ̄ = `gamma_e`, π^pas = `pi_etoile_pas`, à π* = π̄."""
+    from nations.moteur.ouverture import GRANDEURS_OUVERTURE
+    from nations.moteur.parametres import varier
+    from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
+
+    ensemble = dataclasses.replace(PARAMETRES_DE_REFERENCE,
+                                   travail=varier(PARAMETRES_DE_REFERENCE.travail, g_N=g_N))
+
+    class Ouverture:
+        t = 0
+        pi_etoile = pi
+
+    noms = [g.nom for g in GRANDEURS_OUVERTURE]
+    valeurs = {}
+    for g in GRANDEURS_OUVERTURE[:noms.index("gamma_e") + 1]:
+        valeurs[g.nom] = g.fonction(Ouverture(), ensemble, valeurs)
+    f = resolveur.facteurs(12, ensemble.production.g_pr.valeur, g_N, pi)
+    assert f.Gr.hex() == valeurs["facteur_g"].hex()
+    assert f.Gam.hex() == valeurs["Gamma_e"].hex()
+    assert f.gam.hex() == valeurs["gamma_e"].hex()
+    assert f.pis.hex() == valeurs["pi_etoile_pas"].hex()
+
+
+@pytest.mark.parametrize("g_N", [0.0, 0.001, 0.005])
+@pytest.mark.parametrize("pi", POINTS_PI)
+@pytest.mark.parametrize("n_a", [4, 52])
+def test_facteurs_forme_produit_a_n_a_quelconque(n_a, pi, g_N):
+    """P88 (#233) : hors de n_a = 12, la forme fermée garde la composition du moteur,
+    Γ̄ = G_r · Π_p au bit, et reste à 1 ulp au plus de [(1 + g)(1 + π̄)]^{1/n_a}."""
+    f = resolveur.facteurs(n_a, 0.02, g_N, pi)
+    assert f.Gam.hex() == (f.Gr * f.Pp).hex()
+    assert f.gam.hex() == (f.Gam - 1).hex()
+    assert abs(f.Gam - ((1 + f.g) * (1 + pi)) ** (1 / n_a)) <= math.ulp(f.Gam)
+
+
+@pytest.mark.parametrize("g_N", [0.0, 0.001, 0.005])
+@pytest.mark.parametrize("pi", POINTS_PI)
+@pytest.mark.parametrize("n_a", [4, 12, 52])
+def test_rho_K_et_rho_IN_coherents_au_bit_avec_facteurs(n_a, pi, g_N):
+    """P88 (#233, décision du mainteneur du 06/12/2026) : ρ̄_K = (n_a (G_r − 1) + δ) / (n_a γ̄ + δ)
+    et ρ̄_IN = 1 / (1 + π^pas (1 + n_a σ / (1 + n_a σ (G_r − 1)))) lisent au bit G_r, γ̄ = Γ̄ − 1
+    et π^pas de `facteurs`, donc la composition du moteur, à n_a quelconque."""
+    f = resolveur.facteurs(n_a, 0.02, g_N, pi)
+    for delta in (0.05, 0.10):
+        attendu = (n_a * (f.Gr - 1) + delta) / (n_a * f.gam + delta)
+        assert resolveur.rho_K(n_a, delta, 0.02, g_N, pi).hex() == attendu.hex()
+    sigma = 1.4 / 12
+    attendu = 1 / (1 + f.pis * (1 + n_a * sigma / (1 + n_a * sigma * (f.Gr - 1))))
+    assert resolveur.rho_IN(n_a, sigma, 0.02, g_N, pi).hex() == attendu.hex()
+
+
+@pytest.mark.parametrize("g_N", [0.0, 0.001, 0.005])
+@pytest.mark.parametrize("n_a", [4, 12, 52])
+def test_rho_K_vaut_1_sans_inflation(n_a, g_N):
+    """À π̄ = 0, Π_p = 1 et Γ̄ = G_r au bit : ρ̄_K = 1 exactement, quel que soit g_N (P88, #233)."""
+    assert resolveur.rho_K(n_a, 0.05, 0.02, g_N, 0.0) == 1.0
+
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_l_etat_resolu_porte_rho_K_et_rho_IN_de_g_pr_et_g_N(stationnaire, pi):
+    """Les champs ρ̄_K et ρ̄_IN de l'état résolu sont les formes fermées évaluées sur g_pr et g_N
+    de l'entrée (P88, #233)."""
+    e = entrees(stationnaire, pi_cible=pi, g_N=0.001)
+    etat = etat_initial(e)
+    n = e.pas_par_an
+    assert etat.rho_K == resolveur.rho_K(n, e.delta, e.g_pr, e.g_N, pi)
+    assert etat.rho_IN == resolveur.rho_IN(n, e.sigma, e.g_pr, e.g_N, pi)
