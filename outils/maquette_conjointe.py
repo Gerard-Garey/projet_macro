@@ -2021,7 +2021,7 @@ FICHES = RACINE / "docs" / "blocs"
 LIGNES_SANS_NOM = (
     ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"),
     ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"),
-    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"),
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : ~~1,000035 (A"),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"),
     ("docs/blocs/calibration.md", "- **Test zéro à φ = 1** (demandé par `monnaie`"),
     ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"),
@@ -2078,10 +2078,10 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
          "historique (en vigueur : constat de #168, relevé ; `instabilite17.a.theta*`)",
          ("1,0275", "1,0029", "1,0561", "1,0580", "0,586", "0,604", "0,18", "0,9867", "0,9871", "0,9940", "0,9887",
           "0,284", "0,985", "0,985", "1,0046", "0,998", "0,3")),
-    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"):
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : ~~1,000035 (A"):
         ("variantes de table de l'instruction (A, P, N), sous la forme (A) de BC2, aucune n'étant la table en vigueur : "
          "périmées (en vigueur à la table T1 sous (L) : `finances.rayon.phi0.pi0.02`) ; leurs ζ_c ne sont pas republiés",
-         ("1,000035", "1,000438", "1,000995", "1,000490", "0,18", "8,7633", "16,7632")),
+         ("0,999985", "1,000401", "1,000987", "1,000423", "0,18", "7,7369", "14,5288")),
     ("docs/blocs/calibration.md", "*Préparé par `macro` (expert pilote) le "):
         (_SONDES,
          ("0,60", "0,15", "1,1", "0,4", "0,18")),
@@ -2089,15 +2089,15 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
         ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 8,76 : ζ de bascule "
          "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, mesuré sous la forme (A) de BC2, périmé (en vigueur : "
          "`c62.zeta_bascule.pi0.02`, republié en 8,22 dans la spécification)",
-         ("1,0008906", "0,084", "1,0082205", "0,10", "8,76")),
+         ("1,0008906", "0,084", "1,0082205", "0,10", "7,74")),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"):
         ("demi-vie sous la forme (A) de BC2, périmée (en vigueur : 252,2 tours, publiée 252, `socle.demi_vie.pi0.02`) ; "
          "0,18 : entrée λ_w",
-         ("0,18", "272,5")),
+         ("0,18", "231,0", "232,7")),
     ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"):
         ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×1,90 = 1,000891^720, forme (A) de BC2, périmée (en vigueur : "
          "1,000900^720 = 1,911, `finances.rayon.phi0.pi0.02`) ; ×1,42 : table T0",
-         ("1,90", "1,42")),
+         ("2,01", "1,000969", "1,42")),
     ("docs/blocs/finances_publiques.md", "| 6 | Fermeture du niveau d'activité (#4"):
         (_ENTREES,
          ("0,5",)),
@@ -2145,11 +2145,11 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
     ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"):
         (_AVANT_T1 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`) ; gain statique : "
          "non relevé par la maquette",
-         ("0,997486", "0,998883", "0,2208")),
+         ("0,997026", "0,997938")),
     ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"):
         (_AVANT_T1 + " (en vigueur : `finances.phi_star.pi0.02`, `finances.phi_star.pi0.1`, "
          "`finances.doublement.phi0.pi0.02`)",
-         ("0,131", "0,487", "381,6")),
+         ("0,244", "0,604")),
     ("docs/blocs/finances_publiques.md", "*Annotation du 15/10/2026 (#65, #107 ; d"):
         (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`, "
          "`finances.phi_star.pi*`)",
@@ -2288,8 +2288,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,8"): "entrée : θ_H",
-    ("docs/blocs/calibration.md", "0,997460"): "rayon sous la forme (A) de BC2, cité comme tel (en vigueur : 0,997255, "
-                                               "`socle.rayon.pi0.02.hausse`)",
     ("docs/blocs/calibration.md", "0,25"): "entrée : μ̄ de la calibration indicative",
     ("docs/blocs/calibration.md", "0,60"): "entrée : μ̄ de la table T1",
     ("docs/blocs/calibration.md", "1,1"): "entrée : ν_H de la table T1",
