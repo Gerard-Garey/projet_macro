@@ -259,7 +259,8 @@ def complement(cle, sans_objet, en_um, manquants):
     """(suffixe du détail, tenu, cause) des faits hors rapport (#180) : nombre de pas sans objet
     (jugée aux autres pas, règle 2.4) ; à S^CB = 0, x = 0 exactement en u.m. (règle 1) ; une
     valeur manquante ailleurs est non tenue (règle 2.3). `cause` : marqueur de la première valeur
-    en u.m. non nulle à S^CB = 0 (« S^CB = 0 : x u.m. au pas t »), `None` sans elle."""
+    en u.m. non nulle à S^CB = 0 (« S^CB = 0 : x u.m. au pas t ») ; à défaut, s'il manque des
+    valeurs, « valeur manquante à n pas (premier : t) » ; `None` sinon."""
     suffixe, tenu, cause = "", True, None
     if sans_objet:
         suffixe += f" ; sans objet à {len(sans_objet)} pas ({MOTIF_SANS_OBJET[cle]})"
@@ -275,12 +276,15 @@ def complement(cle, sans_objet, en_um, manquants):
     if manquants:
         suffixe += f" ; valeur manquante à {len(manquants)} pas (premier : {manquants[0]})"
         tenu = False
+        if cause is None:
+            cause = f"valeur manquante à {len(manquants)} pas (premier : {manquants[0]})"
     return suffixe, tenu, cause
 
 
 def pire_publie(pire, seuil, cause):
     """Pire publié dans le tuple de non-tenue : l'écart des rapports, sauf quand il tient et que
-    la non-tenue vient d'une valeur en u.m. à S^CB = 0 (#180) ; le marqueur `cause` alors."""
+    la non-tenue vient d'une valeur en u.m. à S^CB = 0 ou d'une valeur manquante (#180) ; le
+    marqueur `cause` alors."""
     return cause if cause is not None and pire <= seuil else pire
 
 
@@ -987,6 +991,17 @@ def test_juger_bande_b17_sans_objet_sur_toute_la_fenetre():
     assert verdict == NON_TENU and "valeur manquante à 600 pas (premier : 120)" in detail
     _, _, verdict = juger_bande(_SerieConstruite([], []), "B17", None, EGALITE, SEUIL_EGALITE, 2)
     assert verdict == NON_TENU
+
+
+def test_valeur_manquante_publiee_dans_la_non_tenue():
+    """Égalité B17 à valeurs nulles sauf au pas 59, sans valeur ni fait relevé : l'écart des
+    rapports tient, la non-tenue vient du pas manquant, et le tuple de non-tenue porte ce
+    marqueur, non l'écart 0.0 qui tient (#180, règle 2.3)."""
+    serie = _SerieConstruite([(t, 0.0) for t in range(59)], [])
+    _, non_tenues, sans_objet = juger_cle(serie, "B17", "B17", 0.0, EGALITE, SEUIL_EGALITE,
+                                          fenetres=(("P", 1),))
+    assert non_tenues == [("B17", "B17", "P", "valeur manquante à 1 pas (premier : 59)")]
+    assert sans_objet == []
 
 
 @pytest.fixture

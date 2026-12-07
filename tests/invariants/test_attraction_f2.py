@@ -17,9 +17,10 @@ mainteneur du 06/12/2026, commentaire 7465471117), non déplacé après observat
   12) de la **même** trajectoire, aux seuils et selon les règles du test zéro (`BANDES`,
   `juger_cle`) ; aucune clause d'attraction sur P ;
 - (iv), option (a) : 𝒩_12 < max_{b≤11} 𝒩_b sur L ; la clause « 𝒩_12 < 𝒩_11 » est **retirée**
-  (correction prospective du 06/12/2026, avant tout essai) ; 𝒩_12/𝒩_11, R = 𝒩_12/max_{b≤12} 𝒩_b
-  et b* publiés sans seuil ; R comparé, à titre indicatif, à ρ^660 et à ρ^{60(12 − b*)}, ρ rayon
-  de S1 à la branche de référence, π̄ = 2 %, pire des deux régimes, **remesuré** ici ;
+  (correction prospective du 06/12/2026, avant tout essai) ; 𝒩_12/𝒩_11, le rapport
+  𝒩_12/max_{b≤12} 𝒩_b et son bloc b_max publiés sans seuil ; le rapport comparé, à titre
+  indicatif, à ρ_c^660 et à ρ_c^{60(12 − b_max)}, ρ_c rayon de S1 à la branche de référence,
+  π̄ = 2 %, pire des deux régimes, **remesuré** ici ;
 - 𝒩_b = max_{q∈𝒬} e_{q,b}, 𝒬 : les 24 clés de `BANDES` de demi-largeur positive ; e_{q,b} =
   |m_{q,b}/c_q − 1|/x_q (bande relative) ou |m_{q,b} − c_q|/x_q (absolue) ; NaN est le pire ;
 - (ii) F2 tenu si et seulement si **chacune** des graines 1 à 10 tient toutes les clauses ;
@@ -63,13 +64,20 @@ REGIMES_DE_L_EMPLOI = ("plafond", "hausse", "baisse")
 
 def commit_publie():
     """Commit cité par toute publication issue d'un état perturbé (ADR 0019, point 28.4) :
-    `git rev-parse HEAD`, lecture pure du dépôt ; « commit non lu » si git échoue."""
+    `git rev-parse HEAD`, lecture pure du dépôt, suivi de « (arbre modifié) » si un fichier
+    suivi diffère du commit (`git status --porcelain`, fichiers non suivis exclus) ; « commit
+    non lu » si git échoue."""
+    depot = Path(__file__).resolve().parent
     try:
-        rendu = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
+        rendu = subprocess.run(["git", "rev-parse", "HEAD"], cwd=depot,
                                capture_output=True, text=True, check=True)
+        etat = subprocess.run(["git", "--no-optional-locks", "status", "--porcelain",
+                               "--untracked-files=no"], cwd=depot,
+                              capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
         return "commit non lu"
-    return rendu.stdout.strip()
+    sha = rendu.stdout.strip()
+    return f"{sha} (arbre modifié)" if etat.stdout.strip() else sha
 
 
 # --------------------------------------------------------------------------
@@ -223,8 +231,8 @@ def centres_f2(zero):
 
 @pytest.fixture(scope="module")
 def rayon(socle, linearisation):
-    """Rayon ρ de S1 à la branche de référence (`test_linearisation_du_socle.py`), π̄ = 2 %,
-    h = 1e−6, remesuré : (ρ, pire des deux régimes ; {régime : lecture})."""
+    """Rayon ρ_c de S1 à la branche de référence (`test_linearisation_du_socle.py`), π̄ = 2 %,
+    h = 1e−6, remesuré : (ρ_c, pire des deux régimes ; {régime : lecture})."""
     sentier = socle.sentier(0.02)
     o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
                        socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
@@ -302,8 +310,8 @@ def rapport(numerateur, denominateur):
 
 
 def rapports(nombres):
-    """(b*, R, 𝒩_12/𝒩_11, (max_b 𝒩_b, 𝒩_11)) : b* bloc du maximum des 𝒩_b (NaN le pire) ;
-    R = 𝒩_12/max_b 𝒩_b et 𝒩_12/𝒩_11 par `rapport`."""
+    """(b_max, R, 𝒩_12/𝒩_11, (max_(b≤12) 𝒩_b, 𝒩_11)) : b_max bloc du maximum des 𝒩_b (NaN le
+    pire) ; R = 𝒩_12/max_(b≤12) 𝒩_b et 𝒩_12/𝒩_11 par `rapport`."""
     valeurs = [n for n, _ in nombres]
     i = max(range(len(valeurs)), key=lambda k: (math.isnan(valeurs[k]), valeurs[k]))
     return (i + 1, rapport(valeurs[-1], valeurs[i]), rapport(valeurs[-1], valeurs[-2]),
@@ -365,11 +373,11 @@ def test_trajectoire_jugee_partie_de_l_etat_perturbe(essai_de, socle, zero, grai
     reçu par la série) égale au bit celle recalculée sur l'état perturbé et diffère de celle
     recalculée sur l'état résolu."""
     e = essai_de(graine)
-    assert e.releve.pas, "aucun pas exécuté"
+    n = e.perturbe.parametres.cadre.pas_par_an
+    assert len(e.releve.pas) >= n, (len(e.releve.pas), e.arret)
     temoin, arret = zero.derouler(socle, e.resolu, 1, ObservateurNul())
     assert arret is None, arret
     assert e.releve.pas[0]["etat"] != temoin[0]
-    n = e.perturbe.parametres.cadre.pas_par_an
     v = e.releve.pas[n - 1]["variables"]
 
     def b5(ouverture):
@@ -404,9 +412,9 @@ def lignes_de_la_graine(essai, j, rho):
         f"({nombres[-1]:.4g} contre {max(nombres[:-1], key=lambda n: (math.isnan(n), n)):.4g})",
         "𝒩_b (b = 1 à 12 ; grandeur qui l'atteint) : "
         + " ; ".join(f"{b} : {n:.4g} ({q})" for b, (n, q) in enumerate(j.nombres, start=1)),
-        f"sans seuil : R = 𝒩_12/max_b 𝒩_b = {texte_du_rapport(R, max_b)} ; b* = {b_etoile} ; "
-        f"𝒩_12/𝒩_11 = {texte_du_rapport(r12_11, n_11)} ; à titre indicatif ρ^660 = "
-        f"{rho ** EXPOSANT_660:.4f}, ρ^(60(12 − b*)) = "
+        f"sans seuil : 𝒩_12/max_(b≤12) 𝒩_b = {texte_du_rapport(R, max_b)} ; "
+        f"b_max = {b_etoile} ; 𝒩_12/𝒩_11 = {texte_du_rapport(r12_11, n_11)} ; à titre indicatif "
+        f"ρ_c^660 = {rho ** EXPOSANT_660:.4f}, ρ_c^(60(12 − b_max)) = "
         f"{rho ** (LONGUEUR_DU_BLOC * (NB_BLOCS_L - b_etoile)):.4f}",
         "régime de l'emploi, L : " + texte_du_parcours(reg_l),
         "régime de l'emploi, P : " + texte_du_parcours(reg_p),
@@ -457,7 +465,8 @@ def phrase_de_la_reserve(tenu, parcours_par_graine, amplitudes):
 
 def test_attraction_globale(essai_de, jugement_de, rayon, publier):
     """F2 tenu si et seulement si chacune des graines 1 à 10 tient toutes ses clauses (ii) ;
-    résumé sans seuil : maximum sur les graines de R ; portée sur la réserve (a) (iii, A4)."""
+    résumé sans seuil : maximum sur les graines de 𝒩_12/max_(b≤12) 𝒩_b ; portée sur la
+    réserve (a) (iii, A4)."""
     rho, lectures = rayon
     tenues = {g: tenue(jugement_de(g), essai_de(g).arret) for g in GRAINES_F2}
     R = {g: rapports(jugement_de(g).nombres)[1] for g in GRAINES_F2}
@@ -470,10 +479,10 @@ def test_attraction_globale(essai_de, jugement_de, rayon, publier):
         "verdict : " + ("tenu" if all(tenues.values()) else
                         "NON TENU, graines " + ", ".join(str(g) for g, t in tenues.items()
                                                          if not t)),
-        "ρ remesuré (S1, branche de référence, π̄ = 2 %, h = 1e−6) : "
+        "ρ_c remesuré (S1, branche de référence, π̄ = 2 %, h = 1e−6) : "
         + " ; ".join(f"{r} {lu.rayon:.10f}" for r, lu in lectures.items())
-        + f" ; pire {rho:.10f} ; ρ^660 = {rho ** EXPOSANT_660:.4f}",
-        "par graine, R = " + " ; ".join(f"{g} : {R[g]:.4f}" for g in GRAINES_F2)
+        + f" ; pire {rho:.10f} ; ρ_c^660 = {rho ** EXPOSANT_660:.4f}",
+        "par graine, 𝒩_12/max_(b≤12) 𝒩_b = " + " ; ".join(f"{g} : {R[g]:.4f}" for g in GRAINES_F2)
         + f" ; maximum {max(R.values(), key=lambda r: (math.isnan(r), r)):.4f} (sans seuil)",
         reserve])
     assert all(tenues.values()), tenues
@@ -544,8 +553,9 @@ def test_regimes_et_parcours():
 def test_trajectoire_arretee_jugee_sans_lever(zero):
     """R1 de `macro` : une série tronquée à 5 blocs (moteur arrêté au pas 300) ne lève pas.
     Bandes et égalités tenues sur P ; sur L, les 24 bandes sont non tenues d'écart NaN et les
-    8 égalités non tenues (pas manquants) ; 𝒩_6 à 𝒩_12 NaN, clause non tenue, b* = 6, R NaN ;
-    la graine se publie (régime et C1 sur les pas exécutés) et n'est pas tenue."""
+    8 égalités non tenues (pas manquants, marqueur publié au lieu de l'écart) ; 𝒩_6 à 𝒩_12 NaN,
+    clause non tenue, b_max = 6, rapport NaN ; la graine se publie (régime et C1 sur les pas
+    exécutés) et n'est pas tenue."""
     from nations.observation.serie_test_zero import MoyenneDeBloc
     c = {cle: 1.0 for cle in GRANDEURS}
     serie = zero._SerieConstruite([(t, 1.0) for t in range(300)],
@@ -554,7 +564,10 @@ def test_trajectoire_arretee_jugee_sans_lever(zero):
     assert not sans_objet and not [x for x in non_tenues if x[2] == "P"]
     sur_l = [x for x in non_tenues if x[2] == "L"]
     bandes = {cle for cle, _, _ in grandeurs_a_bande(zero)}
-    assert {x[1] for x in sur_l if math.isnan(x[3])} == bandes and len(sur_l) == 24 + 8
+    ecart_nan = {x[1] for x in sur_l if isinstance(x[3], float) and math.isnan(x[3])}
+    assert ecart_nan == bandes and len(sur_l) == 24 + 8
+    assert all(isinstance(x[3], str) and x[3].startswith("valeur manquante")
+               for x in sur_l if x[1] not in bandes)
     nombres = nombres_par_bloc(zero, serie, c)
     assert [n for n, _ in nombres[:5]] == [0.0] * 5 and all(math.isnan(n) for n, _ in nombres[5:])
     assert not clause_d_attraction(nombres)
@@ -572,7 +585,7 @@ def test_trajectoire_arretee_jugee_sans_lever(zero):
 
     lignes = lignes_de_la_graine(_Essai(RuntimeError("arrêt d'essai"), _Releve()), j, 0.997)
     assert lignes[0].startswith("verdict de la graine : NON TENU") and "300 pas relevés" in lignes[0]
-    assert "R = 𝒩_12/max_b 𝒩_b = nan" in lignes[4]
+    assert "𝒩_12/max_(b≤12) 𝒩_b = nan" in lignes[4] and "b_max = 6" in lignes[4]
     assert "hausse 300 pas" in lignes[5]
     assert "arrêt du noyau ou du moteur : 1, premier au pas 300" in lignes[7]
 
