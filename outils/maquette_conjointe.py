@@ -1755,7 +1755,7 @@ def releve() -> list[Chiffre]:
                     f"identités, hors des racines en 1/Γ̄ des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)}, "
                     "déclarées à part)",
                     lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
-                    ou=courant[0] + calib + (fiche9 if pi == 0.02 else ()) if regime == "hausse" else None)
+                    ou=courant[0] + calib if regime == "hausse" else None)
     # Racine dominante à 10 % : paire complexe, relevée en régime de hausse (période de la spécification).
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997445", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
