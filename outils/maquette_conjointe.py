@@ -2280,8 +2280,9 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/calibration.md", "0,586"): "frontière en ν_H à la calibration indicative, disparue à la table T1 "
                                             "(sans objet au relevé : `instabilite17.frontiere_nu_H`)",
     # 0,604, frontière en h à la calibration indicative disparue à la table T1 (sans objet au relevé :
-    # `instabilite17.frontiere_h`), n'est plus exclu : à λ_e = 2,7 (#163), φ* à 10 % (`finances.phi_star.pi0.1`,
-    # relevé dans cette fiche) a la même valeur publiée, et la clé (fiche, nombre) est couverte par le relevé.
+    # `instabilite17.frontiere_h`), a la même valeur publiée que φ* à 10 % (`finances.phi_star.pi0.1`, λ_e = 2,7,
+    # #163), relevé dans cette fiche : la clé (fiche, nombre) ne peut ni l'exclure ni l'en distinguer. Il est exclu
+    # sur sa seule ligne (`EXCLUS_LIGNES`), et φ* ne se lit plus que là où il est écrit.
     ("docs/blocs/calibration.md", "0,924"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "
@@ -2305,6 +2306,16 @@ EXCLUS: dict[tuple[str, str], str] = {
                                         "objet au relevé : `instabilite17.frontiere_nu_H`)",
     ("docs/blocs/menages.md", "0,604"): "frontière en h de la calibration indicative, citée comme disparue (sans objet "
                                         "au relevé : `instabilite17.frontiere_h`)",
+}
+
+# Nombres exclus sur une seule ligne de fiche, quand la clé (fichier, nombre) d'`EXCLUS` ne suffit pas : le même nombre
+# est relevé dans la fiche pour une autre grandeur. Clé : (fichier, début exact de la ligne, nombre) ; chaque
+# occurrence hors valeur barrée est blanchie dans `recenser_fiches` et `lignes_du_motif_fiches`
+# (`sans_exclus_localises`), et ne couvre donc aucun chiffre du relevé.
+EXCLUS_LIGNES: dict[tuple[str, str, str], str] = {
+    ("docs/blocs/calibration.md", "> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;", "0,604"):
+        "frontière en h de la calibration indicative, citée comme disparue (sans objet au relevé : "
+        "`instabilite17.frontiere_h`)",
 }
 
 
@@ -2410,19 +2421,30 @@ def lignes_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
     return sortie
 
 
+def sans_exclus_localises(fichier: str, ligne: str) -> str:
+    """Ligne de fiche sans valeurs barrées (`sans_barres_md`), dont chaque occurrence d'un nombre exclu sur cette ligne
+    (`EXCLUS_LIGNES` : même fichier, ligne commençant par le début déclaré) est remplacée par des blancs ; un nombre
+    ne se lit pas à l'intérieur d'un autre (« 0,604 » n'est pas blanchi dans « 10,6045 »)."""
+    propre = sans_barres_md(ligne)
+    for f, debut, nombre in EXCLUS_LIGNES:
+        if f == fichier and ligne.startswith(debut):
+            propre = re.sub(r"(?<![\d,])" + re.escape(nombre) + r"(?!\d)", lambda m: " " * len(m.group(0)), propre)
+    return propre
+
+
 def recenser_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int, str]]:
-    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre), hors valeurs barrées
-    (`sans_barres_md`)."""
+    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre), hors valeurs barrées et nombres exclus
+    sur leur ligne (`sans_exclus_localises`)."""
     return [(f, num, m.group(0)) for f, num in lignes_fiches(fiches)
-            for m in re.finditer(r"\d+,\d+", sans_barres_md(fiches[f][num - 1]))]
+            for m in re.finditer(r"\d+,\d+", sans_exclus_localises(f, fiches[f][num - 1]))]
 
 
 def lignes_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[str]:
     """« fichier:ligne » des lignes de `LIGNES_FICHES` des fichiers de `ou` où le motif est écrit (même règle
-    que `lignes_du_motif`)."""
+    que `lignes_du_motif`), hors nombres exclus sur leur ligne (`sans_exclus_localises`)."""
     expression = re.compile(r"(?<![\d,])" + re.escape(motif.replace("{,}", ",")) + r"(?!\d)")
     return [f"{Path(f).name}:{num}" for f, num in lignes_fiches(fiches)
-            if f in ou and expression.search(sans_barres_md(fiches[f][num - 1]))]
+            if f in ou and expression.search(sans_exclus_localises(f, fiches[f][num - 1]))]
 
 
 def lire_toutes_fiches() -> dict[str, list[str]]:
