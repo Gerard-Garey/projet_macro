@@ -1521,6 +1521,7 @@ def releve() -> list[Chiffre]:
     L: list[Chiffre] = []
     courant: list[tuple[str, ...]] = [()]  # paragraphes de citation du groupe en cours (`ou` par défaut)
     calib, men = ("docs/blocs/calibration.md",), ("docs/blocs/menages.md",)  # fiches citées (`LIGNES_FICHES`, #116)
+    fiche9 = ("docs/blocs/finances_publiques.md",)  # fiche 9 : table φ, annotation du 30/11/2026 et table J3 (#237)
 
     def ajouter(ident, publie, nature, maquette, hypothese, calcul, motif=None, ou=None, cause=None, origine=None):
         L.append(Chiffre(ident, publie, motif or publie, nature, maquette, hypothese, calcul,
@@ -1754,7 +1755,7 @@ def releve() -> list[Chiffre]:
                     f"identités, hors des racines en 1/Γ̄ des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)}, "
                     "déclarées à part)",
                     lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
-                    ou=courant[0] + calib if regime == "hausse" else None)
+                    ou=courant[0] + calib + (fiche9 if pi == 0.02 else ()) if regime == "hausse" else None)
     # Racine dominante à 10 % : paire complexe, relevée en régime de hausse (période de la spécification).
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997445", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
@@ -1782,7 +1783,7 @@ def releve() -> list[Chiffre]:
             f"pire branche de la grille G (banque_centrale.md, l. 340-345 : {len(VITESSES_GRILLE)} vitesses et "
             f"{len(GAINS_GRILLE)} gains ×0,5 et ×2, toutes les vitesses ×0,5 et ×2 ; {len(branches_grille())} "
             f"branches, sans {', '.join(ABSENTS_GRILLE)} ; deux régimes ; lecture (c))",
-            lambda: verdicts_grille()["G"]["pire"])
+            lambda: verdicts_grille()["G"]["pire"], ou=courant[0] + fiche9)
     ajouter("socle.grille.vitesses÷2", "0,997633", "rayon", "socle",
             "toutes les vitesses de la grille G ×0,5, pire des deux régimes, lecture (c)",
             lambda: dict(grille_socle())["vitesses ×0.5"], ou=socle_bc)
@@ -1852,7 +1853,6 @@ def releve() -> list[Chiffre]:
     # La table de la fiche 9 (§ 7) est republiée à la table T1 (annotation du 17/11/2026) ; ses valeurs d'origine,
     # antérieures à l'amendement de E12 du 04/10/2026, y sont barrées dans l'annotation, hors des lignes relevées.
     impots, ecartees = ("sec:finances_publiques-impots",), ("sec:ecartees",)
-    fiche9 = ("docs/blocs/finances_publiques.md",)
     for pi, pub in ((0.02, "0,244"), (0.10, "0,604")):
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
@@ -1893,9 +1893,9 @@ def releve() -> list[Chiffre]:
             ou=socle_fp)
     ajouter("c62.doublement.phi0.pi0.02", "716", "doublement", "socle",
             "ln 2/ln du rayon à φ = 0, π̄ = 2 % (enveloppe), en tours", lambda: doublement(rayon_phi(0.02, 0.0)),
-            motif="716", ou=socle_fp)
+            motif="716", ou=socle_fp + fiche9)
     ajouter("c62.doublement.phi0.pi0.1", "70", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
-            lambda: doublement(rayon_phi(0.10, 0.0)), motif="70 tours", ou=socle_fp)
+            lambda: doublement(rayon_phi(0.10, 0.0)), motif="70 tours", ou=socle_fp + fiche9)
     ajouter("c62.rayon.phi0.pi0", "0,999268", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ de la table, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.0, 0.0), ou=socle_fp)
@@ -1994,15 +1994,18 @@ PARAGRAPHES = (
 
 # Lignes des fiches comparatives où sont publiés des chiffres de la maquette : (fichier relatif à la racine, début
 # exact de la ligne). Table φ de la fiche 9 (finances_publiques.md, § 7, « Réponses aux huit questions de `macro` »,
-# point 2), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2 (fiche de
-# calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture (a) à la
-# table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une ligne de
-# fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
+# point 2), lignes « Stabilité » et « Pays joué » de sa table J3 (valeurs d'avant T1 barrées, republiées sous (L) le
+# 06/12/2026, #237), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2
+# (fiche de calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture
+# (a) à la table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une
+# ligne de fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
 # (`FICHES_HORS_RELEVE`).
 LIGNES_FICHES = (
     ("docs/blocs/finances_publiques.md", "     | π̄ = 2 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     | π̄ = 10 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     > *Annotation du 30/11/2026 (#131, P415, P433 ;"),
+    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"),
+    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"),
     ("docs/blocs/calibration.md", "> *Annotation du 30/11/2026 (#131, P415, P433, P437 ;"),
     # Citation de #168 : à toute recalibration, la ligne passe dans `FICHES_HORS_RELEVE`, motif : citation de #168
     # (fermée), valeurs à T1.
@@ -2032,7 +2035,6 @@ LIGNES_SANS_NOM = (
 # nombre de la ligne est hors relevé ; un motif qui renvoie à un chiffre en vigueur nomme son identifiant au relevé.
 _HISTORIQUE_65 = ("annotation du 15/10/2026 (#65) : valeurs de la maquette à la calibration indicative, avant la "
                   "table T1 (M34) et la forme (L) de BC2 ; historiques, republiées depuis par la spécification")
-_AVANT_T1 = "valeurs d'avant T1, périmées"
 _ENTREES = "nombres d'entrée ou de critère (facteurs ×0,5 et ×2, θ_H, coefficients, durées), aucun chiffre de la maquette"
 _SONDES = "en-tête d'instruction : entrées des sondes (μ̄, ζ, ϑ, ν_H, λ_H, λ_w), aucun chiffre de la maquette"
 FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
@@ -2079,24 +2081,27 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
          ("1,0275", "1,0029", "1,0561", "1,0580", "0,586", "0,604", "0,18", "0,9867", "0,9871", "0,9940", "0,9887",
           "0,284", "0,985", "0,985", "1,0046", "0,998", "0,3")),
     ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : ~~1,000035 (A"):
-        ("variantes de table de l'instruction (A, P, N), sous la forme (A) de BC2, aucune n'étant la table en vigueur : "
-         "périmées (en vigueur à la table T1 sous (L) : `finances.rayon.phi0.pi0.02`) ; leurs ζ_c ne sont pas republiés",
+        ("variantes de table de l'instruction (A, P, N), aucune n'étant la table en vigueur : valeurs sous la "
+         "forme (A) de BC2 barrées, republiées sous (L) le 06/12/2026 (#237), hors relevé (table en vigueur, T1 sous "
+         "(L) : `finances.rayon.phi0.pi0.02`) ; 7,7369 : `c62.zeta_bascule.pi0.02` à quatre décimales (publié "
+         "7,74) ; les autres, calculs ponctuels sans identifiant ; 0,18 : entrée λ_w",
          ("0,999985", "1,000401", "1,000987", "1,000423", "0,18", "7,7369", "14,5288")),
     ("docs/blocs/calibration.md", "*Préparé par `macro` (expert pilote) le "):
         (_SONDES,
          ("0,60", "0,15", "1,1", "0,4", "0,18")),
     ("docs/blocs/calibration.md", "> Valeurs de la maquette conjointe. Le m"):
-        ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 8,76 : ζ de bascule "
-         "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, mesuré sous la forme (A) de BC2, périmé (en vigueur : "
-         "`c62.zeta_bascule.pi0.02`, republié en 8,22 dans la spécification)",
+        ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 7,74 : ζ de bascule "
+         "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, en vigueur (`c62.zeta_bascule.pi0.02`, relevé dans la "
+         "spécification), republié le 06/12/2026 (#237) en remplacement de 8,76 (forme (A) de BC2), barré",
          ("1,0008906", "0,084", "1,0082205", "0,10", "7,74")),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"):
-        ("demi-vie sous la forme (A) de BC2, périmée (en vigueur : 252,2 tours, publiée 252, `socle.demi_vie.pi0.02`) ; "
+        ("demi-vie à λ_w = 0,18, valeurs (A) barrées et republiées sous (L) le 07/12/2026 (#237) : arrivée 232,7 "
+         "tours, publiée 233 (`socle.demi_vie.pi0.02`) ; départ 231,0 (λ_w = 1, table T1 sous (L)), hors relevé ; "
          "0,18 : entrée λ_w",
          ("0,18", "231,0", "232,7")),
     ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"):
-        ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×1,90 = 1,000891^720, forme (A) de BC2, périmée (en vigueur : "
-         "1,000900^720 = 1,911, `finances.rayon.phi0.pi0.02`) ; ×1,42 : table T0",
+        ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×2,01 = 1,000969^720, en vigueur (T1 sous (L), "
+         "`finances.rayon.phi0.pi0.02`), la puissance hors relevé ; ×1,42 : table T0, sous la forme (A) de BC2",
          ("2,01", "1,000969", "1,42")),
     ("docs/blocs/finances_publiques.md", "| 6 | Fermeture du niveau d'activité (#4"):
         (_ENTREES,
@@ -2142,14 +2147,6 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
     ("docs/blocs/finances_publiques.md", "    - *Annotation du 15/10/2026 (#65 ; c"):
         (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `finances.phi_star.pi*`)",
          ("0,997390", "0,997118", "0,997045", "0,174", "0,650")),
-    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"):
-        (_AVANT_T1 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`) ; gain statique : "
-         "non relevé par la maquette",
-         ("0,997026", "0,997938")),
-    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"):
-        (_AVANT_T1 + " (en vigueur : `finances.phi_star.pi0.02`, `finances.phi_star.pi0.1`, "
-         "`finances.doublement.phi0.pi0.02`)",
-         ("0,244", "0,604")),
     ("docs/blocs/finances_publiques.md", "*Annotation du 15/10/2026 (#65, #107 ; d"):
         (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`, "
          "`finances.phi_star.pi*`)",
