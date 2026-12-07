@@ -1425,7 +1425,7 @@ def test_rho_IN_a_50_pourcent_lu_sur_la_configuration(stationnaire, base):
         return next(float(f(calc)) for _, d, _, f, _ in stationnaire.VALEURS_PUBLIEES if d == "ρ̄_IN à 50 % (forme)")
 
     calc = stationnaire.Calculs(base)
-    assert ligne(calc) == stationnaire.rho_IN(12, base.sigma, calc.etat()["g"], 0.50)
+    assert ligne(calc) == stationnaire.rho_IN(12, base.sigma, base.g_pr, base.g_N, 0.50)
     assert ligne(stationnaire.Calculs(replace(base, sigma=2 / 12))) != ligne(calc)
     assert ligne(stationnaire.Calculs(replace(base, g_pr=0.03))) != ligne(calc)
 

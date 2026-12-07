@@ -386,7 +386,8 @@ def controler_domaine(par: Parametres) -> list[str]:
     for nom in ("g_pr", "g_N"):
         if not 1 + getattr(par, nom) > 0:
             raise HorsDomaine(f"{nom} = {getattr(par, nom)!r} : 1 + {nom} > 0 attendu (taux de croissance)")
-    gamma_e = ((1 + par.g_pr) * (1 + par.g_N) * (1 + par.pi_cible)) ** (1 / n) - 1
+    # γ^e composé comme le moteur (P88, #233) : f(g_pr) · f(g_N) · f(π*), dans cet ordre.
+    gamma_e = (1 + par.g_pr) ** (1 / n) * (1 + par.g_N) ** (1 / n) * (1 + par.pi_cible) ** (1 / n) - 1
     pis = (1 + par.pi_cible) ** (1 / n) - 1
     coefficient = par.lambda_H / n + par.nu_H * par.lambda_H * pis - gamma_e
     if not coefficient > 0:
@@ -539,14 +540,14 @@ def facteurs(par: Parametres, pi: float | None = None) -> dict[str, float]:
     return _en_dictionnaire(resolveur.facteurs(par.n_a, par.g_pr, par.g_N, par.pi_cible if pi is None else pi))
 
 
-def rho_IN(n: int, sigma: float, g: float, pi: float) -> float:
+def rho_IN(n: int, sigma: float, g_pr: float, g_N: float, pi: float) -> float:
     """ρ̄_IN, valeur comptable des stocks rapportée au coût du pas (`resolveur.rho_IN`)."""
-    return resolveur.rho_IN(n, sigma, g, pi)
+    return resolveur.rho_IN(n, sigma, g_pr, g_N, pi)
 
 
-def rho_K(n: int, delta: float, g: float, pi: float) -> float:
+def rho_K(n: int, delta: float, g_pr: float, g_N: float, pi: float) -> float:
     """ρ̄_K, valeur comptable du capital rapportée au prix courant (`resolveur.rho_K`)."""
-    return resolveur.rho_K(n, delta, g, pi)
+    return resolveur.rho_K(n, delta, g_pr, g_N, pi)
 
 
 def facteur_restitue(n: int, x: float) -> float:
@@ -625,13 +626,13 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     n = par.n_a
     s: dict[str, float] = {}
     P = o["registre"]
-    # Phase 0 : facteurs du moteur sur la cible d'ouverture.
-    g = (1 + par.g_pr) * (1 + par.g_N) - 1
+    # Phase 0 : facteurs du moteur sur la cible d'ouverture, composés comme lui (P88, #233) :
+    # G_r = f(g_pr) · f(g_N) (`_facteur_g`), Γ^e = G_r · f(π*) (`_croissance_nominale_attendue`).
     pi_c = o["pi_cible"]
-    Gam_e = ((1 + g) * (1 + pi_c)) ** (1 / n)
+    Gr = (1 + par.g_pr) ** (1 / n) * (1 + par.g_N) ** (1 / n)
+    Gam_e = Gr * (1 + pi_c) ** (1 / n)
     gam_e = Gam_e - 1
     pis = (1 + pi_c) ** (1 / n) - 1
-    Gr = (1 + g) ** (1 / n)
     # Phase 1 : salaires (T2, T3), banque centrale (BC1 à BC6).
     pi_prec = P[0] / P[n] - 1  # π_{t−1} = P_{t−1}/P_{t−1−n_a} − 1
     pr_m1 = o["pr"] * (1 + par.g_pr) ** (-1 / n)
@@ -1868,7 +1869,7 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
     ("sec:production-stationnaire", "ρ̄_IN à 2 %", "0,996057", lambda c: c.v()["rho_IN"], "A"),
     ("sec:production-stationnaire", "ρ̄_IN à 10 %", "0,981246", lambda c: c.v(pi=0.10)["rho_IN"], "A"),
     ("sec:production-stationnaire", "ρ̄_IN à 50 % (forme)", "0,923901",
-     lambda c: rho_IN(12, c.base.sigma, c.etat()["g"], 0.50),
+     lambda c: rho_IN(12, c.base.sigma, c.base.g_pr, c.base.g_N, 0.50),
      "A"),
     ("sec:production-stationnaire", "ρ̄_IN, n_a = 4", "0,992779", lambda c: c.v(na=4)["rho_IN"], "A"),
     ("sec:production-stationnaire", "ρ̄_IN, n_a = 52", "0,997321", lambda c: c.v(na=52)["rho_IN"], "A"),

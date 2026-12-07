@@ -484,7 +484,7 @@ def carte_menages(theta_H: float = 0.8, regime: str = "hausse", lecture: str = "
     W = UC * pr
     N = y / pr
     N_pa = N / (1 - Ueq)
-    IN = es.rho_IN(n, sig, g, pi) * UC * IN_vol  # valeur comptable des stocks (N8)
+    IN = es.rho_IN(n, sig, par.g_pr, par.g_N, pi) * UC * IN_vol  # valeur comptable des stocks (N8)
     dIN = gam * IN
     WB = W * N
     if distribue:
@@ -2734,9 +2734,8 @@ def _cote_m27(rayon: float) -> str:
 
 def empreinte_m27() -> dict[str, float]:
     """Champs de `BASE` lus par `carte_menages`, et ρ_IN au point de T1 (§ 1.11)."""
-    c = _cadre(BASE, 12)
     return {nom: getattr(BASE, nom) for nom in CHAMPS_LUS_MENAGES} | {
-        "rho_IN": es.rho_IN(12, BASE.sigma, c["g"], BASE.pi_cible)}
+        "rho_IN": es.rho_IN(12, BASE.sigma, BASE.g_pr, BASE.g_N, BASE.pi_cible)}
 
 
 def frontiere_m27(rayon_de, bas: float, haut: float) -> dict[str, object]:

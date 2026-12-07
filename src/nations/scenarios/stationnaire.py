@@ -330,24 +330,39 @@ def _violee(identifiant: str, valeur: float) -> ConditionViolee:
 
 
 def facteurs(n_a: int, g_pr: float, g_N: float, pi: float) -> Facteurs:
-    """Facteurs du cadre (`sec:cadre-calendrier`) : G_r, Π_p, Γ̄, γ̄, π^pas, g."""
+    """Facteurs du cadre (`sec:cadre-calendrier`) : G_r, Π_p, Γ̄, γ̄, π^pas, g.
+
+    Composés comme le moteur (P88, #233) : G_r = f(g_pr) · f(g_N) (`_facteur_g`) et
+    Γ̄ = G_r · f(π̄) (`_croissance_nominale_attendue`, `nations.moteur.ouverture`), avec
+    f(x) = (1 + x)^{1/n_a}, forme fermée à n_a quelconque ; égaux au bit au moteur à n_a = 12.
+    g, notation (1 + g_pr)(1 + g_N) − 1, n'entre pas dans G_r ni Γ̄.
+    """
     g = (1 + g_pr) * (1 + g_N) - 1
-    Gr = (1 + g) ** (1 / n_a)
+    Gr = (1 + g_pr) ** (1 / n_a) * (1 + g_N) ** (1 / n_a)
     Pp = (1 + pi) ** (1 / n_a)
-    Gam = ((1 + g) * (1 + pi)) ** (1 / n_a)
+    Gam = Gr * Pp
     return Facteurs(g=g, Gr=Gr, Pp=Pp, Gam=Gam, gam=Gam - 1, pis=Pp - 1)
 
 
-def rho_IN(n_a: int, sigma: float, g: float, pi: float) -> float:
-    """ρ̄_IN, valeur comptable des stocks rapportée au coût du pas (`sec:production-stationnaire`)."""
-    Gr = (1 + g) ** (1 / n_a)
+def rho_IN(n_a: int, sigma: float, g_pr: float, g_N: float, pi: float) -> float:
+    """ρ̄_IN, valeur comptable des stocks rapportée au coût du pas (`sec:production-stationnaire`).
+
+    G_r composé comme `facteurs` et le moteur (P88, #233) : f(g_pr) · f(g_N).
+    """
+    Gr = (1 + g_pr) ** (1 / n_a) * (1 + g_N) ** (1 / n_a)
     Pp = (1 + pi) ** (1 / n_a)
     return 1 / (1 + (Pp - 1) * (1 + n_a * sigma / (1 + n_a * sigma * (Gr - 1))))
 
 
-def rho_K(n_a: int, delta: float, g: float, pi: float) -> float:
-    """ρ̄_K, valeur comptable du capital rapportée au prix courant (`sec:production-capital`)."""
-    return (n_a * ((1 + g) ** (1 / n_a) - 1) + delta) / (n_a * (((1 + g) * (1 + pi)) ** (1 / n_a) - 1) + delta)
+def rho_K(n_a: int, delta: float, g_pr: float, g_N: float, pi: float) -> float:
+    """ρ̄_K, valeur comptable du capital rapportée au prix courant (`sec:production-capital`).
+
+    G_r et Γ̄ composés comme `facteurs` et le moteur (P88, #233) : G_r = f(g_pr) · f(g_N),
+    Γ̄ = G_r · f(π̄), d'où ρ̄_K = (n_a (G_r − 1) + δ) / (n_a (Γ̄ − 1) + δ), égal au bit.
+    """
+    Gr = (1 + g_pr) ** (1 / n_a) * (1 + g_N) ** (1 / n_a)
+    Gam = Gr * (1 + pi) ** (1 / n_a)
+    return (n_a * (Gr - 1) + delta) / (n_a * (Gam - 1) + delta)
 
 
 def taux(entrees: EntreesStationnaires, r_neutre: float) -> Taux:
@@ -377,7 +392,7 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     """
     n = entrees.pas_par_an
     f = facteurs(n, entrees.g_pr, entrees.g_N, entrees.pi_etoile)
-    g, Gr, Gam, gam, pis = f.g, f.Gr, f.Gam, f.gam, f.pis
+    Gr, Gam, gam, pis = f.Gr, f.Gam, f.gam, f.pis
     pi = entrees.pi_etoile
     r = r_neutre
     # 1. Cadre et taux (BC1 au point fixe, B1, B2, E4, S1).
@@ -399,13 +414,13 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     W = UC * pr
     WB = W * N
     IN_vol = n * entrees.sigma * v
-    rIN = rho_IN(n, entrees.sigma, g, pi)
+    rIN = rho_IN(n, entrees.sigma, entrees.g_pr, entrees.g_N, pi)
     IN = rIN * UC * IN_vol
     dIN = gam * IN
     # sec:investissement-stationnaire
     tu = entrees.tu_bar * math.exp(entrees.zeta * d_rho)
     K_vol = n * entrees.kappa * y / tu
-    rK = rho_K(n, entrees.delta, g, pi)
+    rK = rho_K(n, entrees.delta, entrees.g_pr, entrees.g_N, pi)
     K = rK * p * K_vol
     I_vol = (Gr - 1 + entrees.delta / n) * K_vol
     I = p * I_vol
