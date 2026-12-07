@@ -21,4 +21,5 @@ Closes #
 - [ ] Spécification mise à jour (passage unique de `docwriter`, un commit `docs:` par issue) et validée par l'expert pilote (`macro` ou `monnaie`)
 - [ ] Choix d'approche d'un bloc : fiche comparative et décision du mainteneur (M-n) citées
 - [ ] Changement d'un résultat final ou d'un verdict : visé par le mainteneur
+- [ ] Handoff à jour (branche de travail ; sans objet pour un correctif rapide) : `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 sur le dernier commit poussé, sortie citée ici
 - [ ] Aucun secret ni donnée confidentielle (le dépôt peut être public)

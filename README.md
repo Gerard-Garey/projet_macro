@@ -19,7 +19,8 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 | `docs/exigences.md`, `docs/feuille-de-route.md` | Cahier des charges ; jalons et décisions du mainteneur |
 | `CONTEXT.md` | Glossaire du domaine et de l'organisation |
 | `archive/` | Pièces de la première tentative, en lecture seule, jamais importées (dossier temporaire) |
-| `CLAUDE.md`, `.claude/` | Règles de travail, sous-agents, workflows, hooks et skills de Claude Code |
+| `CLAUDE.md`, `.claude/` | Règles de travail, sous-agents, workflows, hooks et skills de Claude Code ; `.claude/outils/controle_handoff.sh` contrôle le handoff à jour avant la sortie du brouillon |
+| `docs/handoff.md`, `docs/agents/handoff.md` | Handoff de la branche de travail (passation entre sessions, ADR 0018) ; ses étapes et sa trame |
 | `.github/` | CI, modèles d'issue et de PR, ruleset de `main`, Dependabot |
 
 ## Commandes
@@ -123,6 +124,7 @@ Le projet est mené avec Claude Code : sous-agents spécialisés (pilotage, expe
 - **une branche de travail à la fois**, au périmètre fermé d'issues, PR brouillon dès sa création ; fusion par le mainteneur, par commit de fusion, CI verte ;
 - **ceux qui écrivent ne vérifient pas, ceux qui vérifient n'écrivent pas** ;
 - **toute affirmation sur le code s'adosse à une mesure** exécutée ; tout changement de résultat a son tableau avant / après et son visa ;
+- **handoff en fichier** : la passation entre sessions est `docs/handoff.md`, rédigé sur demande du mainteneur et d'office en fin de branche de travail ; la PR ne sort du brouillon qu'avec le handoff en dernier commit ;
 - l'origine de chaque bloc (v1.5, v2.0 ou nouvelle) est **décidée par le mainteneur** sur fiche comparative.
 
 ## Routage du modèle et de l'effort

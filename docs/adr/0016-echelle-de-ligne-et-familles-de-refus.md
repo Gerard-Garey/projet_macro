@@ -203,3 +203,7 @@ Rédigée par `architect` à l'acceptation de l'ADR 0017. Le texte d'origine n'e
 3. **I, point 3.** « Les autres échelles ne changent pas » reste vrai des échelles S. La tolérance de chacune de ces identités reçoit F, et l'identité cumulée de la phase 9 est jugée sur son incrément (ADR 0017, points 3 et 8).
 4. **I, points 4 et 7.** Le repli reste le dénominateur du premier temps du contrôle et des rapports publiés (S3 (a)). Sous l'ADR 0017, F couvre aussi une contrepartie à montant nul et à mouvements non nuls : le repli n'y décide plus seul du verdict. Il n'est pas retiré (S5 (a)).
 5. **« Ce que l'ADR ne règle pas », #195 (P308)** : réglé par l'ADR 0017.
+
+### Annotation du 07/12/2026 (ADR 0019, W5 et W9 ; P502)
+
+Rédigée par `architect` à la consignation de la ligne 15 ter. **Points 8 et 14** : la famille « Refus du scénario » reçoit deux classes, définies dans `nations.scenarios.perturbation` (`bda36d5`) : `AmplitudeHorsDomaine` (amplitude hors domaine, à la construction d'`Amplitudes` ; champs `champ`, `valeur`) et `PerturbationRefusee` (τ_F > 0, avant tout tirage ; champs `condition`, `tau_F`, `renvoi`). Moment : préparation d'un état initial perturbé, avant le premier pas. Elles dérivent aujourd'hui d'`Exception`, non de `ValueError` ; #194 les rattache à `RefusDuScenario` avec les trois autres (ADR 0019, W5). Une valeur perturbée hors du domaine de l'état reste refusée par `EtatPays` (`ValueError`, point 13).

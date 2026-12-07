@@ -84,15 +84,17 @@ def a_la_main(o, k):
         "B17": (a.L + a.B_Bk + a.Res - a.D_H - a.D_F - a.L_CB) / a.L,
         "B18 (i) ϖ_L": e.i_L - v["i_CB"], "B18 (i) ϖ_D": v["i_CB"] - e.i_D,
         "B18 (ii) ϖ_L": a.i_L - v["i_CB"], "B18 (ii) ϖ_D": v["i_CB"] - a.i_D,
-        "B19 M^G": a.M_G / (12 * pib),
-        "B19 Res (H)": e.Res / s_cb, "B19 E^CB": e.V_flux_banque_centrale / s_cb,
-        "B19 B_CB": e.B_CB / s_cb,
-        "B19 identité": (e.L_CB + e.B_CB - e.Res - e.M_G - e.V_flux_banque_centrale) / s_cb,
-        "B20": a.B_Bk / (12 * pib),
+        "B19 M^G": a.M_G / (12 * pib), "B20": a.B_Bk / (12 * pib),
         # B − M^G − E^CB, E^CB = B_CB + L^CB − Res − M^G : B_H + B_Bk + Res − L^CB.
         "B21": (a.B_H + a.B_Bk + a.Res - a.L_CB) / (12 * pib),
         "B25": e.r_hat_etoile - R_BAR, "B26": v["i_CB"] - v["i_regle"], "r̂*": e.r_hat_etoile,
     }
+    if s_cb != 0.0:  # S^CB = 0 : rapports de B19 non relevés (#180, règle 1)
+        x.update({
+            "B19 Res (H)": e.Res / s_cb, "B19 E^CB": e.V_flux_banque_centrale / s_cb,
+            "B19 B_CB": e.B_CB / s_cb,
+            "B19 identité": (e.L_CB + e.B_CB - e.Res - e.M_G - e.V_flux_banque_centrale) / s_cb,
+        })
     if k >= N_A - 1:
         f = range(k - N_A + 1, k + 1)
         pibs = [sum(montants(j)[ligne] for ligne in ("1", "2", "3", "4")) for j in f]
@@ -225,9 +227,75 @@ def test_b17_sans_objet_a_credit_nul(releve):
     for k in range(2):
         relever_un_pas(serie, k, o_nul)
     assert serie.serie("B17") == ()
+    assert serie.pas_sans_objet("B17") == (0, 1)  # #180, règle 2 : pas sans objet gardés à part
+    assert all(serie.pas_sans_objet(cle) == () for cle in GRANDEURS if cle != "B17")
     assert serie.serie("B14") == ((0, 0.0), (1, 0.0))
     assert all(len(serie.serie(cle)) == 2 for cle in GRANDEURS
                if cle != "B17" and cle not in SUR_12_TOURS)
+
+
+def ouvertures_a_echelle_cb_nulle(o, V_flux):
+    """o[0], puis o[1] sans aucune position de la banque centrale (B_CB = Res = L^CB = M^G = 0 :
+    S^CB de l'état t + 1 nulle, `eq:noyau-echelle-bilan`), V^flux de la banque centrale donnée."""
+    return [o[0], dataclasses.replace(o[1], B_CB=0.0, Res=0.0, L_CB=0.0, M_G=0.0,
+                                      V_flux_banque_centrale=V_flux)]
+
+
+NULLES_B19 = ("B19 Res (H)", "B19 E^CB", "B19 B_CB", "B19 identité")
+
+
+def test_echelle_cb_nulle_sans_flux(releve):
+    """S^CB de l'état t + 1 nulle, V^flux = 0 (#180, règle 1) : le pas est relevé sans exception ;
+    aucun rapport pour les quatre grandeurs nulles de B19, leurs valeurs en u.m. gardées à part,
+    toutes nulles ; les autres grandeurs égales au calcul à la main."""
+    o, _ = releve
+    o_nul = ouvertures_a_echelle_cb_nulle(o, 0.0)
+    assert idt.echelle_bilan({q: getattr(o_nul[1], q) for q in (
+        "D_H", "D_F", "L", "B_H", "B_Bk", "B_CB", "Res", "L_CB", "M_G", "K", "IN")},
+        "banque_centrale") == 0.0
+    serie = SerieDuTestZero(o_nul[0], pas_par_an=N_A, r_bar=R_BAR)
+    relever_un_pas(serie, 0, o_nul)
+    assert serie.pas() == (0,)
+    for cle in NULLES_B19:
+        assert serie.serie(cle) == (), cle
+        assert serie.valeurs_a_echelle_nulle(cle) == ((0, 0.0),), cle
+    attendu = a_la_main(o_nul, 0)
+    assert set(attendu) == set(GRANDEURS) - SUR_12_TOURS - set(NULLES_B19)
+    for cle, x in attendu.items():
+        ((t, valeur),) = serie.serie(cle)
+        assert t == 0 and math.isclose(valeur, x, rel_tol=TOLERANCE, abs_tol=1e-15), cle
+    assert all(serie.valeurs_a_echelle_nulle(cle) == () for cle in GRANDEURS
+               if cle not in NULLES_B19)
+
+
+def test_echelle_cb_nulle_avec_flux(releve):
+    """S^CB de l'état t + 1 nulle, V^flux = 0,07 (#180, règle 1) : valeurs en u.m. gardées à
+    part, E^CB = V^flux = 0,07, identité = −V^flux, Res = B_CB = 0 ; toute valeur relevée finie."""
+    o, _ = releve
+    o_nul = ouvertures_a_echelle_cb_nulle(o, 0.07)
+    serie = SerieDuTestZero(o_nul[0], pas_par_an=N_A, r_bar=R_BAR)
+    relever_un_pas(serie, 0, o_nul)
+    assert {cle: serie.valeurs_a_echelle_nulle(cle) for cle in NULLES_B19} == {
+        "B19 Res (H)": ((0, 0.0),), "B19 E^CB": ((0, 0.07),), "B19 B_CB": ((0, 0.0),),
+        "B19 identité": ((0, -0.07),)}
+    assert all(serie.serie(cle) == () for cle in NULLES_B19)
+    assert all(math.isfinite(x) for cle in GRANDEURS for _, x in serie.serie(cle))
+    assert len(serie.serie("B19 M^G")) == 1  # ratio M^G/(12 PIB) relevé comme à tout pas
+
+
+def test_pas_refuse_ne_garde_ni_pas_sans_objet_ni_valeur_en_um(releve):
+    """Un pas refusé (valeur non finie) à L = 0 et S^CB = 0 n'enregistre ni pas sans objet de B17,
+    ni valeur en u.m. de B19 (pas entier ou rien) ; rejoué, il les enregistre une fois."""
+    o, _ = releve
+    o_nul = [dataclasses.replace(x, L=0.0) for x in ouvertures_a_echelle_cb_nulle(o, 0.07)]
+    serie = SerieDuTestZero(o_nul[0], pas_par_an=N_A, r_bar=R_BAR)
+    with pytest.raises(ValueError, match="non finie"):
+        relever_un_pas(serie, 0, o_nul, U_suivant=math.nan)
+    assert serie.pas_sans_objet("B17") == ()
+    assert all(serie.valeurs_a_echelle_nulle(cle) == () for cle in NULLES_B19)
+    relever_un_pas(serie, 0, o_nul)
+    assert serie.pas_sans_objet("B17") == (0,)
+    assert serie.valeurs_a_echelle_nulle("B19 E^CB") == ((0, 0.07),)
 
 
 @pytest.mark.parametrize("pas_par_an, erreur", [

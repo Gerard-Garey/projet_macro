@@ -484,7 +484,7 @@ def carte_menages(theta_H: float = 0.8, regime: str = "hausse", lecture: str = "
     W = UC * pr
     N = y / pr
     N_pa = N / (1 - Ueq)
-    IN = es.rho_IN(n, sig, g, pi) * UC * IN_vol  # valeur comptable des stocks (N8)
+    IN = es.rho_IN(n, sig, par.g_pr, par.g_N, pi) * UC * IN_vol  # valeur comptable des stocks (N8)
     dIN = gam * IN
     WB = W * N
     if distribue:
@@ -1521,6 +1521,7 @@ def releve() -> list[Chiffre]:
     L: list[Chiffre] = []
     courant: list[tuple[str, ...]] = [()]  # paragraphes de citation du groupe en cours (`ou` par défaut)
     calib, men = ("docs/blocs/calibration.md",), ("docs/blocs/menages.md",)  # fiches citées (`LIGNES_FICHES`, #116)
+    fiche9 = ("docs/blocs/finances_publiques.md",)  # fiche 9 : table φ, annotation du 30/11/2026 et table J3 (#237)
 
     def ajouter(ident, publie, nature, maquette, hypothese, calcul, motif=None, ou=None, cause=None, origine=None):
         L.append(Chiffre(ident, publie, motif or publie, nature, maquette, hypothese, calcul,
@@ -1782,7 +1783,7 @@ def releve() -> list[Chiffre]:
             f"pire branche de la grille G (banque_centrale.md, l. 340-345 : {len(VITESSES_GRILLE)} vitesses et "
             f"{len(GAINS_GRILLE)} gains ×0,5 et ×2, toutes les vitesses ×0,5 et ×2 ; {len(branches_grille())} "
             f"branches, sans {', '.join(ABSENTS_GRILLE)} ; deux régimes ; lecture (c))",
-            lambda: verdicts_grille()["G"]["pire"])
+            lambda: verdicts_grille()["G"]["pire"], ou=courant[0] + fiche9)
     ajouter("socle.grille.vitesses÷2", "0,997633", "rayon", "socle",
             "toutes les vitesses de la grille G ×0,5, pire des deux régimes, lecture (c)",
             lambda: dict(grille_socle())["vitesses ×0.5"], ou=socle_bc)
@@ -1852,7 +1853,6 @@ def releve() -> list[Chiffre]:
     # La table de la fiche 9 (§ 7) est republiée à la table T1 (annotation du 17/11/2026) ; ses valeurs d'origine,
     # antérieures à l'amendement de E12 du 04/10/2026, y sont barrées dans l'annotation, hors des lignes relevées.
     impots, ecartees = ("sec:finances_publiques-impots",), ("sec:ecartees",)
-    fiche9 = ("docs/blocs/finances_publiques.md",)
     for pi, pub in ((0.02, "0,244"), (0.10, "0,604")):
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
@@ -1893,9 +1893,9 @@ def releve() -> list[Chiffre]:
             ou=socle_fp)
     ajouter("c62.doublement.phi0.pi0.02", "716", "doublement", "socle",
             "ln 2/ln du rayon à φ = 0, π̄ = 2 % (enveloppe), en tours", lambda: doublement(rayon_phi(0.02, 0.0)),
-            motif="716", ou=socle_fp)
+            motif="716", ou=socle_fp + fiche9)
     ajouter("c62.doublement.phi0.pi0.1", "70", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
-            lambda: doublement(rayon_phi(0.10, 0.0)), motif="70 tours", ou=socle_fp)
+            lambda: doublement(rayon_phi(0.10, 0.0)), motif="70 tours", ou=socle_fp + fiche9)
     ajouter("c62.rayon.phi0.pi0", "0,999268", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ de la table, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.0, 0.0), ou=socle_fp)
@@ -1994,15 +1994,18 @@ PARAGRAPHES = (
 
 # Lignes des fiches comparatives où sont publiés des chiffres de la maquette : (fichier relatif à la racine, début
 # exact de la ligne). Table φ de la fiche 9 (finances_publiques.md, § 7, « Réponses aux huit questions de `macro` »,
-# point 2), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2 (fiche de
-# calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture (a) à la
-# table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une ligne de
-# fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
+# point 2), lignes « Stabilité » et « Pays joué » de sa table J3 (valeurs d'avant T1 barrées, republiées sous (L) le
+# 06/12/2026, #237), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2
+# (fiche de calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture
+# (a) à la table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une
+# ligne de fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
 # (`FICHES_HORS_RELEVE`).
 LIGNES_FICHES = (
     ("docs/blocs/finances_publiques.md", "     | π̄ = 2 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     | π̄ = 10 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     > *Annotation du 30/11/2026 (#131, P415, P433 ;"),
+    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"),
+    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"),
     ("docs/blocs/calibration.md", "> *Annotation du 30/11/2026 (#131, P415, P433, P437 ;"),
     # Citation de #168 : à toute recalibration, la ligne passe dans `FICHES_HORS_RELEVE`, motif : citation de #168
     # (fermée), valeurs à T1.
@@ -2021,7 +2024,7 @@ FICHES = RACINE / "docs" / "blocs"
 LIGNES_SANS_NOM = (
     ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"),
     ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"),
-    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"),
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : ~~1,000035 (A"),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"),
     ("docs/blocs/calibration.md", "- **Test zéro à φ = 1** (demandé par `monnaie`"),
     ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"),
@@ -2032,7 +2035,6 @@ LIGNES_SANS_NOM = (
 # nombre de la ligne est hors relevé ; un motif qui renvoie à un chiffre en vigueur nomme son identifiant au relevé.
 _HISTORIQUE_65 = ("annotation du 15/10/2026 (#65) : valeurs de la maquette à la calibration indicative, avant la "
                   "table T1 (M34) et la forme (L) de BC2 ; historiques, republiées depuis par la spécification")
-_AVANT_T1 = "valeurs d'avant T1, périmées"
 _ENTREES = "nombres d'entrée ou de critère (facteurs ×0,5 et ×2, θ_H, coefficients, durées), aucun chiffre de la maquette"
 _SONDES = "en-tête d'instruction : entrées des sondes (μ̄, ζ, ϑ, ν_H, λ_H, λ_w), aucun chiffre de la maquette"
 FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
@@ -2078,26 +2080,29 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
          "historique (en vigueur : constat de #168, relevé ; `instabilite17.a.theta*`)",
          ("1,0275", "1,0029", "1,0561", "1,0580", "0,586", "0,604", "0,18", "0,9867", "0,9871", "0,9940", "0,9887",
           "0,284", "0,985", "0,985", "1,0046", "0,998", "0,3")),
-    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : 1,000035 (A)"):
-        ("variantes de table de l'instruction (A, P, N), sous la forme (A) de BC2, aucune n'étant la table en vigueur : "
-         "périmées (en vigueur à la table T1 sous (L) : `finances.rayon.phi0.pi0.02`) ; leurs ζ_c ne sont pas republiés",
-         ("1,000035", "1,000438", "1,000995", "1,000490", "0,18", "8,7633", "16,7632")),
+    ("docs/blocs/calibration.md", "- maquette, φ = 0, ζ = 8 : ~~1,000035 (A"):
+        ("variantes de table de l'instruction (A, P, N), aucune n'étant la table en vigueur : valeurs sous la "
+         "forme (A) de BC2 barrées, republiées sous (L) le 06/12/2026 (#237), hors relevé (table en vigueur, T1 sous "
+         "(L) : `finances.rayon.phi0.pi0.02`) ; 7,7369 : `c62.zeta_bascule.pi0.02` à quatre décimales (publié "
+         "7,74) ; les autres, calculs ponctuels sans identifiant ; 0,18 : entrée λ_w",
+         ("0,999985", "1,000401", "1,000987", "1,000423", "0,18", "7,7369", "14,5288")),
     ("docs/blocs/calibration.md", "*Préparé par `macro` (expert pilote) le "):
         (_SONDES,
          ("0,60", "0,15", "1,1", "0,4", "0,18")),
     ("docs/blocs/calibration.md", "> Valeurs de la maquette conjointe. Le m"):
-        ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 8,76 : ζ de bascule "
-         "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, mesuré sous la forme (A) de BC2, périmé (en vigueur : "
-         "`c62.zeta_bascule.pi0.02`, republié en 8,22 dans la spécification)",
-         ("1,0008906", "0,084", "1,0082205", "0,10", "8,76")),
+        ("mesures du moteur sous la forme (A) de BC2 (l'annotation du 30/11/2026, relevée, le dit) ; 7,74 : ζ de bascule "
+         "de la maquette à ϑ = 0,10, ν_H = 1, λ_w = 1, en vigueur (`c62.zeta_bascule.pi0.02`, relevé dans la "
+         "spécification), republié le 06/12/2026 (#237) en remplacement de 8,76 (forme (A) de BC2), barré",
+         ("1,0008906", "0,084", "1,0082205", "0,10", "7,74")),
     ("docs/blocs/calibration.md", "- **Stationnarité** (`test_stationnarite_du_socle_complet`)"):
-        ("demi-vie sous la forme (A) de BC2, périmée (en vigueur : 252,2 tours, publiée 252, `socle.demi_vie.pi0.02`) ; "
+        ("demi-vie à λ_w = 0,18, valeurs (A) barrées et republiées sous (L) le 07/12/2026 (#237) : arrivée 232,7 "
+         "tours, publiée 233 (`socle.demi_vie.pi0.02`) ; départ 231,0 (λ_w = 1, table T1 sous (L)), hors relevé ; "
          "0,18 : entrée λ_w",
-         ("0,18", "272,5")),
+         ("0,18", "231,0", "232,7")),
     ("docs/blocs/calibration.md", "Une seule traversée de 1 en φ sur 21 points, à chaque cas. E"):
-        ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×1,90 = 1,000891^720, forme (A) de BC2, périmée (en vigueur : "
-         "1,000900^720 = 1,911, `finances.rayon.phi0.pi0.02`) ; ×1,42 : table T0",
-         ("1,90", "1,42")),
+        ("enveloppe sur 720 tours sous φ = 0 à 2 % : ×2,01 = 1,000969^720, en vigueur (T1 sous (L), "
+         "`finances.rayon.phi0.pi0.02`), la puissance hors relevé ; ×1,42 : table T0, sous la forme (A) de BC2",
+         ("2,01", "1,000969", "1,42")),
     ("docs/blocs/finances_publiques.md", "| 6 | Fermeture du niveau d'activité (#4"):
         (_ENTREES,
          ("0,5",)),
@@ -2142,14 +2147,6 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
     ("docs/blocs/finances_publiques.md", "    - *Annotation du 15/10/2026 (#65 ; c"):
         (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi*.hausse`, `finances.phi_star.pi*`)",
          ("0,997390", "0,997118", "0,997045", "0,174", "0,650")),
-    ("docs/blocs/finances_publiques.md", "| J3 | Stabilité (critère 8 ; C36 (i))"):
-        (_AVANT_T1 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`) ; gain statique : "
-         "non relevé par la maquette",
-         ("0,997486", "0,998883", "0,2208")),
-    ("docs/blocs/finances_publiques.md", "| J3 | Pays joué (C62)"):
-        (_AVANT_T1 + " (en vigueur : `finances.phi_star.pi0.02`, `finances.phi_star.pi0.1`, "
-         "`finances.doublement.phi0.pi0.02`)",
-         ("0,131", "0,487", "381,6")),
     ("docs/blocs/finances_publiques.md", "*Annotation du 15/10/2026 (#65, #107 ; d"):
         (_HISTORIQUE_65 + " (en vigueur : `socle.rayon.pi0.02.hausse`, `socle.grille.pire`, "
          "`finances.phi_star.pi*`)",
@@ -2280,15 +2277,14 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/calibration.md", "0,586"): "frontière en ν_H à la calibration indicative, disparue à la table T1 "
                                             "(sans objet au relevé : `instabilite17.frontiere_nu_H`)",
     # 0,604, frontière en h à la calibration indicative disparue à la table T1 (sans objet au relevé :
-    # `instabilite17.frontiere_h`), n'est plus exclu : à λ_e = 2,7 (#163), φ* à 10 % (`finances.phi_star.pi0.1`,
-    # relevé dans cette fiche) a la même valeur publiée, et la clé (fiche, nombre) est couverte par le relevé.
+    # `instabilite17.frontiere_h`), a la même valeur publiée que φ* à 10 % (`finances.phi_star.pi0.1`, λ_e = 2,7,
+    # #163), relevé dans cette fiche : la clé (fiche, nombre) ne peut ni l'exclure ni l'en distinguer. Il est exclu
+    # sur sa seule ligne (`EXCLUS_LIGNES`), et φ* ne se lit plus que là où il est écrit.
     ("docs/blocs/calibration.md", "0,924"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,8"): "entrée : θ_H",
-    ("docs/blocs/calibration.md", "0,997460"): "rayon sous la forme (A) de BC2, cité comme tel (en vigueur : 0,997255, "
-                                               "`socle.rayon.pi0.02.hausse`)",
     ("docs/blocs/calibration.md", "0,25"): "entrée : μ̄ de la calibration indicative",
     ("docs/blocs/calibration.md", "0,60"): "entrée : μ̄ de la table T1",
     ("docs/blocs/calibration.md", "1,1"): "entrée : ν_H de la table T1",
@@ -2305,6 +2301,16 @@ EXCLUS: dict[tuple[str, str], str] = {
                                         "objet au relevé : `instabilite17.frontiere_nu_H`)",
     ("docs/blocs/menages.md", "0,604"): "frontière en h de la calibration indicative, citée comme disparue (sans objet "
                                         "au relevé : `instabilite17.frontiere_h`)",
+}
+
+# Nombres exclus sur une seule ligne de fiche, quand la clé (fichier, nombre) d'`EXCLUS` ne suffit pas : le même nombre
+# est relevé dans la fiche pour une autre grandeur. Clé : (fichier, début exact de la ligne, nombre) ; chaque
+# occurrence hors valeur barrée est blanchie dans `recenser_fiches` et `lignes_du_motif_fiches`
+# (`sans_exclus_localises`), et ne couvre donc aucun chiffre du relevé.
+EXCLUS_LIGNES: dict[tuple[str, str, str], str] = {
+    ("docs/blocs/calibration.md", "> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;", "0,604"):
+        "frontière en h de la calibration indicative, citée comme disparue (sans objet au relevé : "
+        "`instabilite17.frontiere_h`)",
 }
 
 
@@ -2410,19 +2416,30 @@ def lignes_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int]]:
     return sortie
 
 
+def sans_exclus_localises(fichier: str, ligne: str) -> str:
+    """Ligne de fiche sans valeurs barrées (`sans_barres_md`), dont chaque occurrence d'un nombre exclu sur cette ligne
+    (`EXCLUS_LIGNES` : même fichier, ligne commençant par le début déclaré) est remplacée par des blancs ; un nombre
+    ne se lit pas à l'intérieur d'un autre (« 0,604 » n'est pas blanchi dans « 10,6045 »)."""
+    propre = sans_barres_md(ligne)
+    for f, debut, nombre in EXCLUS_LIGNES:
+        if f == fichier and ligne.startswith(debut):
+            propre = re.sub(r"(?<![\d,])" + re.escape(nombre) + r"(?!\d)", lambda m: " " * len(m.group(0)), propre)
+    return propre
+
+
 def recenser_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int, str]]:
-    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre), hors valeurs barrées
-    (`sans_barres_md`)."""
+    """Nombres décimaux des lignes de `LIGNES_FICHES` : (fichier, ligne, nombre), hors valeurs barrées et nombres exclus
+    sur leur ligne (`sans_exclus_localises`)."""
     return [(f, num, m.group(0)) for f, num in lignes_fiches(fiches)
-            for m in re.finditer(r"\d+,\d+", sans_barres_md(fiches[f][num - 1]))]
+            for m in re.finditer(r"\d+,\d+", sans_exclus_localises(f, fiches[f][num - 1]))]
 
 
 def lignes_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[str]:
     """« fichier:ligne » des lignes de `LIGNES_FICHES` des fichiers de `ou` où le motif est écrit (même règle
-    que `lignes_du_motif`)."""
+    que `lignes_du_motif`), hors nombres exclus sur leur ligne (`sans_exclus_localises`)."""
     expression = re.compile(r"(?<![\d,])" + re.escape(motif.replace("{,}", ",")) + r"(?!\d)")
     return [f"{Path(f).name}:{num}" for f, num in lignes_fiches(fiches)
-            if f in ou and expression.search(sans_barres_md(fiches[f][num - 1]))]
+            if f in ou and expression.search(sans_exclus_localises(f, fiches[f][num - 1]))]
 
 
 def lire_toutes_fiches() -> dict[str, list[str]]:
@@ -2734,9 +2751,8 @@ def _cote_m27(rayon: float) -> str:
 
 def empreinte_m27() -> dict[str, float]:
     """Champs de `BASE` lus par `carte_menages`, et ρ_IN au point de T1 (§ 1.11)."""
-    c = _cadre(BASE, 12)
     return {nom: getattr(BASE, nom) for nom in CHAMPS_LUS_MENAGES} | {
-        "rho_IN": es.rho_IN(12, BASE.sigma, c["g"], BASE.pi_cible)}
+        "rho_IN": es.rho_IN(12, BASE.sigma, BASE.g_pr, BASE.g_N, BASE.pi_cible)}
 
 
 def frontiere_m27(rayon_de, bas: float, haut: float) -> dict[str, object]:

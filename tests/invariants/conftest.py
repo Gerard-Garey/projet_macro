@@ -109,6 +109,15 @@ def bornes():
 
 
 @pytest.fixture(scope="session")
+def zero():
+    """Module `tests/invariants/test_zero.py` (banc, centres, `BANDES`, `juger_bande`, relevé et
+    C1 du test zéro), chargé par son chemin sous un nom propre : seule source des demi-largeurs et
+    des jugements que reprend le critère F2 (J3) (#235, rang 5 de la ligne 15 ter). Ses tests ne
+    sont pas collectés une seconde fois (module chargé hors de la collecte)."""
+    return _charger("test_zero_du_critere_f2", Path(__file__).with_name("test_zero.py"))
+
+
+@pytest.fixture(scope="session")
 def linearisation():
     """Module `outils/linearisation.py`, linéarisation de la carte d'un pas (#112, point 4)."""
     return _charger("linearisation", RACINE / "outils" / "linearisation.py")

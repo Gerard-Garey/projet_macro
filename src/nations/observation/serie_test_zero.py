@@ -21,16 +21,23 @@ Définitions, unités, dénominateurs et fenêtres : `GRANDEURS` (une `Grandeur`
 - **pas** : valeur du pas t, ou de l'état t + 1 pour une variable d'état écrite au pas t.
 
 Grandeurs nulles de B19 (Res, H = Res sans billets, E^CB par les flux, B_CB, résidu de
-l'identité) : rapportées à S^CB de l'état t + 1 (`identites.echelle_bilan`).
+l'identité) : rapportées à S^CB de l'état t + 1 (`identites.echelle_bilan`). À un pas où S^CB est
+nulle (aucune position de la banque centrale), aucun rapport n'est relevé pour ces quatre
+grandeurs (ni `NaN`, ni exception) : la série garde à part, hors de l'état, le pas et leurs valeurs
+en u.m. (Res, V^flux, B_CB, numérateur de l'identité), lues par `valeurs_a_echelle_nulle` (#180,
+règle 1) ; les autres grandeurs du pas sont relevées.
 
 Valeurs relevées : toutes finies. Une valeur non finie (`inf`, `NaN`) est refusée à
 l'enregistrement (`ValueError` nommant la grandeur et le pas), jamais tenue dans la série ; un
 rapport **sans objet** n'est pas relevé (aucun `NaN`) : B17 à un pas dont le crédit d'ouverture L
 est nul (lv* = 0, dans le domaine), comme la marge d'existence rapportée à L de
-`scenarios.initial` (`_RAPPORTS_SANS_OBJET`). Un pas clos est enregistré entier ou pas du tout :
-un refus (clôture de phase ou fin de pas d'un autre pas que l'ouverture stockée, ligne relevée deux
-fois ou absente, valeur non finie) n'enregistre aucune valeur et abandonne les montants du pas en
-cours ; le pas se rejoue depuis ses clôtures de phase.
+`scenarios.initial` (`_RAPPORTS_SANS_OBJET`) ; la série garde la liste de ces pas, lue par
+`pas_sans_objet` (#180, règle 2). Elle relève des faits et ne rend aucun verdict : « sans objet »,
+« tenu » ou « non tenu » sont jugés par les tests (#180, règle 3). Un pas clos est enregistré entier
+ou pas du tout : un refus (clôture de phase ou fin de pas d'un autre pas que l'ouverture stockée,
+ligne relevée deux fois ou absente, valeur non finie) n'enregistre aucune valeur, ni rapport, ni
+pas sans objet, ni valeur en u.m., et abandonne les montants du pas en cours ; le pas se rejoue
+depuis ses clôtures de phase.
 """
 
 from __future__ import annotations
@@ -171,8 +178,8 @@ class MoyenneDeBloc:
 class SerieDuTestZero:
     """Observateur : une valeur par pas et par grandeur de `GRANDEURS`, hors de l'état."""
 
-    __slots__ = ("_W", "_fenetre", "_montants", "_ouverture", "_p", "_pas", "_pas_par_an",
-                 "_r_bar", "_series", "_y")
+    __slots__ = ("_W", "_a_echelle_nulle", "_fenetre", "_montants", "_ouverture", "_p", "_pas",
+                 "_pas_par_an", "_r_bar", "_sans_objet", "_series", "_y")
 
     def __init__(self, ouverture: EtatPays, *, pas_par_an: int, r_bar: float) -> None:
         if type(ouverture) is not EtatPays:
@@ -191,6 +198,11 @@ class SerieDuTestZero:
         self._r_bar = r_bar
         self._montants: dict[str, float] = {}
         self._series: dict[str, list[tuple[int, float]]] = {nom: [] for nom in GRANDEURS}
+        # Hors de l'état (#180) : pas où le rapport est sans objet (B17 : L d'ouverture nul), et
+        # (pas, valeur en u.m.) des grandeurs nulles de B19 aux pas où S^CB de l'état t + 1 est
+        # nulle.
+        self._sans_objet: dict[str, list[int]] = {nom: [] for nom in GRANDEURS}
+        self._a_echelle_nulle: dict[str, list[tuple[int, float]]] = {nom: [] for nom in GRANDEURS}
         self._pas: list[int] = []
         # Par pas relevé : (PIB, WB, I, C, YD, numérateur du déficit, p/UC − 1).
         self._fenetre: list[tuple[float, float, float, float, float, float, float]] = []
@@ -242,6 +254,8 @@ class SerieDuTestZero:
         courant = (pib, m["5"], m["3"], m["1"], v["YD_m1_suivant"], deficit,
                    v["p"] / v["UC"] - 1.0)
         releves: list[tuple[str, float]] = []
+        sans_objet: list[str] = []
+        en_um: list[tuple[str, float]] = []
 
         def ajouter(nom: str, valeur: float) -> None:
             releves.append((nom, valeur))
@@ -259,6 +273,8 @@ class SerieDuTestZero:
         # Rapport à L sans objet si L = 0 (lv* = 0, dans le domaine) : non relevé, jamais NaN.
         if o.L != 0.0:
             ajouter("B17", idt.valeur_nette_stock(positions, "banque") / o.L)
+        else:
+            sans_objet.append("B17")
         ajouter("B18 (i) ϖ_L", e.i_L - v["i_CB"])
         ajouter("B18 (i) ϖ_D", v["i_CB"] - e.i_D)
         ajouter("B18 (ii) ϖ_L", o.i_L - v["i_CB"])
@@ -267,10 +283,15 @@ class SerieDuTestZero:
         s_cb = idt.echelle_bilan(_positions(e), "banque_centrale")
         # E^CB par les flux (V^flux), non par le bilan : l'identité n'est pas une tautologie.
         e_cb_flux = e.V_flux_banque_centrale
-        ajouter("B19 Res (H)", e.Res / s_cb)
-        ajouter("B19 E^CB", e_cb_flux / s_cb)
-        ajouter("B19 B_CB", e.B_CB / s_cb)
-        ajouter("B19 identité", (e.L_CB + e.B_CB - e.Res - e.M_G - e_cb_flux) / s_cb)
+        nulles_b19 = (("B19 Res (H)", e.Res), ("B19 E^CB", e_cb_flux), ("B19 B_CB", e.B_CB),
+                      ("B19 identité", e.L_CB + e.B_CB - e.Res - e.M_G - e_cb_flux))
+        if s_cb != 0.0:
+            for nom, x in nulles_b19:
+                ajouter(nom, x / s_cb)
+        else:
+            # S^CB = 0 (aucune position de la banque centrale) : rapport non relevé, valeur gardée
+            # en u.m. (#180, règle 1 : seuil « à 1e−12 S^CB près » lu x = 0 exactement).
+            en_um.extend(nulles_b19)
         ajouter("B20", ratio_au_pib_annuel(o.B_Bk, pib, n))
         dette = (o.B_H + o.B_Bk + o.B_CB) - o.M_G - idt.valeur_nette_stock(positions,
                                                                          "banque_centrale")
@@ -300,12 +321,16 @@ class SerieDuTestZero:
 
         # Contrôle avant tout enregistrement : un pas refusé n'enregistre aucune valeur (ses
         # montants sont abandonnés par `relever`).
-        for nom, valeur in releves:
+        for nom, valeur in (*releves, *en_um):
             if not math.isfinite(valeur):
                 raise ValueError(f"pas {t} : {nom} = {valeur!r}, valeur non finie refusée par la "
                                  "série du test zéro")
         for nom, valeur in releves:
             self._series[nom].append((t, valeur))
+        for nom in sans_objet:
+            self._sans_objet[nom].append(t)
+        for nom, valeur in en_um:
+            self._a_echelle_nulle[nom].append((t, valeur))
         self._fenetre.append(courant)
         self._W.append(v["W_suivant"])
         self._p.append(v["p"])
@@ -320,6 +345,17 @@ class SerieDuTestZero:
     def serie(self, nom: str) -> tuple[tuple[int, float], ...]:
         """Valeurs relevées d'une grandeur de `GRANDEURS` : (t, valeur), une par pas évalué."""
         return tuple(self._series[nom])
+
+    def pas_sans_objet(self, nom: str) -> tuple[int, ...]:
+        """Pas clos où le rapport d'une grandeur de `GRANDEURS` est sans objet, donc non relevé
+        (B17 : crédit d'ouverture L nul) ; vide pour une grandeur toujours relevée."""
+        return tuple(self._sans_objet[nom])
+
+    def valeurs_a_echelle_nulle(self, nom: str) -> tuple[tuple[int, float], ...]:
+        """Grandeurs nulles de B19 aux pas clos où S^CB de l'état t + 1 est nulle : (t, valeur en
+        u.m.), rapport non relevé (Res, V^flux, B_CB, numérateur de l'identité) ; vide pour toute
+        autre grandeur."""
+        return tuple(self._a_echelle_nulle[nom])
 
     def moyennes_par_bloc(self, nom: str,
                           longueur: int = LONGUEUR_DU_BLOC) -> tuple[MoyenneDeBloc, ...]:

@@ -3,6 +3,7 @@ name: docwriter
 description: Rédacteur de la spécification LaTeX (docs/specification/). À invoquer en fin de branche (un seul passage, règle 9) ou pour une relecture intégrale avant livraison, pour rendre la spécification juste, rigoureuse, cohérente dans son vocabulaire et ses notations, concordante avec le moteur, et pour la compiler.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, mcp__github__issue_read, mcp__github__list_issues
 model: opus
+autoCompactWindow: 1000000
 ---
 
 Tu es un rédacteur technique exigeant, économiste de formation, qui connaît la macroéconomie stock-flux et la politique monétaire.

@@ -11,4 +11,9 @@ résolveur ne charge de `nations` que `nations`, `nations.scenarios` et lui.
 L'adaptateur du moteur `initial.etat_initial` lit les tables de paramètres et
 une normalisation, et rend l'`EtatPays` d'ouverture du pas 0 et les tables
 alignées (θ_G résolu ; ADR 0015, point 9).
+
+Le module `perturbation` rend, par `perturber`, un **état initial perturbé** :
+sept variables d'anticipation et de retard de l'état résolu, tirées à clé sur
+la graine du pays (ADR 0019 ; critère F2 de `tab:criteres-j3`). Ni ce paquet,
+ni `initial`, ni `stationnaire` ne l'importent : l'état résolu ne change pas.
 """
