@@ -175,7 +175,7 @@ class Parametres:
     lambda_H: float = 0.4
     a_pi: float = 0.5
     a_I: float = 0.25
-    lambda_e: float = 2.7
+    lambda_e: float = 2.5
     varsigma_L: float = 0.0
     varsigma_B: float = 0.0
     p_0: float = 1.0

@@ -195,7 +195,7 @@ MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 # explicitement à chaque point, la table n'entre pas dans la courbe). Aucune remontée de la courbe, aucun
 # contrôle R en échec ; la lecture A, recalculée sur les mêmes trajectoires, reproduit au millionième la
 # courbe antérieure (tête 2908d7f, 02/12/2026), qui reste publiée comme trace.
-TETE_DE_LA_COURBE = "commit code: de #244"  # marqueur : SHA porté par la session au commit (précédent 8033e51)
+TETE_DE_LA_COURBE = "a677ec9"  # commit code: de #244 dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
     (0.20, 14.684266), (0.30, 11.001390), (0.40, 8.893329), (0.50, 7.433543), (0.60, 6.456070),
     (0.70, 5.772296), (0.80, 5.268139), (0.90, 4.885290), (1.00, 4.570003), (1.10, 4.316295),
