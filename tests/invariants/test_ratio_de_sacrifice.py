@@ -16,7 +16,9 @@ par `outils/ratio_de_sacrifice.py` (`mesurer`), chargé par son chemin. Seuils d
 
 Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 à T3 (non concluant sinon) ;
 les valeurs liées au texte (`VALEURS_PUBLIEES` de l'outil, catégorie T) sont reproduites à la précision
-publiée (deux décimales), sur la même mesure.
+publiée (deux décimales), sur la même mesure, une valeur par cas ; une valeur changée avant sa
+republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la republie (`_REPUBLIEES` :
+SR_Y^Ball, lecture C du pic, #244).
 """
 
 import importlib.util
@@ -96,14 +98,30 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
     assert abs(ecart) <= outil.SEUIL_T3
 
 
-def test_valeurs_liees_au_texte_reproduites(outil, mesure):
+# Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
+# commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie.
+_REPUBLIEES = {
+    "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %": (
+        "#244 : SR_Y^Ball sous la lecture C du pic (M38) ; valeur publiée sous la lecture A, republiée par le "
+        "commit docs: de #244"),
+}
+
+
+def test_valeurs_liees_au_texte_au_nombre_de_quatre(outil):
+    assert len(outil.VALEURS_PUBLIEES) == 4
+    assert set(_REPUBLIEES) <= {grandeur for _, grandeur, *_ in outil.VALEURS_PUBLIEES}
+
+
+@pytest.mark.parametrize("indice", [
+    pytest.param(i, id=grandeur, marks=[pytest.mark.xfail(strict=True, raises=AssertionError,
+                                                          reason=_REPUBLIEES[grandeur])]
+                 if grandeur in _REPUBLIEES else [])
+    for i, (_, grandeur, *_) in enumerate(_charger(
+        "ratio_de_sacrifice", RACINE / "outils" / "ratio_de_sacrifice.py").VALEURS_PUBLIEES)])
+def test_valeurs_liees_au_texte_reproduites(outil, mesure, indice):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
     de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`)."""
-    assert len(outil.VALEURS_PUBLIEES) == 4
-    ecarts = []
-    for _, grandeur, publie, fonction, _ in outil.VALEURS_PUBLIEES:
-        valeur = fonction(mesure)
-        ecart, seuil, ok = outil.comparer(publie, valeur)
-        if not ok or not math.isfinite(valeur):
-            ecarts.append((grandeur, publie, valeur, ecart, seuil))
-    assert ecarts == []
+    _, grandeur, publie, fonction, _ = outil.VALEURS_PUBLIEES[indice]
+    valeur = fonction(mesure)
+    ecart, seuil, ok = outil.comparer(publie, valeur)
+    assert ok and math.isfinite(valeur), (grandeur, publie, valeur, ecart, seuil)

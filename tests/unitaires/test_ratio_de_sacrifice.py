@@ -12,7 +12,12 @@
 - Dépassement des grandeurs de `jeu`, refus de la forme linéaire sur un mode nominal quasi double et codes
   de sortie de `main` (0, 1, 2 ; refus typés seulement), par substitution.
 - Règle du creux de SR_Y^Ball par appel direct (`creux`) : refus « non concluant » sur une inflation
-  tendancielle artificielle sans creux ; creux local et règle de repli reconnus.
+  tendancielle artificielle sans creux ; creux local et règle de repli reconnus ; seuil lu sur le pic
+  x_stat, non sur TI_−1 (lecture C, M38, #244).
+- Pic de SR_Y^Ball (lecture C, M38, #244) par appel direct (`sr_y_ball`, `sr_y_ball_b`) sur des
+  trajectoires artificielles : pic au dernier pas du plateau de TI (−14), de valeur x_stat ; droite de
+  tendance de la production depuis ce pas ; lecture B (robustesse) ancrée au pas −1, même creux et même
+  dénominateur.
 - Règle de choix (`regle`) sur des courbes artificielles : non-monotonie signalée, aucun point ; une
   courbe qui remonte est non concluante même au point retenu inchangé (M1).
 - Mode identifié D5 sur des lectures substituées (règle révisée le 02/12/2026) : racine réelle à la
@@ -98,6 +103,8 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("10,61").search("10,615") and not _motif("10,61").search("110,61")
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : courbe publiée remesurée sous la lecture C "
+                   "du pic (M38, #244), λ retenu 2,5 ; λ_e de la table encore à 2,7 jusqu'au commit de #257")
 def test_lambda_e_de_la_table_retenu_par_la_courbe_publiee(outil):
     """λ_e de la table (et du script, égalité H3.3) = λ retenu par la règle C3 sur `COURBE_PUBLIEE`, premier
     point qui tient la borne, dans G′ et au plus `LAMBDA_MAXIMAL` ; courbe sur G′ puis M exactement."""
@@ -109,6 +116,16 @@ def test_lambda_e_de_la_table_retenu_par_la_courbe_publiee(outil):
     assert lam in outil.GRILLE and lam <= outil.LAMBDA_MAXIMAL
     script = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py")
     assert script.Parametres().lambda_e == lam
+
+
+def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(outil):
+    """Indépendamment de la table : `COURBE_PUBLIEE` couvre G′ puis M exactement, ne remonte pas (M1), et
+    le λ retenu par la règle C3 est le premier point qui tient la borne, dans G′ et au plus
+    `LAMBDA_MAXIMAL`."""
+    assert [x for x, _ in outil.COURBE_PUBLIEE] == list(outil.GRILLE + outil.GRILLE_MONOTONIE)
+    assert outil.remontees(outil.COURBE_PUBLIEE) == []
+    retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
+    assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
 
 
 def test_lambda_e_publie_egal_a_la_table(outil):
@@ -135,20 +152,105 @@ def _ti(valeurs):
 
 def test_creux_absent_non_concluant(outil):
     """Inflation tendancielle qui baisse d'un quart de point, sans creux local sous le seuil de 0,5 Δ ni
-    approche de TI_−1 − Δ : aucun creux (règle « aucun »), donc SR_Y^Ball non concluant."""
+    approche de x_stat − Δ : aucun creux (règle « aucun »), donc SR_Y^Ball non concluant."""
     ti = _ti([2.0 - 0.25 * (1 - 0.99 ** t) for t in range(400)])
-    assert outil.creux(ti) == (None, "aucun")
+    assert outil.creux(ti, 2.0) == (None, "aucun")
 
 
 def test_creux_local_puis_repli(outil):
-    """Creux local en V au tour 100 (sous le seuil) ; une descente monotone vers TI_−1 − Δ, sans creux
-    local, est lue par la règle de repli au premier tour à 0,1 point de TI_−1 − Δ."""
+    """Creux local en V au tour 100 (sous le seuil) ; une descente monotone vers x_stat − Δ, sans creux
+    local, est lue par la règle de repli au premier tour à 0,1 point de x_stat − Δ."""
     v = _ti([2.0] + [2.0 - abs(1.2 - abs(t - 100) * 0.012) if t < 200 else 2.0 for t in range(400)])
-    t_c, regle = outil.creux(v)
+    t_c, regle = outil.creux(v, 2.0)
     assert (t_c, regle) == (100, "creux local")
     descente = _ti([2.0] + [1.0 + np.exp(-t / 50.0) for t in range(400)])
-    t_c, regle = outil.creux(descente)
+    t_c, regle = outil.creux(descente, 2.0)
     assert regle.startswith("repli") and t_c == int(np.ceil(-50.0 * np.log(0.1)))
+
+
+def test_seuil_du_creux_lu_sur_le_pic_x_stat_et_non_sur_ti_moins_un(outil):
+    """Propriété (lecture C, M38) : le seuil du creux est x_stat − 0,5 Δ. Un creux local de TI à 1,52 point,
+    sous TI_−1 − 0,5 Δ = 1,55 mais au-dessus de x_stat − 0,5 Δ = 1,5, n'est pas retenu ; le creux plus
+    profond qui suit, sous 1,5, l'est."""
+    def v(t, centre, fond):
+        return 2.0 - (2.0 - fond) * max(0.0, 1.0 - abs(t - centre) / 40.0)
+    ti = _ti([2.05] + [min(v(t, 100, 1.52), v(t, 250, 1.2)) for t in range(400)])  # TI_−1 = 2,05
+    assert ti[0] - outil.FRACTION_CREUX * outil.DELTA * 100.0 > 1.52
+    assert outil.creux(ti, 2.0) == (250, "creux local")
+
+
+class _Traj:
+    """Trajectoire artificielle : `prix` P_k, k = −13, …, H − 1 (indice k + 13), `y` y_t, t = 0, …, H − 1."""
+
+    def __init__(self, prix, y):
+        self.prix, self.y = np.array(prix, dtype=float), np.array(y, dtype=float)
+
+
+def _paire_artificielle(nb=200, t_bas=60):
+    """Glissement stationnaire 2 % (x_stat = 2 points), puis x_t en V jusqu'à 0,8 point au tour `t_bas`,
+    remontée à 1 point ; production choquée en creux, encore sous le contrôle (constant) à t_c + 12 : sinon
+    la droite est nulle et les lectures B et C coïncident."""
+    g = 1.02 ** (1.0 / 12.0)
+    x = [2.0 - 1.2 * min(t, t_bas) / t_bas + (0.2 * min(t - t_bas, 40) / 40 if t > t_bas else 0.0)
+         for t in range(nb)]
+    prix = [g ** k for k in range(13)]  # P_{−13}, …, P_{−1}
+    for xt in x:  # P_t = P_{t−1} (1 + x_t)^{1/n_a}
+        prix.append(prix[-1] * (1.0 + xt / 100.0) ** (1.0 / 12.0))
+    y = [1.0 - 0.01 * np.sin(np.pi * min(t, 120) / 120) for t in range(nb)]  # d_{t_c+12} ≠ 0
+    return _Traj(prix, y), _Traj(prix, [1.0] * nb)
+
+
+def test_pic_lecture_c_au_dernier_pas_du_plateau_de_valeur_x_stat(outil):
+    """Propriété (lecture C, M38, #244) : pic au pas −14 (dernier pas du plateau de TI), de valeur x_stat ;
+    dénominateur x_stat − TI_{t_c} ; numérateur = somme sur t = −13, …, t_c + 12 des écarts à la droite de
+    (−14 ; 0) à (t_c + 12 ; d_{t_c+12}), d_t = 0 avant le choc (recalcul direct)."""
+    choc, controle = _paire_artificielle()
+    ti, x_stat = outil.inflation_tendancielle(choc.prix)
+    assert x_stat == pytest.approx(2.0, abs=1e-12) and ti[0] < x_stat  # TI baisse déjà au pas −1
+    c = outil.sr_y_ball(choc, controle)
+    assert outil.PAS_DU_PIC == -14 and c.pas_du_pic == -14 and c.ti_pic == x_stat
+    assert c.t_c is not None and c.denominateur == pytest.approx(x_stat - ti[c.t_c + 1], abs=0)
+    fin = c.t_c + outil.DEMI_FENETRE_CREUX
+    d = np.concatenate([np.zeros(14), np.log(choc.y[:fin + 1] / controle.y[:fin + 1])])  # t = −14, …, fin
+    ecarts = [d[-1] * k / (fin + 14) - d[k] for k in range(1, fin + 15)]
+    assert c.numerateur == pytest.approx(100.0 * sum(ecarts) / outil.N_A, rel=1e-12)
+    assert c.valeur == pytest.approx(c.numerateur / c.denominateur, rel=1e-15)
+
+
+def test_sr_y_ball_lit_le_seuil_du_creux_sur_x_stat(outil):
+    """Propriété (lecture C, M38) : `sr_y_ball` et `sr_y_ball_b` cherchent le creux sous x_stat − 0,5 Δ, non
+    sous TI_−1 − 0,5 Δ. Glissement nul aux tours 0 à 9 puis 2,5 points jusqu'au tour 39 (TI_−1 ≈ 1,31, TI
+    croissant dès avant le tour 13), creux en V à 1,1 point au tour 100 (TI_100 ≈ 1,25) et à 0,2 point au
+    tour 250 : le creux du tour 100 est sous 1,5 mais au-dessus de TI_−1 − 0,5 ≈ 0,81 ; seul le seuil x_stat
+    le retient."""
+    def v(t, centre, fond):
+        return 2.0 - (2.0 - fond) * max(0.0, 1.0 - abs(t - centre) / 40.0)
+    nb = 400
+    x = [0.0 if t < 10 else 2.5 if t < 40 else min(v(t, 100, 1.1), v(t, 250, 0.2)) for t in range(nb)]
+    prix = [1.02 ** (k / 12.0) for k in range(13)]  # P_{−13}, …, P_{−1}
+    for xt in x:
+        prix.append(prix[-1] * (1.0 + xt / 100.0) ** (1.0 / 12.0))
+    choc, controle = _Traj(prix, [0.99] * nb), _Traj(prix, [1.0] * nb)
+    ti, x_stat = outil.inflation_tendancielle(choc.prix)
+    seuil_ti_moins_un = ti[0] - outil.FRACTION_CREUX * outil.DELTA * 100.0
+    assert seuil_ti_moins_un < ti[101] < x_stat - outil.FRACTION_CREUX * outil.DELTA * 100.0
+    assert outil.creux(ti, ti[0])[0] == 250  # seuil lu sur TI_−1 : creux du tour 100 écarté
+    assert outil.sr_y_ball(choc, controle).t_c == 100
+    assert outil.sr_y_ball_b(choc, controle).t_c == 100
+
+
+def test_lecture_b_robustesse_meme_creux_droite_ancree_au_pas_moins_un(outil):
+    """Propriété (lecture B, robustesse, M38) : même pic de valeur x_stat, même creux et même dénominateur
+    que la lecture C ; droite ancrée au pas −1, somme sur t = 0, …, t_c + 12 ; l'écart entre B et C vient du
+    seul numérateur."""
+    choc, controle = _paire_artificielle()
+    c, b = outil.sr_y_ball(choc, controle), outil.sr_y_ball_b(choc, controle)
+    assert b.pas_du_pic == -1 and (b.t_c, b.ti_pic, b.denominateur) == (c.t_c, c.ti_pic, c.denominateur)
+    fin = b.t_c + outil.DEMI_FENETRE_CREUX
+    d = np.log(choc.y[:fin + 1] / controle.y[:fin + 1])
+    ecarts = [d[fin] * (t + 1) / (fin + 1) - d[t] for t in range(fin + 1)]
+    assert b.numerateur == pytest.approx(100.0 * sum(ecarts) / outil.N_A, rel=1e-12)
+    assert b.numerateur != c.numerateur
 
 
 def test_regle_non_monotone_et_sans_point(outil):
@@ -227,9 +329,10 @@ def test_forme_lineaire_refuse_un_mode_nominal_quasi_double_avec_son_motif(outil
 
 
 def _point(outil, lam, valeur, tenu=True):
-    ball = outil.Ball(100, "creux local", 2.0, 1.0, 1.0, valeur, 0.1, valeur)
-    return {"lambda": lam, "H": 720, "rayon": 0.99, "ball": ball, "sr_u": 1.0, "sr_y": 1.0, "arret": False,
-            "controles": [("R0 : essai", tenu)]}
+    ball = outil.Ball(100, "creux local", outil.PAS_DU_PIC, 2.0, 1.0, 1.0, valeur, 0.1, valeur)
+    ball_b = outil.Ball(100, "creux local", outil.PAS_DU_PIC_B, 2.0, 1.0, 1.0, valeur, 0.1, valeur)
+    return {"lambda": lam, "H": 720, "rayon": 0.99, "ball": ball, "ball_b": ball_b, "sr_u": 1.0, "sr_y": 1.0,
+            "arret": False, "controles": [("R0 : essai", tenu)]}
 
 
 @pytest.fixture
@@ -295,12 +398,19 @@ def test_verdict_tenu_qualifie_par_c4_bis(outil):
         "a_π", "a_π", "a_I", "a_I"]
 
 
-def test_verdict_de_la_courbe_publiee_exige_les_conditions_de_c3(outil, monkeypatch):
-    """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` exige, comme le
-    verdict tenu de `--grille`, une courbe sans remontée (M1) et un λ retenu au plus `LAMBDA_MAXIMAL`."""
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : courbe publiée remesurée sous la lecture C "
+                   "du pic (M38, #244), λ retenu 2,5 ; λ_e de la table encore à 2,7 jusqu'au commit de #257")
+def test_verdict_de_la_courbe_publiee_retient_lambda_e_de_la_table(outil):
+    """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` est tenu à λ_e de
+    la table, et à lui seul parmi ses voisins de G′."""
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     assert outil.retenu_par_la_courbe_publiee(lam)
     assert not outil.retenu_par_la_courbe_publiee(lam + 0.1)
+
+
+def test_verdict_de_la_courbe_publiee_exige_les_conditions_de_c3(outil, monkeypatch):
+    """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` exige, comme le
+    verdict tenu de `--grille`, une courbe sans remontée (M1) et un λ retenu au plus `LAMBDA_MAXIMAL`."""
     # remontée sous la borne, sans effet sur le point retenu (2,7, premier franchissement) : refusé
     monkeypatch.setattr(outil, "COURBE_PUBLIEE", ((0.2, 5.0), (2.7, 2.9), (3.0, 2.5), (3.1, 2.8)))
     assert outil.regle(outil.COURBE_PUBLIEE) == (2.7, 2.7) and outil.remontees(outil.COURBE_PUBLIEE) == [3.1]
