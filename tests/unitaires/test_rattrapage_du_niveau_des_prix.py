@@ -92,8 +92,12 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("x, pas", "342").search("pas 342,5") and _motif("x, pas", "342").search("pas 342, puis")
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; "
+                   "pas du pic du choc A (42 → 43) et réduction 120 tours après le pic (83,5 → 83,29 %) en écart "
+                   "avant leur republication par le commit docs: de #259 (P242)")
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
-    assert all(tenu for _, tenu in outil.controles(mesure)), outil.controles(mesure)
+    if not all(tenu for _, tenu in outil.controles(mesure)):  # Failed : hors de la marque (raises=AssertionError)
+        pytest.fail(f"contrôles de validité en échec : {outil.controles(mesure)}")
     lignes = outil.table(mesure)
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
@@ -106,15 +110,19 @@ def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
 
 def test_codes_de_discordance_et_de_non_concluant(outil, mesure, capsys):
     """Code 1 si une valeur s'écarte (pas du pic décalé d'un pas), 2 si un contrôle de validité
-    échoue (arrêt capté) ; sans `--strict`, 0."""
+    échoue (arrêt capté) ; sans `--strict`, 0. Le décompte publié est celui des verdicts « écart » de
+    la table de la mesure altérée, quelles que soient les valeurs publiées."""
     decale = dataclasses.replace(mesure, pic=mesure.pic + 1)
+    table = outil.table(decale)
+    n_ecarts = sum(li["verdict"] == "écart" for li in table)
+    assert n_ecarts >= 1
     assert outil.executer(decale, strict=True) == 1
     assert outil.executer(decale, strict=False) == 0
     arret = dataclasses.replace(mesure, arrets={**mesure.arrets, "R": RuntimeError("essai")})
     assert outil.executer(arret, strict=True) == 2
     assert outil.executer(arret, strict=False) == 0
     sortie = capsys.readouterr().out
-    assert "discordance (1 valeur(s) sur 7)" in sortie and "non concluant" in sortie
+    assert f"discordance ({n_ecarts} valeur(s) sur {len(table)})" in sortie and "non concluant" in sortie
 
 
 ETA_C1 = 0.01  # fraction de δ/a_I : seuil du changement de signe de P2 (critère de #236)

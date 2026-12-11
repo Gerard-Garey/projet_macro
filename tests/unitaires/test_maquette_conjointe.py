@@ -259,18 +259,81 @@ CAUSES_SANS_OBJET = {
 VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
-def test_ensemble_des_ecarts_fige(maquette):
+# Chiffres en écart depuis λ_e = 2,5 (M38, #257), avant leur republication (P242), liste exacte par famille ; chaque
+# famille est en échec attendu strict jusqu'au commit docs: qui la republie (rang 6 de la ligne 15 quater), puis
+# rejoint le reste du relevé. Un écart hors de ces trois listes fait échouer la famille « reste », sans marque.
+ECARTS_EN_ATTENTE = {
+    "258_socle": (frozenset({
+        "socle.rayon.pi0.hausse", "socle.rayon.pi0.baisse", "socle.rayon.pi0.02.hausse", "socle.rayon.pi0.02.baisse",
+        "socle.rayon.pi0.1.baisse", "socle.racine.pi0.1.hausse.imaginaire", "socle.racine.pi0.1.baisse.imaginaire",
+        "socle.periode.pi0.1.hausse", "socle.grille.pire", "socle.grille.vitesses÷2", "socle.grille_zeta.pire",
+        "socle.grille.pire.pi0", "socle.grille_zeta.pire.pi0", "socle.marge_conjointe.x2.baisse",
+        "socle.marge_conjointe.x2.hausse", "socle.marge_conjointe.x0.5",
+        "socle.marge_conjointe.x2.a_I÷1000.hausse.paire"}),
+        "#258 : λ_e porté de 2,7 à 2,5 par an (M38) ; 17 chiffres du socle (rayons, racines, période et grilles de "
+        "S1, marge conjointe de C5) en écart avant leur republication par le commit docs: de #258 (P242)"),
+    "259_finances_c62": (frozenset({
+        "finances.rayon.phi0.pi0.02", "finances.rayon.phi0.25.pi0.02", "finances.rayon.phi0.5.pi0.02",
+        "finances.rayon.phi1.pi0.02", "finances.rayon.phi0.pi0.1", "finances.rayon.phi0.1.pi0.1",
+        "finances.rayon.phi0.25.pi0.1", "finances.rayon.phi0.5.pi0.1", "finances.rayon.phi0.5.pi0.02.specification",
+        "finances.rayon.phi0.5.pi0.1.specification", "finances.doublement.phi0.pi0.02", "c62.periode.phi0.pi0.02",
+        "c62.rayon.phi0.pi0", "c62.rayon.phi0.pi0.zeta2"}),
+        "#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; 14 chiffres de C62 et des finances publiques en écart avant "
+        "leur republication par le commit docs: de #259 (spécification, rang 6 ; P242)"),
+    "259_fiches": (frozenset({
+        "fiches.finances.rayon.phi0.pi0.02.zeta2", "fiches.finances.rayon.phi0.pi0.02.zeta20",
+        "fiches.finances.rayon.phi0.pi0.1.zeta2", "fiches.finances.rayon.phi0.pi0.1.zeta20",
+        "fiches.finances.rayon.phi0.pi0.1.sept_decimales"}),
+        "#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; 5 chiffres des fiches en écart avant leur republication par le "
+        "commit docs: de #259 (fiches, rang 6 bis ; P242)"),
+}
+
+
+@pytest.fixture(scope="module")
+def releve_affiche(maquette):
+    """Relevé de la maquette et sa sortie texte, calculés une fois pour les familles de `test_ensemble_des_ecarts_fige`."""
+    r = maquette.calculer()
+    sortie = io.StringIO()
+    maquette.afficher(r, sortie)
+    return r, sortie.getvalue()
+
+
+@pytest.mark.parametrize("famille", ["reste"] + [
+    pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
+    for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
+def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     """Liste exacte : 9 chiffres non reproduits sur 186, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 8 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
-    table T1, sont reproduits."""
-    r = maquette.calculer()
+    table T1, sont reproduits. Vérifié par famille : chaque famille de `ECARTS_EN_ATTENTE` sur ses seuls chiffres,
+    « reste » sur tous les autres et sur les contrôles d'ensemble."""
+    r, texte = releve_affiche
+    tous = {x["ident"] for x in r["releve"]}
+    en_attente = set().union(*(idents for idents, _ in ECARTS_EN_ATTENTE.values()))
+    univers = tous - en_attente if famille == "reste" else ECARTS_EN_ATTENTE[famille][0]
+    assert univers <= tous
+    if famille != "reste":
+        # État entier de la famille avant tout contrôle : tout en écart (marque) ou tout reproduit (XPASS) ; un
+        # état partiel échoue hors de la marque (Failed, pas AssertionError).
+        en_ecart = {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers
+        if en_ecart and en_ecart != univers:
+            pytest.fail(f"famille {famille} partiellement en écart : {sorted(en_ecart)} sur {sorted(univers)}")
+    assert {x["ident"] for x in r["releve"] if not x["reproduit"]} & univers == NON_REPRODUITS_ATTENDUS & univers
+    assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers == ECARTS_ATTENDUS & univers
+    assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} & univers == SANS_OBJET_M34 & univers
+    bilan = texte.splitlines()[-1]
+    nombre, liste = re.search(r"(\d+) écarts : (.*?) ; ", bilan).groups()
+    publies = [] if liste == "aucun" else liste.split(", ")
+    assert int(nombre) == len(publies) and set(publies) & univers == ECARTS_ATTENDUS & univers
+    # L'écart connu est visible dans la sortie texte et dans le JSON, jamais masqué par une exclusion.
+    lignes_ecart = [l.split()[0] for l in texte.splitlines() if "ÉCART" in l]
+    assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
+    if famille != "reste":
+        return
     assert len(r["releve"]) == 186
     assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
-    assert {x["ident"] for x in r["releve"] if not x["reproduit"]} == NON_REPRODUITS_ATTENDUS
-    assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} == ECARTS_ATTENDUS
-    assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} == SANS_OBJET_M34
+    assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
     par_ident = {x["ident"]: x for x in r["releve"]}
     assert set(CAUSES_SANS_OBJET) == SANS_OBJET_M34
     for ident, debut in CAUSES_SANS_OBJET.items():
@@ -280,14 +343,7 @@ def test_ensemble_des_ecarts_fige(maquette):
         assert par_ident[ident]["justification"].endswith(f"en vigueur : {en_vigueur}")
         assert par_ident[en_vigueur]["verdict"] == "reproduit"
         assert par_ident[en_vigueur]["remesure"] == par_ident[ident]["remesure"]  # même grandeur remesurée
-    sortie = io.StringIO()
-    maquette.afficher(r, sortie)
-    bilan = sortie.getvalue().splitlines()[-1]
-    assert f"{len(ECARTS_ATTENDUS)} écarts : {', '.join(sorted(ECARTS_ATTENDUS))}" in bilan
     assert "1 valeurs d'origine : instabilite17.a.n_a4.hausse" in bilan
-    # L'écart connu est visible dans la sortie texte et dans le JSON, jamais masqué par une exclusion.
-    lignes_ecart = [l for l in sortie.getvalue().splitlines() if "ÉCART" in l]
-    assert [l.split()[0] for l in lignes_ecart] == sorted(ECARTS_ATTENDUS)
     assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
 
@@ -899,9 +955,9 @@ def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     m = maquette.marge_conjointe()
     f = m["facteur"]
     sur_1_2 = maquette.frontiere(lambda x: maquette.rayon_c(maquette._ensemble(x)), 1.0, 2.0)
-    # 1,7444 à λ_e = 2,7 (#163 sous Ball, 1994) ; 1,7110 à λ_e = 0,30 ; 1,7015 à λ_e = 0,2 ; 1,7013 sous BC2
-    # arithmétique
-    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7444
+    # 1,7542 à λ_e = 2,5 (M38, #257) ; 1,7444 à λ_e = 2,7 (#163 sous Ball, 1994) ; 1,7110 à λ_e = 0,30 ; 1,7015 à
+    # λ_e = 0,2 ; 1,7013 sous BC2 arithmétique
+    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7542
     base, ens = maquette.parametres_socle(0.02), maquette._ensemble(1.5)
     modifies = {c.name for c in dataclasses.fields(base) if getattr(base, c.name) != getattr(ens, c.name)}
     assert modifies == set(maquette.GAINS_ENSEMBLE) == {"beta", "a_pi", "eta_r"}

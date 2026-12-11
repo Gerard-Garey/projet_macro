@@ -103,8 +103,6 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("10,61").search("10,615") and not _motif("10,61").search("110,61")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : courbe publiée remesurée sous la lecture C "
-                   "du pic (M38, #244), λ retenu 2,5 ; λ_e de la table encore à 2,7 jusqu'au commit de #257")
 def test_lambda_e_de_la_table_retenu_par_la_courbe_publiee(outil):
     """λ_e de la table (et du script, égalité H3.3) = λ retenu par la règle C3 sur `COURBE_PUBLIEE`, premier
     point qui tient la borne, dans G′ et au plus `LAMBDA_MAXIMAL` ; courbe sur G′ puis M exactement."""
@@ -128,6 +126,8 @@ def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(ou
     assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : λ_e porté de 2,7 à 2,5 par an (M38) ; valeur "
+                   "publiée 2,7, republiée par le commit docs: de #257 (P242)")
 def test_lambda_e_publie_egal_a_la_table(outil):
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     (_, _, publie, _, _), = [v for v in outil.VALEURS_PUBLIEES if v[4] == "P"]
@@ -398,8 +398,6 @@ def test_verdict_tenu_qualifie_par_c4_bis(outil):
         "a_π", "a_π", "a_I", "a_I"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : courbe publiée remesurée sous la lecture C "
-                   "du pic (M38, #244), λ retenu 2,5 ; λ_e de la table encore à 2,7 jusqu'au commit de #257")
 def test_verdict_de_la_courbe_publiee_retient_lambda_e_de_la_table(outil):
     """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` est tenu à λ_e de
     la table, et à lui seul parmi ses voisins de G′."""
