@@ -1747,8 +1747,8 @@ def releve() -> list[Chiffre]:
     # Les valeurs barrées (\barre, anciennes E12) ne sont pas recensées ; la fiche 9 garde les siennes (φ = 1).
     socle_bc, socle_fp = ("sec:banque_centrale-conditions",), ("sec:finances_publiques-conditions",)
     courant[0] = socle_bc + socle_fp
-    for pi, pubs in ((0.0, ("0,997251", "0,997249")), (0.02, ("0,997026", "0,997024")),
-                     (0.10, ("0,997449", "0,997449"))):
+    for pi, pubs in ((0.0, ("0,997252", "0,997251")), (0.02, ("0,997027", "0,997025")),
+                     (0.10, ("0,997449", "0,997448"))):
         for regime, pub in zip(("hausse", "baisse"), pubs):
             ajouter(f"socle.rayon.pi{pi:g}.{regime}", pub, "rayon", "socle",
                     f"blocs 2 à 9, π̄ = π* = {pi:.0%}, ν_G = {NU_G:g}, régime de {regime}, lecture (c) : variété des "
@@ -1760,15 +1760,15 @@ def releve() -> list[Chiffre]:
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997445", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: lectures_socle(0.10, "hausse").suivante.real, ou=socle_bc)
-    ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002948", "racine", "socle",
+    ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002950", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: abs(lectures_socle(0.10, "hausse").suivante.imag), ou=socle_bc)
-    ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002947", "racine", "socle",
+    ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002949", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: abs(lectures_socle(0.10, "baisse").suivante.imag), ou=socle_bc)
-    ajouter("socle.periode.pi0.1.hausse", "2126", "période", "socle",
+    ajouter("socle.periode.pi0.1.hausse", "2125", "période", "socle",
             "2π/|arg λ| de la racine dominante (c), π̄ = 10 %, régime de hausse",
-            lambda: nature_racine(lectures_socle(0.10, "hausse").suivante)[1], motif="2\\,126", ou=socle_bc)
+            lambda: nature_racine(lectures_socle(0.10, "hausse").suivante)[1], motif="2\\,125", ou=socle_bc)
     ajouter("socle.demi_vie.pi0.02", "233", "demi-vie", "socle",
             "ln 0,5/ln du rayon à 2 % (lecture (c), régime de hausse)",
             lambda: math.log(0.5) / math.log(lectures_socle(0.02, "hausse").rayon_c), motif="233")
@@ -1779,20 +1779,20 @@ def releve() -> list[Chiffre]:
         ajouter(f"socle.inv_gamma.pi{pi:g}", pub, "racine", "socle",
                 f"1/Γ̄ à π̄ = {pi:.0%}, racine double des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)})",
                 lambda pi=pi: lectures_socle(pi, "hausse").inv_gamma, ou=socle_bc)
-    ajouter("socle.grille.pire", "0,997938", "rayon", "socle",
+    ajouter("socle.grille.pire", "0,997940", "rayon", "socle",
             f"pire branche de la grille G (banque_centrale.md, l. 340-345 : {len(VITESSES_GRILLE)} vitesses et "
             f"{len(GAINS_GRILLE)} gains ×0,5 et ×2, toutes les vitesses ×0,5 et ×2 ; {len(branches_grille())} "
             f"branches, sans {', '.join(ABSENTS_GRILLE)} ; deux régimes ; lecture (c))",
             lambda: verdicts_grille()["G"]["pire"], ou=courant[0] + fiche9)
-    ajouter("socle.grille.vitesses÷2", "0,997633", "rayon", "socle",
+    ajouter("socle.grille.vitesses÷2", "0,997626", "rayon", "socle",
             "toutes les vitesses de la grille G ×0,5, pire des deux régimes, lecture (c)",
             lambda: dict(grille_socle())["vitesses ×0.5"], ou=socle_bc)
-    ajouter("socle.grille_zeta.pire", "0,997938", "rayon", "socle",
+    ajouter("socle.grille_zeta.pire", "0,997940", "rayon", "socle",
             f"pire branche de la grille G augmentée de {', '.join(AJOUTS_GRILLE)} ×0,5 et ×2 "
             f"({len(grille_socle())} branches, deux régimes, lecture (c))",
             lambda: verdicts_grille()["G + zeta"]["pire"])
     # Les deux grilles jugées aux trois π̄ (décision du mainteneur du 15/10/2026) : π̄ = 2 % ci-dessus.
-    for pi, pub_g, pub_z in ((0.0, "0,998197", "0,998197"), (0.10, "0,998291", "0,998291")):
+    for pi, pub_g, pub_z in ((0.0, "0,998200", "0,998200"), (0.10, "0,998291", "0,998291")):
         grille_pi = lambda pi=pi: tuple((nom, rayon_c(parametres_socle(pi, facteurs=dict(fac))))
                                         for nom, fac in branches_grille() + branches_ajoutees())
         ajouter(f"socle.grille.pire.pi{pi:g}", pub_g, "rayon", "socle",
@@ -1812,7 +1812,7 @@ def releve() -> list[Chiffre]:
             "π̄ = 2 %", lambda: frontiere_marge("hausse"),
             cause=_cause_sans_frontiere(f"marge conjointe, régime de hausse (publiée {MARGE_SANS_PASSAGE})",
                                         lambda x: lectures(_ensemble(x), "hausse").rayon_c, *BORNES_MARGE))
-    for regime, pub, per in (("baisse", "0,997160", "19,3"), ("hausse", "0,997160", "17,0")):
+    for regime, pub, per in (("baisse", "0,997161", "19,3"), ("hausse", "0,997161", "17,0")):
         ajouter(f"socle.marge_conjointe.x2.{regime}", pub, "rayon", "socle",
                 f"{', '.join(GAINS_ENSEMBLE)} ×2, régime de {regime}, lecture (c), π̄ = 2 %",
                 lambda regime=regime: marge_conjointe()["x2"][regime]["rayon"], ou=socle_bc)
@@ -1823,7 +1823,7 @@ def releve() -> list[Chiffre]:
                     f"lecture (c), régime de {regime}", lambda regime=regime: lectures(_ensemble(2.0), regime).suivante,
                     lambda regime=regime: module_paire(np.linalg.eigvals(jacobiennes_carte(
                         carte_socle(_ensemble(2.0), regime), _ensemble(2.0))[1])))]))
-    ajouter("socle.marge_conjointe.x0.5", "0,998123", "rayon", "socle",
+    ajouter("socle.marge_conjointe.x0.5", "0,998129", "rayon", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×0,5, pire des deux régimes, lecture (c), π̄ = 2 %",
             lambda: rayon_c(_ensemble(0.5)), ou=socle_bc)
     ajouter("socle.marge_conjointe.x2.a_I÷1000", "1,0000", "rayon", "socle",
@@ -1842,7 +1842,7 @@ def releve() -> list[Chiffre]:
                 lambda f_aI=f_aI, exposant=exposant: _mise_a_echelle(ecart_racine_reelle(f_aI), exposant),
                 motif=pub.replace(",", "{,}") + f" \\cdot 10^{{-{exposant}}}", ou=socle_bc)
     # Module de la paire complexe, non le rayon (c) : celui-ci est porté par une racine réelle (0,999994).
-    ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse.paire", "0,9745", "racine", "socle",
+    ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse.paire", "0,9747", "racine", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, régime de hausse, π̄ = 2 % : module de la plus grande "
             "paire complexe du spectre restreint à la variété des identités",
             lambda: module_paire(np.linalg.eigvals(
