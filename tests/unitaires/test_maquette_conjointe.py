@@ -261,17 +261,8 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 # Chiffres en écart depuis λ_e = 2,5 (M38, #257), avant leur republication (P242), liste exacte par famille ; chaque
 # famille est en échec attendu strict jusqu'au commit docs: qui la republie (rang 6 de la ligne 15 quater), puis
-# rejoint le reste du relevé. Un écart hors de ces trois listes fait échouer la famille « reste », sans marque.
+# rejoint le reste du relevé (258_socle, republiée par le commit docs: de #258, l'a rejoint). Un écart hors de ces trois listes fait échouer la famille « reste », sans marque.
 ECARTS_EN_ATTENTE = {
-    "258_socle": (frozenset({
-        "socle.rayon.pi0.hausse", "socle.rayon.pi0.baisse", "socle.rayon.pi0.02.hausse", "socle.rayon.pi0.02.baisse",
-        "socle.rayon.pi0.1.baisse", "socle.racine.pi0.1.hausse.imaginaire", "socle.racine.pi0.1.baisse.imaginaire",
-        "socle.periode.pi0.1.hausse", "socle.grille.pire", "socle.grille.vitesses÷2", "socle.grille_zeta.pire",
-        "socle.grille.pire.pi0", "socle.grille_zeta.pire.pi0", "socle.marge_conjointe.x2.baisse",
-        "socle.marge_conjointe.x2.hausse", "socle.marge_conjointe.x0.5",
-        "socle.marge_conjointe.x2.a_I÷1000.hausse.paire"}),
-        "#258 : λ_e porté de 2,7 à 2,5 par an (M38) ; 17 chiffres du socle (rayons, racines, période et grilles de "
-        "S1, marge conjointe de C5) en écart avant leur republication par le commit docs: de #258 (P242)"),
     "259_finances_c62": (frozenset({
         "finances.rayon.phi0.pi0.02", "finances.rayon.phi0.25.pi0.02", "finances.rayon.phi0.5.pi0.02",
         "finances.rayon.phi1.pi0.02", "finances.rayon.phi0.pi0.1", "finances.rayon.phi0.1.pi0.1",
@@ -683,15 +674,17 @@ def test_verdicts_des_deux_grilles(maquette):
 # π̄ = 0, 2,89e−3 à 2 %, 1,05e−2 à 10 %). L'amas compte 8 racines dans J et J_var aux six cas, à E2 comme à E3.
 # Toutes les autres racines sont appariées à `TOL_APPARIEMENT` ; `TOL_RACINE_MULTIPLE` (1e−7) reste réservé au
 # comptage des racines en 1/Γ̄ retirées (décision du mainteneur du 01/12/2026, #243). Pire appariement à λ_e de la
-# table (2,7, #163 sous Ball (1994)), h = 1e−6 : à π̄ = 0, 9,85e−8 (hausse) et 1,091e−7 (baisse), sur les paires
-# 0,148 ± 0,270i et 0,109 ± 0,283i (module ≈ 0,30) ; 2,5e−8 à 2 % ; 8,3e−9 à 10 % ; marge 9,17 sous
-# `TOL_APPARIEMENT` (mesures du 02/12/2026 ; à λ_e = 0,30 : 9,74e−8 et 1,015e−7 à π̄ = 0, marge 9,85 ; à
+# table (2,5, décision M38), h = 1e−6 : à π̄ = 0, 1,016e−7 (hausse) et 1,116e−7 (baisse), sur les paires
+# 0,152 ± 0,272i et 0,116 ± 0,288i (module ≈ 0,31) ; 3,0e−8 à 2 % ; 3,0e−9 à 10 % ; marge 8,96 sous
+# `TOL_APPARIEMENT` (mesures du 12/12/2026, #258 ; à λ_e = 2,7, #163 sous Ball (1994) : 9,85e−8 et 1,091e−7 à
+# π̄ = 0, 2,5e−8 à 2 %, 8,3e−9 à 10 %, marge 9,17, mesures du 02/12/2026 ; à λ_e = 0,30 : 9,74e−8 et 1,015e−7 à π̄ = 0, marge 9,85 ; à
 # λ_e = 0,2 : 9,60e−8 et 9,86e−8, et non 9,36e−8 et 9,78e−8 publiés le 17/11/2026, écart non expliqué). C'est du bruit des différences finies, sensible au pas (à π̄ = 0,
 # baisse, λ_e = 0,30 : 2,1e−8 à `PAS_RELATIF` = 1e−5, 2,8e−6 à 1e−7 ; mesures de `macro` et de `monnaie`), J et
 # J_var ayant le même spectre hors des racines retirées.
 SEUIL_AMAS_NUL = 1e-5
 RACINES_DE_L_AMAS_NUL = 8
-# Décision du mainteneur du 01/12/2026 (#243) : 9,17 fois le pire écart mesuré (1,091e−7 à λ_e = 2,7), 470 fois sous la plus petite
+# Décision du mainteneur du 01/12/2026 (#243) : 8,96 fois le pire écart mesuré (1,116e−7 à λ_e = 2,5 ; 9,17 fois
+# 1,091e−7 à λ_e = 2,7), 470 fois sous la plus petite
 # distance entre racines distinctes de J_var hors amas nul et hors 1/Γ̄ (4,77e−4, mesure de `monnaie`, douze cas) :
 # l'appariement glouton ne peut confondre deux racines distinctes.
 TOL_APPARIEMENT = 1e-6
