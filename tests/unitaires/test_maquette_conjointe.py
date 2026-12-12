@@ -261,23 +261,10 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 # Chiffres en écart depuis λ_e = 2,5 (M38, #257), avant leur republication (P242), liste exacte par famille ; chaque
 # famille est en échec attendu strict jusqu'au commit docs: qui la republie (rang 6 de la ligne 15 quater), puis
-# rejoint le reste du relevé (258_socle, republiée par le commit docs: de #258, l'a rejoint). Un écart hors de ces trois listes fait échouer la famille « reste », sans marque.
-ECARTS_EN_ATTENTE = {
-    "259_finances_c62": (frozenset({
-        "finances.rayon.phi0.pi0.02", "finances.rayon.phi0.25.pi0.02", "finances.rayon.phi0.5.pi0.02",
-        "finances.rayon.phi1.pi0.02", "finances.rayon.phi0.pi0.1", "finances.rayon.phi0.1.pi0.1",
-        "finances.rayon.phi0.25.pi0.1", "finances.rayon.phi0.5.pi0.1", "finances.rayon.phi0.5.pi0.02.specification",
-        "finances.rayon.phi0.5.pi0.1.specification", "finances.doublement.phi0.pi0.02", "c62.periode.phi0.pi0.02",
-        "c62.rayon.phi0.pi0", "c62.rayon.phi0.pi0.zeta2"}),
-        "#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; 14 chiffres de C62 et des finances publiques en écart avant "
-        "leur republication par le commit docs: de #259 (spécification, rang 6 ; P242)"),
-    "259_fiches": (frozenset({
-        "fiches.finances.rayon.phi0.pi0.02.zeta2", "fiches.finances.rayon.phi0.pi0.02.zeta20",
-        "fiches.finances.rayon.phi0.pi0.1.zeta2", "fiches.finances.rayon.phi0.pi0.1.zeta20",
-        "fiches.finances.rayon.phi0.pi0.1.sept_decimales"}),
-        "#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; 5 chiffres des fiches en écart avant leur republication par le "
-        "commit docs: de #259 (fiches, rang 6 bis ; P242)"),
-}
+# rejoint le reste du relevé. Un écart hors de ces listes fait échouer la famille « reste », sans marque. Vide depuis
+# le rang 6 de la ligne 15 quater : 258_socle, 259_finances_c62 et 259_fiches, republiées par les commits docs: de
+# #258 et #259, ont rejoint le reste.
+ECARTS_EN_ATTENTE: dict[str, tuple[frozenset[str], str]] = {}
 
 
 @pytest.fixture(scope="module")

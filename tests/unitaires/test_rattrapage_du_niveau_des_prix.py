@@ -92,9 +92,6 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("x, pas", "342").search("pas 342,5") and _motif("x, pas", "342").search("pas 342, puis")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#259 : λ_e porté de 2,7 à 2,5 par an (M38) ; "
-                   "pas du pic du choc A (42 → 43) et réduction 120 tours après le pic (83,5 → 83,29 %) en écart "
-                   "avant leur republication par le commit docs: de #259 (P242)")
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
     if not all(tenu for _, tenu in outil.controles(mesure)):  # Failed : hors de la marque (raises=AssertionError)
         pytest.fail(f"contrôles de validité en échec : {outil.controles(mesure)}")
@@ -102,7 +99,7 @@ def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
-    assert seuils == {"50,0": 0.05 + 1e-12, "81": 0.5 + 1e-12, "12": 0.5 + 1e-12, "83,5": 0.05 + 1e-12}
+    assert seuils == {"50,0": 0.05 + 1e-12, "81": 0.5 + 1e-12, "12": 0.5 + 1e-12, "83,3": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
     assert outil.executer(mesure, strict=True) == 0
     assert "Verdict : reproduit" in capsys.readouterr().out
