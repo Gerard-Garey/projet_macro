@@ -93,7 +93,7 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
 
 
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
-    if not all(tenu for _, tenu in outil.controles(mesure)):  # Failed : hors de la marque (raises=AssertionError)
+    if not all(tenu for _, tenu in outil.controles(mesure)):
         pytest.fail(f"contrôles de validité en échec : {outil.controles(mesure)}")
     lignes = outil.table(mesure)
     assert len(lignes) == 7
@@ -106,13 +106,14 @@ def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
 
 
 def test_codes_de_discordance_et_de_non_concluant(outil, mesure, capsys):
-    """Code 1 si une valeur s'écarte (pas du pic décalé d'un pas), 2 si un contrôle de validité
-    échoue (arrêt capté) ; sans `--strict`, 0. Le décompte publié est celui des verdicts « écart » de
-    la table de la mesure altérée, quelles que soient les valeurs publiées."""
+    """Code 1 si une valeur s'écarte (pas du pic décalé d'un pas : seule la ligne « choc A : pas du
+    pic, pas » s'écarte), 2 si un contrôle de validité échoue (arrêt capté) ; sans `--strict`, 0. Le
+    décompte publié est celui des verdicts « écart » de la table de la mesure altérée."""
     decale = dataclasses.replace(mesure, pic=mesure.pic + 1)
     table = outil.table(decale)
-    n_ecarts = sum(li["verdict"] == "écart" for li in table)
-    assert n_ecarts >= 1
+    en_ecart = [li["grandeur"] for li in table if li["verdict"] == "écart"]
+    assert en_ecart == ["choc A : pas du pic, pas"]
+    n_ecarts = len(en_ecart)
     assert outil.executer(decale, strict=True) == 1
     assert outil.executer(decale, strict=False) == 0
     arret = dataclasses.replace(mesure, arrets={**mesure.arrets, "R": RuntimeError("essai")})

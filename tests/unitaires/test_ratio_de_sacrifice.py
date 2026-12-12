@@ -13,11 +13,11 @@
   de sortie de `main` (0, 1, 2 ; refus typés seulement), par substitution.
 - Règle du creux de SR_Y^Ball par appel direct (`creux`) : refus « non concluant » sur une inflation
   tendancielle artificielle sans creux ; creux local et règle de repli reconnus ; seuil lu sur le pic
-  x_stat, non sur TI_−1 (lecture C, M38, #244).
+  x_stat, non sur TI_−1 (lecture C, M38, #244) ; creux strictement sous ses 12 voisins de chaque côté.
 - Pic de SR_Y^Ball (lecture C, M38, #244) par appel direct (`sr_y_ball`, `sr_y_ball_b`) sur des
   trajectoires artificielles : pic au dernier pas du plateau de TI (−14), de valeur x_stat ; droite de
   tendance de la production depuis ce pas ; lecture B (robustesse) ancrée au pas −1, même creux et même
-  dénominateur.
+  dénominateur ; part du numérateur après le creux (t_c + 1 à t_c + 12) recalculée sous les deux lectures.
 - Règle de choix (`regle`) sur des courbes artificielles : non-monotonie signalée, aucun point ; une
   courbe qui remonte est non concluante même au point retenu inchangé (M1).
 - Mode identifié D5 sur des lectures substituées (règle révisée le 02/12/2026) : racine réelle à la
@@ -177,6 +177,36 @@ def test_seuil_du_creux_lu_sur_le_pic_x_stat_et_non_sur_ti_moins_un(outil):
     assert outil.creux(ti, 2.0) == (250, "creux local")
 
 
+def _plateau(points, nb=400):
+    """TI artificielle à 2 points (TI_−1 compris), sauf aux tours de `points` ({t: TI_t})."""
+    return _ti([2.0] + [points.get(t, 2.0) for t in range(nb)])
+
+
+def test_creux_local_exige_douze_voisins_plus_hauts_de_chaque_cote(outil):
+    """Propriété : un creux local est strictement sous ses 12 voisins de chaque côté (4 trimestres), pas
+    sous 11 seulement. Fond à 1,0 au tour 100, entouré de 1,1 sur 11 tours de chaque côté :
+    - à droite, 0,9 au tour 112 (12e voisin) : le tour 100 est écarté et le creux est au tour 112 ;
+    - à gauche, 1,0 au tour 88 (12e voisin, égal) : ni 88 ni 100 ne sont strictement sous leurs voisins, le
+      creux est le V plus profond du tour 250."""
+    entoure = {t: 1.1 for t in range(89, 112) if t != 100} | {100: 1.0}
+    assert outil.creux(_plateau(entoure | {112: 0.9}), 2.0) == (112, "creux local")
+    assert outil.creux(_plateau(entoure), 2.0) == (100, "creux local")  # témoin : 12e voisin à 2 points
+    v = {t: 2.0 - 1.8 * max(0.0, 1.0 - abs(t - 250) / 40.0) for t in range(210, 291)}
+    assert outil.creux(_plateau(entoure | {88: 1.0} | v), 2.0) == (250, "creux local")
+
+
+def _part_apres_creux(choc, controle, t_c, pas_du_pic):
+    """Recalcul indépendant de la part du numérateur de SR_Y^Ball sur t = t_c + 1, …, t_c + 12 : écart
+    ℓ_t − d_t à la droite de (t_p ; 0) à (t_c + 12 ; d_{t_c+12}), d_t = 0 avant le choc."""
+    def d(t):
+        return float(np.log(choc.y[t] / controle.y[t])) if t >= 0 else 0.0
+    fin = t_c + 12
+    def ecart(t):
+        return d(fin) * (t - pas_du_pic) / (fin - pas_du_pic) - d(t)
+    total = sum(ecart(t) for t in range(pas_du_pic + 1, fin + 1))
+    return sum(ecart(t) for t in range(t_c + 1, t_c + 13)) / total
+
+
 class _Traj:
     """Trajectoire artificielle : `prix` P_k, k = −13, …, H − 1 (indice k + 13), `y` y_t, t = 0, …, H − 1."""
 
@@ -213,6 +243,7 @@ def test_pic_lecture_c_au_dernier_pas_du_plateau_de_valeur_x_stat(outil):
     ecarts = [d[-1] * k / (fin + 14) - d[k] for k in range(1, fin + 15)]
     assert c.numerateur == pytest.approx(100.0 * sum(ecarts) / outil.N_A, rel=1e-12)
     assert c.valeur == pytest.approx(c.numerateur / c.denominateur, rel=1e-15)
+    assert c.part_apres_creux == pytest.approx(_part_apres_creux(choc, controle, c.t_c, -14), rel=1e-12)
 
 
 def test_sr_y_ball_lit_le_seuil_du_creux_sur_x_stat(outil):
@@ -249,6 +280,7 @@ def test_lecture_b_robustesse_meme_creux_droite_ancree_au_pas_moins_un(outil):
     ecarts = [d[fin] * (t + 1) / (fin + 1) - d[t] for t in range(fin + 1)]
     assert b.numerateur == pytest.approx(100.0 * sum(ecarts) / outil.N_A, rel=1e-12)
     assert b.numerateur != c.numerateur
+    assert b.part_apres_creux == pytest.approx(_part_apres_creux(choc, controle, b.t_c, -1), rel=1e-12)
 
 
 def test_regle_non_monotone_et_sans_point(outil):
