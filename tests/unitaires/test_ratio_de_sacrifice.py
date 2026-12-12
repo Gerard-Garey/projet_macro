@@ -126,8 +126,6 @@ def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(ou
     assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#257 : λ_e porté de 2,7 à 2,5 par an (M38) ; valeur "
-                   "publiée 2,7, republiée par le commit docs: de #257 (P242)")
 def test_lambda_e_publie_egal_a_la_table(outil):
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     (_, _, publie, _, _), = [v for v in outil.VALEURS_PUBLIEES if v[4] == "P"]
