@@ -220,7 +220,7 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
      lambda m: m.sr_u, "T"),
     (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,78",
      lambda m: m.sr_y, "T"),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,90",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,87",
      lambda m: m.ball.valeur, "T"),
 )
 
