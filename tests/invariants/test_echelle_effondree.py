@@ -83,11 +83,16 @@ def espionner_le_second_temps(monkeypatch):
     return releves
 
 
+# Pas du refus attendu à θ_Tr = 0,4, par π* (#247, M38 : λ_e = 2,5, mesure du 11/12/2026).
+PAS_D_ARRET_04 = {0.0: 114, 0.02: 113, 0.10: 114}
+
+
 @pytest.mark.parametrize("theta_Tr", [0.35, pytest.param(0.4, marks=pytest.mark.xfail(
     strict=True, raises=ArretMoteur,
-    reason="#163, #247 : depuis λ_e = 2,7 (décision du mainteneur du 02/12/2026), arrêt au pas "
-           "113, phase 5, bloc investissement, ti = 0 hors du domaine S6 (ϱ_L déflaté par π*, "
-           "S1, M28 : tu* explose) ; à λ_e = 0,30, arrêt déjà au pas 138, hors fenêtre"))])
+    reason="#163, #247, M38 : à λ_e = 2,5 (mesure du 11/12/2026), arrêt au pas 114 à π* = 0 %, "
+           "113 à 2 %, 114 à 10 % (113 aux trois π* à λ_e = 2,7, décision du mainteneur du "
+           "02/12/2026), phase 5, bloc investissement, ti = 0 hors du domaine S6 (ϱ_L déflaté par "
+           "π*, S1, M28 : tu* explose) ; à λ_e = 0,30, arrêt déjà au pas 138, hors fenêtre"))])
 @pytest.mark.parametrize("pi", POINTS_PI)
 def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi, theta_Tr,
                                                           publier):
@@ -106,11 +111,11 @@ def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi
                 f"objets : {regles} ; max |r| / (ε (S + F)) = {pire:.3e}"])
     assert pire <= 1.0  # critère propre au noyau, vérifié avant tout arrêt
     if arret is not None and theta_Tr == 0.4:
-        # seul échec admis par la marque de θ_Tr = 0,4 : le refus attendu (`RefusDuMoteur`), pas
-        # 113, phase 5, bloc investissement, ti ; tout autre arrêt fait échouer le test
-        # (AssertionError, hors marque)
+        # seul échec admis par la marque de θ_Tr = 0,4 : le refus attendu (`RefusDuMoteur`), au
+        # pas de `PAS_D_ARRET_04` pour ce π*, phase 5, bloc investissement, ti ; tout autre arrêt
+        # fait échouer le test (AssertionError, hors marque)
         assert (type(arret), arret.t, arret.etape, arret.bloc, arret.nom) == (
-            RefusDuMoteur, 113, "5", "investissement", "ti"), repr(arret)
+            RefusDuMoteur, PAS_D_ARRET_04[pi], "5", "investissement", "ti"), repr(arret)
         raise arret
     assert arret is None, repr(arret)  # « sans arrêt »
     assert len(releve.pas) == NB_PAS

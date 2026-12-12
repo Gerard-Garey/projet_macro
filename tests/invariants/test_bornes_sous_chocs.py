@@ -1715,19 +1715,10 @@ CAS_219_V = (
     ("sans choc", lambda t, table: table, NB_PAS_LONG_219),
     ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1), NB_PAS_219),
     ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95), NB_PAS_219))
-# Seul couple en défaut connu : π* = 0 sous −5 % aux tours 1 à 12, identité rompue au seul pas 14.
-DEFAUT_219_V = (0.0, "−5 % aux tours 1 à 12")
-PAS_EN_DEFAUT_219_V = [14]
 
 
 @pytest.mark.parametrize("pi, cas", [
-    pytest.param(pi, cas, id=f"{100 * pi:g}-{cas[0]}", marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError,
-        reason="#248 (#163) : depuis λ_e = 2,7 (décision du mainteneur du 02/12/2026), sous −5 % aux "
-               "tours 1 à 12, i_CB = −2,1137e−5 par an au pas 14 : gardes max(0 ; ·) de E8 "
-               "actives, identité au bit de M36 rompue à ce seul pas (seuil entre λ_e = 2,6 et "
-               "2,7)") if (pi, cas[0]) == DEFAUT_219_V else ())
-    for pi in POINTS_PI for cas in CAS_219_V])
+    pytest.param(pi, cas, id=f"{100 * pi:g}-{cas[0]}") for pi in POINTS_PI for cas in CAS_219_V])
 def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, cas, publier):
     """C219 (v), partie testée : sans choc, 720 pas, et sous les deux chocs de la propriété de
     `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,
@@ -1735,9 +1726,9 @@ def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, ca
     ν_G (G + Tr + i_CB B/n_a) sur les montants exécutés : les quatre termes ajoutés par M36 sont
     nuls (i_CB B/n_a ≥ 0, Π^CB ≥ 0, plafonds de E1 et de E6 inactifs), si bien que E8, E9 et
     toute la trajectoire sont identiques au bit à celles d'avant M36, par récurrence sur les pas.
-    Un test par couple (π*, cas) : le défaut connu (π* = 0, −5 % aux tours 1 à 12) ne masque pas
-    les autres cas ; sous sa marque, le seul échec admis est l'identité rompue au pas 14 exactement
-    (tout autre écart, ou un arrêt, échoue hors de la marque).
+    Un test par couple (π*, cas). Hors de ces cas, l'identité est rompue aux seuls pas où i_CB < 0
+    ou Π^CB < 0 (témoin `test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif`,
+    #248).
     Le reste de (v), sortie d'`outils/etat_stationnaire.py` identique et empreintes des bancs sans
     choc (test zéro compris) inchangées, se mesure par script (`outils/empreintes_des_bancs.py
     --comparer`, principe 7 des workflows), hors de ce test."""
@@ -1757,10 +1748,47 @@ def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, ca
                 f"{nom}, {nb_pas} pas : pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : "
                 f"{pas_publies(ecarts)} ; min i_CB B/n_a {min_interets:.6e} ; min Π^CB "
                 f"{min_pi_cb:.6e} u.m."])
-    if (pi, nom) == DEFAUT_219_V and ecarts:
-        if ecarts != PAS_EN_DEFAUT_219_V:  # autre défaut que celui de la marque : échec hors marque
-            pytest.fail(f"{nom} : pas en défaut {ecarts[:5]}, attendu {PAS_EN_DEFAUT_219_V}")
     assert not ecarts, (nom, ecarts[:5])
+
+
+# Témoin hors critère C219 (#248, décision du mainteneur du 11/12/2026, option (c) de `monnaie`) :
+# (π*, λ_e du sentier ou None pour la table, facteur de θ_G aux tours 1 à 12, choc fort). Les chocs
+# forts portent i_CB sous zéro (mesure du 11/12/2026 : pas 12 à 17 à π* = 0 sous × 0,94 ; pas 11
+# à 19 à π* = 2 % sous × 0,80 ; pas 14 à π* = 0 sous × 0,95 à λ_e = 2,7, défaut de C219 (v)
+# publié avant M38) ; le cas × 0,95 à la table, sans écart, est le témoin négatif.
+CAS_TEMOIN_248 = (
+    (0.0, None, 0.94, True),
+    (0.02, None, 0.80, True),
+    (0.0, 2.7, 0.95, True),
+    (0.0, None, 0.95, False))
+
+
+@pytest.mark.parametrize("pi, lambda_e, facteur, fort", [
+    pytest.param(*cas, id=f"{100 * cas[0]:g}-lambda_e_{cas[1] or 'table'}-x{cas[2]:g}")
+    for cas in CAS_TEMOIN_248])
+def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle, pi, lambda_e,
+                                                                          facteur, fort, publier):
+    """Témoin publié, hors critère C219 (#248) : sous θ_G × `facteur` aux tours 1 à 12, 120 pas,
+    l'ensemble des pas où M^{G*} de la forme RD diffère au bit de ν_G (G + Tr + i_CB B/n_a)
+    (`_paiements_d_avant_m36`) est exactement l'ensemble des pas où i_CB < 0 ou Π^CB < 0 :
+    l'identité de M36 ne se rompt que par les gardes max(0 ; ·) de E8. Non vide sous les chocs
+    forts (sinon le test serait vacueux), vide sous le témoin négatif."""
+    sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e)
+    nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
+    releve, arret = derouler_par_phase(socle, sentier, NB_PAS_219,
+                                       bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(facteur)))
+    assert arret is None and len(releve.pas) == NB_PAS_219, repr(arret)
+    ecarts = [p["t"] for p in releve.pas
+              if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
+    negatifs = [p["t"] for p in releve.pas
+                if p["variables"]["i_CB"] < 0.0 or p["variables"]["Pi_CB"] < 0.0]
+    publier(f"#248, témoin hors C219 : identité au bit de la forme RD et gardes de E8, π* = "
+            f"{100 * pi:g} %, λ_e = {lambda_e or 'table'}, θ_G × {facteur:g} aux tours 1 à 12, "
+            f"{NB_PAS_219} pas ({sc.ETIQUETTE})", [
+                f"pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : {pas_publies(ecarts)} ; pas où "
+                f"i_CB < 0 ou Π^CB < 0 : {pas_publies(negatifs)}"])
+    assert ecarts == negatifs
+    assert bool(ecarts) == fort, ecarts
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)

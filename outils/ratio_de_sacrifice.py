@@ -26,12 +26,19 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
 - SR_Y(H) = 100 Σ_{t<H} ln(y_{t,c}/y_t)/n_a, % d'une année de production par point (Δ = 1 point) ;
   y : production réalisée (u.v. par pas) ; k_O = SR_Y/SR_U, sans seuil ;
 - SR_Y^Ball : définition de L. Ball (1994, p. 157 et 160-161) transposée (§ 2.4 des critères, C1) : x_t = (P_t/P_{t−1})^{n_a}
-  − 1 en points (x_t stationnaire, lu sur le registre passé, pour t < 0) ; TI_t, moyenne de x sur
-  [t − 13 ; t + 13] ; pic au tour −1 ; creux t_c : premier t ≥ 13 tel que TI_t < TI_s pour tout
-  s ∈ [t − 12 ; t + 12] ∖ {t} et TI_t ≤ TI_{−1} − 0,5 Δ, cherché tant que TI_{t+12} existe ; à défaut,
-  premier t où |TI_t − (TI_{−1} − Δ)| ≤ 0,1 point ; à défaut, non concluant. Numérateur
-  100 Σ_{t=0}^{t_c+12} (ℓ_t − d_t)/n_a, d_t = ln(y_t/y_{t,c}), ℓ droite de (−1 ; 0) à (t_c + 12 ; d_{t_c+12}) ;
-  dénominateur TI_{−1} − TI_{t_c}, en points ;
+  − 1 en points (x_t stationnaire x_stat, lu sur le registre passé, pour t < 0) ; TI_t, moyenne de x sur
+  [t − 13 ; t + 13] ; **lecture C du pic** (décision du mainteneur M38, 11/12/2026, #244, confirmée sous une
+  raison corrigée le 12/12/2026) : transposition déclarée de Ball, non sa lettre ; sur le banc, TI culmine au
+  pas −9 par une bosse que crée le choc, et le pic est le maximum de TI sur les pas dont la moyenne centrée
+  ne contient que des glissements antérieurs au choc (t ≤ −14, plateau), daté au dernier, t_p = −14,
+  de valeur TI_{t_p} = x_stat ; creux t_c : premier t ≥ 13 tel que TI_t < TI_s pour tout
+  s ∈ [t − 12 ; t + 12] ∖ {t} et TI_t ≤ x_stat − 0,5 Δ, cherché tant que TI_{t+12} existe ; à défaut,
+  premier t où |TI_t − (x_stat − Δ)| ≤ 0,1 point ; à défaut, non concluant. Numérateur
+  100 Σ_{t=t_p+1}^{t_c+12} (ℓ_t − d_t)/n_a, d_t = ln(y_t/y_{t,c}) (d_t = 0 pour t < 0), ℓ droite de (t_p ; 0)
+  à (t_c + 12 ; d_{t_c+12}) ; dénominateur x_stat − TI_{t_c}, en points. **Lecture B**, publiée en
+  robustesse (M38) ; l'outil ne la fait entrer dans aucun verdict : même pic de valeur x_stat, même creux,
+  pic daté et droite ancrée au pas t_p = −1. La lecture A du critère d'origine (pic au pas −1 de valeur
+  TI_{−1}, verdict publié, P454) sort de l'outil ;
 - A = 1/(λ_e λ_w β (1 + π̄₀)), B = (6,5/12)/(λ_w β (1 + π̄₀)), résidu SR_U(H) − A − B ;
 - SR_U^lin : somme de la réponse linéaire de U à l'échelon de π* (forçage par la colonne structurelle de
   π*, `colonnes_hors_spectre`), sur la jacobienne réduite de l'outil de S1 (`outils/linearisation.py`),
@@ -155,7 +162,9 @@ H_MIN = 720
 DEMI_VIES = 20  # H = max(720 ; ⌈20 t½⌉)
 DEMI_FENETRE_TI = 13  # moyenne centrée de 27 tours (9 trimestres de Ball)
 DEMI_FENETRE_CREUX = 12  # 4 trimestres de part et d'autre
-FRACTION_CREUX = 0.5  # TI_{t_c} ≤ TI_{−1} − 0,5 Δ
+PAS_DU_PIC = -(DEMI_FENETRE_TI + 1)  # −14 : dernier pas du plateau de TI, lecture C (M38, #244)
+PAS_DU_PIC_B = -1  # lecture B, publiée en robustesse (M38) ; l'outil ne la fait entrer dans aucun verdict
+FRACTION_CREUX = 0.5  # TI_{t_c} ≤ x_stat − 0,5 Δ
 TOLERANCE_REPLI = 0.1  # point : règle de repli du creux
 FRACTION_H_PRIME = 0.75
 SEUIL_R0 = 1e-12
@@ -183,23 +192,24 @@ SEUIL_PARTIE_IMAGINAIRE = 1e-12
 MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 
 # Courbe SR_Y^Ball(λ) publiée par la dernière exécution de `--grille` (λ, % d'une année de production par
-# point, six décimales), à π̄₀ = 2 %, G′ puis M, tête de la mesure : `TETE_DE_LA_COURBE`, outil du commit
-# `code:` de #163 (exécution du 02/12/2026, 298,6 s ; λ_e passé explicitement à chaque point, la table n'entre
-# pas dans la courbe ; les points 0,20 à 0,60 reproduisent au millionième la courbe du 01/12/2026, tête
-# 90e560b). Aucune remontée de la courbe, aucun contrôle R en échec.
-TETE_DE_LA_COURBE = "2908d7f"  # commit code: de #163 dont l'outil a mesuré la courbe
+# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244), tête de la mesure :
+# `TETE_DE_LA_COURBE`, outil du commit `code:` de #244 (exécution du 11/12/2026, 281,6 s ; λ_e passé
+# explicitement à chaque point, la table n'entre pas dans la courbe). Aucune remontée de la courbe, aucun
+# contrôle R en échec ; la lecture A, recalculée sur les mêmes trajectoires, reproduit au millionième la
+# courbe antérieure (tête 2908d7f, 02/12/2026), qui reste publiée comme trace.
+TETE_DE_LA_COURBE = "a677ec9"  # commit code: de #244 dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
-    (0.20, 15.316529), (0.30, 11.468078), (0.40, 9.270015), (0.50, 7.751701), (0.60, 6.733723),
-    (0.70, 6.020667), (0.80, 5.494450), (0.90, 5.094450), (1.00, 4.765298), (1.10, 4.500255),
-    (1.20, 4.282817), (1.30, 4.091928), (1.40, 3.930925), (1.50, 3.793963), (1.60, 3.668573),
-    (1.70, 3.560428), (1.80, 3.463210), (1.90, 3.375317), (2.00, 3.298482), (2.10, 3.225453),
-    (2.20, 3.161199), (2.30, 3.099579), (2.40, 3.045102), (2.50, 2.994632), (2.60, 2.947764),
-    (2.70, 2.904129), (2.80, 2.863418), (2.90, 2.825354), (3.00, 2.789689), (3.10, 2.757724),
-    (3.20, 2.726173), (3.30, 2.696472), (3.40, 2.668449), (3.50, 2.643190), (3.60, 2.618101),
-    (3.70, 2.594329), (3.80, 2.571788), (3.90, 2.551390), (4.00, 2.530994),
+    (0.20, 14.684266), (0.30, 11.001390), (0.40, 8.893329), (0.50, 7.433543), (0.60, 6.456070),
+    (0.70, 5.772296), (0.80, 5.268139), (0.90, 4.885290), (1.00, 4.570003), (1.10, 4.316295),
+    (1.20, 4.108294), (1.30, 3.925468), (1.40, 3.771366), (1.50, 3.640373), (1.60, 3.520256),
+    (1.70, 3.416750), (1.80, 3.323665), (1.90, 3.239479), (2.00, 3.165965), (2.10, 3.095965),
+    (2.20, 3.034450), (2.30, 2.975347), (2.40, 2.923163), (2.50, 2.874802), (2.60, 2.829881),
+    (2.70, 2.788048), (2.80, 2.749006), (2.90, 2.712496), (3.00, 2.678278), (3.10, 2.647655),
+    (3.20, 2.617369), (3.30, 2.588853), (3.40, 2.561942), (3.50, 2.537722), (3.60, 2.513618),
+    (3.70, 2.490776), (3.80, 2.469112), (3.90, 2.449537), (4.00, 2.429926),
     # contrôle de monotonie M
-    (5.00, 2.373729), (6.00, 2.268239), (7.00, 2.193173), (8.00, 2.136685), (9.00, 2.092940),
-    (10.00, 2.058124), (11.00, 2.029756), (12.00, 2.005775),
+    (5.00, 2.278647), (6.00, 2.176976), (7.00, 2.104514), (8.00, 2.049898), (9.00, 2.007551),
+    (10.00, 1.973812), (11.00, 1.946298), (12.00, 1.923010),
 )
 
 SECTION_CALIBRATION = "tab:calibration"
@@ -207,12 +217,12 @@ SECTION_ANTICIPATION = "sec:banque_centrale-anticipation"
 # (section, grandeur, valeur publiée, fonction de calcul dans l'unité publiée, catégorie) ; catégorie T :
 # trajectoire du moteur depuis l'état initial résolu ; P : paramètre de la table. Deux décimales.
 VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
-    (SECTION_CALIBRATION, "λ_e retenu, par an", "2,7", lambda m: m.parametres["lambda_e"], "P"),
-    (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,50",
+    (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P"),
+    (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
      lambda m: m.sr_u, "T"),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,78",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,86",
      lambda m: m.sr_y, "T"),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,90",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,87",
      lambda m: m.ball.valeur, "T"),
 )
 
@@ -407,9 +417,10 @@ def sr_y(choc: Trajectoire, controle: Trajectoire, fin: int) -> float:
 class Ball:
     t_c: int | None
     regle: str  # « creux local » , « repli », « aucun »
-    ti_pic: float  # TI_{−1}, points
+    pas_du_pic: int  # t_p : −14 sous la lecture C, −1 sous la lecture B
+    ti_pic: float  # TI_{t_p} = x_stat, points
     ti_creux: float  # TI_{t_c}, points
-    denominateur: float  # points
+    denominateur: float  # x_stat − TI_{t_c}, points
     numerateur: float  # % d'une année de production
     part_apres_creux: float  # part du numérateur sur ]t_c ; t_c + 12]
     valeur: float  # % par point
@@ -417,7 +428,8 @@ class Ball:
 
 def inflation_tendancielle(prix: np.ndarray) -> tuple[np.ndarray, float]:
     """(TI_t pour t = −1, …, H − 14 (indice t + 1), x stationnaire), en points ; x_t = (P_t/P_{t−1})^{n_a}
-    − 1, x_t stationnaire pour t < 0 (lu sur P_{−1}/P_{−2})."""
+    − 1, x_t stationnaire pour t < 0 (lu sur P_{−1}/P_{−2}). TI_t = x_stat pour t ≤ −14 (plateau, valeur du
+    pic des lectures C et B), sans calcul."""
     x_stat = 100.0 * ((prix[12] / prix[11]) ** N_A - 1.0)
     x = 100.0 * ((prix[13:] / prix[12:-1]) ** N_A - 1.0)  # t = 0, …, H − 1
     nb = len(x)
@@ -428,9 +440,9 @@ def inflation_tendancielle(prix: np.ndarray) -> tuple[np.ndarray, float]:
     return ti, x_stat
 
 
-def creux(ti: np.ndarray) -> tuple[int | None, str]:
-    """Creux t_c de l'inflation tendancielle (`ti` indexé par t + 1, t = −1, …) : (t_c, règle)."""
-    pic = ti[0]
+def creux(ti: np.ndarray, pic: float) -> tuple[int | None, str]:
+    """Creux t_c de l'inflation tendancielle (`ti` indexé par t + 1, t = −1, …), pic de valeur `pic`
+    (x_stat, lectures C et B) : (t_c, règle)."""
     dernier = len(ti) - 2  # t maximal où TI_t existe
     seuil = pic - FRACTION_CREUX * DELTA * 100.0
     for t in range(DEMI_FENETRE_CREUX + 1, dernier - DEMI_FENETRE_CREUX + 1):
@@ -443,25 +455,38 @@ def creux(ti: np.ndarray) -> tuple[int | None, str]:
     cible = pic - DELTA * 100.0
     for t in range(dernier + 1):
         if abs(ti[t + 1] - cible) <= TOLERANCE_REPLI:
-            return t, "repli (|TI − (TI_−1 − Δ)| ≤ 0,1 point)"
+            return t, "repli (|TI − (x_stat − Δ)| ≤ 0,1 point)"
     return None, "aucun"
 
 
-def sr_y_ball(choc: Trajectoire, controle: Trajectoire) -> Ball:
-    """SR_Y^Ball (§ 2.4 des critères) ; `valeur` NaN si aucun creux, ou si t_c + 12 dépasse la trajectoire."""
-    ti, _ = inflation_tendancielle(choc.prix)
-    t_c, regle = creux(ti)
+def _ball(choc: Trajectoire, controle: Trajectoire, pas_du_pic: int) -> Ball:
+    """SR_Y^Ball, pic de valeur x_stat daté au pas `pas_du_pic` (t_p < 0) : droite de tendance de la
+    production de (t_p ; 0) à (t_c + 12 ; d_{t_c+12}), somme des écarts ℓ_t − d_t sur t = t_p + 1, …,
+    t_c + 12, d_t = 0 avant le choc ; `valeur` NaN si aucun creux, ou si t_c + 12 dépasse la trajectoire."""
+    ti, x_stat = inflation_tendancielle(choc.prix)
+    t_c, regle = creux(ti, x_stat)
     if t_c is None or t_c + DEMI_FENETRE_CREUX >= len(choc.y):
-        return Ball(t_c, regle, ti[0], math.nan, math.nan, math.nan, math.nan, math.nan)
+        return Ball(t_c, regle, pas_du_pic, x_stat, math.nan, math.nan, math.nan, math.nan, math.nan)
     fin = t_c + DEMI_FENETRE_CREUX
     d = np.log(choc.y[:fin + 1] / controle.y[:fin + 1])
-    pente = d[fin] / (fin + 1)
-    ecarts = [pente * (t + 1) - d[t] for t in range(fin + 1)]
+    pente = d[fin] / (fin - pas_du_pic)
+    ecarts = [pente * (t - pas_du_pic) - (d[t] if t >= 0 else 0.0) for t in range(pas_du_pic + 1, fin + 1)]
     numerateur = 100.0 * math.fsum(ecarts) / N_A
-    apres = 100.0 * math.fsum(ecarts[t_c + 1:]) / N_A
-    denominateur = ti[0] - ti[t_c + 1]
-    return Ball(t_c, regle, ti[0], ti[t_c + 1], denominateur, numerateur,
+    apres = 100.0 * math.fsum(ecarts[-DEMI_FENETRE_CREUX:]) / N_A  # t = t_c + 1, …, t_c + 12
+    denominateur = x_stat - ti[t_c + 1]
+    return Ball(t_c, regle, pas_du_pic, x_stat, ti[t_c + 1], denominateur, numerateur,
                 apres / numerateur if numerateur != 0.0 else math.nan, numerateur / denominateur)
+
+
+def sr_y_ball(choc: Trajectoire, controle: Trajectoire) -> Ball:
+    """SR_Y^Ball sous la lecture C du pic (M38, #244) : pic au dernier pas du plateau de TI, t_p = −14."""
+    return _ball(choc, controle, PAS_DU_PIC)
+
+
+def sr_y_ball_b(choc: Trajectoire, controle: Trajectoire) -> Ball:
+    """SR_Y^Ball sous la lecture B, publiée en robustesse (M38) ; l'outil ne la fait entrer dans aucun
+    verdict : pic de valeur x_stat, t_p = −1."""
+    return _ball(choc, controle, PAS_DU_PIC_B)
 
 
 def identite_bc3(traj: Trajectoire, lambda_e: float, fin: int) -> float:
@@ -660,7 +685,8 @@ class Mesure:
     sr_u_prime: float
     sr_y: float
     sr_y_prime: float
-    ball: Ball
+    ball: Ball  # lecture C (M38)
+    ball_b: Ball  # lecture B, publiée en robustesse (M38) ; dans aucun verdict de l'outil
     lineaire: dict
     r0: float  # max |U_{t,c} − U^eq|
     r3_U: float
@@ -686,12 +712,14 @@ def mesurer(pi: float, valeurs: dict | None = None, *, avec_lineaire: bool = Tru
     if any(a is not None for a in arrets.values()):
         nan = math.nan
         return Mesure(pi, p, lec.rayon, t_demi, H, arrets, nan, nan, nan, nan,
-                      Ball(None, "aucun", nan, nan, nan, nan, nan, nan), lineaire, nan, nan, nan, nan,
-                      {}, {}, choc, controle)
+                      Ball(None, "aucun", PAS_DU_PIC, nan, nan, nan, nan, nan, nan),
+                      Ball(None, "aucun", PAS_DU_PIC_B, nan, nan, nan, nan, nan, nan), lineaire, nan, nan,
+                      nan, nan, {}, {}, choc, controle)
     h_prime = math.ceil(FRACTION_H_PRIME * H)
     return Mesure(
         pi, p, lec.rayon, t_demi, H, arrets, sr_u(choc, controle, H), sr_u(choc, controle, h_prime),
-        sr_y(choc, controle, H), sr_y(choc, controle, h_prime), sr_y_ball(choc, controle), lineaire,
+        sr_y(choc, controle, H), sr_y(choc, controle, h_prime), sr_y_ball(choc, controle),
+        sr_y_ball_b(choc, controle), lineaire,
         float(np.max(np.abs(controle.U - p["U_eq"]))), float(abs(choc.U[-1] - controle.U[-1])),
         float(abs(math.log(choc.y[-1] / controle.y[-1]))), identite_bc3(choc, p["lambda_e"], H),
         {T: sr_u(choc, controle, T) for T in TOURS_PARTIELS},
@@ -825,7 +853,8 @@ def point_de_grille(lam: float) -> dict:
     """SR_Y^Ball à λ_e = `lam`, π̄₀ = 2 %, sur H lu par S1 à la branche (sans forme linéaire) ; contrôles
     R0, R1, R3, R4 et creux (`controles`)."""
     m = mesurer(PI_CRITERE, {"lambda_e": lam}, avec_lineaire=False)
-    return {"lambda": lam, "H": m.H, "rayon": m.rayon, "ball": m.ball, "sr_u": m.sr_u, "sr_y": m.sr_y,
+    return {"lambda": lam, "H": m.H, "rayon": m.rayon, "ball": m.ball, "ball_b": m.ball_b, "sr_u": m.sr_u,
+            "sr_y": m.sr_y,
             "arret": any(a is not None for a in m.arrets.values()), "controles": controles(m)}
 
 
@@ -883,11 +912,15 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
     print(f"  k_O = SR_Y/SR_U = {m.sr_y / m.sr_u:.4f} (C6, sans seuil ; coefficient de la loi d'Okun de "
           f"{OKUN_BALL:g} qu'applique Ball, 1994, note 5, p. 170, au ratio de 2,1 points de chômage par point "
           "d'inflation de Blinder, 1987)")
-    bl = m.ball
+    bl, bb = m.ball, m.ball_b
     print(f"  SR_Y^Ball = {_f(bl.valeur)} % d'une année de production par point (Ball, 1994, p. 157 et 160-161, "
-          f"transposée) : t_c = {bl.t_c} ({bl.regle}) ; TI_−1 = {_f(bl.ti_pic, '.6f')} ; TI_tc = "
-          f"{_f(bl.ti_creux, '.6f')} ; dénominateur {_f(bl.denominateur, '.6f')} point ; numérateur "
-          f"{_f(bl.numerateur, '.6f')} % sur [0 ; t_c + 12] ; part après t_c {_f(bl.part_apres_creux, '.4f')}")
+          f"transposée ; lecture C du pic, M38) : pic au pas {bl.pas_du_pic}, TI = x_stat = "
+          f"{_f(bl.ti_pic, '.6f')} ; t_c = {bl.t_c} ({bl.regle}) ; TI_tc = {_f(bl.ti_creux, '.6f')} ; "
+          f"dénominateur {_f(bl.denominateur, '.6f')} point ; numérateur {_f(bl.numerateur, '.6f')} % sur "
+          f"[{bl.pas_du_pic + 1} ; t_c + 12] ; part après t_c {_f(bl.part_apres_creux, '.4f')}")
+    print(f"  SR_Y^Ball, lecture B (robustesse, sans verdict ; pic de valeur x_stat au pas {bb.pas_du_pic}) = "
+          f"{_f(bb.valeur, '.6f')} % (t_c = {bb.t_c} ; numérateur {_f(bb.numerateur, '.6f')} % sur "
+          f"[{bb.pas_du_pic + 1} ; t_c + 12] ; écart à la lecture C {_f(bb.valeur - bl.valeur, '+.6f')})")
     if bl.t_c is not None:
         print(f"  t_c (C6, sans seuil) = {bl.t_c} tours, soit {bl.t_c / 3:.1f} trimestres, en regard des "
               f"{TC_BALL[0]} à {TC_BALL[1]} trimestres des épisodes de Ball (1994, tableau 5.1, p. 167)")
@@ -943,7 +976,8 @@ def executer_defaut(strict: bool) -> int:
             ok_b = all(t for _, t in ctrl_b)
             ecart = mb.sr_u / m.sr_u - 1.0 if ok_b else math.nan
             print(f"  {nom} ×{f:g} = {base * f:g} : H = {mb.H} ; SR_U = {_f(mb.sr_u)} ; écart {ecart:+.4%} ; "
-                  f"SR_Y^Ball = {_f(mb.ball.valeur, '.6f')} % (t_c = {mb.ball.t_c})")
+                  f"SR_Y^Ball = {_f(mb.ball.valeur, '.6f')} % (t_c = {mb.ball.t_c}) ; lecture B "
+                  f"{_f(mb.ball_b.valeur, '.6f')} %")
             for libelle, tenu in ctrl_b:
                 if not tenu:
                     print(f"    [NON TENU] {libelle}")
@@ -1038,11 +1072,12 @@ def executer_grille(strict: bool) -> int:
     courbe, non_concluants = [], []
     for lam in GRILLE + GRILLE_MONOTONIE:
         pt = point_de_grille(lam)
-        bl = pt["ball"]
+        bl, bb = pt["ball"], pt["ball_b"]
         echecs = [libelle for libelle, tenu in pt["controles"] if not tenu]
         print(f"  λ_e = {lam:.2f}{' (M)' if lam in GRILLE_MONOTONIE else ''} : ρ_c = {pt['rayon']:.8f} ; "
               f"H = {pt['H']} ; SR_Y^Ball = {_f(bl.valeur, '.6f')} % (t_c = {bl.t_c}, {bl.regle}, dénominateur "
-              f"{_f(bl.denominateur, '.4f')}) ; SR_U = {_f(pt['sr_u'])} ; SR_Y = {_f(pt['sr_y'])}"
+              f"{_f(bl.denominateur, '.4f')}) ; lecture B {_f(bb.valeur, '.6f')} % ; SR_U = {_f(pt['sr_u'])} ; SR_Y = "
+              f"{_f(pt['sr_y'])}"
               + "".join(f" ; NON TENU : {e}" for e in echecs), flush=True)
         if pt["arret"] or echecs or not math.isfinite(bl.valeur):
             non_concluants.append(lam)

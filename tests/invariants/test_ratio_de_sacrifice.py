@@ -16,7 +16,9 @@ par `outils/ratio_de_sacrifice.py` (`mesurer`), chargé par son chemin. Seuils d
 
 Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 à T3 (non concluant sinon) ;
 les valeurs liées au texte (`VALEURS_PUBLIEES` de l'outil, catégorie T) sont reproduites à la précision
-publiée (deux décimales), sur la même mesure.
+publiée (deux décimales), sur la même mesure, une valeur par cas ; une valeur changée avant sa
+republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la republie (`_REPUBLIEES`,
+vide depuis la republication à λ_e = 2,5 : #244 et #257, M38).
 """
 
 import importlib.util
@@ -77,8 +79,8 @@ def test_t2_prime_signe(outil, mesure, publier):
     assert mesure.sr_u > 0.0
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#163 : non tenu au critère du 01/12/2026 (2,5729 < 2,6213) : clause mal "
-                   "posée, le cumul oscille sous la paire dominante complexe ; correction prospective T2′")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#163 : non tenu au critère du 01/12/2026 "
+                   "(2,6567 < 2,7068 à λ_e = 2,5 ; 2,5729 < 2,6213 à 2,7) : clause mal posée, le cumul oscille sous la paire dominante complexe ; correction prospective T2′")
 def test_t2_profil_critere_du_1er_decembre(outil, mesure):
     """Ancienne clause de profil de T2 (critère du 01/12/2026), gardée comme trace : SR_U partiel à 720 tours
     > SR_U partiel à 120 tours."""
@@ -96,14 +98,26 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
     assert abs(ecart) <= outil.SEUIL_T3
 
 
-def test_valeurs_liees_au_texte_reproduites(outil, mesure):
+# Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
+# commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie.
+_REPUBLIEES: dict[str, str] = {}
+
+
+def test_valeurs_liees_au_texte_au_nombre_de_quatre(outil):
+    assert len(outil.VALEURS_PUBLIEES) == 4
+    assert set(_REPUBLIEES) <= {grandeur for _, grandeur, *_ in outil.VALEURS_PUBLIEES}
+
+
+@pytest.mark.parametrize("indice", [
+    pytest.param(i, id=grandeur, marks=[pytest.mark.xfail(strict=True, raises=AssertionError,
+                                                          reason=_REPUBLIEES[grandeur])]
+                 if grandeur in _REPUBLIEES else [])
+    for i, (_, grandeur, *_) in enumerate(_charger(
+        "ratio_de_sacrifice", RACINE / "outils" / "ratio_de_sacrifice.py").VALEURS_PUBLIEES)])
+def test_valeurs_liees_au_texte_reproduites(outil, mesure, indice):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
     de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`)."""
-    assert len(outil.VALEURS_PUBLIEES) == 4
-    ecarts = []
-    for _, grandeur, publie, fonction, _ in outil.VALEURS_PUBLIEES:
-        valeur = fonction(mesure)
-        ecart, seuil, ok = outil.comparer(publie, valeur)
-        if not ok or not math.isfinite(valeur):
-            ecarts.append((grandeur, publie, valeur, ecart, seuil))
-    assert ecarts == []
+    _, grandeur, publie, fonction, _ = outil.VALEURS_PUBLIEES[indice]
+    valeur = fonction(mesure)
+    ecart, seuil, ok = outil.comparer(publie, valeur)
+    assert ok and math.isfinite(valeur), (grandeur, publie, valeur, ecart, seuil)

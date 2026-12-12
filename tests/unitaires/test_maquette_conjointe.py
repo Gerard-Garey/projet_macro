@@ -259,18 +259,59 @@ CAUSES_SANS_OBJET = {
 VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 
 
-def test_ensemble_des_ecarts_fige(maquette):
+# Chiffres en écart depuis λ_e = 2,5 (M38, #257), avant leur republication (P242), liste exacte par famille ; chaque
+# famille est en échec attendu strict jusqu'au commit docs: qui la republie (rang 6 de la ligne 15 quater), puis
+# rejoint le reste du relevé. Un écart hors de ces listes fait échouer la famille « reste », sans marque. Vide depuis
+# le rang 6 de la ligne 15 quater : 258_socle, 259_finances_c62 et 259_fiches, republiées par les commits docs: de
+# #258 et #259, ont rejoint le reste.
+ECARTS_EN_ATTENTE: dict[str, tuple[frozenset[str], str]] = {}
+
+
+@pytest.fixture(scope="module")
+def releve_affiche(maquette):
+    """Relevé de la maquette et sa sortie texte, calculés une fois pour les familles de `test_ensemble_des_ecarts_fige`."""
+    r = maquette.calculer()
+    sortie = io.StringIO()
+    maquette.afficher(r, sortie)
+    return r, sortie.getvalue()
+
+
+@pytest.mark.parametrize("famille", ["reste"] + [
+    pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
+    for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
+def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     """Liste exacte : 9 chiffres non reproduits sur 186, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 8 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
-    table T1, sont reproduits."""
-    r = maquette.calculer()
+    table T1, sont reproduits. Vérifié par famille : chaque famille de `ECARTS_EN_ATTENTE` sur ses seuls chiffres,
+    « reste » sur tous les autres et sur les contrôles d'ensemble."""
+    r, texte = releve_affiche
+    tous = {x["ident"] for x in r["releve"]}
+    en_attente = set().union(*(idents for idents, _ in ECARTS_EN_ATTENTE.values()))
+    univers = tous - en_attente if famille == "reste" else ECARTS_EN_ATTENTE[famille][0]
+    assert univers <= tous
+    if famille != "reste":
+        # État entier de la famille avant tout contrôle : tout en écart (marque) ou tout reproduit (XPASS) ; un
+        # état partiel échoue hors de la marque (Failed, pas AssertionError).
+        en_ecart = {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers
+        if en_ecart and en_ecart != univers:
+            pytest.fail(f"famille {famille} partiellement en écart : {sorted(en_ecart)} sur {sorted(univers)}")
+    assert {x["ident"] for x in r["releve"] if not x["reproduit"]} & univers == NON_REPRODUITS_ATTENDUS & univers
+    assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers == ECARTS_ATTENDUS & univers
+    assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} & univers == SANS_OBJET_M34 & univers
+    bilan = texte.splitlines()[-1]
+    nombre, liste = re.search(r"(\d+) écarts : (.*?) ; ", bilan).groups()
+    publies = [] if liste == "aucun" else liste.split(", ")
+    assert int(nombre) == len(publies) and set(publies) & univers == ECARTS_ATTENDUS & univers
+    # L'écart connu est visible dans la sortie texte et dans le JSON, jamais masqué par une exclusion.
+    lignes_ecart = [l.split()[0] for l in texte.splitlines() if "ÉCART" in l]
+    assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
+    if famille != "reste":
+        return
     assert len(r["releve"]) == 186
     assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
-    assert {x["ident"] for x in r["releve"] if not x["reproduit"]} == NON_REPRODUITS_ATTENDUS
-    assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} == ECARTS_ATTENDUS
-    assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} == SANS_OBJET_M34
+    assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
     par_ident = {x["ident"]: x for x in r["releve"]}
     assert set(CAUSES_SANS_OBJET) == SANS_OBJET_M34
     for ident, debut in CAUSES_SANS_OBJET.items():
@@ -280,14 +321,7 @@ def test_ensemble_des_ecarts_fige(maquette):
         assert par_ident[ident]["justification"].endswith(f"en vigueur : {en_vigueur}")
         assert par_ident[en_vigueur]["verdict"] == "reproduit"
         assert par_ident[en_vigueur]["remesure"] == par_ident[ident]["remesure"]  # même grandeur remesurée
-    sortie = io.StringIO()
-    maquette.afficher(r, sortie)
-    bilan = sortie.getvalue().splitlines()[-1]
-    assert f"{len(ECARTS_ATTENDUS)} écarts : {', '.join(sorted(ECARTS_ATTENDUS))}" in bilan
     assert "1 valeurs d'origine : instabilite17.a.n_a4.hausse" in bilan
-    # L'écart connu est visible dans la sortie texte et dans le JSON, jamais masqué par une exclusion.
-    lignes_ecart = [l for l in sortie.getvalue().splitlines() if "ÉCART" in l]
-    assert [l.split()[0] for l in lignes_ecart] == sorted(ECARTS_ATTENDUS)
     assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
 
@@ -627,15 +661,17 @@ def test_verdicts_des_deux_grilles(maquette):
 # π̄ = 0, 2,89e−3 à 2 %, 1,05e−2 à 10 %). L'amas compte 8 racines dans J et J_var aux six cas, à E2 comme à E3.
 # Toutes les autres racines sont appariées à `TOL_APPARIEMENT` ; `TOL_RACINE_MULTIPLE` (1e−7) reste réservé au
 # comptage des racines en 1/Γ̄ retirées (décision du mainteneur du 01/12/2026, #243). Pire appariement à λ_e de la
-# table (2,7, #163 sous Ball (1994)), h = 1e−6 : à π̄ = 0, 9,85e−8 (hausse) et 1,091e−7 (baisse), sur les paires
-# 0,148 ± 0,270i et 0,109 ± 0,283i (module ≈ 0,30) ; 2,5e−8 à 2 % ; 8,3e−9 à 10 % ; marge 9,17 sous
-# `TOL_APPARIEMENT` (mesures du 02/12/2026 ; à λ_e = 0,30 : 9,74e−8 et 1,015e−7 à π̄ = 0, marge 9,85 ; à
+# table (2,5, décision M38), h = 1e−6 : à π̄ = 0, 1,016e−7 (hausse) et 1,116e−7 (baisse), sur les paires
+# 0,152 ± 0,272i et 0,116 ± 0,288i (module ≈ 0,31) ; 3,0e−8 à 2 % ; 3,0e−9 à 10 % ; marge 8,96 sous
+# `TOL_APPARIEMENT` (mesures du 12/12/2026, #258 ; à λ_e = 2,7, #163 sous Ball (1994) : 9,85e−8 et 1,091e−7 à
+# π̄ = 0, 2,5e−8 à 2 %, 8,3e−9 à 10 %, marge 9,17, mesures du 02/12/2026 ; à λ_e = 0,30 : 9,74e−8 et 1,015e−7 à π̄ = 0, marge 9,85 ; à
 # λ_e = 0,2 : 9,60e−8 et 9,86e−8, et non 9,36e−8 et 9,78e−8 publiés le 17/11/2026, écart non expliqué). C'est du bruit des différences finies, sensible au pas (à π̄ = 0,
 # baisse, λ_e = 0,30 : 2,1e−8 à `PAS_RELATIF` = 1e−5, 2,8e−6 à 1e−7 ; mesures de `macro` et de `monnaie`), J et
 # J_var ayant le même spectre hors des racines retirées.
 SEUIL_AMAS_NUL = 1e-5
 RACINES_DE_L_AMAS_NUL = 8
-# Décision du mainteneur du 01/12/2026 (#243) : 9,17 fois le pire écart mesuré (1,091e−7 à λ_e = 2,7), 470 fois sous la plus petite
+# Décision du mainteneur du 01/12/2026 (#243) : 8,96 fois le pire écart mesuré (1,116e−7 à λ_e = 2,5 ; 9,17 fois
+# 1,091e−7 à λ_e = 2,7), 470 fois sous la plus petite
 # distance entre racines distinctes de J_var hors amas nul et hors 1/Γ̄ (4,77e−4, mesure de `monnaie`, douze cas) :
 # l'appariement glouton ne peut confondre deux racines distinctes.
 TOL_APPARIEMENT = 1e-6
@@ -899,9 +935,9 @@ def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     m = maquette.marge_conjointe()
     f = m["facteur"]
     sur_1_2 = maquette.frontiere(lambda x: maquette.rayon_c(maquette._ensemble(x)), 1.0, 2.0)
-    # 1,7444 à λ_e = 2,7 (#163 sous Ball, 1994) ; 1,7110 à λ_e = 0,30 ; 1,7015 à λ_e = 0,2 ; 1,7013 sous BC2
-    # arithmétique
-    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7444
+    # 1,7542 à λ_e = 2,5 (M38, #257) ; 1,7444 à λ_e = 2,7 (#163 sous Ball, 1994) ; 1,7110 à λ_e = 0,30 ; 1,7015 à
+    # λ_e = 0,2 ; 1,7013 sous BC2 arithmétique
+    assert abs(f - sur_1_2) <= 1e-12 and round(f, 4) == 1.7542
     base, ens = maquette.parametres_socle(0.02), maquette._ensemble(1.5)
     modifies = {c.name for c in dataclasses.fields(base) if getattr(base, c.name) != getattr(ens, c.name)}
     assert modifies == set(maquette.GAINS_ENSEMBLE) == {"beta", "a_pi", "eta_r"}

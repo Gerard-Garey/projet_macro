@@ -91,8 +91,8 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
     (SECTION, "choc R : pas d'annulation, pas", "354", lambda m: m.conv1.annulation, "T"),
     (SECTION, "choc R : dépassement, % de l'écart initial", "12", lambda m: m.conv1.depassement, "T"),
     (SECTION, "choc R : pas du dépassement, pas", "590", lambda m: m.pas_du_depassement, "T"),
-    (SECTION, "choc A : pas du pic, pas", "42", lambda m: m.pic, "T"),
-    (SECTION, "choc A : réduction 120 tours après le pic, %", "83,5", lambda m: m.reduction_apres_le_pic, "T"),
+    (SECTION, "choc A : pas du pic, pas", "43", lambda m: m.pic, "T"),
+    (SECTION, "choc A : réduction 120 tours après le pic, %", "83,3", lambda m: m.reduction_apres_le_pic, "T"),
 )
 
 
