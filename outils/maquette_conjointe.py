@@ -1857,8 +1857,8 @@ def releve() -> list[Chiffre]:
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
                 lambda pi=pi: phi_star(pi), ou=impots + ecartees + fiche9 + calib + socle_fp)
-    table_phi = {0.02: ("1,000969", "1,000569", "0,999974", "0,998995", "0,997026"),
-                 0.10: ("1,010017", "1,008341", "1,005765", "1,000716", "0,997449")}
+    table_phi = {0.02: ("1,000968", "1,000569", "0,999976", "0,998997", "0,997027"),
+                 0.10: ("1,009982", "1,008316", "1,005752", "1,000715", "0,997449")}
     for pi, pubs in table_phi.items():
         for phi, pub in zip(PHI_TABLE + (1.0,), pubs):
             ajouter(f"finances.rayon.phi{phi:g}.pi{pi:g}", pub, "rayon", "socle",
@@ -1866,7 +1866,7 @@ def releve() -> list[Chiffre]:
                     + ("" if phi == 0.0 else " ; valeur de la fiche 9, republiée à la table T1 le 17/11/2026"),
                     lambda pi=pi, phi=phi: rayon_phi(pi, phi),
                     ou=fiche9 + (impots if phi == 0.0 else ()) + (calib + socle_fp if (pi, phi) == (0.02, 0.0) else ()))
-    for pi, pub in ((0.02, "0,998995"), (0.10, "1,000716")):
+    for pi, pub in ((0.02, "0,998997"), (0.10, "1,000715")):
         ajouter(f"finances.rayon.phi0.5.pi{pi:g}.specification", pub, "rayon", "socle",
                 f"couverture φ = 0,5 (E4), π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
                 lambda pi=pi: rayon_phi(pi, 0.5), ou=impots)
@@ -1878,7 +1878,7 @@ def releve() -> list[Chiffre]:
     # indicative (381,6 et 382, son arrondi) et
     # sous la forme (A) de BC2 (778,4) y sont barrées, et « 381 », mesure du moteur à la calibration indicative, est
     # exclu (`EXCLUS`).
-    for pi, pub, motif in ((0.02, "715,8", "715,8"), (0.10, "70", "double en 70")):
+    for pi, pub, motif in ((0.02, "716,3", "716,3"), (0.10, "70", "double en 70")):
         ajouter(f"finances.doublement.phi0.pi{pi:g}", pub, "doublement", "socle",
                 f"ln 2/ln du rayon à φ = 0, π̄ = {pi:.0%} (pays joué, lecture (c))",
                 lambda pi=pi: doublement(rayon_phi(pi, 0.0)), motif=motif, ou=impots)
@@ -1887,19 +1887,19 @@ def releve() -> list[Chiffre]:
     # 1,0100169, 1,004963, 1,000364 et 0,0909 (λ_e = 2,7) sont relevés plus bas avec la fiche de calibration qui les
     # cite aussi ; 0,244, 0,604, 1,000969 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues
     # (`EXCLUS`).
-    ajouter("c62.periode.phi0.pi0.02", "3958", "période", "socle",
+    ajouter("c62.periode.phi0.pi0.02", "3961", "période", "socle",
             "2π/|arg λ| de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
-            lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1], motif="3\\,958",
+            lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1], motif="3\\,961",
             ou=socle_fp)
     ajouter("c62.doublement.phi0.pi0.02", "716", "doublement", "socle",
             "ln 2/ln du rayon à φ = 0, π̄ = 2 % (enveloppe), en tours", lambda: doublement(rayon_phi(0.02, 0.0)),
             motif="716", ou=socle_fp + fiche9)
     ajouter("c62.doublement.phi0.pi0.1", "70", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
             lambda: doublement(rayon_phi(0.10, 0.0)), motif="70 tours", ou=socle_fp + fiche9)
-    ajouter("c62.rayon.phi0.pi0", "0,999268", "rayon", "socle",
+    ajouter("c62.rayon.phi0.pi0", "0,999270", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ de la table, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.0, 0.0), ou=socle_fp)
-    ajouter("c62.rayon.phi0.pi0.zeta2", "1,001689", "rayon", "socle",
+    ajouter("c62.rayon.phi0.pi0.zeta2", "1,001688", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ = 2, pire des deux régimes, lecture (c)",
             lambda: rayon_phi_zeta(0.0, 0.0, 2.0), ou=socle_fp)
     # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
@@ -1956,13 +1956,13 @@ def releve() -> list[Chiffre]:
     ajouter("fiches.socle.argument.phi0.pi0.02", "0,0909", "argument", "socle",
             "|arg λ| en degrés de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
             lambda: argument_dominant(replace(parametres_socle(0.02), phi=0.0)), ou=calib + socle_fp)
-    for pi, pubs in ((0.02, ("1,004963", "1,000364")), (0.10, ("1,011596", "1,003788"))):
+    for pi, pubs in ((0.02, ("1,004956", "1,000370")), (0.10, ("1,011554", "1,003779"))):
         for zeta, pub in zip((2.0, 20.0), pubs):
             ajouter(f"fiches.finances.rayon.phi0.pi{pi:g}.zeta{zeta:g}", pub, "rayon", "socle",
                     f"couverture φ = 0, ζ = {zeta:g}, π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
                     lambda pi=pi, zeta=zeta: rayon_phi_zeta(pi, 0.0, zeta),
                     ou=calib + (socle_fp if pi == 0.02 else ()))
-    ajouter("fiches.finances.rayon.phi0.pi0.1.sept_decimales", "1,0100169", "rayon", "socle",
+    ajouter("fiches.finances.rayon.phi0.pi0.1.sept_decimales", "1,0099817", "rayon", "socle",
             "couverture φ = 0, π̄ = 10 %, pire des deux régimes, lecture (c), sept décimales",
             lambda: rayon_phi(0.10, 0.0), ou=calib + socle_fp)
     ajouter("fiches.finances.doublement.phi0.pi0.1.ans", "5,8", "doublement", "socle",
@@ -2239,31 +2239,27 @@ EXCLUS: dict[tuple[str, str], str] = {
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
     # Mesures du moteur à λ_e = 2,7 (#163, calé sous Ball (1994) ; publiées par `tests/invariants/test_socle_complet.py`),
     # republiées avec les chiffres de la maquette ; celles à λ_e = 0,30 et 0,2 sont barrées.
-    ("sec:finances_publiques-conditions", "1,0009688"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "0,0910"): "argument mesuré sur le moteur en régime linéaire, en degrés, "
-                                                     "non sur la maquette (0,0909)",
-    ("sec:finances_publiques-conditions", "3957"): "période mesurée sur le moteur, non sur la maquette (3958)",
-    ("sec:finances_publiques-conditions", "3,7"): "résidu relatif de l'identification sur le moteur (3,7e−10)",
-    ("sec:finances_publiques-conditions", "1,0100205"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "4,9"): "résidu relatif de l'identification sur le moteur (4,9e−8)",
-    ("sec:finances_publiques-conditions", "3,6"): "écart en module entre moteur et maquette à 10 % (3,6e−6)",
+    ("sec:finances_publiques-conditions", "1,0009681"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "3960"): "période mesurée sur le moteur, non sur la maquette (3961)",
+    ("sec:finances_publiques-conditions", "3,8"): "résidu relatif de l'identification sur le moteur (3,8e−10)",
+    ("sec:finances_publiques-conditions", "1,0099851"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "5,2"): "résidu relatif de l'identification sur le moteur (5,2e−8)",
+    ("sec:finances_publiques-conditions", "3,4"): "écart en module entre moteur et maquette à 10 % (3,4e−6)",
     ("sec:finances_publiques-conditions", "1,5"): "valeur de ti au pas 571 du moteur (1,5e−281), mesure de macro",
-    ("sec:finances_publiques-conditions", "923,75"): "calcul du décalage de l'arrêt, ln(10^4)/ln ρ, sur le moteur",
-    ("sec:finances_publiques-conditions", "571,25"): "arrêt prédit du moteur au choc de 1 % (1 495 − 923,75)",
-    ("sec:finances_publiques-conditions", "2,50"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,50e−3)",
-    ("sec:finances_publiques-conditions", "4,61"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,61e−3)",
-    ("sec:finances_publiques-conditions", "4,48"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,48e−2)",
-    ("sec:finances_publiques-conditions", "1,657"): "maximum de |Δi_CB| sur le moteur, choc de 1 %, pas 452 à 571",
+    ("sec:finances_publiques-conditions", "927,0"): "calcul du décalage de l'arrêt, ln(10^4)/ln ρ, sur le moteur",
+    ("sec:finances_publiques-conditions", "574,0"): "arrêt prédit du moteur au choc de 1 % (1 501 − 927,0)",
+    ("sec:finances_publiques-conditions", "2,49"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,49e−3)",
+    ("sec:finances_publiques-conditions", "4,59"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,59e−3)",
+    ("sec:finances_publiques-conditions", "4,38"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (4,38e−2)",
+    ("sec:finances_publiques-conditions", "1,652"): "maximum de |Δi_CB| sur le moteur, choc de 1 %, pas 455 à 574",
     ("sec:finances_publiques-conditions", "0,10"): "entrée : ϑ de la variante où le signe bascule",
     # Lignes de fiches de `LIGNES_FICHES` (#116) : clé (fichier, nombre).
     ("docs/blocs/finances_publiques.md", "0,1"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,25"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,5"): "entrée : couverture φ",
-    ("docs/blocs/calibration.md", "1,0009688"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,7), non de "
+    ("docs/blocs/calibration.md", "1,0009681"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
                                                 "la maquette",
-    ("docs/blocs/calibration.md", "0,0910"): "argument mesuré sur le moteur en régime linéaire, en degrés, non sur la "
-                                             "maquette (0,0909)",
-    ("docs/blocs/calibration.md", "1,0100205"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,7), non de "
+    ("docs/blocs/calibration.md", "1,0099851"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
                                                 "la maquette",
     ("docs/blocs/calibration.md", "1,0008907"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
     ("docs/blocs/calibration.md", "1,0082166"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
