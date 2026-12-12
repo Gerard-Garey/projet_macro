@@ -18,7 +18,7 @@ Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 
 les valeurs liées au texte (`VALEURS_PUBLIEES` de l'outil, catégorie T) sont reproduites à la précision
 publiée (deux décimales), sur la même mesure, une valeur par cas ; une valeur changée avant sa
 republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la republie (`_REPUBLIEES` :
-SR_Y^Ball, lecture C du pic, #244 ; λ_e retenu, SR_U(H) et SR_Y(H), λ_e porté à 2,5, #257).
+λ_e retenu, SR_U(H) et SR_Y(H), λ_e porté à 2,5, #257).
 """
 
 import importlib.util
@@ -107,9 +107,6 @@ _REPUBLIEES = {
         "#257 : SR_U(H) à λ_e = 2,5 (M38) ; valeur publiée à λ_e = 2,7, republiée par le commit docs: de #257"),
     "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %": (
         "#257 : SR_Y(H) à λ_e = 2,5 (M38) ; valeur publiée à λ_e = 2,7, republiée par le commit docs: de #257"),
-    "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %": (
-        "#244 : SR_Y^Ball sous la lecture C du pic (M38) ; valeur publiée sous la lecture A, republiée par le "
-        "commit docs: de #244"),
 }
 
 
