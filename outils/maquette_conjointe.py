@@ -1013,8 +1013,9 @@ GAINS_ENSEMBLE = ("beta", "a_pi", "eta_r")
 # est inchangée, la bissection ne lisant à la borne haute que le côté de 1. À λ_e = 0,30 (#163, rang 4), la frontière
 # du pire des deux régimes vaut 2,7965 (hausse) ; le régime de baisse ne passe plus 1 sur [1 ; 2,9] : sa frontière
 # est publiée sans passage (`MARGE_SANS_PASSAGE`, décision du mainteneur du 01/12/2026), l'intervalle n'est pas élargi.
-# À λ_e = 2,7 (#163 sous Ball, 1994, PR #240), aucun des deux régimes ne passe 1 sur [1 ; 2,9] (rayon du pire à 2,9 :
-# 0,998188) : la marge du pire est publiée « ≥ 2,9 (domaine de a_π) » (`MARGE_SANS_PASSAGE`, amendement C5).
+# À λ_e = 2,5 (M38, #258), comme à 2,7 (#163 sous Ball, 1994, PR #240), aucun des deux régimes ne passe 1 sur
+# [1 ; 2,9] (rayon du pire à 2,9 : 0,998188) : la marge du pire est publiée « ≥ 2,9 (domaine de a_π) »
+# (`MARGE_SANS_PASSAGE`, amendement C5).
 BORNES_MARGE = (1.0, 2.9)
 
 
@@ -1873,8 +1874,8 @@ def releve() -> list[Chiffre]:
     ajouter("finances.rayon.phi0.5.pi0.1.ecartees", "1,0007", "rayon", "socle",
             "couverture φ = 0,5 (E4), π̄ = 10 %, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.10, 0.5), motif="rayon 1,0007", ou=ecartees)
-    # À 2 %, la spécification publie le temps de la maquette avec une décimale (715,8 à λ_e = 2,7, #163 sous Ball,
-    # 1994, recalculé depuis le rayon ; 770,2 à λ_e = 0,30) ; ses valeurs à λ_e = 0,2 (800,6), à la calibration
+    # À 2 %, la spécification publie le temps de la maquette avec une décimale (716,3 à λ_e = 2,5, M38, #258,
+    # recalculé depuis le rayon) ; ses valeurs à λ_e = 2,7 (715,8), 0,30 (770,2) et 0,2 (800,6), à la calibration
     # indicative (381,6 et 382, son arrondi) et
     # sous la forme (A) de BC2 (778,4) y sont barrées, et « 381 », mesure du moteur à la calibration indicative, est
     # exclu (`EXCLUS`).
@@ -1884,7 +1885,7 @@ def releve() -> list[Chiffre]:
                 lambda pi=pi: doublement(rayon_phi(pi, 0.0)), motif=motif, ou=impots)
 
     # sec:finances_publiques-conditions, pays joué, C62 ligne (b) (#116) : maquette sous φ = 0, pire des deux régimes.
-    # 1,0100169, 1,004963, 1,000364 et 0,0909 (λ_e = 2,7) sont relevés plus bas avec la fiche de calibration qui les
+    # 1,0099817, 1,004956, 1,000370 et 0,0909 (λ_e = 2,5) sont relevés plus bas avec la fiche de calibration qui les
     # cite aussi ; 0,244, 0,604, 1,000969 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues
     # (`EXCLUS`).
     ajouter("c62.periode.phi0.pi0.02", "3961", "période", "socle",
@@ -1905,7 +1906,7 @@ def releve() -> list[Chiffre]:
     # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
     # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; republiée en 8,48 au rang 9 de la
     # ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026), 8,76 barré ; 8,22 à λ_e = 0,30 (#163), 8,48 barré ;
-    # 7,74 à λ_e = 2,7 (#163 sous Ball, 1994, PR #240).
+    # 7,74 à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), inchangé à λ_e = 2,5 (M38, #258).
     ajouter("c62.zeta_bascule.pi0.02", "7{,}74", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
             "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp)
@@ -2235,10 +2236,10 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-impots", "0,05"): "pas d'une grille de balayage citée auparavant, en point",
     ("sec:finances_publiques-impots", "381"): "temps de doublement à 2 % mesuré sur le moteur en régime linéaire à "
                                               "la calibration indicative, non un chiffre de la maquette (le sien, "
-                                              "381,6, est barré ; en vigueur : 770,2, relevé)",
+                                              "381,6, est barré ; en vigueur : 716,3, relevé)",
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
-    # Mesures du moteur à λ_e = 2,7 (#163, calé sous Ball (1994) ; publiées par `tests/invariants/test_socle_complet.py`),
-    # republiées avec les chiffres de la maquette ; celles à λ_e = 0,30 et 0,2 sont barrées.
+    # Mesures du moteur à λ_e = 2,5 (M38, #258 ; publiées par `tests/invariants/test_socle_complet.py`), republiées
+    # avec les chiffres de la maquette ; celles à λ_e = 2,7, 0,30 et 0,2 sont barrées.
     ("sec:finances_publiques-conditions", "1,0009681"): "mesure du moteur en régime linéaire, non de la maquette",
     ("sec:finances_publiques-conditions", "3960"): "période mesurée sur le moteur, non sur la maquette (3961)",
     ("sec:finances_publiques-conditions", "3,8"): "résidu relatif de l'identification sur le moteur (3,8e−10)",
@@ -2273,9 +2274,9 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/calibration.md", "0,586"): "frontière en ν_H à la calibration indicative, disparue à la table T1 "
                                             "(sans objet au relevé : `instabilite17.frontiere_nu_H`)",
     # 0,604, frontière en h à la calibration indicative disparue à la table T1 (sans objet au relevé :
-    # `instabilite17.frontiere_h`), a la même valeur publiée que φ* à 10 % (`finances.phi_star.pi0.1`, λ_e = 2,7,
-    # #163), relevé dans cette fiche : la clé (fiche, nombre) ne peut ni l'exclure ni l'en distinguer. Il est exclu
-    # sur sa seule ligne (`EXCLUS_LIGNES`), et φ* ne se lit plus que là où il est écrit.
+    # `instabilite17.frontiere_h`), a la même valeur publiée que φ* à 10 % (`finances.phi_star.pi0.1`, λ_e = 2,5,
+    # M38, comme à 2,7, #163), relevé dans cette fiche : la clé (fiche, nombre) ne peut ni l'exclure ni l'en
+    # distinguer. Il est exclu sur sa seule ligne (`EXCLUS_LIGNES`), et φ* ne se lit plus que là où il est écrit.
     ("docs/blocs/calibration.md", "0,924"): "μ̄ seul changé depuis la calibration indicative : variante que la "
                                             "maquette ne publie pas (sonde du constat de #168)",
     ("docs/blocs/calibration.md", "0,930"): "μ̄ seul changé depuis la calibration indicative : variante que la "

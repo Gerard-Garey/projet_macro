@@ -27,8 +27,10 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
   y : production réalisée (u.v. par pas) ; k_O = SR_Y/SR_U, sans seuil ;
 - SR_Y^Ball : définition de L. Ball (1994, p. 157 et 160-161) transposée (§ 2.4 des critères, C1) : x_t = (P_t/P_{t−1})^{n_a}
   − 1 en points (x_t stationnaire x_stat, lu sur le registre passé, pour t < 0) ; TI_t, moyenne de x sur
-  [t − 13 ; t + 13] ; **lecture C du pic** (décision du mainteneur M38, 11/12/2026, #244 ; Ball, NBER WP
-  4306, 1993, p. 4 et 6 : le pic est le maximum de TI) : pic daté au dernier pas du plateau de TI, t_p = −14,
+  [t − 13 ; t + 13] ; **lecture C du pic** (décision du mainteneur M38, 11/12/2026, #244, confirmée sous une
+  raison corrigée le 12/12/2026) : transposition déclarée de Ball, non sa lettre ; sur le banc, TI culmine au
+  pas −9 par une bosse que crée le choc, et le pic est le maximum de TI sur les pas dont la moyenne centrée
+  ne contient que des glissements antérieurs au choc (t ≤ −14, plateau), daté au dernier, t_p = −14,
   de valeur TI_{t_p} = x_stat ; creux t_c : premier t ≥ 13 tel que TI_t < TI_s pour tout
   s ∈ [t − 12 ; t + 12] ∖ {t} et TI_t ≤ x_stat − 0,5 Δ, cherché tant que TI_{t+12} existe ; à défaut,
   premier t où |TI_t − (x_stat − Δ)| ≤ 0,1 point ; à défaut, non concluant. Numérateur
