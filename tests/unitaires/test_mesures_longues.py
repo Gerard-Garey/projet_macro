@@ -400,6 +400,63 @@ def test_valeur_non_finie_de_e8b_est_un_arret_sans_verdict(ml):
     assert ml.statut_e8b(p, p, 2e-3, 2e-3, math.inf) == (p, True)  # κ = +∞ (E(T) = 0) admis
 
 
+def test_kappa_d_une_enveloppe_non_finie_est_nan(ml):
+    """Une enveloppe non finie (±∞ ou NaN), l'autre finie, nulle ou non : κ = NaN, jamais une
+    exception ni ±∞ (important de `/code-review`, mineur d'`audit`, revue finale du rang 8) ;
+    E(T) = 0 face à une enveloppe finie reste +∞, admis. Mutations tuées : contrôle de finitude
+    retiré (`log2(0)` lève `ValueError`, ou E = 0 face à NaN donne ±∞)."""
+    racine = ml.Racine(10.0, None, "artificielle")
+    for nf in (math.inf, -math.inf, math.nan):
+        for fini in (0.0, 1.0):
+            assert math.isnan(ml.taux_kappa(nf, fini, racine)), (nf, fini)
+            assert math.isnan(ml.taux_kappa(fini, nf, racine)), (fini, nf)
+    assert ml.taux_kappa(0.0, 1.0, racine) == math.inf
+    assert ml.taux_kappa(1.0, 0.0, racine) == -math.inf
+
+
+def test_nan_dans_la_fenetre_d_enveloppe_de_s2_est_un_arret(ml):
+    """S2 : un NaN de la série dans la fenêtre d'une seule des deux enveloppes, l'autre exactement
+    nulle (série constante), donne κ = NaN et « arrêt sans verdict (valeur non finie) », jamais un
+    statut ; une enveloppe infinie face à une finie non nulle aussi, sans exception. Mutation tuée :
+    contrôle de finitude de `taux_kappa` retiré."""
+    racine = ml.Racine(10.0, None, "artificielle")
+    T = 400
+    Tp = T - racine.D
+    # E(T) lit [T − W − ℓ ; T] = [340 ; 400], E(T′) lit [290 ; 350] (D = W = 50, ℓ = 10).
+    for t_nan in (T - 1, Tp - racine.W):  # fenêtre de E(T) seule, puis de E(T′) seule
+        v = np.full(T + 1, 0.5)
+        v[t_nan] = math.nan
+        a = ml.arrivee(ml.Serie(0, v), T, racine)
+        assert math.isnan(a.kappa), t_nan
+        assert ml.juger(a, None, S, ferme=0.5).statut == "arrêt sans verdict (valeur non finie)"
+    v = 0.5 + 1e-3 * np.exp2(-np.arange(T + 1) / racine.t_demi)
+    v[T - 1] = math.inf  # E(T) = +∞, E(T′) finie non nulle
+    a = ml.arrivee(ml.Serie(0, v), T, racine)
+    assert math.isnan(a.kappa) and a.e_Tp > 0.0
+    assert ml.juger(a, None, S, ferme=0.5).statut == "arrêt sans verdict (valeur non finie)"
+
+
+def test_nan_dans_la_fenetre_d_enveloppe_de_e8b_est_un_arret(ml):
+    """E-8b : e constant (« nouveau palier » à H et à H′) avec un NaN dans la fenêtre d'une seule
+    enveloppe, hors des fenêtres de classement : statut « arrêt sans verdict (valeur non finie) »
+    (cas d'`audit`, revue finale du rang 8, ici à t½ = 60 pas). Mutation tuée : contrôle de
+    finitude de `taux_kappa` retiré (κ = ±∞, statut « nouveau palier »)."""
+    # t½ = 60 pas : D = W = 300, ℓ = 60 ; fenêtres de classement [680 ; 800[ et [380 ; 500[ ;
+    # E(T) lit [439 ; 799], E(T′) lit [139 ; 499] : NaN au pas 649, puis au pas 349.
+    racine = ml.Racine(60.0, None, "artificielle")
+    H = 800
+    Hp = H - racine.D
+    for t_nan in (H - 1 - racine.D // 2, Hp - 1 - racine.D // 2):
+        e = [7.4e-3] * H
+        e[t_nan] = math.nan
+        classe, _, m2 = ml.classer_e8b(e, H)
+        classe_p, _, m2p = ml.classer_e8b(e, Hp)
+        assert classe == classe_p == "nouveau palier", t_nan
+        x = ml.Serie(0, np.array(e))
+        kappa = ml.taux_kappa(ml.enveloppe(x, H - 1, racine), ml.enveloppe(x, Hp - 1, racine), racine)
+        assert ml.statut_e8b(classe, classe_p, m2, m2p, kappa) == (ml.ARRET_E8B, None), t_nan
+
+
 # --------------------------------------------------------------------------
 # Identité de C46
 # --------------------------------------------------------------------------
@@ -484,6 +541,18 @@ def test_refus_d_argument_sort_avec_le_code_2(ml, capsys):
     for pi, chocs in (("0.02", "pi*"), ("0,0.1", "G,pi^e,Gp"), ("0", None)):
         sel = ml.selection(types.SimpleNamespace(branches=None, pi=pi, chocs=chocs, court=True))
         assert sel.pis and sel.chocs
+
+
+def test_abreviation_de_strict_refusee(ml, capsys):
+    """Options exactes (important de `/code-review`, revue finale du rang 8) : `--stri` ou `--str`
+    est un refus d'argparse (code 2), jamais lu comme `--strict` par `executer` alors que `main`
+    teste `"--strict" in argv` pour le code d'une mesure interrompue. Mutation tuée :
+    `allow_abbrev=False` retiré (l'abréviation passe, le code d'interruption devient 0)."""
+    for abrege in ("--stri", "--str", "--cour"):
+        with pytest.raises(SystemExit) as exc:
+            ml.executer(["--court", abrege, "--sans-e8b", "--pi", "0.05"])
+        assert exc.value.code == 2, abrege
+        assert "unrecognized arguments" in capsys.readouterr().err, abrege
 
 
 def _resume(ml, nom, choc, H=1500, r_hat=None, prix=None):
