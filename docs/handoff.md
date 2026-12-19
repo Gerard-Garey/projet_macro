@@ -1,78 +1,61 @@
-# Handoff — claude/j3-f1d-recalibration-lambda-e (12 décembre 2026, fin de branche)
+# Handoff — claude/j3-f2b-vitesses-arrivees (19 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1961dc8`, égale à `origin/claude/j3-f1d-recalibration-lambda-e`, arbre propre, aucun agent ni aucune commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7389d31`, égale à `origin/claude/j3-f2b-vitesses-arrivees`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
 >
-> Batteries de `CLAUDE.md`, « Commandes », mesurées par `coder` sur l'arbre de `4981780` (avant son commit, revu par l'audit léger) :
-> - unitaires : 2 572 passed, 2 skipped, 2 xfailed (#80) ;
-> - invariants : 1 051 passed, 3 skipped, 5 xfailed (#80, #163 T2, trois de #247), aucun XPASS ;
-> - concordance et matrices : « Aucun écart ».
+> Batteries de `CLAUDE.md`, « Commandes », sur le contenu de `5f9d8e4` (dernier commit de code ; `7389d31` ne touche que `docs/feuille-de-route.md`), mesurées par `coder` : unitaires 2 609 passed, 2 skipped, 2 xfailed ; invariants 1 059 passed, 3 skipped, 5 xfailed ; concordance et matrices « Aucun écart ».
 >
-> `1961dc8` ne change que `docs/feuille-de-route.md`. Sur ce commit, la concordance a été relancée par la session (« Aucun écart ») et les tests unitaires qui lisent la feuille de route par `architect` (228 passed).
+> CI de `7389d31` : quatre jobs verts (Tests, Contrôles du dépôt, Concordance, Compilation).
 >
-> CI :
-> - `e1e25d7` : verte (quatre jobs) ;
-> - `4981780` : job « Tests » en cours à la rédaction, les trois autres verts ;
-> - `1961dc8` : pas encore lancée.
+> Sortie complète de `uv run python outils/mesures_longues.py --strict` sur `5f9d8e4` : identique à l'octet (`cmp`) à celles de `4bb5497` et de `e51d470`, SHA-256 interne `3f854ec39aad002db480b4fdd0268ff2da439cb7a7fedbc506fc8edb37f3d4c3`, code 0, 956 s.
 >
 > Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-La branche est finie : rangs 0 à 8 faits, fiche à jour dans `docs/feuille-de-route.md` § 1, « État au 12/12/2026 ». Il ne reste que la sortie du brouillon (`docs/agents/handoff.md`, « Sortir du brouillon », étapes 3 à 5).
+La branche est terminée : les rangs 0 à 9 sont faits (`docs/feuille-de-route.md` § 1, « État au 19/12/2026 (rangs 0 à 8 faits) »).
 
-**Première action** :
-1. `git fetch origin claude/j3-f1d-recalibration-lambda-e`, puis `bash .claude/outils/controle_handoff.sh origin/claude/j3-f1d-recalibration-lambda-e` : le statut doit être 0 ;
-2. cocher la case « Handoff à jour » de la PR #260 et y citer la sortie du script ;
-3. vérifier que la CI est verte sur le commit du handoff ; contrôler aussi `4981780`, dont le job « Tests » n'était pas fini ;
-4. sortir la PR du brouillon (`gh api -X POST repos/Gerard-Garey/projet_macro/pulls/260/ccr/ready_for_review`) et rendre la main au mainteneur pour la fusion, en commit de fusion.
-
-Une CI rouge est un commit postérieur au handoff : correction revue sur son diff, puis handoff réécrit.
-
-**Après la fusion** :
-- vérifier que #244, #257, #258 et #259 sont fermées, et elles seules ;
-- soumettre au mainteneur les issues proposées N-a à N-d (rubrique 3) ;
-- ligne suivante : 16 (S2, #256), à λ_e = 2,5 ; plan de la ligne 16 par `architect`.
+Ce qui reste :
+1. Sortie du brouillon de la PR #265 par la session, dès que la CI est verte sur le commit du présent handoff et que `bash .claude/outils/controle_handoff.sh origin/claude/j3-f2b-vitesses-arrivees` rend le statut 0.
+2. Fusion par le mainteneur, en commit de fusion.
+3. Après la fusion :
+   - vérifier que #256, #211, #252 et #114 sont fermées, et elles seules ;
+   - point d'étape d'`architect` : placement de #267, report de la fiche de la ligne 16 dans l'historique, ouverture de la ligne 16 bis (#88, #111, #214), qui réemploie l'outil des mesures longues.
 
 ## 2. En cours, et pourquoi
 
-Rien n'est engagé sans commit. Ce qu'aucun autre document n'écrit :
-
-- **Constat du pic au rang 6** (P533, P534) : le texte de la spécification, la docstring de l'outil (`1969b1f`) et la fiche (`e1e25d7`) portent la raison corrigée de M38.
-  - **Point de fond pour la suite** : la lecture C est sur le fil. Au point 2,4, SR_Y^Ball vaut 2,9232 contre la borne de 2,92 ; sous la lettre de Ball (lecture D), 2,8824, et la règle C3 retiendrait 2,4.
-  - Toute modification qui toucherait la réponse d'impact à un changement de cible (issue proposée N-c) peut déplacer λ_e retenu.
-- **Écarts au brief laissés en l'état, par choix de la session** :
-  - réserve R-a de `macro` : son application demande un nouveau chiffre relevé, hors P529 (issue N-b) ;
-  - `docs/blocs/calibration.md` l. 2315 (`1,000969^720`) : elle figure dans le tuple figé de `FICHES_HORS_RELEVE`, et reste une trace datée du 06/12. La valeur en vigueur, ×2,01, est inchangée.
-- **Propriété de #241** : non intégrée par `docwriter`. Aucun texte de `macro` n'existe sur #241, et la feuille de route la renvoie au passage de `docwriter` de la ligne 16.
-- **Question de `coder` laissée ouverte** (handoff précédent) : le témoin de #248 contient un cas à λ_e = 2,7 qui reproduit l'ancien défaut. Il est gardé, à juger par `monnaie`.
+Rien. Quelques points sont notés ici parce qu'ils ne sont écrits nulle part ailleurs :
+- `allow_abbrev=False` (`81c5dc0`) refuse désormais toute abréviation d'option de `outils/mesures_longues.py`, et pas seulement celle de `--strict`. Aucun usage connu n'en dépend (grep d'`audit` sur `docs`, `.github`, `tests`, `outils`, `.claude`, `README.md`).
+- La spécification ne dit pas ce que vaut κ quand une enveloppe est infinie ; l'outil en fait un arrêt sans verdict. `coder` a laissé à `docwriter` le choix de l'écrire, et rien n'est prévu.
+- Le README ne cite pas la commande de `mesures_longues.py`, bien que la surface d'impact de `be5676c` l'ait prévu (signalé par `docwriter`).
+- Pendant l'audit léger des mineurs, un agent a écrit par erreur `/err.txt` à la racine du conteneur, hors du dépôt. C'est sans effet, puisque le conteneur est éphémère.
 
 ## 3. En attente du mainteneur
 
-- **Création des issues N-a à N-d**, texte complet dans le commentaire 7651834656 de la PR #260 :
-  - N-a : outil du ratio de sacrifice (lecture D outillée, tests limites de `creux`, contrôle du plateau, paramétrisation du test des valeurs liées) ;
-  - N-b : réserve R-a de `macro` ;
-  - N-c : asymétrie des sources d'anticipation (H4 et S1 lisent π\*, T3 et BC3 lisent π^e), à instruire avec #247 et #245 ;
-  - N-d : relecture des citations de Ball (1993 ; 1994).
-- **Placement de N-a** : J3-g2a, ou ligne 16.
-- **Documentation de S2 après un changement de cible** : au passage de `docwriter` de la ligne 16, sans issue distincte (recommandation).
+- **Fusion de la PR #265**, une fois sortie du brouillon.
+- **Propositions non créées**, consignées dans `docs/feuille-de-route.md` § 4, « Points ouverts au 19/12/2026 » :
+  - deux issues de `docwriter` : (a) verser dans un outil les mesures de la propriété de #241 et de la nature de la paire de #252, publiées d'après des scripts hors dépôt (limite déclarée) ; (b) la mention « à remesurer au jalon J3 » de la marge conjointe, et les valeurs de maquette de la fiche 9 (spécification, l. ~3622) ;
+  - proposition de `jeu` (PR #265, commentaire 7865932918) : étendre dans #54 les critères d'ouverture du levier de cible (part de l'effet permanent aux tours 120 et 720, absence de réglage dominant, affichage) ;
+  - question d'`audit` : empreinte normalisée de la sortie de l'outil, dont le SHA-256 dépend de valeurs LAPACK (comme pour S1, P531).
 
-Aucune décision de séance non consignée : P522 à P534 et l'annotation de M38 sont au § 4 de la feuille de route (`1961dc8`).
+Toutes les décisions de séance des 18 et 19/12/2026 sont consignées (P554 à P562, `7154f2c`, `e18be69`).
 
 ## 4. Renvois
 
-- **PR #260** :
-  - corps : résultats, escalades et contrôles, mis à jour le 12/12 ;
-  - décisions : commentaires 7631169570, 7649125426 et 7650231310 ;
-  - rangs 3 à 5 : 7648843782 à 7648861778 ;
-  - rang 6 et validations : 7651167370 ;
-  - issues proposées : 7651834656.
-- **Feuille de route** : § 1, « État au 12/12/2026 » (SHA par rang) ; § 4, P522 à P534, M38 annotée, points ouverts.
-- **Commits de la branche** : `git log --oneline 27be186..1961dc8` (21 commits avant ce handoff).
-- **Tableaux avant / après** : messages de `a677ec9` (rang 1) et de `0ce870e` (rang 2) ; lignes ajoutées dans le commentaire 7651167370.
+- **PR #265**. Commentaires du 19/12/2026, dans l'ordre :
+  - rang 5 : 7864273776 (`monnaie`), 7864334156 (`macro`) ;
+  - rangs 3 et 4 : 7864525171 (`monnaie`), 7864570236 (`macro`), 7864571317 (erratum de session sur 7855744074) ;
+  - visa : 7864595926 (P557 à P560) ;
+  - rang 6 : 7864647133 et 7864651754 (bilans), 7865071898 (décisions P561 et P562) ;
+  - rang 6 bis : 7865088902 ;
+  - rang 7 : 7865932918 (`jeu`), 7865987970 (`monnaie`), 7866000416 (`macro`) ;
+  - rang 7 bis : 7866066683 (`macro`) ;
+  - rang 8 : 7866264775.
+- **Corps de la PR** : `Closes #256`, `#211`, `#252` et `#114`, une ligne chacun ; les escalades y sont notées.
+- **Issue créée le 19/12/2026** : #267 (clauses de I1 sans verdict : gain statique, période de la boucle combinée, ρ_b).
+- **Commits de la branche** : `git log --oneline 805460d..7389d31`.
+- **Feuille de route** : § 1 (états au 19/12/2026), § 4 (P554 à P562, points ouverts au 19/12/2026).
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Sortie du brouillon** : aucun agent ; `controle_handoff.sh` et `gh api`.
-- **Après la fusion** : `architect` pour le point d'étape et le plan de la ligne 16. Création des issues N-a à N-d par la session, après accord du mainteneur.
-- **N-c** : `macro-approfondi` (pilote), `monnaie` consulté, `jeu` (#54).
-- **N-d** : `monnaie`, puis `docwriter`.
+- **Après la fusion** : `architect` pour le point d'étape et la ligne 16 bis.
+- **Propositions de la rubrique 3, si le mainteneur les retient** : `docwriter` pour l'issue (b) ; `coder` → `audit` pour l'issue (a) ; `jeu` pour #54.

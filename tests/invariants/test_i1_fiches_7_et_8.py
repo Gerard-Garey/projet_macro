@@ -511,8 +511,9 @@ def test_e8b_persistance_lecture_i(persistance, publier):
     g = P_t/P_{t−12} − 1 (fraction par an), contre le contrôle apparié (bloc 8 réel).
     - V1 : premier pas où |e_t| > 1e−12 au plus le pas 2 (tour 3), signe + ;
     - V2 : g_119 − π* ≥ 0,001 (tour 120) ; e_119 publié ;
-    - classement publié sans verdict, sur 2 400 pas (`_classer_e8b`) ; e publié aux tours 3,
-      12, 60, 120 et 2 400 ; le palier sert à C46.
+    - classement publié sans verdict, sur 2 400 pas (`_classer_e8b`), libellé « ancien critère
+      (2 400 pas), sans verdict » (P547 ; classement en vigueur à H = 7 943 :
+      `outils/mesures_longues.py`, #211) ; e publié aux tours 3, 12, 60, 120 et 2 400.
     Réserve de portée de `monnaie` (publiée sans verdict, à côté du classement) : moyennes de e
     par fenêtres de 60 pas de 1 800 à 2 400 et rapports des accroissements successifs
     (`_racine_lente`) ; classement selon le critère écrit avant l'essai ; horizon de 2 400 pas
@@ -545,15 +546,17 @@ def test_e8b_persistance_lecture_i(persistance, publier):
                 f"V2 : g_119 − π* = {100 * (g_119 - PI_DU_BANC):+.4f} point (≥ 0,1 point) : "
                 f"{'tenu' if v2 else 'non tenu'} ; e_119 = {e[PAS_V2]:+.6e}",
                 "e_t : " + " ; ".join(f"tour {t + 1} : {e[t]:+.6e}" for t in PAS_PUBLIES_E8B),
-                f"moyennes de e sur [2 280 ; 2 340[ et [2 340 ; 2 400[ : {m1:+.6e}, {m2:+.6e} "
-                f"(écart {abs(m1 - m2):.2e}) ; classement (sans verdict) : {classe}",
+                f"ancien critère (2 400 pas) : moyennes de e sur [2 280 ; 2 340[ et "
+                f"[2 340 ; 2 400[ (ē) : {m1:+.6e}, {m2:+.6e} "
+                f"(écart {abs(m1 - m2):.2e}) ; classement : ancien critère (2 400 pas), sans "
+                f"verdict : {classe}",
                 "moyennes de e par fenêtres de 60 pas de 1 800 à 2 400 (sans verdict) : "
                 + " ; ".join(f"[{f.start} ; {f.stop}[ : {x:+.6e}"
                              for f, x in zip(FENETRES_DE_LA_RACINE_LENTE, moyennes)),
                 "rapports des accroissements successifs, par 60 pas (sans verdict) : "
                 + " ; ".join(f"{q:.3f}" for q in rapports),
-                "classement selon le critère écrit avant l'essai ; horizon de 2 400 pas ≈ 6 "
-                "demi-vies de la racine lente ; ē lu comme la moyenne de e sur [2 340 ; 2 400[ "
-                "(lecture de `monnaie` avant l'essai)"])
+                "ancien critère : classement selon le critère écrit avant l'essai ; horizon de "
+                "2 400 pas ≈ 6 demi-vies de la racine lente ; ē lu comme la moyenne de e sur "
+                "[2 340 ; 2 400[ (lecture de `monnaie` avant l'essai)"])
     assert v1, (premier, e[:4])
     assert v2, g_119
