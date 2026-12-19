@@ -378,6 +378,28 @@ def test_statut_de_e8b_dans_l_ordre_de_la_regle(ml):
     assert ml.statut_e8b("retour", "retour", 0.0, 0.0, 0.0) == ("retour", True)
 
 
+def test_valeur_non_finie_de_e8b_est_un_arret_sans_verdict(ml):
+    """Une valeur non finie de e dans les fenêtres de classement, ou un ē ou un κ NaN, donne
+    « arrêt sans verdict (valeur non finie) », jamais « dérive continue » ni une autre classe de
+    la règle (mineur 1 d'`audit`, commentaire 7855021510). Mutation tuée : contrôle de finitude
+    retiré (NaN classé « dérive continue »)."""
+    fin = 400
+    for v in (math.nan, math.inf, -math.inf):
+        for t in (fin - 120, fin - 61, fin - 1):  # première fenêtre, seconde, dernier pas
+            e = [2e-3] * fin
+            e[t] = v
+            assert ml.classer_e8b(e, fin)[0] == ml.NON_FINIE_E8B
+    e = [2e-3] * fin
+    e[fin - 121] = math.nan  # hors des fenêtres : sans effet
+    assert ml.classer_e8b(e, fin)[0] == "nouveau palier"
+    p, nf, arret = "nouveau palier", ml.NON_FINIE_E8B, (ml.ARRET_E8B, None)
+    assert ml.statut_e8b(nf, p, math.nan, 2e-3, 1.0) == arret
+    assert ml.statut_e8b(p, nf, 2e-3, math.nan, 1.0) == arret
+    assert ml.statut_e8b("dérive continue", p, 1.0, 0.0, math.nan) == arret
+    assert ml.statut_e8b(p, p, 2e-3, math.nan, 1.0) == arret
+    assert ml.statut_e8b(p, p, 2e-3, 2e-3, math.inf) == (p, True)  # κ = +∞ (E(T) = 0) admis
+
+
 # --------------------------------------------------------------------------
 # Identité de C46
 # --------------------------------------------------------------------------
@@ -439,8 +461,29 @@ def test_pi_ou_choc_inconnu_refuse(ml):
     """π̄ ou choc hors de la liste : `SystemExit` avec message, jamais ignoré (mineur 4 d'`audit`).
     Mutation tuée : filtre silencieux."""
     for pi, chocs in (("0.05", None), ("0.02", "G,X")):
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit) as exc:
             ml.selection(types.SimpleNamespace(branches=None, pi=pi, chocs=chocs, court=False))
+        assert exc.value.code == ml.CODE_REFUS == 2
+
+
+def test_refus_d_argument_sort_avec_le_code_2(ml, capsys):
+    """Refus d'argument ou de sélection (π̄ non numérique, branche, π̄ ou choc inconnu, choc (π*)
+    demandé par `--chocs` avec π̄ = 0 ou 10 %, P546) : code 2, avec ou sans `--strict`, distinct
+    du code 1 réservé à « non tenu », et message sur la sortie d'erreur (mineurs 2 et 3 d'`audit`,
+    commentaire 7855021510). Mutations tuées : `float()` hors de `try` (`ValueError`) ; refus en
+    code 1 ; (π*) retiré sans message à 0 et 10 %."""
+    for argv in (["--pi", "abc"], ["--pi", "0.02,"], ["--branches", "inconnue"], ["--pi", "0.05"],
+                 ["--chocs", "X"], ["--chocs", "pi*"], ["--pi", "0,0.02", "--chocs", "G,pi*"],
+                 ["--pi", "0.1", "--chocs", "pi*"]):
+        for strict in ([], ["--strict"]):
+            with pytest.raises(SystemExit) as exc:
+                ml.executer(argv + strict + ["--court"])
+            assert exc.value.code == 2, argv + strict
+            assert "refus" in capsys.readouterr().err
+    # (π*) à 2 % seulement, ou chocs publiés à 0 et 10 %, ou chocs par défaut : admis.
+    for pi, chocs in (("0.02", "pi*"), ("0,0.1", "G,pi^e,Gp"), ("0", None)):
+        sel = ml.selection(types.SimpleNamespace(branches=None, pi=pi, chocs=chocs, court=True))
+        assert sel.pis and sel.chocs
 
 
 def _resume(ml, nom, choc, H=1500, r_hat=None, prix=None):
