@@ -272,7 +272,12 @@ def enveloppe(x: Serie, t: int, racine: Racine) -> float:
 
 
 def taux_kappa(e_T: float, e_Tp: float, racine: Racine) -> float:
-    """κ = log₂(E(T′)/E(T)) · t½/D (règle, point 2) ; +∞ si E(T) = 0, −∞ si seul E(T′) est nul."""
+    """κ = log₂(E(T′)/E(T)) · t½/D (règle, point 2) ; NaN si l'une des deux enveloppes n'est pas
+    finie (les contrôles de finitude de `juger` et de `statut_e8b` en font un arrêt sans verdict,
+    jamais un statut ; une enveloppe infinie face à une finie non nulle ferait lever `log2(0)`) ;
+    sinon +∞ si E(T) = 0, −∞ si seul E(T′) est nul."""
+    if not (math.isfinite(e_T) and math.isfinite(e_Tp)):
+        return math.nan
     if e_T == 0.0:
         return math.inf
     if e_Tp == 0.0:
@@ -849,10 +854,6 @@ def lignes_de_trajectoire(r: Resume, pi_lu: float | None, m) -> list[str]:
     return lignes
 
 
-def _arrets(resumes) -> int:
-    return sum(1 for r in resumes if r.arret is not None or r.c1)
-
-
 # --------------------------------------------------------------------------
 # Essai S2
 # --------------------------------------------------------------------------
@@ -1201,7 +1202,9 @@ def selection(args) -> Selection:
 
 def executer(argv) -> tuple[list[str], int]:
     """Lignes publiées (dernière : SHA-256 des précédentes) et code de sortie."""
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    # Options exactes, sans abréviation : `main` lit `--strict` dans `argv` pour le code d'une
+    # mesure interrompue, et la ligne « Commande » publiée nomme les options telles qu'écrites.
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False)
     parser.add_argument("--pi", help="π̄ exécutés, séparés par des virgules (0, 0.02, 0.1)")
     parser.add_argument("--branches", help="branches (noms de la maquette, séparés par « ; »)")
     parser.add_argument("--chocs", help="chocs, séparés par des virgules (G, pi*, pi^e, Gp)")
