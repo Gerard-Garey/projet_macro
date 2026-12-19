@@ -1,61 +1,104 @@
-# Handoff — claude/j3-f2b-vitesses-arrivees (19 décembre 2026, fin de branche)
+# Handoff — claude/j3-f2c-trajectoires-republiees (19 décembre 2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `7389d31`, égale à `origin/claude/j3-f2b-vitesses-arrivees`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `0a36aef`, égale à `origin/claude/j3-f2c-trajectoires-republiees`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
 >
-> Batteries de `CLAUDE.md`, « Commandes », sur le contenu de `5f9d8e4` (dernier commit de code ; `7389d31` ne touche que `docs/feuille-de-route.md`), mesurées par `coder` : unitaires 2 609 passed, 2 skipped, 2 xfailed ; invariants 1 059 passed, 3 skipped, 5 xfailed ; concordance et matrices « Aucun écart ».
+> Batteries de `CLAUDE.md`, « Commandes », sur le contenu de `0a36aef` :
+> - unitaires : 2 650 passed, 2 skipped, 2 xfailed (`coder` puis `audit`, revue de la reprise du rang 2 bis) ;
+> - invariants : 1 059 passed, 3 skipped, 5 xfailed (`coder`, rang 2 bis ; aucun fichier de `tests/invariants` ni de `src/` touché depuis) ;
+> - concordance et matrices : « Aucun écart ».
 >
-> CI de `7389d31` : quatre jobs verts (Tests, Contrôles du dépôt, Concordance, Compilation).
+> CI de `0a36aef` : quatre contrôles verts ; « Tests » en 10 min 17 s (19:09:02 → 19:19:19 UTC).
 >
-> Sortie complète de `uv run python outils/mesures_longues.py --strict` sur `5f9d8e4` : identique à l'octet (`cmp`) à celles de `4bb5497` et de `e51d470`, SHA-256 interne `3f854ec39aad002db480b4fdd0268ff2da439cb7a7fedbc506fc8edb37f3d4c3`, code 0, 956 s.
->
-> Fable : 0 sur 3.
+> Fable : 1 sur 3 (lecture de ρ_b, demandée par le mainteneur).
 
 ## 1. Suite prévue
 
-La branche est terminée : les rangs 0 à 9 sont faits (`docs/feuille-de-route.md` § 1, « État au 19/12/2026 (rangs 0 à 8 faits) »).
+Les rangs 0 à 6 bis sont faits ; reste le rang 7, puis les rangs 7 bis, 8 et 9 (`docs/feuille-de-route.md` § 1).
 
-Ce qui reste :
-1. Sortie du brouillon de la PR #265 par la session, dès que la CI est verte sur le commit du présent handoff et que `bash .claude/outils/controle_handoff.sh origin/claude/j3-f2b-vitesses-arrivees` rend le statut 0.
-2. Fusion par le mainteneur, en commit de fusion.
-3. Après la fusion :
-   - vérifier que #256, #211, #252 et #114 sont fermées, et elles seules ;
-   - point d'étape d'`architect` : placement de #267, report de la fiche de la ligne 16 dans l'historique, ouverture de la ligne 16 bis (#88, #111, #214), qui réemploie l'outil des mesures longues.
+1. **Rang 7 : `docwriter`**, un seul passage (règle 9), un commit `docs:` par issue, dans l'ordre #88, #111, #267, #214, chacun suivi du commit `tests:` qui retire les marques qu'il fait passer (exception P242 pour les valeurs publiées). Les textes à verser sont tous sur la PR #268 (rubrique 4). Y ajouter :
+   - la commande des deux outils nouveaux et celle de `outils/mesures_longues.py` au `README.md` ;
+   - κ d'une enveloppe infinie (P569) ;
+   - le libellé du critère (v), « deux exécutions à empreinte normalisée identique » ;
+   - la restriction de P563 aux racines de C51 ;
+   - le libellé D-a, qui distingue S-12 (r̂\* figé) de S-17 (BC2 dans la boucle) ;
+   - la ligne 4 de I1 en échec attendu, avec #272.
+
+   Puis validation du diff de la spécification par `macro` et `monnaie` ; `monnaie` valide les textes de ρ_b (§ 1.3 des textes du rang 5) et de la fiche 8.
+2. **Rang 7 bis** : annotations datées des fiches 3, 6, 8 et 9. La fiche 6 n'était pas au plan : la ligne 19 (i) y est annotée « versée à #267 ». L'annotation F9-09 de `jeu` est à faire viser par `macro`.
+3. **Rang 8** : revue finale complète (règle 10, `audit` et `/code-review`).
+4. **Rang 9** : consignation par `architect`, qui comprend :
+   - les décisions de la rubrique 3, P571 et suivantes ;
+   - la ligne de la feuille de route sur Fable 1 sur 3 ;
+   - les issues nées dans la branche : #269 à #274.
+
+   Puis handoff de fin, `controle_handoff.sh`, sortie du brouillon.
+
+Première action : relire la rubrique 3, puis lancer `docwriter` sur les textes de la rubrique 4.
 
 ## 2. En cours, et pourquoi
 
-Rien. Quelques points sont notés ici parce qu'ils ne sont écrits nulle part ailleurs :
-- `allow_abbrev=False` (`81c5dc0`) refuse désormais toute abréviation d'option de `outils/mesures_longues.py`, et pas seulement celle de `--strict`. Aucun usage connu n'en dépend (grep d'`audit` sur `docs`, `.github`, `tests`, `outils`, `.claude`, `README.md`).
-- La spécification ne dit pas ce que vaut κ quand une enveloppe est infinie ; l'outil en fait un arrêt sans verdict. `coder` a laissé à `docwriter` le choix de l'écrire, et rien n'est prévu.
-- Le README ne cite pas la commande de `mesures_longues.py`, bien que la surface d'impact de `be5676c` l'ait prévu (signalé par `docwriter`).
-- Pendant l'audit léger des mineurs, un agent a écrit par erreur `/err.txt` à la racine du conteneur, hors du dépôt. C'est sans effet, puisque le conteneur est éphémère.
+Rien n'est engagé sans commit. Points qui ne sont écrits nulle part ailleurs :
+- **Bloc-notes perdu avec le conteneur.** Tous les textes utiles ont été déposés sur la PR #268 (rubrique 4). Les scripts de diagnostic des agents (`macro_r2bis/`, `aud267/`, `monnaie_r4/attrib*.py`, `arch_rho_b/faisabilite.py`) n'existent plus : ce sont des mesures déjà publiées, à ne pas recopier.
+- **Résultats nouveaux à porter par `docwriter`, sans décision en suspens :**
+  - « +96 pb » → +70,87 pb, cause non établie ;
+  - G₀ = −0,320175 ;
+  - ligne 4 non tenue, à 111,53 tours ;
+  - ρ_b(C) = 0,99702446 à π̄ = 2 % ;
+  - E-7b → −2,17e−3 ;
+  - mémoire de r̂\* → 2,03 % ;
+  - F9-15 → +0,3535.
+- **Premier essai de la ligne 4.** Il est consigné « arrêt (continuum) » dans la docstring de l'outil. Sa cause : défaut de composition du cahier, μ̃ figé, corrigé par P-4a.
+- **Hypothèse H2 de l'extrapolation d'horizon de #88**, réfutée à ζ = 4 × 1,05. Aucun verdict n'en dépend ; le « non concluant (horizon) » de T^cou/PIB y est publié hors verdict.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #265**, une fois sortie du brouillon.
-- **Propositions non créées**, consignées dans `docs/feuille-de-route.md` § 4, « Points ouverts au 19/12/2026 » :
-  - deux issues de `docwriter` : (a) verser dans un outil les mesures de la propriété de #241 et de la nature de la paire de #252, publiées d'après des scripts hors dépôt (limite déclarée) ; (b) la mention « à remesurer au jalon J3 » de la marge conjointe, et les valeurs de maquette de la fiche 9 (spécification, l. ~3622) ;
-  - proposition de `jeu` (PR #265, commentaire 7865932918) : étendre dans #54 les critères d'ouverture du levier de cible (part de l'effet permanent aux tours 120 et 720, absence de réglage dominant, affichage) ;
-  - question d'`audit` : empreinte normalisée de la sortie de l'outil, dont le SHA-256 dépend de valeurs LAPACK (comme pour S1, P531).
+**Décisions de séance du 19/12/2026, non consignées dans `docs/feuille-de-route.md`.** Texte exact sur la PR #268 ; `architect` les numérote P571 et suivantes :
 
-Toutes les décisions de séance des 18 et 19/12/2026 sont consignées (P554 à P562, `7154f2c`, `e18be69`).
+| Commentaire | Objet |
+|---|---|
+| 7870695194 | critères des rangs 1a à 1d approuvés ; G₀ jugé sur 9 points ; seuil à 100 × l'erreur |
+| 7872182526 | ρ_b : « tout le bloc 8 », après Fable |
+| — (corps de commit `b791077`) | seconde reprise du rang 2 autorisée pour r1 seule ; critère (v) lu comme « empreinte normalisée identique » |
+| 7872841865 | P-4a et P-4b ; C1 au rang 3 ; contre-épreuve de C ; corrections m1 à m4 |
+| 7874042088 | visas des rangs 3, 4 et 5 ; restriction de P563 ; provenance à quatre conditions ; F9-15 en R ; ligne 4 option A ; issues #272, #273, #274 |
+
+**Restent à trancher** (avis de `jeu`, commentaire 7874087709) :
+- lecture des critères 17 (h) (iii) (fiche 9) et 19 (e) (iii) (fiche 8) pour une décision permanente : l'« écart résiduel au tour 60 » est-il la distance au palier ? C'est une précision prospective ;
+- l'ajout proposé à #273 (points 4 à 7 : attribution de l'état lent sous taux tenu, r̂\* étant figé ; part du palier ; score au J7), ou une issue distincte ;
+- la formulation de l'infobulle de la mémoire de r̂\* (`jeu`, commentaire 7873171446), à confirmer par `monnaie`.
 
 ## 4. Renvois
 
-- **PR #265**. Commentaires du 19/12/2026, dans l'ordre :
-  - rang 5 : 7864273776 (`monnaie`), 7864334156 (`macro`) ;
-  - rangs 3 et 4 : 7864525171 (`monnaie`), 7864570236 (`macro`), 7864571317 (erratum de session sur 7855744074) ;
-  - visa : 7864595926 (P557 à P560) ;
-  - rang 6 : 7864647133 et 7864651754 (bilans), 7865071898 (décisions P561 et P562) ;
-  - rang 6 bis : 7865088902 ;
-  - rang 7 : 7865932918 (`jeu`), 7865987970 (`monnaie`), 7866000416 (`macro`) ;
-  - rang 7 bis : 7866066683 (`macro`) ;
-  - rang 8 : 7866264775.
-- **Corps de la PR** : `Closes #256`, `#211`, `#252` et `#114`, une ligne chacun ; les escalades y sont notées.
-- **Issue créée le 19/12/2026** : #267 (clauses de I1 sans verdict : gain statique, période de la boucle combinée, ρ_b).
-- **Commits de la branche** : `git log --oneline 805460d..7389d31`.
-- **Feuille de route** : § 1 (états au 19/12/2026), § 4 (P554 à P562, points ouverts au 19/12/2026).
+**PR #268**, corps et lignes d'escalade. Commentaires, par rang :
+
+| Rang | Commentaires |
+|---|---|
+| 1a (#88) | 7870168894 |
+| 1b (#111) | 7870196939 |
+| 1c (#267, `macro`) | 7870170967 |
+| 1c et 1d (`monnaie`, #214 et ρ_b) | 7870169068 |
+| Fable sur ρ_b | 7870808245 |
+| Avis de `monnaie` sur ρ_b | 7872798629 |
+| P-4a | 7872834693 |
+| Rang 3 | 7872947204 |
+| Rang 4 | 7873129687 (tableau et textes de `monnaie`), 7873219621 (confirmation de `macro`, fiche 9) |
+| Avis de `jeu` | 7873171446 (S-17), 7874087709 (F9-09) |
+| Rang 5 | 7873213851 |
+| Rang 6 bis | 7874057666 |
+| **Textes du rang 7** | 7874090373 (#88), 7874090580 (#267) ; ceux de #111 dans 7873129687 et 7873219621 ; ceux de #214 dans 7870169068 |
+
+**Commits de la branche** : `git log --oneline 1b771c6..0a36aef`.
+- Rang 0 : `5fad270`, `499d19e`.
+- Rang 2, outil des trajectoires : `7080474`, `00af888`, `b791077`, `289d33a` ; empreinte normalisée `bbcb8535…`.
+- Rang 2 bis, outil des mesures de linéarisation : `1b2b7c4`, `0a36aef` ; empreinte normalisée `d024a746…`.
+
+**Issues créées dans la branche** : #269 (J4 de #88), #270 et #271 (J3-g2a), #272 (ligne 4, échec attendu), #273 (J4, mémoire de r̂\*), #274 (réserves r1 à r3 et m6 des outils). Commentaires postés : #54, #111, #223 (7874038051).
+
+**Feuille de route** : § 1 (fiche de la ligne 16 bis), § 4 (P563 à P570).
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Après la fusion** : `architect` pour le point d'étape et la ligne 16 bis.
-- **Propositions de la rubrique 3, si le mainteneur les retient** : `docwriter` pour l'issue (b) ; `coder` → `audit` pour l'issue (a) ; `jeu` pour #54.
+- **`docwriter`**, rang 7, sur les textes de la rubrique 4. Puis `macro` et `monnaie` pour valider le diff, `jeu` pour les récits rouverts (S-17, F9-09).
+- **`compiler-doc`** après chaque modification du `.tex`.
+- **`audit` et `/code-review`**, rang 8.
+- **`architect`**, rang 9 : consignation de la rubrique 3.
