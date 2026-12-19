@@ -194,3 +194,30 @@ def test_signe_des_arrivees_et_taux_tenu_de_k_t(tac, court):
     bloc = lignes[i:i + 120]
     assert _valeurs(bloc, r"tour 120 \(pas 119\), i_CB : .* écart ([-+0-9.e]+) point") == pytest.approx([-1.0], abs=1e-9)
     assert _valeurs(bloc, r"tour 240 \(pas 239\), i_CB : .* écart ([-+0-9.e]+) point") == pytest.approx([0.0], abs=1e-9)
+
+
+def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatch):
+    """§ 13, condition 4, des précisions de #88 : un domaine d'enveloppe vide sans arrêt du moteur
+    (série r̂* de K-Gp(1,05) tronquée : `enveloppe` lève `HorsDuDomaine`) publie « condition d'arrêt
+    4 … : rapport au mainteneur » à ζ = 8 et « signalé : condition d'arrêt 4 … » à ζ = 4 ; le décompte
+    reste celui de S2 (un seul cas, le statut compté par `agreger`). Mutations : ligne omise ; ligne
+    ajoutée à `arrets` (deux cas)."""
+    vraie = tac.series_88
+    ml = tac.ml()
+
+    def series_88(traj):
+        rendus = vraie(traj)
+        if traj.nom == "K-Gp(1,05)":
+            s = rendus["r̂*"]
+            rendus["r̂*"] = ml.Serie(s.dernier - 5, s.valeurs[-6:])
+        return rendus
+    monkeypatch.setattr(tac, "series_88", series_88)
+    lignes, code = tac.executer(["--court", "--strict"])
+    assert code == 0
+    r8 = [ligne for ligne in lignes if ligne.startswith("  condition d'arrêt 4 : K-Gp(1,05), ζ = 8, r̂* : "
+                                                       "arrêt sans verdict")]
+    r4 = [ligne for ligne in lignes if ligne.startswith("  signalé : condition d'arrêt 4 : K-Gp(1,05), ζ = 4, "
+                                                       "r̂* : arrêt sans verdict")]
+    assert len(r8) == 1 and r8[0].endswith(": rapport au mainteneur") and len(r4) == 1
+    assert ("agrégation de l'essai court (aucun verdict) : arrêt, aucun verdict (condition d'arrêt : 1 cas, "
+            "rapport au mainteneur)") in lignes
