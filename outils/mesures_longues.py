@@ -89,7 +89,10 @@ racine, le régime de l'emploi parcouru et les événements de C1 ; lignes 2 et 
 maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; dernière ligne : SHA-256
 des lignes précédentes (UTF-8, fin de ligne « \\n »). `--court` : essai de la chaîne sur des
 horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
-sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0.
+sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Refus
+d'argument ou de sélection (branche, π̄ ou choc inconnu, π̄ non numérique, choc (π*) demandé par
+`--chocs` avec un π̄ autre que 2 %, P546) : message sur la sortie d'erreur, code 2 avec ou sans
+`--strict`.
 
 Fragilité déclarée : l'outil dépend de noms de modules de test chargés par leur chemin (précédent :
 `outils/ratio_de_sacrifice.py`).
@@ -450,10 +453,17 @@ def ecart_de_prix(prix, t: int, pi_etoile: float) -> float:
 # E-8b ---------------------------------------------------------------------
 
 
+NON_FINIE_E8B = "valeur non finie"  # classe de `classer_e8b` hors de la règle
+ARRET_E8B = "arrêt sans verdict (valeur non finie)"  # statut de `statut_e8b` correspondant
+
+
 def classer_e8b(e, fin: int) -> tuple[str, float, float]:
     """Classement de E-8b à la fin `fin` (H ou H′) : (classe, m1, m2), m1 et m2 moyennes de e sur
-    [fin − 120 ; fin − 60[ et [fin − 60 ; fin[ (`math.fsum`) ; « nouveau palier » si |m2| ≥ 1e−3 et
-    |m1 − m2| < 1e−5 ; « retour » si |e_{fin−1}| < 1e−3 ; « dérive continue » sinon."""
+    [fin − 120 ; fin − 60[ et [fin − 60 ; fin[ (`math.fsum`) ; « valeur non finie » si une valeur de
+    e sur [fin − 120 ; fin[ n'est pas finie ; « nouveau palier » si |m2| ≥ 1e−3 et |m1 − m2| < 1e−5 ;
+    « retour » si |e_{fin−1}| < 1e−3 ; « dérive continue » sinon."""
+    if not all(math.isfinite(v) for v in e[fin - 2 * LARGEUR_E8B:fin]):
+        return NON_FINIE_E8B, math.nan, math.nan
     m1 = math.fsum(e[fin - 2 * LARGEUR_E8B:fin - LARGEUR_E8B]) / LARGEUR_E8B
     m2 = math.fsum(e[fin - LARGEUR_E8B:fin]) / LARGEUR_E8B
     if abs(m2) >= SEUIL_PALIER and abs(m1 - m2) < SEUIL_PLAT:
@@ -466,9 +476,13 @@ def classer_e8b(e, fin: int) -> tuple[str, float, float]:
 def statut_e8b(classe_H: str, classe_Hp: str, ebar_H: float, ebar_Hp: float, kappa: float,
                arret: bool = False) -> tuple[str, bool | None]:
     """Statut de E-8b dans l'ordre de la règle (point 8) : (statut, contrôle d'arrivée tenu ou None
-    s'il ne s'applique pas)."""
+    s'il ne s'applique pas) ; une classe « valeur non finie » ou un ē ou un κ non fini (NaN) : arrêt
+    sans verdict, jamais une classe de la règle."""
     if arret:
         return "non mesurable", None
+    if (NON_FINIE_E8B in (classe_H, classe_Hp) or math.isnan(kappa)
+            or not (math.isfinite(ebar_H) and math.isfinite(ebar_Hp))):
+        return ARRET_E8B, None
     if classe_H == "dérive continue":
         return ("non concluant (horizon)" if kappa >= KAPPA_MIN else "dérive continue"), None
     atteinte = classe_Hp == classe_H and abs(ebar_H - ebar_Hp) <= SEUIL_ARRIVEE_E8B
@@ -1135,6 +1149,16 @@ def _nom_de_branche(texte: str) -> str:
     return texte.strip().replace(" x", " ×")
 
 
+CODE_REFUS = 2  # code de sortie d'un refus d'argument ou de sélection (convention d'argparse)
+
+
+def refuser(message: str):
+    """Refus d'argument ou de sélection : message sur la sortie d'erreur, code `CODE_REFUS` (avec
+    ou sans `--strict`), distinct du code 1 réservé à « non tenu »."""
+    print(f"mesures_longues.py : refus : {message}", file=sys.stderr)
+    raise SystemExit(CODE_REFUS)
+
+
 def selection(args) -> Selection:
     toutes = branches_de_s2()
     noms = [n for n, _ in toutes]
@@ -1142,7 +1166,7 @@ def selection(args) -> Selection:
         voulues = [_nom_de_branche(t) for t in args.branches.split(";")]
         inconnues = [n for n in voulues if n not in noms]
         if inconnues:
-            raise SystemExit(f"branches inconnues : {inconnues} (noms : {noms})")
+            refuser(f"branches inconnues : {inconnues} (noms : {noms})")
         voulues = set(voulues) | {REFERENCE}
         branches = tuple(b for b in toutes if b[0] in voulues)
     else:
@@ -1150,17 +1174,27 @@ def selection(args) -> Selection:
     if args.pi is None:
         pis = POINTS_PI
     else:
-        demandes = {float(x) for x in args.pi.split(",")}
+        try:
+            demandes = {float(x) for x in args.pi.split(",")}
+        except ValueError:
+            refuser(f"--pi {args.pi!r} : nombres attendus, séparés par des virgules "
+                    f"(points : {POINTS_PI})")
         if demandes - set(POINTS_PI):
-            raise SystemExit(f"π̄ inconnus : {sorted(demandes - set(POINTS_PI))} (points : {POINTS_PI})")
+            refuser(f"π̄ inconnus : {sorted(demandes - set(POINTS_PI))} (points : {POINTS_PI})")
         pis = tuple(p for p in POINTS_PI if p in demandes)
     if args.chocs is None:
         chocs = CHOCS
     else:
         demandes = set(args.chocs.split(","))
         if demandes - set(CHOCS):
-            raise SystemExit(f"chocs inconnus : {sorted(demandes - set(CHOCS))} (chocs : {CHOCS})")
+            refuser(f"chocs inconnus : {sorted(demandes - set(CHOCS))} (chocs : {CHOCS})")
         chocs = tuple(c for c in CHOCS if c in demandes)
+        # Choc demandé à un π̄ où il n'est pas exécuté (P546) : refus, jamais un retrait muet.
+        hors = [c for c in chocs if c not in CHOCS_PUBLIES]
+        pis_hors = [p for p in pis if p != PI_VERDICT]
+        if hors and pis_hors:
+            refuser(f"chocs {hors} exécutés à π̄ = {PI_VERDICT} seulement (P546), demandés aussi à "
+                    f"π̄ = {pis_hors} : restreindre --pi à {PI_VERDICT} ou retirer ces chocs")
     complet = (args.branches is None and args.pi is None and args.chocs is None and not args.court)
     return Selection(pis, branches, chocs, args.court, complet)
 
