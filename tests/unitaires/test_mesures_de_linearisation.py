@@ -10,7 +10,8 @@ Propriétés énoncées (cahier de `macro` du rang 1c, § 4 ; avis sur ρ_b de l
   dθ_G/dr̄, § 1.2) ; seuil de signe 100 × l'erreur et ordre du verdict ;
 - composition à prix figé (T1, π̄ = 2 %, P-4a) : 1 − λ_N/n_a présente à 1e−8 en régime de baisse, 1 − λ_w/n_a
   dans les deux régimes, bloc {W, IN, μ̃} isolé, sans continuum ; diagnostic de P-4b en 1/h ; lignes de
-  r̂* et π^e nulles hors d'elles-mêmes ; refus d'un paramètre du sentier ;
+  r̂* et π^e nulles hors d'elles-mêmes ; refus d'un paramètre du sentier ; ligne 4 (période de la paire
+  attribuée dans [36 ; 96] tours, deux régimes, trois pas) en échec attendu, défaut connu #272 ;
 - ρ_b : u = 0 rend ρ_c de S1 au bit ; colonne R_12 de J_C nulle ; contrôles de l'avis tenus ;
 - pied : empreinte normalisée insensible aux seules durées des lignes « Durée » ; codes de sortie.
 """
@@ -178,8 +179,13 @@ def test_signe_et_verdict_du_gain_statique(outil):
 
 
 @pytest.fixture(scope="module")
-def prix_fige(outil):
-    return outil.lire_prix_fige(outil.construire_prix_fige(0.02))
+def branche_prix_fige(outil):
+    return outil.construire_prix_fige(outil.PI_VERDICT)
+
+
+@pytest.fixture(scope="module")
+def prix_fige(outil, branche_prix_fige):
+    return outil.lire_prix_fige(branche_prix_fige)
 
 
 def test_valeur_propre_decouplee_de_l_emploi_presente(prix_fige):
@@ -214,6 +220,35 @@ def test_diagnostic_lambda_n_en_un_sur_h(outil):
 def test_parametre_du_sentier_refuse(outil):
     with pytest.raises(ValueError, match="sentier"):
         outil.construire_prix_fige(0.02, {"a_I": 0.5})
+
+
+def test_lecture_du_point_de_verdict_au_pas_de_l_outil(outil, prix_fige):
+    """La fixture `prix_fige` est la lecture du point de verdict au pas de l'outil (contrôles exigés)."""
+    assert prix_fige.pi == outil.PI_VERDICT and prix_fige.pas == outil.PAS_DE_LA_PERIODE[0]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError,
+                   reason="#272 : ligne 4 de I1 (fiche 3, critère 5 (c)) non tenue, période du cycle des stocks "
+                          "à prix figé hors de la bande [36 ; 96] tours (décision du mainteneur, PR #268, option A)")
+def test_periode_du_cycle_des_stocks_a_prix_fige_dans_la_bande(outil, prix_fige, branche_prix_fige):
+    """Ligne 4 de I1, lecture L2 (P-4a, P-4b) : à T1, π̄ = 2 %, dans les deux régimes de l'emploi et aux
+    trois pas `PAS_DE_LA_PERIODE` (contrôles au seul pas de l'outil), la paire attribuée au cycle des
+    stocks a une période dans [36 ; 96] tours (bornes comprises). Défaut connu : #272."""
+    lectures = [prix_fige] + [outil.lire_prix_fige(branche_prix_fige, h, controles=False)
+                              for h in outil.PAS_DE_LA_PERIODE[1:]]
+    bas, haut = outil.BANDE_DE_PERIODE
+    hors = []
+    for lecture in lectures:
+        for nom, r in sorted(lecture.regimes.items()):
+            a = r.attribution
+            if a.statut != "attribuée":
+                hors.append(f"pas {lecture.pas:g}, régime {nom} : {a.statut}, aucune paire attribuée")
+            elif outil.cote_des_bornes(a.paire) != ("dans", True):
+                hors.append(f"pas {lecture.pas:g}, régime {nom} : période {a.paire.periode:.2f} tours, bande "
+                            f"[{bas:g} ; {haut:g}], module {a.paire.module:.4f}, part attribuée "
+                            f"{a.paire.part:.4f}")
+    assert not hors, "#272 : " + " ; ".join(hors)
+    assert outil.verdict_periode(lectures) == "tenu"
 
 
 # --------------------------------------------------------------------------
