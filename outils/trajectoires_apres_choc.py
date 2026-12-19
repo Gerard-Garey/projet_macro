@@ -75,7 +75,8 @@ points de PIB). Une trajectoire arrêtée avant un tour rend « non mesurable »
 de `mesures_longues` sur 600 pas ; (ii) K-T(−0,01 ; ∞ ; hors) et son contrôle identiques au bit à
 `trajectoires_e8b` sur 2 400 pas, et g_119 − π* égal à la valeur publiée de E-8b (0,3251 point) ;
 (iii) P_36 de K-A(1) et K-A(0) égal au bit à celui du banc de P_36 ; (iv) et (v) hors de l'outil
-(sortie de `mesures_longues.py --strict` inchangée ; deux exécutions identiques).
+(sortie de `mesures_longues.py --strict` inchangée ; deux exécutions à empreinte normalisée
+identique, lecture du mainteneur du 19/12/2026, précédent de P531).
 
 **Pied** : commande, nombre de pas, durées, puis deux empreintes SHA-256 (P569, règle de P531) :
 brute, sur les lignes précédentes (UTF-8, fin de ligne « \\n ») ; normalisée, sur les mêmes
@@ -121,7 +122,8 @@ ZETA_VERDICT = 8.0
 ZETAS = (8.0, 4.0)
 NON_EXECUTES = frozenset({(4.0, 0.95)})  # D-88-2 : racine hors de C51, aucun comparateur
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
-NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}
+NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (clés de `NATURE_NON_ROBUSTE` de S1)
+LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
 H_DECLARES_88 = {8.0: 5820, 4.0: 5646}  # précisions de #88, § 6 (25 t½ = 5 819,27 et 5 645,54)
 PAS_NON_REGRESSION = 4655  # H − 1 de S2 (§ 1)
 PUBLIES_S2 = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # spécification, verdict de S2
@@ -564,7 +566,7 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
     branche = m.rs.construire(PI, M.valeurs_absolues(FACTEURS_DE_BRANCHE[zeta]))
     nom = NOMS_DE_BRANCHE[zeta]
     r_bar = float(branche.sentier.par.rbar)
-    sortie.append(f"=== #88, ζ = {zeta:g} ({nom}) " + ("(verdict)" if verdict
+    sortie.append(f"=== #88, ζ = {zeta:g} ({LIBELLES_DE_BRANCHE[zeta]}) " + ("(verdict)" if verdict
                                                          else "(sensibilité, hors verdict)"))
     if court:
         racine, pi_lu = M.Racine(M.T_DEMI_COURT, None, "déclarée (mode court)"), None
@@ -660,6 +662,14 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
             # les conditions d'arrêt ; « non concluant (racine) » n'est pas un arrêt pour `agreger`.
             if j.statut == "non concluant (racine)":
                 condition_4(f"{traj.nom}, ζ = {zeta:g}, {g} : {j.statut}")
+            elif j.statut.startswith("arrêt") and traj.arret is None:
+                # Domaine d'enveloppe vide ou valeur non finie sans arrêt du moteur : ligne du § 13,
+                # condition 4, publiée sans entrer dans `arrets` (décompte de S2 par `agreger`).
+                texte = f"condition d'arrêt 4 : {traj.nom}, ζ = {zeta:g}, {g} : {j.statut}"
+                if verdict:
+                    sortie.append(f"  {texte} : rapport au mainteneur")
+                else:
+                    signales.append(texte)
         if traj.arret is not None:
             continue
         for g in PUBLIEES_88:
@@ -926,7 +936,7 @@ def executer_111(court: bool, h_court: int | None, ctrl8: Trajectoire, traj_gp: 
         sortie.append(f"  (iii) K-A({phi:g}) contre le banc de P_36, au bit : {texte} : "
                       f"{'tenu' if tenu else 'NON TENU'}")
     sortie.append("  (iv) sortie de `mesures_longues.py --strict` identique à l'octet et (v) deux exécutions "
-                  "identiques à l'octet : hors de l'outil (commandes séparées)")
+                  "à empreinte normalisée identique : hors de l'outil (commandes séparées)")
     return all(composition)
 
 
