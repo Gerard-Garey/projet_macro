@@ -2263,6 +2263,8 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("docs/blocs/finances_publiques.md", "0,1"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,25"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,5"): "entrée : couverture φ",
+    ("docs/blocs/finances_publiques.md", "0,320"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
+    ("docs/blocs/finances_publiques.md", "0,314"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
     ("docs/blocs/calibration.md", "1,0009681"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
                                                 "la maquette",
     ("docs/blocs/calibration.md", "1,0099851"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
