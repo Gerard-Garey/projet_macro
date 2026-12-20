@@ -86,9 +86,11 @@ racine, le régime de l'emploi parcouru et les événements de C1 ; lignes 2 et 
 
 **Commande** : `uv run python outils/mesures_longues.py [--pi 0,0.02,0.1] [--branches NOMS]
 [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]`. Noms de branches de la
-maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; dernière ligne : SHA-256
-des lignes précédentes (UTF-8, fin de ligne « \\n »). `--court` : essai de la chaîne sur des
-horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
+maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; avant-dernière ligne :
+SHA-256 des lignes précédentes (UTF-8, fin de ligne « \\n ») ; dernière ligne : SHA-256 des mêmes
+lignes normalisées par `normaliser_lapack` (règle de #271 : enveloppes et Δ_min à 2 chiffres
+significatifs, t½/κ à 3 ; derniers chiffres dépendants de LAPACK). `--court` : essai de la chaîne
+sur des horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
 sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Refus
 d'argument ou de sélection (branche, π̄ ou choc inconnu, π̄ non numérique, choc (π*) demandé par
 `--chocs` avec un π̄ autre que 2 %, P546) : message sur la sortie d'erreur, code 2 avec ou sans
@@ -104,6 +106,7 @@ import argparse
 import dataclasses
 import hashlib
 import math
+import re
 import shlex
 import sys
 import time
@@ -799,6 +802,34 @@ def ligne_de_jugement(prefixe: str, j: Jugement, t_demi_b: float, t_demi_c: floa
     return texte
 
 
+# Règle de #271 (visée le 20/12/2026, avis de `macro`) : nombres en notation e des enveloppes et de
+# Δ_min, à 2 chiffres significatifs ; t½/κ (lignes de jugement et lignes « t½/κ (κ < 0,7 »), à 3.
+RE_ENVELOPPE = re.compile(r"(E_[bc]/den = |\(T\), |Δ_min = )([-+]?[0-9.]+e[-+][0-9]+)")
+RE_T_DEMI_SUR_KAPPA = re.compile(r"(t½/κ_[bc] = )([0-9.]+)( pas)")  # lignes de jugement
+RE_MIN_MAX = re.compile(r"(min |max )([0-9.]+)( pas|,)")  # lignes « t½/κ (κ < 0,7 » seules
+
+
+def normaliser_lapack(ligne: str) -> str:
+    """Ligne de l'empreinte normalisée (règle de #271, distincte de celle des durées de P531) : dans
+    une ligne de jugement (« ; E_b/den = »), E_b/den, E_c/den (à T et T′) et Δ_min finis réécrits
+    en « .1e », t½/κ_b et t½/κ_c en « .2e » ; dans une ligne « t½/κ (κ < 0,7 », min et max en
+    « .2e » ; nan, ±inf et toute autre ligne inchangés."""
+    def lent(m):
+        return m.group(1) + format(float(m.group(2)), ".2e") + m.group(3)
+    if " ; E_b/den = " in ligne:
+        ligne = RE_ENVELOPPE.sub(lambda m: m.group(1) + format(float(m.group(2)), ".1e"), ligne)
+        return RE_T_DEMI_SUR_KAPPA.sub(lent, ligne)
+    if ligne.startswith("  t½/κ (κ < 0,7"):
+        return RE_MIN_MAX.sub(lent, ligne)
+    return ligne
+
+
+def empreinte_normalisee(lignes) -> str:
+    """SHA-256 des lignes normalisées par `normaliser_lapack` (UTF-8, fin de ligne « \\n »)."""
+    corps = "".join(normaliser_lapack(ligne) + "\n" for ligne in lignes)
+    return hashlib.sha256(corps.encode("utf-8")).hexdigest()
+
+
 def ligne_de_racine(racine: Racine, H: int, pi_lu: float | None) -> str:
     lu = f", lue à π̄ = {100 * pi_lu:g} %" if pi_lu is not None else ""
     return (f"t½ = {racine.t_demi:.4f} pas{lu} ; P = {_f(racine.periode, '.2f')} ; ℓ = {racine.ell} ; "
@@ -1201,7 +1232,8 @@ def selection(args) -> Selection:
 
 
 def executer(argv) -> tuple[list[str], int]:
-    """Lignes publiées (dernière : SHA-256 des précédentes) et code de sortie."""
+    """Lignes publiées (les deux dernières : SHA-256 brute et normalisée des précédentes) et code de
+    sortie."""
     # Options exactes, sans abréviation : `main` lit `--strict` dans `argv` pour le code d'une
     # mesure interrompue, et la ligne « Commande » publiée nomme les options telles qu'écrites.
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False)
@@ -1234,8 +1266,11 @@ def executer(argv) -> tuple[list[str], int]:
     if not args.sans_e8b:
         executer_e8b(sel.court, sortie)
     corps = "".join(ligne + "\n" for ligne in sortie)
+    normalisee = empreinte_normalisee(sortie)
     sortie.append(f"SHA-256 de la sortie (lignes précédentes) : "
                   f"{hashlib.sha256(corps.encode('utf-8')).hexdigest()}")
+    sortie.append(f"SHA-256 normalisée (mêmes lignes, enveloppes et Δ_min à 2 chiffres significatifs, "
+                  f"t½/κ à 3, règle de #271) : {normalisee}")
     return sortie, (code if args.strict else 0)
 
 
