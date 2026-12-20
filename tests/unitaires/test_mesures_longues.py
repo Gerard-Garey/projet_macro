@@ -254,6 +254,80 @@ def test_t_demi_sur_kappa_publie_pour_une_racine_trop_lente(ml):
     assert "t½/κ_c" not in ligne
 
 
+# --------------------------------------------------------------------------
+# Empreinte normalisée (règle de #271)
+# --------------------------------------------------------------------------
+
+
+def _ligne_normalisee(ml, eb=1.234567e-07, x_b=0.016832393456, delta_min=-1.672831e-06,
+                      kappa_b=0.9942, statut="tenu", t_demi_b=232.7708):
+    """Ligne de jugement publiée par `ligne_de_jugement` (κ_c = +inf, E_c/den = 0)."""
+    j = ml.Jugement(x_b, 0.0168323818757, 0.0168324, 6.879760e-07, 1.352398e-05, eb, 3.707581e-05,
+                    kappa_b, 0.0, 0.0, math.inf, delta_min, statut)
+    return ml.ligne_de_jugement("  [3 (i)] r̂*", j, t_demi_b, 232.77)
+
+
+def test_empreinte_normalisee_d_une_ligne_de_jugement(ml):
+    """Règle de #271 : E_b/den au-delà de 2 chiffres significatifs n'entre pas dans l'empreinte
+    normalisée ; au 2e chiffre, x_b au dernier chiffre publié, elle change ; « +inf » intact,
+    « 0.000000e+00 » réécrit « 0.0e+00 », Δ_min négatif garde son signe. Mutations tuées :
+    précision de l'enveloppe, x_b normalisé, signe de Δ_min perdu, ligne de jugement ignorée."""
+    ref = _ligne_normalisee(ml)
+    norme = ml.normaliser_lapack(ref)
+    assert "E_b/den = 1.2e-07 (T), 3.7e-05 (T′)" in norme
+    assert "E_c/den = 0.0e+00 (T), 0.0e+00 (T′) ; κ_c = +inf" in norme
+    assert "Δ_min = -1.7e-06 : tenu" in norme
+    assert "x_b = 0.016832393456 ; x_c = 0.0168323818757 ; den = 0.0168324" in norme
+    assert "d(T) = 6.879760e-07 ; d(T′) = 1.352398e-05 ; d(T)/d(T′) = 0.05087" in norme
+    assert "κ_b = 0.9942" in norme
+    e = ml.empreinte_normalisee([ref])
+    assert ml.empreinte_normalisee([_ligne_normalisee(ml, eb=1.234568e-07)]) == e
+    assert ml.empreinte_normalisee([_ligne_normalisee(ml, eb=1.334567e-07)]) != e
+    assert ml.empreinte_normalisee([_ligne_normalisee(ml, x_b=0.016832393457)]) != e
+    assert ml.empreinte_normalisee([_ligne_normalisee(ml, delta_min=1.672831e-06)]) != e
+
+
+def test_empreinte_normalisee_de_t_demi_sur_kappa(ml):
+    """Règle de #271, branche « t½/κ_[bc] = v » de `ligne_de_jugement` (κ < 0,7) : t½/κ à 3
+    chiffres significatifs, insensible au-delà (465,54 et 465,54 pas, t½ = 232,7708 ou 232,7709),
+    sensible au 3e chiffre ; idem pour min et max d'une ligne « t½/κ (κ < 0,7 » ; nan intact.
+    Mutations tuées : t½/κ non normalisé, ligne « t½/κ (κ < 0,7 » ignorée, min ou max à la
+    mauvaise précision."""
+    nan = math.nan
+    lente = _ligne_normalisee(ml, kappa_b=0.5, statut="non concluant (racine)", eb=nan)
+    assert "t½/κ_b = 465.54 pas" in lente
+    norme = ml.normaliser_lapack(lente)
+    assert "t½/κ_b = 4.66e+02 pas" in norme
+    assert "E_b/den = nan (T), 3.7e-05 (T′)" in norme
+    assert ml.normaliser_lapack(_ligne_normalisee(ml, kappa_b=0.5, statut="non concluant (racine)",
+                                                  eb=nan, t_demi_b=232.7709)) == norme
+    assert ml.normaliser_lapack(_ligne_normalisee(ml, kappa_b=0.5, statut="non concluant (racine)",
+                                                  eb=nan, t_demi_b=240.0)) != norme
+    resume = "  t½/κ (κ < 0,7, grandeurs de la trajectoire) : min 31737.94, max 45157.54 pas"
+    assert ml.normaliser_lapack(resume) == (
+        "  t½/κ (κ < 0,7, grandeurs de la trajectoire) : min 3.17e+04, max 4.52e+04 pas")
+    e = ml.empreinte_normalisee([resume])
+    assert ml.empreinte_normalisee([resume.replace("31737.94", "31738.01")]) == e
+    assert ml.empreinte_normalisee([resume.replace("45157.54", "45257.54")]) != e
+
+
+def test_empreinte_normalisee_hors_des_lignes_visees(ml):
+    """Règle de #271 : une ligne de racine (t½ au 4e décimal, P) ou de E-8b est inchangée, et t½
+    au dernier chiffre change l'empreinte normalisée ; « min » et « max » ne sont réécrits que dans
+    une ligne « t½/κ (κ < 0,7 », ni ailleurs ni dans une ligne de jugement. Mutations tuées :
+    normalisation de min et max étendue à toute ligne, ou aux lignes de jugement."""
+    racine = ("t½ = 232.7708 pas, lue à π̄ = 2 % ; P = 1646.00 ; ℓ = 1 ; D = 1164 ; W = 1646 ; "
+              "H = 4656 ; H′ = 3492 ; nature : complexe")
+    assert ml.normaliser_lapack(racine) == racine
+    assert (ml.empreinte_normalisee([racine])
+            != ml.empreinte_normalisee([racine.replace("232.7708", "232.7709")]))
+    for texte in ("E-8b : ē = 1.234567e-07 (H), +inf (H′) ; κ = nan", "Δ_min = 1.234567e-07",
+                  "  régime de l'emploi : max 1234.56 pas"):
+        assert ml.normaliser_lapack(texte) == texte
+    jugement = _ligne_normalisee(ml) + " ; min 1234.56, max 1234.56 pas"
+    assert "min 1234.56, max 1234.56 pas" in ml.normaliser_lapack(jugement)
+
+
 def test_agregation_de_s2(ml):
     """Arrêt prioritaire (aucun verdict), puis non tenu, puis non concluant avec le décompte par
     type, puis tenu. Mutations tuées : arrêts ignorés ; non concluant avant non tenu."""

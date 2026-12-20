@@ -12,8 +12,8 @@ attendues :
 - identité de C46 sous (Gp), exacte à 1e−6 relatif à H et à H′ (BC2 en log, aucune fuite) ;
 - signes : sous (Gp), r̂* monte (Δr̄ > 0 en forme fermée) ; sous (π*), r̂* baisse (r̄_α(3 %) < r̄) ;
 - E-8b : premier écart positif au tour 3 (V1 du critère) ;
-- sortie déterministe : deux exécutions identiques à l'octet, dernière ligne = SHA-256 des
-  précédentes ; aucun verdict en mode court.
+- sortie déterministe : deux exécutions identiques à l'octet, avant-dernière ligne = SHA-256 des
+  précédentes, dernière = leur empreinte normalisée (règle de #271) ; aucun verdict en mode court.
 """
 
 import hashlib
@@ -50,14 +50,18 @@ def sortie_courte(ml):
 
 
 def test_sortie_courte_deterministe_et_hachee(ml, sortie_courte):
-    """Deux exécutions identiques à l'octet (sous-ensemble minimal) ; la dernière ligne est le
-    SHA-256 des lignes précédentes ; le mode court ne rend aucun verdict (ni de S2 ni de E-8b)."""
+    """Deux exécutions identiques à l'octet (sous-ensemble minimal) ; l'avant-dernière ligne est le
+    SHA-256 des lignes précédentes, la dernière leur empreinte normalisée (règle de #271) ; le mode
+    court ne rend aucun verdict (ni de S2 ni de E-8b)."""
     a, _ = ml.executer(ARGUMENTS_MINIMAUX)
     b, _ = ml.executer(ARGUMENTS_MINIMAUX)
     assert a == b
     for lignes in (a, sortie_courte[0]):
-        corps = "".join(x + "\n" for x in lignes[:-1]).encode("utf-8")
-        assert lignes[-1].endswith(hashlib.sha256(corps).hexdigest())
+        corps = "".join(x + "\n" for x in lignes[:-2]).encode("utf-8")
+        assert lignes[-2].startswith("SHA-256 de la sortie (lignes précédentes) : ")
+        assert lignes[-2].endswith(hashlib.sha256(corps).hexdigest())
+        assert lignes[-1].startswith("SHA-256 normalisée (mêmes lignes, ")
+        assert lignes[-1].endswith(ml.empreinte_normalisee(lignes[:-2]))
     assert sortie_courte[1] == 0
     assert not any(x.startswith("VERDICT") for x in sortie_courte[0])
     assert any(x.startswith("agrégation du sous-ensemble (sans verdict de S2)")
