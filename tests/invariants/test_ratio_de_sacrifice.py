@@ -15,10 +15,16 @@ par `outils/ratio_de_sacrifice.py` (`mesurer`), chargé par son chemin. Seuils d
 - T3, linéaire contre moteur : |SR_U(H)/SR_U^lin(∞) − 1| ≤ 1 %, régime « baisse ».
 
 Contrôles de validité R0 à R4 et charge nominale de l'outil exigés avant T1 à T3 (non concluant sinon) ;
-les valeurs liées au texte (`VALEURS_PUBLIEES` de l'outil, catégorie T) sont reproduites à la précision
-publiée (deux décimales), sur la même mesure, une valeur par cas ; une valeur changée avant sa
-republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la republie (`_REPUBLIEES`,
-vide depuis la republication à λ_e = 2,5 : #244 et #257, M38).
+les valeurs liées au texte (`VALEURS_PUBLIEES` de l'outil) sont reproduites à la précision publiée, une
+valeur par cas : catégories P et T sur la même mesure, deux décimales ; catégorie D (SR_Y^Ball sous la
+lecture D, robustesse, P534, #261) au λ_e de chaque valeur, quatre décimales, sur la même mesure si λ_e est
+celui de la table, sinon sur une mesure sans forme linéaire (contrôles R0, R1, R3, R4 et creux exigés). Les
+cas sont indexés par une liste statique (`range(7)`, décompte contrôlé par
+`test_valeurs_liees_au_texte_au_nombre_de_sept`) et l'outil est chargé par la fixture `outil` : une erreur
+d'import de l'outil n'est pas une erreur de collecte du module, qui masquerait T1 à T3 (#261, point 4).
+Une valeur changée avant sa republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la
+republie (`_REPUBLIEES`, indexé par le rang de la valeur, vide depuis la republication à λ_e = 2,5 : #244
+et #257, M38).
 """
 
 import importlib.util
@@ -30,6 +36,7 @@ import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
 TOURS_T2 = (120, 720)
+NB_VALEURS_LIEES = 7
 
 
 def _charger(nom, chemin):
@@ -99,25 +106,40 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 
 
 # Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
-# commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie.
-_REPUBLIEES: dict[str, str] = {}
+# commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
+# dans `VALEURS_PUBLIEES`.
+_REPUBLIEES: dict[int, str] = {}
 
 
-def test_valeurs_liees_au_texte_au_nombre_de_quatre(outil):
-    assert len(outil.VALEURS_PUBLIEES) == 4
-    assert set(_REPUBLIEES) <= {grandeur for _, grandeur, *_ in outil.VALEURS_PUBLIEES}
+def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
+    assert len(outil.VALEURS_PUBLIEES) == NB_VALEURS_LIEES
+    assert set(_REPUBLIEES) <= set(range(NB_VALEURS_LIEES))
+
+
+@pytest.fixture(scope="module")
+def mesures_par_lambda(outil, mesure):
+    """λ_e → mesure à π̄₀ = 2 % : la mesure de T1 à T3 pour λ_e de la table, sinon une mesure sans forme
+    linéaire, faite une fois par λ_e, contrôles de validité tenus."""
+    cache = {mesure.parametres["lambda_e"]: mesure}
+
+    def lire(lam):
+        if lam not in cache:
+            m = outil.mesurer(outil.PI_CRITERE, {"lambda_e": lam}, avec_lineaire=False)
+            rates = [libelle for libelle, tenu in outil.controles(m) if not tenu]
+            assert rates == [], (lam, rates)
+            cache[lam] = m
+        return cache[lam]
+    return lire
 
 
 @pytest.mark.parametrize("indice", [
-    pytest.param(i, id=grandeur, marks=[pytest.mark.xfail(strict=True, raises=AssertionError,
-                                                          reason=_REPUBLIEES[grandeur])]
-                 if grandeur in _REPUBLIEES else [])
-    for i, (_, grandeur, *_) in enumerate(_charger(
-        "ratio_de_sacrifice", RACINE / "outils" / "ratio_de_sacrifice.py").VALEURS_PUBLIEES)])
-def test_valeurs_liees_au_texte_reproduites(outil, mesure, indice):
+    pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=_REPUBLIEES[i])]
+                 if i in _REPUBLIEES else [])
+    for i in range(NB_VALEURS_LIEES)])
+def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, indice):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
-    de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`)."""
-    _, grandeur, publie, fonction, _ = outil.VALEURS_PUBLIEES[indice]
-    valeur = fonction(mesure)
+    de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`), sur la mesure de son λ_e."""
+    _, grandeur, publie, fonction, _, lam = outil.VALEURS_PUBLIEES[indice]
+    valeur = fonction(mesure if lam is None else mesures_par_lambda(lam))
     ecart, seuil, ok = outil.comparer(publie, valeur)
     assert ok and math.isfinite(valeur), (grandeur, publie, valeur, ecart, seuil)

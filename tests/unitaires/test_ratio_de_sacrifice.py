@@ -1,10 +1,11 @@
 """Tests de l'outil `outils/ratio_de_sacrifice.py` (#163, rang 4 de la ligne 15 bis), sans trajectoire.
 
 - Liaison au texte (P242, étendue) : chaque valeur de `VALEURS_PUBLIEES` (λ_e retenu, SR_U, SR_Y et
-  SR_Y^Ball à π̄₀ = 2 %) figure hors de `\\barre{…}` dans sa section de la spécification : λ_e dans la
-  cellule de valeur de sa ligne de `tab:calibration`, les trois ratios dans la section de l'anticipation
-  (`sec:banque_centrale-anticipation`) ; la reproduction est vérifiée par
-  `tests/invariants/test_ratio_de_sacrifice.py`, sur la mesure de T1 à T3.
+  SR_Y^Ball à π̄₀ = 2 %, SR_Y^Ball sous la lecture D à λ_e = 2,3, 2,4 et 2,5) figure hors de `\\barre{…}`
+  dans sa section de la spécification : λ_e dans la cellule de valeur de sa ligne de `tab:calibration`,
+  les trois ratios dans la section de l'anticipation (`sec:banque_centrale-anticipation`), les trois
+  valeurs de la lecture D dans le texte de la section de la calibration (`sec:calibration`) ; la
+  reproduction est vérifiée par `tests/invariants/test_ratio_de_sacrifice.py`.
 - λ_e de la table est le λ retenu par la règle C3 sur la courbe publiée par la dernière exécution de
   `--grille` (`COURBE_PUBLIEE`), sans réexécuter la grille ; la courbe couvre G′ puis le contrôle de
   monotonie M exactement, et le λ retenu est le premier point qui tient la borne de Ball (1994), 2,92 %
@@ -13,7 +14,14 @@
   de sortie de `main` (0, 1, 2 ; refus typés seulement), par substitution.
 - Règle du creux de SR_Y^Ball par appel direct (`creux`) : refus « non concluant » sur une inflation
   tendancielle artificielle sans creux ; creux local et règle de repli reconnus ; seuil lu sur le pic
-  x_stat, non sur TI_−1 (lecture C, M38, #244) ; creux strictement sous ses 12 voisins de chaque côté.
+  x_stat, non sur TI_−1 (lecture C, M38, #244) ; creux strictement sous ses 12 voisins de chaque côté ;
+  cas limites (#261, point 2) : TI égale au seuil retenue, deux minima voisins de même valeur sans creux
+  local (repli), aucun creux local avant le tour 13 ni à moins de 12 tours de la fin.
+- Plateau de l'inflation tendancielle (#261, point 3) : `controler_le_plateau` refuse un écart de plus
+  d'1 ulp sur [−27 ; −14], et `mesurer` l'applique à la trajectoire choquée.
+- Lecture D (lettre de Ball, P534, #261, point 1) sur des trajectoires artificielles : TI prolongée égale à
+  TI aux pas t ≥ −1 ; pic strict de TI prolongée avant le creux de la lecture C, creux non relu sur le pic,
+  dénominateur TI_{t_p} − TI_{t_c}, droite depuis (t_p ; 0) ; aucun pic : non concluant, sans repli.
 - Pic de SR_Y^Ball (lecture C, M38, #244) par appel direct (`sr_y_ball`, `sr_y_ball_b`) sur des
   trajectoires artificielles : pic au dernier pas du plateau de TI (−14), de valeur x_stat ; droite de
   tendance de la production depuis ce pas ; lecture B (robustesse) ancrée au pas −1, même creux et même
@@ -21,7 +29,8 @@
 - Règle de choix (`regle`) sur des courbes artificielles : non-monotonie signalée, aucun point ; une
   courbe qui remonte est non concluante même au point retenu inchangé (M1).
 - Mode identifié D5 sur des lectures substituées (règle révisée le 02/12/2026) : racine réelle à la
-  référence, paire publiée si D5 a coalescé avec sa voisine réelle, racine suivante hors D5.
+  référence, paire publiée si D5 a coalescé avec sa voisine réelle, racine suivante hors D5 ; coalescence
+  décidée par la position de la racine réelle par rapport à la fenêtre, non par son absence (#261, point 5).
 """
 
 import importlib.util
@@ -83,9 +92,11 @@ def _motif(publie):
 
 def test_valeurs_publiees_ecrites_hors_barre_dans_leur_section(outil, maquette, lignes):
     assert [section for section, *_ in outil.VALEURS_PUBLIEES] == [
-        outil.SECTION_CALIBRATION] + [outil.SECTION_ANTICIPATION] * 3
+        outil.SECTION_CALIBRATION] + [outil.SECTION_ANTICIPATION] * 3 + [outil.SECTION_CALIBRATION_TEXTE] * 3
+    assert [(categorie, lam) for *_, categorie, lam in outil.VALEURS_PUBLIEES] == [
+        ("P", None)] + [("T", None)] * 3 + [("D", 2.3), ("D", 2.4), ("D", 2.5)]
     manquantes = []
-    for section, grandeur, publie, _, categorie in outil.VALEURS_PUBLIEES:
+    for section, grandeur, publie, _, categorie, _ in outil.VALEURS_PUBLIEES:
         texte = _section(maquette, lignes, section)
         if categorie == "P":
             cellules = [m.group("valeur").strip() for li in texte if (m := LIGNE_LAMBDA_E.match(li))]
@@ -128,7 +139,7 @@ def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(ou
 
 def test_lambda_e_publie_egal_a_la_table(outil):
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
-    (_, _, publie, _, _), = [v for v in outil.VALEURS_PUBLIEES if v[4] == "P"]
+    (_, _, publie, _, _, _), = [v for v in outil.VALEURS_PUBLIEES if v[4] == "P"]
     assert float(publie.replace(",", ".")) == lam
 
 
@@ -193,6 +204,46 @@ def test_creux_local_exige_douze_voisins_plus_hauts_de_chaque_cote(outil):
     assert outil.creux(_plateau(entoure), 2.0) == (100, "creux local")  # témoin : 12e voisin à 2 points
     v = {t: 2.0 - 1.8 * max(0.0, 1.0 - abs(t - 250) / 40.0) for t in range(210, 291)}
     assert outil.creux(_plateau(entoure | {88: 1.0} | v), 2.0) == (250, "creux local")
+
+
+def test_creux_ti_egale_au_seuil_retenue(outil):
+    """Propriété (#261, point 2) : TI_{t_c} ≤ x_stat − 0,5 Δ, inégalité large : un V dont le fond vaut
+    exactement le seuil (1,5 point pour x_stat = 2) est un creux local. Mutation tuée : « < seuil »."""
+    seuil = 2.0 - outil.FRACTION_CREUX * outil.DELTA * 100.0
+    assert seuil == 1.5
+    v = {t: 2.0 - 0.5 * max(0.0, 1.0 - abs(t - 100) / 20.0) for t in range(80, 121)}
+    assert v[100] == seuil
+    assert outil.creux(_plateau(v), 2.0) == (100, "creux local")
+
+
+def test_creux_deux_minima_voisins_egaux_passent_au_repli(outil):
+    """Propriété (#261, point 2 ; lecture de la lettre de Ball, déclarée, non tranchée) : deux minima voisins
+    de même valeur ne forment pas de creux local (TI_t < TI_s strictement), et la recherche passe au repli,
+    premier tour à 0,1 point de x_stat − Δ. Fond plat à 1,0 aux tours 100 et 101 ; repli au premier tour de
+    la descente où TI ≤ 1,1. Mutation tuée : « ≤ voisins »."""
+    v = {t: min(2.0, 1.0 + 0.05 * (abs(t - 100.5) - 0.5)) for t in range(70, 132)}
+    assert v[100] == v[101] == 1.0 and v[99] > 1.0 and v[102] > 1.0
+    premier = min(t for t, x in v.items() if abs(x - 1.0) <= outil.TOLERANCE_REPLI)
+    t_c, regle = outil.creux(_plateau(v), 2.0)
+    assert regle.startswith("repli") and t_c == premier < 100
+
+
+@pytest.mark.parametrize("fond", ["debut", "fin"])
+def test_creux_local_absent_hors_de_la_plage_des_douze_voisins(outil, fond):
+    """Propriété (#261, point 2) : aucun creux local avant le tour 13 (le premier candidat a ses 12 voisins
+    de gauche à partir de TI_1) ni après dernier − 12 (TI_{t+12} doit exister) ; un V sous le seuil au tour
+    12, ou au tour dernier − 11, loin de x_stat − Δ (aucun repli), donne « aucun ». Mutations tuées : boucle
+    ouverte au tour 12, ou fermée à dernier − 11."""
+    nb = 400
+    dernier = nb - 1
+    centre = 12 if fond == "debut" else dernier - 11
+    v = {t: 2.0 - 0.6 * max(0.0, 1.0 - abs(t - centre) / 10.0) for t in range(nb)}
+    ti = _plateau(v, nb)
+    assert len(ti) - 2 == dernier and ti[centre + 1] == 1.4 < 2.0 - outil.FRACTION_CREUX * outil.DELTA * 100.0
+    assert outil.creux(ti, 2.0) == (None, "aucun")
+    temoin = 13 if fond == "debut" else dernier - 12  # même V au premier ou au dernier candidat : retenu
+    v = {t: 2.0 - 0.6 * max(0.0, 1.0 - abs(t - temoin) / 10.0) for t in range(nb)}
+    assert outil.creux(_plateau(v, nb), 2.0) == (temoin, "creux local")
 
 
 def _part_apres_creux(choc, controle, t_c, pas_du_pic):
@@ -283,6 +334,120 @@ def test_lecture_b_robustesse_meme_creux_droite_ancree_au_pas_moins_un(outil):
     assert b.part_apres_creux == pytest.approx(_part_apres_creux(choc, controle, b.t_c, -1), rel=1e-12)
 
 
+# --------------------------------------------------------------------------
+# Plateau et lecture D (#261, points 1 et 3)
+# --------------------------------------------------------------------------
+
+
+def _trajectoires(x, y):
+    """Paire artificielle : glissement stationnaire 2 % avant le choc, x_t donnés (points) à partir du tour
+    0 ; production choquée `y`, contrôle constant."""
+    prix = [1.02 ** (k / 12.0) for k in range(13)]  # P_{−13}, …, P_{−1}
+    for xt in x:  # P_t = P_{t−1} (1 + x_t)^{1/n_a}
+        prix.append(prix[-1] * (1.0 + xt / 100.0) ** (1.0 / 12.0))
+    return _Traj(prix, y), _Traj(prix, [1.0] * len(y))
+
+
+def _paire_a_bosse(nb=400):
+    """Bosse du glissement aux tours 1 à 3 (+4, +8, +4 points), puis V large au tour 70 (fond 1,6 : TI au
+    creux ≈ 1,64, au-dessus de x_stat − 0,5 Δ = 1,5 mais sous TI_{t_p} − 0,5 Δ ≈ 2,09) et V au tour 250
+    (fond 0,2) ; plat à 2 points entre les deux. TI prolongée culmine strictement au pas −10 ; le creux de
+    la lecture C est au tour 250."""
+    def v(t, centre, fond, demi):
+        return 2.0 - (2.0 - fond) * max(0.0, 1.0 - abs(t - centre) / demi)
+    bosse = {1: 6.0, 2: 10.0, 3: 6.0}
+    x = [bosse.get(t, min(v(t, 70, 1.6, 70), v(t, 250, 0.2, 40))) for t in range(nb)]
+    y = [1.0 - 0.01 * np.sin(np.pi * min(t, 300) / 300) for t in range(nb)]  # d_{t_c+12} ≠ 0
+    return _trajectoires(x, y)
+
+
+def test_inflation_tendancielle_prolongee_egale_a_ti_et_plateau(outil):
+    """Propriété : TI prolongée commence au pas −27, égale TI (mêmes termes, même ordre) aux pas t ≥ −1, et
+    vaut x_stat à 1 ulp près sur [−27 ; −14] ; `controler_le_plateau` l'accepte."""
+    choc, _ = _paire_a_bosse()
+    ti, x_stat = outil.inflation_tendancielle(choc.prix)
+    tp, x_stat_p = outil.inflation_tendancielle_prolongee(choc.prix)
+    assert outil.PREMIER_PAS_PROLONGE == -27 and x_stat_p == x_stat
+    assert np.array_equal(tp[-1 - outil.PREMIER_PAS_PROLONGE:], ti)
+    assert np.all(np.abs(tp[:14] - x_stat) <= np.spacing(x_stat)) and tp[15] != x_stat  # TI_−12 : bosse
+    outil.controler_le_plateau(tp, x_stat)
+
+
+def test_plateau_refuse_un_ecart_de_plus_d_un_ulp(outil):
+    """Propriété (#261, point 3) : un pas de [−27 ; −14] à 2 ulp de x_stat est refusé (`MesureRefusee`) ;
+    à 1 ulp, accepté ; un écart au pas −13, hors du plateau, n'est pas refusé. Mutations tuées : contrôle
+    exact (« == x_stat »), plateau étendu au pas −13 ou réduit à [−26 ; −14] ou à [−27 ; −15]."""
+    x_stat = 2.0000000000000684  # x_stat mesuré du banc
+    ulp = np.spacing(x_stat)
+    for pas in (-27, -14):
+        ti = np.full(60, x_stat)
+        ti[14] = 2.5  # TI_−13
+        ti[pas + 27] = x_stat + ulp
+        outil.controler_le_plateau(ti, x_stat)
+        ti[pas + 27] = x_stat + 2 * ulp
+        with pytest.raises(outil.MesureRefusee, match="plateau"):
+            outil.controler_le_plateau(ti, x_stat)
+
+
+def test_mesurer_controle_le_plateau_de_la_trajectoire_choquee(outil, monkeypatch):
+    """`mesurer` applique `controler_le_plateau` à la trajectoire choquée, avant toute grandeur : une TI
+    prolongée substituée hors plateau est refusée (`MesureRefusee`). Mutation tuée : appel retiré."""
+    choc, controle = _paire_a_bosse()
+    choc.arret = controle.arret = None
+    monkeypatch.setattr(outil, "construire", lambda pi, valeurs=None: None)
+    monkeypatch.setattr(outil, "lecture", lambda branche: types.SimpleNamespace(rayon=0.5))
+    monkeypatch.setattr(outil, "paire", lambda branche, nb: (choc, controle))
+    monkeypatch.setattr(outil, "parametre_effectif", lambda branche, radical, nom: 1.0)
+    vraie = outil.inflation_tendancielle_prolongee
+    vus = []
+
+    def substituee(prix):
+        vus.append(prix)
+        tp, x_stat = vraie(prix)
+        tp[0] += 1.0  # TI_−27 hors plateau
+        return tp, x_stat
+    monkeypatch.setattr(outil, "inflation_tendancielle_prolongee", substituee)
+    with pytest.raises(outil.MesureRefusee, match="plateau"):
+        outil.mesurer(0.02, avec_lineaire=False)
+    assert vus and vus[0] is choc.prix
+
+
+def test_lecture_d_pic_strict_de_ti_prolongee_creux_de_la_lecture_c(outil):
+    """Propriété (lecture D, P534, #261, point 1) : t_p est le dernier pas avant t_c strictement au-dessus
+    de ses 12 voisins de chaque côté sur TI prolongée (−10 ici, de valeur TI_{−10} > x_stat) ; t_c est celui
+    de la lecture C (250, seuil x_stat − 0,5 Δ), non relu sur TI_{t_p} (qui retiendrait le V du tour 70) ;
+    dénominateur TI_{t_p} − TI_{t_c} ; numérateur sur la droite de (t_p ; 0) à (t_c + 12 ; d_{t_c+12})
+    (recalcul direct). Mutations tuées : creux relu sur le pic, dénominateur x_stat − TI_{t_c}, droite
+    ancrée au pas −1 ou −14, pic non strict (« ≥ » : plateau tardif à 2 points)."""
+    choc, controle = _paire_a_bosse()
+    tp, x_stat = outil.inflation_tendancielle_prolongee(choc.prix)
+    c, d = outil.sr_y_ball(choc, controle), outil.sr_y_ball_d(choc, controle)
+    assert c.t_c == d.t_c == 250 and (d.t_c, d.regle, d.ti_creux) == (c.t_c, c.regle, c.ti_creux)
+    assert d.pas_du_pic == -10 and outil.pic_d(tp, d.t_c) == -10
+    i = d.pas_du_pic + 27
+    assert all(tp[i] > tp[j] for j in range(i - 12, i + 13) if j != i)
+    assert d.ti_pic == tp[i] > x_stat + 0.5 and outil.creux(tp[26:], d.ti_pic)[0] == 70  # relu : V du tour 70
+    assert d.denominateur == d.ti_pic - d.ti_creux
+    fin = d.t_c + outil.DEMI_FENETRE_CREUX
+    dd = np.concatenate([np.zeros(10), np.log(choc.y[:fin + 1] / controle.y[:fin + 1])])  # t = −10, …, fin
+    ecarts = [dd[-1] * k / (fin + 10) - dd[k] for k in range(1, fin + 11)]
+    assert d.numerateur == pytest.approx(100.0 * sum(ecarts) / outil.N_A, rel=1e-12)
+    assert d.numerateur not in (c.numerateur, outil.sr_y_ball_b(choc, controle).numerateur)
+    assert d.valeur == pytest.approx(d.numerateur / d.denominateur, rel=1e-15)
+    assert d.part_apres_creux == pytest.approx(_part_apres_creux(choc, controle, d.t_c, -10), rel=1e-12)
+
+
+def test_lecture_d_aucun_pic_non_concluant_sans_repli(outil):
+    """Propriété (règle « aucun pic », sans repli) : TI prolongée plate puis décroissante avant le creux
+    (aucune bosse) : aucun pic strict, `pas_du_pic` None et SR_Y^Ball sous D non fini, alors que la lecture
+    C a une valeur. Mutation tuée : repli sur le pic de la lecture C (−14, x_stat)."""
+    choc, controle = _paire_artificielle()
+    c, d = outil.sr_y_ball(choc, controle), outil.sr_y_ball_d(choc, controle)
+    assert np.isfinite(c.valeur) and d.t_c == c.t_c
+    assert d.pas_du_pic is None and np.isnan(d.valeur) and np.isnan(d.denominateur)
+    assert "aucun pic" in outil.texte_lecture_d(d, c)
+
+
 def test_regle_non_monotone_et_sans_point(outil):
     borne = outil.BORNE_BALL
     monotone = [(0.2, borne + 2), (0.21, borne), (0.22, borne - 1)]
@@ -361,7 +526,9 @@ def test_forme_lineaire_refuse_un_mode_nominal_quasi_double_avec_son_motif(outil
 def _point(outil, lam, valeur, tenu=True):
     ball = outil.Ball(100, "creux local", outil.PAS_DU_PIC, 2.0, 1.0, 1.0, valeur, 0.1, valeur)
     ball_b = outil.Ball(100, "creux local", outil.PAS_DU_PIC_B, 2.0, 1.0, 1.0, valeur, 0.1, valeur)
-    return {"lambda": lam, "H": 720, "rayon": 0.99, "ball": ball, "ball_b": ball_b, "sr_u": 1.0, "sr_y": 1.0,
+    ball_d = outil.Ball(100, "creux local", -9, 2.0, 1.0, 1.0, valeur, 0.1, valeur)
+    return {"lambda": lam, "H": 720, "rayon": 0.99, "ball": ball, "ball_b": ball_b, "ball_d": ball_d,
+            "sr_u": 1.0, "sr_y": 1.0,
             "arret": False, "controles": [("R0 : essai", tenu)]}
 
 
@@ -573,6 +740,23 @@ def test_d5_coalesce_publie_en_paire_et_non_la_racine_reelle_lointaine(outil):
     texte = outil.publication_d5(d5)
     assert outil.MENTION_COALESCENCE in texte and f"{abs(d5.paire):.8f}" in texte
     assert f"{np.angle(d5.paire):.8f}" in texte and "0,897" not in texte and "0.897" not in texte
+
+
+def test_d5_coalescence_decidee_par_la_position_de_la_racine_non_par_son_absence(outil):
+    """Propriété (P472, #261, point 5) : la coalescence est décidée par la position de la plus grande racine
+    réelle positive restante par rapport à la fenêtre, non par l'absence de racine réelle. Une racine réelle
+    positive sous la borne basse (0,6) et une paire dans la fenêtre : la paire est publiée ; une racine
+    réelle au-dessus de la borne haute reste D5. Mutations tuées : coalescence seulement en l'absence de
+    racine réelle positive ; D5 réel seulement dans la fenêtre."""
+    fenetre = outil.fenetre_d5(_lecture_d5(outil, _REFERENCE), "baisse")
+    branche = (0.997693 + 0.001972j, 0.995343 + 0.000590j, 0.985864 + 0.027751j, 0.6, 0.5)
+    d5 = outil.mode_d5(_lecture_d5(outil, branche), "baisse", fenetre)
+    assert 0.6 < fenetre.bas and d5.valeur is None
+    assert d5.paire == pytest.approx(0.995343 + 0.000590j, abs=1e-9)
+    haute = fenetre.haut + 0.0005
+    branche = (haute, 0.995343 + 0.000590j, 0.985864 + 0.027751j, 0.6, 0.5, 0.4)
+    d5 = outil.mode_d5(_lecture_d5(outil, branche), "baisse", fenetre)
+    assert d5.valeur == pytest.approx(haute, abs=1e-9) and d5.paire is None
 
 
 def test_d5_reel_dans_la_fenetre_l_emporte_sur_une_paire_voisine(outil):
