@@ -729,8 +729,8 @@ Aucune remesure V n'a été faite.
    - #56 (A) sous E-HS :
      - à 0 % : écart cumulé −0,136 %, P_36 −0,110 % ;
      - à 2 % : −0,053 % et **P_36 +0,033 %**, P1 échoue ;
-     - à 10 % : +0,085 % et +0,463 %.
-   - Scénarios : G +5 % pendant 12 tours, dette +0,603 point au tour 12 et +1,073 au tour 60 (au-dessus du contrôle) ; taux d'imposition +1 point, production moitié du pic au tour 34.
+     - à 10 % : +0,085 % et +0,463 %. *[Annotation du 20/12/2026 (F9-02, #111) : P_36 sous φ = 0 remesuré à λ_e = 2,5 (M38) : +0,072 % à 2 % et +0,409 % à 10 % ; voir l'annotation du 19/12/2026 sous la table φ (§ 7, réponse 2). Ancien texte conservé.]*
+   - Scénarios : G +5 % pendant 12 tours, dette +0,603 point au tour 12 et +1,073 au tour 60 (au-dessus du contrôle) ; taux d'imposition +1 point, production moitié du pic au tour 34. *[Annotation du 20/12/2026 (F9-17, #111) : ~~+0,603~~ et ~~+1,073~~ barrés, comme au § 7.E et au seuil (d3). Ancien texte conservé.]*
 5. **Coût de calcul.** Négligeable.
 6. **Défauts connus.** Divergence de C2 (dominance budgétaire, critère 9 (d)). Lecture de Leeper (1991) au § 3.N-8 ci-dessous, par analogie et non établie.
 7. **Identités de bilan touchées.** Celles du socle.
@@ -870,7 +870,7 @@ Abréviations : « ok » = tenu ; « échec » = non tenu ; « mesure » = crit�
 | 15 test zéro | n. m. | n. m. | préalable : un pas 3,6e−15 (§ 3.0) ; au J3 | idem | idem | idem | idem |
 | 16 bornes | écrêtage [0,6 ; 1,6] (A-6) | 4 écrêtages (B-6) | plafond du plan sur M^G (base), domaine de r̄ (C-6) | idem | idem | idem | idem |
 | 17 (a)-(c) | — | — | § 3.C-8 et § 5 | — | — | — | — |
-| 17 (d) seuils de `jeu` | — | — | d1 ok ; d2 ok ; **d3 0,473 < 0,5 sous la règle** ; pays joué 0,603 ok (C-8, E-4) | C-Y 0,489 ; C-WB 0,376 | — | ok | idem C-Y |
+| 17 (d) seuils de `jeu` | — | — | d1 ok ; d2 ok ; **d3 0,473 < 0,5 sous la règle** ; pays joué 0,603 ok (C-8, E-4) *[20/12/2026 : ~~0,603~~ barré ; « ok » reste publié, sans mesure en vigueur ; voir le seuil (d3), F9-17 (#111).]* | C-Y 0,489 ; C-WB 0,376 | — | ok | idem C-Y |
 | 17 (e) sur-commande | rationnement ρ^G | ρ^G | plafond de caisse et éviction (N-5) | idem | idem | idem | idem |
 | 18 #56 (P1, P2) | **échec** : P_36 +0,165 % | ok | ok : −0,216 / −0,226 % ; −3,72 % | ok | ok | échec à 2 et 10 % | ok |
 | 19 simplicité, sans drapeau | écrêtage, T^disp | historique, 4 drapeaux | 1 paramètre (τ_H) + T9 ; 1 état | 0 ou 1 état | + φ_b | aucun | + k_F, état τ |
@@ -943,7 +943,7 @@ Numérotées C51 à C56 sous réserve de l'ordre réel d'intégration.
 - **C51 (C49)** : la racine parasite de r̄ (≤ −7,5 %) est exclue par une condition de domaine déclarée en `\limites`. Son voisinage dynamique est à mesurer au J3.
 - **C52 (C50)** : θ_H est republié au sens de la l. 1543 (0 sous HS) et sous le sens « vente imprévue » (0,498). La boucle de `sec:menages` est à refaire avec les impôts.
 - **C53** : la maquette n'exécute ni le plafond de caisse, ni Tr > 0, ni τ_F > 0. Le J3 mesure le scénario G +5 % avec le plafond.
-- **C54 (critère 17 (d3))** : la dette restituée monte de 0,473 point au tour 12 sous la règle, sous le seuil de 0,5 point. Elle monte de 0,603 point en pays joué. Je signale l'écart à `jeu` sans changer le seuil.
+- **C54 (critère 17 (d3))** : la dette restituée monte de 0,473 point au tour 12 sous la règle, sous le seuil de 0,5 point. Elle monte de 0,603 point en pays joué. Je signale l'écart à `jeu` sans changer le seuil. *[Annotation du 20/12/2026 (F9-17, #111) : ~~0,603~~ en pays joué, chiffre de maquette barré (voir le seuil (d3)) ; 0,473 sous la règle : maquette, non remesuré, renvoyé au J4 (D-d). Ancien texte conservé.]*
 - **C55** : ratio de dette bas (environ 26 % du PIB) : calibration de ν_H au J3, sur des sources (critère 22).
 - **C56** : symboles proposés au critère 21 :
   - τ_H, Y^{pre}_H, i^{ref} (ou ϱ^{ref}) et T^{rep} pour la reprise : 0 occurrence chacun dans le `.tex` (`grep -c -F`) ;
@@ -973,7 +973,7 @@ Numérotées C51 à C56 sous réserve de l'ordre réel d'intégration.
 2. Valeur par défaut « suivre la règle » avec reprise, et « leviers tenus » en écart déclaré : faut-il exposer la part reprise φ comme levier, puisque φ\* vaut 0,13 à 2 % et 0,49 à 10 % ?
 3. M^G\* = paiements bruts : une hausse de dépense au-delà de 3,3 % (2 %) ou de 0,37 % (π\* = 0) est rationnée au premier tour. Coût visible acceptable, ou faut-il m > 1 ?
 4. Sur-commande (#53) : plafond de caisse et éviction proportionnelle de C et de I, avec « dépense demandée et exécutée » : suffisant ?
-5. Seuil (d3) : 0,473 point sous la règle, 0,603 en pays joué : lecture du seuil ?
+5. Seuil (d3) : 0,473 point sous la règle, 0,603 en pays joué : lecture du seuil ? *[Annotation du 20/12/2026 (F9-17, #111) : ~~0,603~~ en pays joué, chiffre de maquette barré (voir le seuil (d3)) ; 0,473 sous la règle : maquette, non remesuré, renvoyé au J4 (D-d). Ancien texte conservé.]*
 6. Après une dépense permanente : glissement +0,161 au tour 120 et +0,085 au tour 240 (contre +0,238 et +0,224) : acceptable ?
 7. Taux tenu un point bas : palier +0,396 au tour 120 puis +0,596 au tour 2 400 : un nouveau palier lisible ?
 8. Option F : elle ramène le taux neutre à sa référence après un choc permanent, mais diverge si le taux est tenu. Confirmez-vous qu'elle est à écarter ?
@@ -1468,6 +1468,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
    - La valeur par défaut du levier devient la règle, alors que d3 a été écrit quand le pays joué tenait ses leviers. Je ne propose pas de déplacer le seuil.
    - **Fait nouveau, à 10 %** : sous C-HS, la dette restituée **baisse** au tour 12 (−0,153 point) et ne repasse au-dessus du contrôle qu'au tour 23. Sous E, elle monte de +0,084. L'encours, lui, monte (+2,16 %), mais le PIB nominal monte plus vite (glissement +3,0 points) et T9 suit le taux. Le joueur y lirait « dépenser réduit la dette ».
    - Ce n'est pas un critère : c'est une infobulle (condition 6). L'archétype à 10 % entre dans le scénario O2 du J4.
+    - *[Annotation du 20/12/2026 (`macro`, sur avis de `jeu`, F9-17, #111 ; renvoi au § 7.E, « Après G +5 % pendant 12 tours ») : « E tient le seuil » reste publié ; il n'a plus de mesure en vigueur. Les chiffres de E (pays joué, G +5 % pendant 12 tours ; φ = 0 dans le moteur), ~~+0,603 au tour 12~~, ~~+1,073 au tour 60~~ et, à 10 %, ~~+0,084~~, sont barrés avec ceux du § 7.E : maquette de `jeu`, avant l'amendement de E12 ; configuration de la maquette non établie identique à φ = 0 du moteur. Sous φ = 0, la boucle conjointe diverge (C62 : écart doublé en 716 tours à 2 %, 70 tours à 10 %) : une lecture à tour fixe y dépend de l'horizon, nettement à 10 %. C62 caractérise cette configuration ; elle ne mesure pas (d3). Le seuil et sa lecture (configuration de pays joué, ci-dessus) sont inchangés ; (d3) est jugé au J4, en pays joué et sous la règle (§ 9.6, ligne « Seuils de `jeu` »). Les chiffres sous C-HS (+0,473, +0,599, +0,693 au tour 30, tour 193 ; −0,153 à 10 %) restent ceux de la maquette, non remesurés, renvoyés au J4 (D-d). Ancien texte conservé.]*
 6. **Traîne après une dépense permanente : à clarifier.**
    - Sous C-HS : +0,214 / +0,161 / +0,085 aux tours 60 / 120 / 240, avec un taux directeur à +0,65 point au tour 120. Sous la règle provisoire de la fiche 8 : +0,238 et +0,224.
    - L'écart reste au-dessus d'un cran au tour 60 : il est signalé au titre du critère 17 (h) (iii).
@@ -1560,12 +1561,13 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 
 - (d1) tenu : solde +0,791 point au tour 12 ; production −0,838 % au tour 8.
 - (d2) tenu : +0,290 % (G +1 %) ; +1,445 % (G +5 %).
-- (d3) tenu en pays joué (E) : +0,603 au tour 12, +1,073 au tour 60. Publié sous la règle : +0,473 au tour 12, +0,599 au tour 60, demi-retour au tour 193. Non tenu à 10 % dans les deux configurations (−0,153 et +0,084). C'est une mesure publiée, non un déplacement de seuil.
+- (d3) tenu en pays joué (E) : +0,603 au tour 12, +1,073 au tour 60. Publié sous la règle : +0,473 au tour 12, +0,599 au tour 60, demi-retour au tour 193. Non tenu à 10 % dans les deux configurations (−0,153 et +0,084). C'est une mesure publiée, non un déplacement de seuil. *[Annotation du 20/12/2026 (F9-17, #111 ; voir le § 7.E et la réponse 5 de `jeu`) : « tenu en pays joué (E) », et « non tenu à 10 % » pour E, restent publiés ; ils n'ont plus de mesure en vigueur. ~~+0,603~~, ~~+1,073~~ et, à 10 %, ~~+0,084~~ : chiffres de maquette de la configuration E (φ = 0 dans le moteur), barrés avec ceux du § 7.E ; sous φ = 0, la boucle conjointe diverge (C62 : 716 tours à 2 %, 70 tours à 10 %). Les chiffres sous la règle (+0,473, +0,599, tour 193, −0,153) restent ceux de la maquette, non remesurés, renvoyés au J4 (D-d). Seuil et lecture inchangés ; (d3) est jugé au J4, en pays joué et sous la règle (§ 9.6). Ancien texte conservé.]*
 - (h) (i) tenu par les trois leviers.
 - (h) (ii) tenu : pic de production au tour 6 ou 8, pic du glissement au tour 12.
 - (h) (iii) déclaré : demi-vie dominante de 275 tours. Écarts signalés au tour 60 :
   - production −0,116 % (G +5 % pendant 12 tours) ;
   - glissement +0,214 (G +1 % permanente), attribuable (réponse 6).
+  - *[Annotation du 20/12/2026 (décision du mainteneur du 20/12/2026, précision prospective ; anciens verdicts publiés inchangés) : l'« écart résiduel au tour 60 » s'entend comme la distance au palier, |e_60 − ē|, où ē est l'écart au contrôle à l'arrivée ; même lecture au critère 19 (e) (iii) de la fiche 8. Pour les chocs ci-dessus, ē = 0 : lecture inchangée. Sous taux tenu un point bas (réponse 7, annotation du 19/12/2026), ē = +0,7401 (E-8b) et e_60 = +0,3044, soit une distance de 0,436 point de glissement, au-delà d'un cran comme l'écart au contrôle (+0,304) ; production +0,059 % au tour 60, sous un cran dans les deux lectures (+0,0005 % au tour 2 400). Aucun verdict n'est modifié ; attribution renvoyée à #273.]*
 - Aucun seuil nouveau. La propriété de la réponse 3 est proposée pour l'essai du J3, à écrire avant lui.
 
 **Issue proposée par `jeu`** (création soumise au mainteneur ; corps dans le compte rendu de la session, PR #77) : « J4 — restitution du bloc État et dette : couverture des intérêts distincte du barème, assiette libellée, dépense demandée et causes de l'écart, solde stabilisant ». Commentaire proposé sur #73 : cliquet de l'encaisse sous m = 1 à basse inflation.
@@ -1765,7 +1767,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
   > *Annotation du 06/10/2026 (#88).* Critère J3 corrigé de façon prospective par deux décisions du mainteneur du 05/10/2026 (commits `6631f7d` et `bfb01f8`) : sous la lecture retenue (lecture A, norme ϱ̄_L tenue, φ = 1), racine unique mesurée au J1 par le script d'état stationnaire, sans racine parasite, mesure refaite au J3 à ζ calibré ; sous φ = 0, racines publiées avec le signe de dθ_G/dr̂\* en chacune, trajectoire du moteur classée sans présomption (arrivée à une racine à 0,01 point près, ou divergence), aucune arrivée exigée. Texte en vigueur : `sec:finances_publiques-conditions` de la spécification.
 - **C52** : θ_H republié aux deux sens, 0 (sens de la l. 1543) et 0,498 (part de la vente imprévue) ; la boucle de `sec:menages` (l. 1543) est refaite avec les impôts.
 - **C53** : mesures au J3 avec le plafond de caisse, Tr > 0 et τ_F > 0, jamais exécutés par la maquette.
-- **C54** : (d3) publié, soit +0,473 point au tour 12 sous la règle et +0,603 en pays joué, seuil inchangé.
+- **C54** : (d3) publié, soit +0,473 point au tour 12 sous la règle et +0,603 en pays joué, seuil inchangé. *[Annotation du 20/12/2026 (F9-17, #111) : ~~0,603~~ en pays joué, chiffre de maquette barré (voir le seuil (d3)) ; 0,473 sous la règle : maquette, non remesuré, renvoyé au J4 (D-d). Ancien texte conservé.]*
 - **C55** : la dette du socle est basse (0,25674 an de PIB consolidée à 2 %) ; ν_H est calibré au J3 sur des sources.
 - **C56** : symboles (§ 9.8).
 - **C57 et C58** : intégrées aux § 3.Q, 3.0 et 3.C-7.
