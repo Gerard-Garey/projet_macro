@@ -281,4 +281,29 @@ Rédigée par `architect` (Opus, effort `medium`, consignation) sur **décision 
   - **Option écartée.** Radical `moteur` (nom de la fiche 1 et de l'annotation du 07/10/2026) : il placerait dans le moteur la balise d'une grandeur que le moteur ne calcule pas.
   - **Suite.** `docwriter` ajoute le radical `observation` à `CONVENTIONS.md` § 2.1 à son passage (rang 6 de J3-a), avec le label s'il est posé dans la branche. Les deux autres labels renvoyés au J3 (`eq:prix-indice`, `eq:moteur-croissance-nominale-attendue`) sont inchangés.
 
-Issues : #24 (les deux volets : le volet « prix » est tranché ici, le volet « banque centrale » reste à la branche n° 4), #39 (M25), #40 (M26), #17 (ADR 0005, révisé en partie), #34 (M24 (f), révisée) ; #39 et #40 (annotation du 04/10/2026) ; #51, #61, #95, #97 et #98 (annotation du 07/10/2026) ; P44 (b), radical `observation` (annotation du 15/10/2026).
+## Annotation du 20/12/2026
+
+Rédigée par `architect` (Opus, effort `medium`, consignation) sur **décision du mainteneur du 19/12/2026** (PR #268, commentaire 7872182526 ; P572, `docs/feuille-de-route.md` § 4), au rang 9 de la branche J3-f2c « trajectoires republiées » (`claude/j3-f2c-trajectoires-republiees`, issue #267). La décision a été rendue après l'instruction d'`architect-approfondi` sous le modèle Fable (commentaire 7870808245 ; consultation 1 sur 3 de la branche), qui faisait suite à un désaccord entre `macro` et `monnaie`. L'avis de `monnaie` sur l'outil est le commentaire 7872798629. **La décision est inchangée** (parties I et II), et le texte ci-dessus n'est pas réécrit. **La clause II.7 n'est pas déclenchée** : aucun nouvel ADR, ni le contrat du registre (II.3) ni celui de M24 ne changent. Aucun résultat du moteur n'est changé.
+
+**Objet.** La clause II.7 nomme la lecture (b) sans dire, sur le moteur, quelles lectures de l'indice des prix y basculent. Or le critère 12 de la fiche 8 exige que soit publié, quel que soit le verdict, le rayon sans le délai d'un tour, ρ_b. La présente annotation fixe la lecture opérationnelle de ce rayon.
+
+- **Lecture retenue : option C, « tout le bloc 8 ».** ρ_b est le rayon du pas linéarisé dans lequel BC1 (règle de taux), BC2 (r̂\*) et BC3 (loi de π^e) lisent le glissement du tour, π_t = P_t/P_{t−n_a} − 1, au lieu de π_{t−1}. Il est lu comme ρ_c du critère S1 (J3), c'est-à-dire hors des racines déclarées : la racine nominale et celles de E^CB.
+  - *Périmètre.* Ces trois équations sont, dans `src/`, les seules qui lisent le glissement. Il n'y en a qu'une lecture, `vue.glissement()` (`src/nations/blocs/banque_centrale.py:157`), qui alimente BC1, BC2 et BC3. Le constat vient de l'instruction Fable ; il a été relu le 20/12/2026 par `grep -rn 'glissement()' src/nations/blocs/`, qui ne rend que ce fichier.
+  - *Motif.* II.2 range les anticipations parmi « les règles » qui lisent l'indice au tour suivant. La forme de II.7 (« le registre revient à n_a niveaux ») ne laisse pas π_{t−1} à BC3. La fiche 4 (§ 3.N-1) et la spécification vont dans le même sens (passage cité par l'instruction Fable).
+- **Construction**, hors de `src/` et sans drapeau de mode.
+  - J_b = J_c + u wᵀ, perturbation de rang un de la jacobienne de l'outil du critère S1 (J3). Le support de u se limite aux lignes de BC1 à BC3 ; w = ∇π_t − ∇π_{t−1}. Le calcul est fait par `outils/mesures_de_linearisation.py`.
+  - **Contre-épreuve de C**, et de C seule : la carte non linéaire à deux passes, dont le spectre complet est comparé à `SEUIL_PAS` = 10⁻⁷. Elle est tenue dans les six cas, avec une marge de 1,006 seulement à π̄ = 0 en régime de hausse ; cette marge est déclarée, avec la pire racine, son conditionnement κ et la comparaison au pas de 10⁻⁵ (P574).
+- **Décomposition publiée sans verdict.** B (BC1 et BC2), A (BC1 seule) et D (BC3 seule) sont publiées. C − B mesure l'effet de la date de formation de π^e (condition C12 de la fiche 8).
+- **Limite déclarée.** ρ_b n'est pas le rayon du moteur que produirait une réouverture : celle-ci ferait aussi lire P_t aux règles qui lisent aujourd'hui le dernier prix P_{t−1} (II.6 ; `dernier_prix` des blocs 6 et 9, option E de l'instruction, écartée faute de texte). ρ_b mesure le délai d'un tour du glissement, celui qu'exige le critère 12. Si II.7 était déclenchée un jour, le nouvel ADR devrait mesurer son propre rayon.
+- **Verdict inchangé** : « non déterminant » (P562), quel que soit ρ_b.
+  - Valeurs remesurées le 20/12/2026 par `architect`, avec `uv run python outils/mesures_de_linearisation.py --strict` à la tête `a47cd76`. Le code de sortie est 1, à cause de la ligne 4, non tenue (#272) ; l'empreinte normalisée est `d024a746…`.
+  - En régime de hausse, ρ_b vaut 0,99724760, 0,99702446 et 0,99745057 à π̄ = 0, 2 et 10 %, contre ρ_c = 0,99725198, 0,99702662 et 0,99744887. L'écart est au plus de 4,4·10⁻⁶ (sur la demi-vie, 251,49 tours contre 251,89 à π̄ = 0). C'est un résultat du modèle.
+  - La valeur ρ_b = 0,999414 du jalon 2 (`run5.py`, hors dépôt, non vérifiable) n'est pas comparable et ne se cite pas à côté.
+
+**Options écartées.**
+- B comme définition de ρ_b (lecture de `macro`). Elle s'appuie sur le singulier du critère 12 de la fiche 8 (« la règle lit π_t »), mais c'est un hybride qu'aucun contrat ne décrit, contraire à la forme de II.7. Elle reste publiée sans verdict.
+- A : aucun texte ne la porte.
+- E (lectures de niveau des blocs 6 et 9) : aucun texte ne la porte.
+- Une enveloppe hors de `src/` à la place de la construction de rang un, pour trois obstacles vérifiés par l'instruction Fable : deux blocs du même groupe en phase 1, un accès direct au registre et une seconde implémentation de p_t.
+
+Issues : #24 (les deux volets : le volet « prix » est tranché ici, le volet « banque centrale » reste à la branche n° 4), #39 (M25), #40 (M26), #17 (ADR 0005, révisé en partie), #34 (M24 (f), révisée) ; #39 et #40 (annotation du 04/10/2026) ; #51, #61, #95, #97 et #98 (annotation du 07/10/2026) ; P44 (b), radical `observation` (annotation du 15/10/2026) ; #267 et P572, lecture opérationnelle de ρ_b sous la clause II.7 (annotation du 20/12/2026).
