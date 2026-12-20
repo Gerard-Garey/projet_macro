@@ -9,7 +9,9 @@ Propriétés énoncées (cahier de `macro` du rang 1c, § 4 ; avis sur ρ_b de l
   égal au bit à `_derivee_norme_tenue` à π̄ = 2 % ; dθ_G/dr̄ indépendant de ζ (Δϱ = 0 le long de
   dθ_G/dr̄, § 1.2) ; seuil de signe 100 × l'erreur et ordre du verdict ;
 - composition à prix figé (T1, π̄ = 2 %, P-4a) : 1 − λ_N/n_a présente à 1e−8 en régime de baisse, 1 − λ_w/n_a
-  dans les deux régimes, bloc {W, IN, μ̃} isolé, sans continuum ; diagnostic de P-4b en 1/h ; lignes de
+  dans les deux régimes, bloc {W, IN, μ̃} isolé, sans continuum ; contrôle de composition de P-4a refusant
+  une composition sans l'option de P-4a ; diagnostic de P-4b en 1/h, déclenché par le seul contrôle
+  1 − λ_N/n_a (attribut `controle`, #274) ; lignes de
   r̂* et π^e nulles hors d'elles-mêmes ; refus d'un paramètre du sentier ; ligne 4 (période de la paire
   attribuée dans [36 ; 96] tours, deux régimes, trois pas) en échec attendu, défaut connu #272 ;
 - ρ_b : u = 0 rend ρ_c de S1 au bit ; colonne R_12 de J_C nulle ; contrôles de l'avis tenus ;
@@ -209,6 +211,46 @@ def test_composition_p4a_sans_continuum(prix_fige):
     for r in prix_fige.regimes.values():
         assert r.ecart_lambda_w <= 1e-8 and r.fuite_du_bloc <= 1e-9
         assert not r.continuums and r.rayon < 1.0
+
+
+def test_composition_sans_l_option_de_p4a_refusee(outil, monkeypatch):
+    """#274, r1 : composée sans `prix_exogene_marge_identite` (μ̃ figé, salaire nominal sans rappel),
+    la lecture contrôlée est refusée par le contrôle de composition de P-4a (1 − λ_w/n_a absente).
+    Mutations : refus de P-4a neutralisé ; `SEUIL_LAMBDA_W = 1e9`."""
+    socle = outil.modules()[0]
+    monkeypatch.setattr(socle, "prix_exogene_marge_identite", lambda *a, **k: {})
+    branche = outil.construire_prix_fige(outil.PI_VERDICT)
+    with pytest.raises(outil.ControlePrixFige, match="λ_w") as refus:
+        outil.lire_prix_fige(branche)
+    assert refus.value.controle == outil.CONTROLE_COMPOSITION_P4A
+
+
+def test_refus_lambda_n_porte_son_controle(outil):
+    """#274, r2 : à π̄ = 10 % (branche publiée « non publié », cf. le test suivant), le refus du
+    contrôle 1 − λ_N/n_a porte `controle = CONTROLE_LAMBDA_N`. Mutation : étiquette du refus changée."""
+    with pytest.raises(outil.ControlePrixFige) as refus:
+        outil.lire_prix_fige(outil.construire_prix_fige(0.10))
+    assert refus.value.controle == outil.CONTROLE_LAMBDA_N
+
+
+def test_diagnostic_de_p4b_declenche_par_le_controle_non_par_le_message(outil, monkeypatch):
+    """#274, r2 : dans la section publiée de la période, la ligne « diagnostic (P-4b …) » suit un
+    « non publié » si et seulement si le refus vient du contrôle 1 − λ_N/n_a (`controle`), quel que
+    soit le texte du message. Mutations : discrimination sur la chaîne du message (« λ_N » ou
+    « λ_X ») ; comparaison à une autre constante."""
+    def lire(branche, pas=1e-6, controles=True):
+        if branche.pi == 0.0:  # refus λ_N, message sans « λ_N »
+            raise outil.ControlePrixFige("écart au mode de l'emploi", outil.CONTROLE_LAMBDA_N)
+        raise outil.ControlePrixFige("λ_N cité, autre contrôle", outil.CONTROLE_COMPOSITION_P4A)
+    monkeypatch.setattr(outil, "lire_prix_fige", lire)
+    monkeypatch.setattr(outil, "diagnostic_lambda_N", lambda branche: ((1e-6, 1.0),))
+    sortie = []
+    outil.lignes_periode(sortie)
+    refus = [i for i, ligne in enumerate(sortie) if ligne.startswith("    non publié (ControlePrixFige")]
+    assert len(refus) == len(outil.POINTS_PI) - 1 + len(outil.BRANCHES_DE_LA_PERIODE)
+    diagnostics = [i for i, ligne in enumerate(sortie) if ligne.startswith("    diagnostic (P-4b")]
+    attendus = [i + 1 for i in refus if "écart au mode de l'emploi" in sortie[i]]
+    assert len(attendus) == 1 and diagnostics == attendus
 
 
 def test_diagnostic_lambda_n_en_un_sur_h(outil):
