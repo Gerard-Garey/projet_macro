@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -92,6 +92,30 @@ uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]
 ```
 
 Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
+
+Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 870 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
+
+```bash
+uv run python outils/mesures_longues.py [--pi 0,0.02,0.1] [--branches NOMS] [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]
+```
+
+Noms de branches de la maquette séparés par `;`. Sortie déterministe ; sa dernière ligne porte l'empreinte SHA-256 des lignes précédentes. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0 ; un argument ou une sélection refusés donnent le code 2 dans les deux modes. Les tests sont dans `tests/unitaires/test_mesures_longues.py`.
+
+Trajectoires après choc sur le socle complet : arrivée après un choc budgétaire permanent (θ_G × 0,95, 0,99, 1,01 et 1,05 sous φ = 1, ζ = 8 jugé et ζ = 4 en sensibilité, comparée à la forme fermée d'`outils/etat_stationnaire.py` ; racines de la forme fermée sous φ = 0 ; issue #88) et lectures des trajectoires de l'issue #111 ; fonctions de jugement importées d'`outils/mesures_longues.py` ; environ 36 s, hors des batteries :
+
+```bash
+uv run python outils/trajectoires_apres_choc.py [--court] [--strict]
+```
+
+Le pied de la sortie donne la commande, le nombre de pas, les durées, puis deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (durées remplacées par `<durée>`), seule comparable d'une exécution à l'autre. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant, arrêt ou contrôle de composition non tenu ; sans `--strict`, 0. Les tests sont dans `tests/unitaires/test_trajectoires_apres_choc.py`.
+
+Mesures de linéarisation des clauses du critère I1 jugées par l'issue #267 : gain statique de la demande au taux réel G₀ = −∂θ_G/∂r̂\* à norme et taux de référence tenus, aux neuf points jugés sous φ = 1 et sans verdict sous φ = 0 (lignes 19 (i), 21 et 8-4) ; période de la boucle combinée à prix figé (ligne 4) ; rayon ρ_b de la lecture (b) de la clause II.7 de l'ADR 0008 et ses décompositions (ligne 8-5) ; carte d'un pas de l'outil du critère S1 (J3) (`outils/linearisation.py`), importée sans modification ; environ 2 s, hors des batteries :
+
+```bash
+uv run python outils/mesures_de_linearisation.py [--strict]
+```
+
+Le pied de la sortie donne la commande, les durées, puis deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (durées remplacées par `<durée>`), seule comparable d'une exécution à l'autre. Codes de sortie sous `--strict` : 0 si les clauses jugées sont tenues et ρ_b publié, 1 si une clause est non tenue (sans arrêt ni non déterminant), 2 sinon (non déterminant, arrêt, ρ_b non publié, refus typé) ; sans `--strict`, 0 ; une exception non typée donne 2 dans les deux modes. À la table T1, le code est 1 : la ligne 4 est non tenue, en échec attendu déclaré avec l'issue #272. Les tests sont dans `tests/unitaires/test_mesures_de_linearisation.py`.
 
 Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, commit, image, coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble et par image ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issue #105). Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 

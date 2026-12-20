@@ -1,61 +1,57 @@
-# Handoff — claude/j3-f2b-vitesses-arrivees (19 décembre 2026, fin de branche)
+# Handoff — claude/j3-f2c-trajectoires-republiees (20 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `7389d31`, égale à `origin/claude/j3-f2b-vitesses-arrivees`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `806afed`, égale à `origin/claude/j3-f2c-trajectoires-republiees`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
 >
-> Batteries de `CLAUDE.md`, « Commandes », sur le contenu de `5f9d8e4` (dernier commit de code ; `7389d31` ne touche que `docs/feuille-de-route.md`), mesurées par `coder` : unitaires 2 609 passed, 2 skipped, 2 xfailed ; invariants 1 059 passed, 3 skipped, 5 xfailed ; concordance et matrices « Aucun écart ».
+> Batteries de `CLAUDE.md`, « Commandes », lancées par la session sur `806afed` :
+> - unitaires : 2 651 passed, 2 skipped, 3 xfailed (deux de #80, un de #272) ;
+> - invariants : 1 060 passed, 3 skipped, 5 xfailed ;
+> - concordance et matrices : « Aucun écart ».
 >
-> CI de `7389d31` : quatre jobs verts (Tests, Contrôles du dépôt, Concordance, Compilation).
+> CI de `806afed` : quatre contrôles verts (Tests, Concordance, Compilation de la spécification, Contrôles du dépôt).
 >
-> Sortie complète de `uv run python outils/mesures_longues.py --strict` sur `5f9d8e4` : identique à l'octet (`cmp`) à celles de `4bb5497` et de `e51d470`, SHA-256 interne `3f854ec39aad002db480b4fdd0268ff2da439cb7a7fedbc506fc8edb37f3d4c3`, code 0, 956 s.
->
-> Fable : 0 sur 3.
+> Fable : 1 sur 3 (inchangé).
 
 ## 1. Suite prévue
 
-La branche est terminée : les rangs 0 à 9 sont faits (`docs/feuille-de-route.md` § 1, « État au 19/12/2026 (rangs 0 à 8 faits) »).
+Les rangs 0 à 9 de la ligne 16 bis sont faits (`docs/feuille-de-route.md`, § 1). La branche est terminée.
 
-Ce qui reste :
-1. Sortie du brouillon de la PR #265 par la session, dès que la CI est verte sur le commit du présent handoff et que `bash .claude/outils/controle_handoff.sh origin/claude/j3-f2b-vitesses-arrivees` rend le statut 0.
-2. Fusion par le mainteneur, en commit de fusion.
-3. Après la fusion :
-   - vérifier que #256, #211, #252 et #114 sont fermées, et elles seules ;
-   - point d'étape d'`architect` : placement de #267, report de la fiche de la ligne 16 dans l'historique, ouverture de la ligne 16 bis (#88, #111, #214), qui réemploie l'outil des mesures longues.
+1. Le mainteneur fusionne la PR #268 (commit de fusion), une fois la CI de ce commit de handoff verte et la PR sortie du brouillon.
+2. Après la fusion, vérifier que #88, #111, #214 et #267 sont fermées, et elles seules. #269 à #275 restent ouvertes.
+3. Point d'étape d'`architect` (revue périodique après fusion). La tête de `docs/feuille-de-route.md` dépasse le plafond de 60 ko de P76 (70 080 octets mesurés par `architect`) : le point d'étape en sort des textes vers l'historique (P570).
 
 ## 2. En cours, et pourquoi
 
-Rien. Quelques points sont notés ici parce qu'ils ne sont écrits nulle part ailleurs :
-- `allow_abbrev=False` (`81c5dc0`) refuse désormais toute abréviation d'option de `outils/mesures_longues.py`, et pas seulement celle de `--strict`. Aucun usage connu n'en dépend (grep d'`audit` sur `docs`, `.github`, `tests`, `outils`, `.claude`, `README.md`).
-- La spécification ne dit pas ce que vaut κ quand une enveloppe est infinie ; l'outil en fait un arrêt sans verdict. `coder` a laissé à `docwriter` le choix de l'écrire, et rien n'est prévu.
-- Le README ne cite pas la commande de `mesures_longues.py`, bien que la surface d'impact de `be5676c` l'ait prévu (signalé par `docwriter`).
-- Pendant l'audit léger des mineurs, un agent a écrit par erreur `/err.txt` à la racine du conteneur, hors du dépôt. C'est sans effet, puisque le conteneur est éphémère.
+Rien n'est engagé sans commit.
+
+Rang 8 de cette séance, en bref (le détail est dans le corps de la PR et en P576 à P582) :
+- la revue finale d'`audit` sur `7d1f730` ne relève aucun constat bloquant. Le constat majeur M1 et les mineurs m1 et m2 sont renvoyés à #274, donc **l'outil `outils/trajectoires_apres_choc.py` garde, dans cette branche, le libellé « non attractif au sens de P563 » pour la racine −7,615716 % hors de C51**. Ce défaut est connu et porté par #274 ;
+- `/code-review` (effort `medium`) rend M1 et m1, rien d'autre ;
+- corrections postérieures `1ddcce1`, `916370e`, `a47cd76`, revues sur leur diff par `audit` : conformes ;
+- `916370e` est rattaché à #267. Le paragraphe qu'il corrige a été touché par `fe61961` (#88), `b3b1e42` (#111) et `8049e41` (#267), ce dernier en dernier ; `audit` l'a noté comme remarque de traçabilité, sans défaut.
+
+Remarque d'`audit`, non traitée : le texte de `tab:instabilites` (l. ~4569) cite « (issue \#111) » et non #275, qui porte la forme durable. Cela se règlera avec #275.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #265**, une fois sortie du brouillon.
-- **Propositions non créées**, consignées dans `docs/feuille-de-route.md` § 4, « Points ouverts au 19/12/2026 » :
-  - deux issues de `docwriter` : (a) verser dans un outil les mesures de la propriété de #241 et de la nature de la paire de #252, publiées d'après des scripts hors dépôt (limite déclarée) ; (b) la mention « à remesurer au jalon J3 » de la marge conjointe, et les valeurs de maquette de la fiche 9 (spécification, l. ~3622) ;
-  - proposition de `jeu` (PR #265, commentaire 7865932918) : étendre dans #54 les critères d'ouverture du levier de cible (part de l'effet permanent aux tours 120 et 720, absence de réglage dominant, affichage) ;
-  - question d'`audit` : empreinte normalisée de la sortie de l'outil, dont le SHA-256 dépend de valeurs LAPACK (comme pour S1, P531).
+- Fusion de la PR #268.
+- Aucune décision de séance non consignée : celles du 19 et du 20/12/2026 sont P571 à P582 (`806afed`).
 
-Toutes les décisions de séance des 18 et 19/12/2026 sont consignées (P554 à P562, `7154f2c`, `e18be69`).
+Points ouverts, chacun porté par une issue :
+- #274 : M1, m1, m2. Il faudra republier l'empreinte `bbcb8535…` (spécification, fiche 9) et l'empreinte `d024a746…` (#272, #274) ;
+- #275 : forme durable du statut des instabilités 17 et 18 ;
+- #273 : points 4 à 7 de `jeu` (commentaire 7884158787) ;
+- #56 : consommation en volume sous un taux tenu haut, au J4 (commentaire 7883979184).
 
 ## 4. Renvois
 
-- **PR #265**. Commentaires du 19/12/2026, dans l'ordre :
-  - rang 5 : 7864273776 (`monnaie`), 7864334156 (`macro`) ;
-  - rangs 3 et 4 : 7864525171 (`monnaie`), 7864570236 (`macro`), 7864571317 (erratum de session sur 7855744074) ;
-  - visa : 7864595926 (P557 à P560) ;
-  - rang 6 : 7864647133 et 7864651754 (bilans), 7865071898 (décisions P561 et P562) ;
-  - rang 6 bis : 7865088902 ;
-  - rang 7 : 7865932918 (`jeu`), 7865987970 (`monnaie`), 7866000416 (`macro`) ;
-  - rang 7 bis : 7866066683 (`macro`) ;
-  - rang 8 : 7866264775.
-- **Corps de la PR** : `Closes #256`, `#211`, `#252` et `#114`, une ligne chacun ; les escalades y sont notées.
-- **Issue créée le 19/12/2026** : #267 (clauses de I1 sans verdict : gain statique, période de la boucle combinée, ρ_b).
-- **Commits de la branche** : `git log --oneline 805460d..7389d31`.
-- **Feuille de route** : § 1 (états au 19/12/2026), § 4 (P554 à P562, points ouverts au 19/12/2026).
+- **PR #268** : corps (résultats modifiés, escalades des rangs 0 à 9).
+- **Feuille de route** : § 1 (fiche de la ligne 16 bis), § 4 (P563 à P582, points ouverts au 20/12/2026).
+- **ADR 0008** : annotation du 20/12/2026 (lecture opérationnelle de ρ_b).
+- **Commits de la séance** : `git log --oneline 7d1f730..806afed`.
+- **Handoffs précédents** : `7d1f730` (rangs 7 et 7 bis), `3fe6c43` (rangs 0 à 6 bis).
+- **Issues nées dans la branche** : #269 à #275.
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Après la fusion** : `architect` pour le point d'étape et la ligne 16 bis.
-- **Propositions de la rubrique 3, si le mainteneur les retient** : `docwriter` pour l'issue (b) ; `coder` → `audit` pour l'issue (a) ; `jeu` pour #54.
+- `architect` : point d'étape après la fusion, et allègement de la tête de la feuille de route (P76).
+- Pour #274 : `coder` puis `audit` (circuit 3, workflow `circuit-technique` sur commande du mainteneur), suivi d'un commit `docs:` qui republie les empreintes.

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.blocs import banque as bloc_7
 from nations.blocs import banque_centrale as bloc_8
 from nations.blocs.banque_centrale import BanqueCentrale
 from nations.etat import schema
@@ -182,6 +183,121 @@ def test_e7b_parts_de_dyd_publiees(choc_de_taux_e7, phi, publier):
     publier(f"E-7b (fiche 7, parts de ΔYD), φ = {phi:g}"
             + (" (référence)" if phi == 1.0 else " (mesure)") + f" ({ETIQUETTE})", lignes)
     assert all(r <= SEUIL_YD for _, r in residus), residus
+
+
+PAS_DE_LA_DECOMPOSITION = 1  # tour 2, première réponse de YD sous φ = 1
+SEUIL_COMPENSATION = 1e-12  # |Σ composantes de taux| ≤ 1e−12 YD_t du contrôle
+
+# Composantes de ΔYD_t (E-7b, décomposition) : (groupe, libellé, montant reçu par les ménages,
+# u.m. par pas, lu sur (montants du pas t, état d'ouverture du pas t, ϑ)). Les lignes 14 et 15
+# sont ouvertes en leurs termes (F3, B6, B5) ; leur somme est contrôlée contre ΔYD.
+COMPOSANTES_DE_YD = (
+    ("taux", "10, intérêts sur dépôts des ménages i_D D_H/n_a",
+     lambda p, o, th: p["10:termes"]["iD_DH"]),
+    ("taux", "11a, intérêts sur titres des ménages i_B B_H/n_a",
+     lambda p, o, th: p["11a:termes"]["iB_BH"]),
+    ("taux", "7, impôt de couverture −T^cou (E4)", lambda p, o, th: -p["variables"]["T_cou"]),
+    ("taux", "14, intérêts nets des entreprises −i_L L/n_a + i_D D̃_F/n_a (F3)",
+     lambda p, o, th: p["10:termes"]["iD_DF"] - p["9:termes"]["iL_L"]),
+    ("taux", "15, résultat de la banque Π^Bk (B5)", lambda p, o, th: p["variables"]["Pi_Bk"]),
+    ("financement", "14 et 15, crédit tiré (1 − ϑ)ΔL (F3, B6)",
+     lambda p, o, th: (1.0 - th) * p["18"]),
+    ("financement", "14, dépôts visés −D*_{F,t+1} (F3)",
+     lambda p, o, th: -p["variables"]["D_etoile_F"]),
+    ("autres", "5, salaires WB", lambda p, o, th: p["5"]),
+    ("autres", "14, salaires −WB (F3)", lambda p, o, th: -p["5"]),
+    ("autres", "14, ventes C + G (F3)", lambda p, o, th: p["1"] + p["2"]),
+    ("autres", "14, dépôts d'ouverture D̃_F (F3)", lambda p, o, th: max(0.0, o.D_F)),
+    ("autres", "14, impôt anticipé −T^e_F (F3)", lambda p, o, th: -p["variables"]["T_e_F"]),
+    ("autres", "15, fonds propres d'ouverture E^Bk − ϑ L_t (B6)",
+     lambda p, o, th: bloc_7.fonds_propres(o.L, o.B_Bk, o.Res, o.D_H, o.D_F, o.L_CB) - th * o.L),
+    ("autres", "6, transferts Tr", lambda p, o, th: p["6"]),
+    ("autres", "7, impôt sur l'assiette −(T_H − T^cou) (E3)",
+     lambda p, o, th: p["variables"]["T_cou"] - p["variables"]["T_H"]),
+)
+
+
+def _decomposition_de_dyd(c, s, t, vartheta):
+    """Δ de chaque composante de `COMPOSANTES_DE_YD` au pas t ≥ 1 (choc − contrôle, u.m. par
+    pas), dans l'ordre de la table ; états d'ouverture lus en t − 1."""
+    return [f(s.pas[t], s.pas[t - 1]["etat"], vartheta)
+            - f(c.pas[t], c.pas[t - 1]["etat"], vartheta) for _, _, f in COMPOSANTES_DE_YD]
+
+
+def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
+    """E-7b, décomposition (#214, option (a) du mainteneur, commentaire 7870695194 de la PR #268 ;
+    publication sans changement de résultat) : même choc que E-7a, φ = 1 seul. Au pas 1 (tour 2),
+    ΔYD_1 (choc − contrôle, u.m. par pas, ΣΔ_k de E-7b) est ouvert en composantes reçues par les
+    ménages (`COMPOSANTES_DE_YD` : lignes 5, 6, 7, 10, 11a, et lignes 14 et 15 ouvertes en leurs
+    termes de F3, B6 et B5), chacune publiée en fraction de YD_1 du contrôle. Propriétés
+    attendues (assertées) :
+    - la somme des composantes égale ΔYD_1 à 1e−12 YD_1 (`SEUIL_YD`) ;
+    - les composantes de taux (10, 11a, T^cou, intérêts nets des entreprises, Π^Bk) se
+      compensent : |Σ| ≤ 1e−12 YD_1 (`SEUIL_COMPENSATION`) ;
+    - la composante de financement, (1 − ϑ)ΔΔL − ΔD*_{F,t+1}, est positive au pas 1 ;
+    - les salaires (ligne 5) sont inchangés au pas 1 : |ΔWB_1/WB_1,c| ≤ 1e−12 ;
+    - ΔC^plan_t/C^plan_t,c change de signe à un pas fini de l'horizon de 36 pas : premier pas où
+      elle est < −1e−9 (classe « modifié » de E-7a, signe −), précédé d'un pas où elle est
+      > +1e−9.
+    Hypothèse de la décomposition : les planchers max{0 ; ·} de F3 (ligne 14) et de B6 (ligne 15)
+    ne mordent pas au pas t, dans le contrôle comme dans le choc ; Div_F > 0 et Div_Bk > 0 y sont
+    assertés avant le contrôle du résidu (sinon les termes ouverts ne somment plus à la ligne).
+    Les assertions « financement > 0 » et « changement de signe de C^plan » reprennent des
+    mesures de `monnaie` antérieures à l'option (a) (commentaire 7870169068 de la PR #268) : ce
+    sont des garde-fous de non-régression d'une publication, non des critères écrits avant
+    l'essai ni des verdicts.
+    Publiés sans verdict : le premier pas où |ΔWB_t/WB_t,c| > 1e−9 et ΔC^plan aux pas qui
+    entourent le changement de signe. Arrêt du moteur : « non mesurable »."""
+    c, s, arret = choc_de_taux_e7[1.0]
+    if arret is not None:
+        publier(f"E-7b, décomposition, φ = 1 ({ETIQUETTE})", [arret])
+        pytest.fail(arret)
+    tables = socle.parametres_du_sentier(socle.sentier(PI_DU_BANC))
+    assert tables.finances_publiques.phi == 1.0
+    vartheta = tables.banque.vartheta
+    t = PAS_DE_LA_DECOMPOSITION
+    _, d_yd, _, yd = _parts_de_dyd(c, s, t)
+    deltas = _decomposition_de_dyd(c, s, t, vartheta)
+    groupes = {g: math.fsum(x for (h, _, _), x in zip(COMPOSANTES_DE_YD, deltas) if h == g)
+               for g in ("taux", "financement", "autres")}
+    residu = abs(math.fsum(deltas) - d_yd) / abs(yd)
+    wb = [s.pas[k]["5"] / c.pas[k]["5"] - 1.0 for k in range(len(c.pas))]
+    premier_wb = next((k for k, x in enumerate(wb) if abs(x) > SEUIL_MODIFIE), None)
+    ecarts = [s.pas[k]["variables"]["C_plan"] / c.pas[k]["variables"]["C_plan"] - 1.0
+              for k in range(len(c.pas))]
+    negatif = next((k for k, x in enumerate(ecarts) if x < -SEUIL_MODIFIE), None)
+    change_de_signe = negatif is not None and any(x > SEUIL_MODIFIE for x in ecarts[:negatif])
+    publier(f"E-7b (fiche 7, décomposition de ΔYD), φ = 1, pas {t} (tour {t + 1}) ; Δ choc − "
+            f"contrôle, u.m. par pas, en fraction de YD_{t} du contrôle ({ETIQUETTE})", [
+                f"ΔYD_{t}/YD_{t} = {d_yd / yd:+.6e} (ΣΔ_k de E-7b)",
+                *(f"[{g}] {libelle} : {x / yd:+.6e}"
+                  for (g, libelle, _), x in zip(COMPOSANTES_DE_YD, deltas)),
+                "sommes par groupe / YD : " + " ; ".join(f"{g} : {x / yd:+.6e}"
+                                                        for g, x in groupes.items()),
+                (f"composante de financement (1 − ϑ)ΔΔL − ΔD*_F, ϑ = {vartheta:g} : "
+                 f"{groupes['financement'] / yd:+.6e} YD (attendu > 0)"),
+                (f"contrôle Σ composantes − ΔYD, relatif à YD : {residu:.1e} (seuil 1e−12) ; "
+                 f"|Σ taux|/YD : {abs(groupes['taux']) / yd:.1e} (seuil 1e−12)"),
+                f"ΔWB_{t}/WB_{t},c = {wb[t]:+.3e} (inchangé si ≤ 1e−12) ; premier pas où "
+                f"|ΔWB/WB_c| > 1e−9 : "
+                + (f"{premier_wb} (tour {premier_wb + 1}), {wb[premier_wb]:+.3e}"
+                   if premier_wb is not None else f"aucun sur {len(wb)} pas"),
+                (f"ΔC^plan_t/C^plan_t,c : premier pas < −1e−9 : {negatif} (tour {negatif + 1}), "
+                 + " ; ".join(f"pas {k} : {ecarts[k]:+.3e}"
+                              for k in range(max(0, negatif - 2), min(len(ecarts), negatif + 2)))
+                 if negatif is not None else
+                 f"ΔC^plan_t/C^plan_t,c : aucun pas < −1e−9 sur {len(ecarts)} pas")
+                + f" ; changement de signe : {'oui' if change_de_signe else 'non'}"])
+    for nom, r in (("contrôle", c), ("choc", s)):
+        for ligne, dividende in (("14", "Div_F"), ("15", "Div_Bk")):
+            assert r.pas[t][f"{ligne}:termes"][dividende] > 0.0, (
+                f"plancher de la ligne {ligne} atteint au pas {t} ({nom}) : {dividende} = "
+                f"{r.pas[t][f'{ligne}:termes'][dividende]!r} ; décomposition non applicable")
+    assert residu <= SEUIL_YD, residu
+    assert abs(groupes["taux"]) <= SEUIL_COMPENSATION * abs(yd), groupes
+    assert groupes["financement"] > 0.0, groupes
+    assert abs(wb[t]) <= SEUIL_INCHANGE, wb[t]
+    assert change_de_signe, (negatif, ecarts)
 
 
 # ==========================================================================
