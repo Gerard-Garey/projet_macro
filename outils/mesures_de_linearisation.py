@@ -495,14 +495,27 @@ class LecturePrixFige:
     lambda_w_connu: float
 
 
+CONTROLE_EXCLUSION = "exclusion"  # lignes de r̂* et π^e hors d'elles-mêmes
+CONTROLE_LAMBDA_N = "lambda_N"  # 1 − λ_N/n_a en régime de baisse (diagnostic de P-4b)
+CONTROLE_COMPOSITION_P4A = "composition_P4a"  # 1 − λ_w/n_a et bloc {W, IN, μ̃}
+
+
 class ControlePrixFige(Exception):
     """Contrôle de la composition à prix figé en défaut (exclusion de r̂* et π^e, 1 − λ_N/n_a ;
-    composition de P-4a : 1 − λ_w/n_a, bloc {W, IN, μ̃})."""
+    composition de P-4a : 1 − λ_w/n_a, bloc {W, IN, μ̃}) ; `controle` : contrôle en défaut, l'une des
+    constantes `CONTROLE_*` (le diagnostic de P-4b se déclenche sur `CONTROLE_LAMBDA_N`, non sur le
+    texte du message ; constat r2 de #274)."""
+
+    def __init__(self, message: str, controle: str):
+        super().__init__(message)
+        self.controle = controle
 
 
 def lire_prix_fige(branche: BranchePrixFige, pas: float = 1e-6, controles: bool = True) -> LecturePrixFige:
     """Lecture de la composition à prix figé (§ 2.2 de `macro`) au pas relatif `pas` ; `controles` :
-    refus de l'outil de S1 (point fixe, lignes, coude) et de la composition (exclusion, 1 − λ_N/n_a)
+    refus de l'outil de S1 (point fixe, lignes, coude) et de la composition (exclusion, 1 − λ_N/n_a en
+    régime de baisse, composition de P-4a : 1 − λ_w/n_a à `SEUIL_LAMBDA_W` et colonnes du bloc
+    {W, IN, μ̃} nulles hors du bloc à `SEUIL_FUITE_DU_BLOC`, dans les deux régimes ; `ControlePrixFige`)
     au pas de l'outil ; aux autres pas, mesurés et rendus sans refus (`controles=False` admis aux seuls
     pas de `PAS_DE_CONTROLE`, garde de l'outil de S1)."""
     _, lin, _, _ = modules()
@@ -534,14 +547,14 @@ def lire_prix_fige(branche: BranchePrixFige, pas: float = 1e-6, controles: bool 
                            if abs(z - 1.0) <= SEUIL_CONTINUUM)
         if controles and not exclusion <= lin.SEUIL_HORS_DIAGONALE:
             raise ControlePrixFige(f"{regime} : lignes de r̂* et π^e hors d'elles-mêmes {exclusion:.3e} > "
-                                   f"{lin.SEUIL_HORS_DIAGONALE:.0e}")
+                                   f"{lin.SEUIL_HORS_DIAGONALE:.0e}", CONTROLE_EXCLUSION)
         if controles and regime == "baisse" and not ecart_n <= SEUIL_LAMBDA_N:
             raise ControlePrixFige(f"1 − λ_N/n_a = {connu!r} absente du régime de baisse à "
-                                   f"{SEUIL_LAMBDA_N:.0e} (écart {ecart_n:.3e})")
+                                   f"{SEUIL_LAMBDA_N:.0e} (écart {ecart_n:.3e})", CONTROLE_LAMBDA_N)
         if controles and not (ecart_w <= SEUIL_LAMBDA_W and fuite <= SEUIL_FUITE_DU_BLOC):
             raise ControlePrixFige(f"{regime} : composition de P-4a, |λ − (1 − λ_w/n_a)| {ecart_w:.3e} (seuil "
                                    f"{SEUIL_LAMBDA_W:.0e}), |J[hors bloc, {{W, IN, μ̃}}]| {fuite:.3e} (seuil "
-                                   f"{SEUIL_FUITE_DU_BLOC:.0e})")
+                                   f"{SEUIL_FUITE_DU_BLOC:.0e})", CONTROLE_COMPOSITION_P4A)
         regimes[regime] = RegimePrixFige(lecture.rayon, lecture.restantes, paires, attribuer(paires),
                                          ecart_n, exclusion, continuums, ecart_w, fuite)
     return LecturePrixFige(pi, pas, noms, li.residu, li.rapport_rang_un, li.structurelles, connu, regimes,
@@ -890,7 +903,7 @@ def lignes_g0(sortie: list[str]) -> str:
                     sortie.append(f"    concordance au bit avec `_derivee_norme_tenue` : "
                                   f"{'tenue' if concorde else 'NON TENUE'}")
     verdict = verdict_g0_complet(juges, concordances)
-    sortie.append(f"VERDICT (essai, non publié) lignes 19 (i), 21 et 8-4 : {verdict}")
+    sortie.append(f"VERDICT lignes 19 (i), 21 et 8-4 : {verdict}")
     return verdict
 
 
@@ -952,10 +965,10 @@ def lignes_periode(sortie: list[str]) -> str:
             _lignes_lecture(lire_prix_fige(branche_publiee), sortie, detail=False)
         except (lin.LinearisationRefusee, ControlePrixFige) as exc:
             sortie.append(f"    non publié ({type(exc).__name__} : {exc})")
-            if isinstance(exc, ControlePrixFige) and "λ_N" in str(exc):
+            if isinstance(exc, ControlePrixFige) and exc.controle == CONTROLE_LAMBDA_N:
                 sortie.append("    diagnostic (P-4b, sans verdict) : |λ − (1 − λ_N/n_a)| du régime de baisse, "
                               + " ; ".join(f"pas {h:g} : {e:.2e}" for h, e in diagnostic_lambda_N(branche_publiee)))
-    sortie.append(f"VERDICT (essai, non publié) ligne 4 : {verdict}")
+    sortie.append(f"VERDICT ligne 4 : {verdict}")
     sortie.append(f"-- C1 (contrôle, non un verdict) : {DECLARATION_C1}")
     return verdict
 
@@ -1006,7 +1019,7 @@ def lignes_rho_b(sortie: list[str]) -> bool:
         ok, motif = rho_b_publie(r)
         sortie.append(f"    ρ_b à π̄ = {pi:g} : {'publié' if ok else 'NON PUBLIÉ'} ({motif})")
         tous = tous and ok
-    sortie.append(f"BILAN (essai, non publié) ligne 8-5 : ρ_b {'publié' if tous else 'non publié'} aux trois π̄ ; "
+    sortie.append(f"BILAN ligne 8-5 : ρ_b {'publié' if tous else 'non publié'} aux trois π̄ ; "
                   "verdict « non déterminant » acquis (P562)")
     return tous
 
@@ -1019,8 +1032,9 @@ def executer(argv) -> tuple[list[str], int]:
     args = parser.parse_args(argv)
     debut = time.perf_counter()
     durees = []
-    sortie = [("Mesures de linéarisation de #267 (lignes 4, 19 (i), 21, 8-4, 8-5 de I1) ; essai du rang 5, "
-               "aucun verdict publié par cette sortie")]
+    sortie = [("Mesures de linéarisation de #267 (lignes 4, 19 (i), 21, 8-4, 8-5 de I1) ; critères écrits avant "
+               "l'essai et approuvés le 19/12/2026 ; verdicts visés le 19/12/2026 (P575), publiés dans la "
+               "spécification (critère I1, clauses de l'issue #267)")]
     t0 = time.perf_counter()
     v_g0 = lignes_g0(sortie)
     durees.append(("gain statique", time.perf_counter() - t0))
