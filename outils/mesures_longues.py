@@ -598,8 +598,10 @@ def horizon_declare(pi: float, branche: str, choc: str | None) -> int:
 
 class _ReleveLong:
     """Observateur : série du test zéro, grandeurs ajoutées (y/v, K^vol/(n_a y), I^vol/y, π^e,
-    T^cou/PIB), P_t, r̂*_t, régime de l'emploi et événements de C1 par pas (fonctions du test zéro
-    et de F2, appelées sur un relevé d'un pas), hors de l'état, sans effet sur la trajectoire."""
+    T^cou/PIB), P_t, r̂*_t, ti_t, régime de l'emploi et événements de C1 par pas (fonctions du test
+    zéro et de F2, appelées sur un relevé d'un pas), hors de l'état, sans effet sur la trajectoire.
+    ti_t (état d'ouverture du pas t, t = 0, …, comme r̂*_t) n'entre dans aucun jugement de S2 : il
+    est lu par `outils/mesures_publiees_241_252.py` (#270)."""
 
     def __init__(self, etat, parametres, r_bar: float, m):
         from nations.observation.serie_test_zero import SerieDuTestZero
@@ -611,6 +613,7 @@ class _ReleveLong:
         self.extras = {nom: [] for nom in EXTRAS_JUGES + EXTRAS_PUBLIES}
         self.prix = list(reversed(etat.registre_prix))  # P_k, k = −13, … (indice k + 13)
         self.r_hat = [etat.r_hat_etoile]  # r̂*_t d'ouverture, t = 0, …
+        self.ti = [etat.ti]  # ti_t d'ouverture, t = 0, … (#270, hors de S2)
         self.regimes = []
         self.c1 = {}  # catégorie → (nombre, premier pas)
 
@@ -630,6 +633,7 @@ class _ReleveLong:
         self.extras["T^cou/PIB"].append(v["T_cou"] / pib)
         self.prix.append(e.etat.registre_prix[0])
         self.r_hat.append(e.etat.r_hat_etoile)
+        self.ti.append(e.etat.ti)
         un_pas = types.SimpleNamespace(pas=[q])
         self.regimes.append(self._m.f2.regimes_de_l_emploi(o, un_pas)[0])
         ei = types.SimpleNamespace(etat=o, parametres=self._parametres)
@@ -653,8 +657,9 @@ class Trajectoire:
     pi_etoile: float
 
 
-def ordonnanceur_et_etat(branche, choc: str | None, m):
-    """Ordonnanceur et état d'ouverture du pas 0 sous `choc` (composition hors de `src/`, F1)."""
+def ordonnanceur_et_etat(branche, choc: str | None, m, pi_marche: float = PI_MARCHE):
+    """Ordonnanceur et état d'ouverture du pas 0 sous `choc` (composition hors de `src/`, F1) ;
+    `pi_marche` : π*_0 du choc (π*), `PI_MARCHE` pour S2 (autres cibles : mesures de #241, #270)."""
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.phases import PHASES
@@ -672,7 +677,7 @@ def ordonnanceur_et_etat(branche, choc: str | None, m):
         o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), parametres, socle.ENTREES_DU_SOCLE)
         m.lin.controler_activite(o.parametres, {("finances_publiques", "theta_G"): theta})
     elif choc == "pi*":
-        etat = dataclasses.replace(etat, pi_etoile=PI_MARCHE)
+        etat = dataclasses.replace(etat, pi_etoile=pi_marche)
     elif choc == "pi^e":
         etat = dataclasses.replace(etat, pi_e=etat.pi_e + CHOC_PI_E)
     elif choc is not None:
@@ -680,14 +685,15 @@ def ordonnanceur_et_etat(branche, choc: str | None, m):
     return o, etat
 
 
-def derouler(nom: str, branche, choc: str | None, nb_pas: int) -> Trajectoire:
+def derouler(nom: str, branche, choc: str | None, nb_pas: int,
+             pi_marche: float = PI_MARCHE) -> Trajectoire:
     """`nb_pas` pas depuis l'état résolu de `branche` sous `choc` ; arrêt du noyau ou du moteur
-    relevé, jamais rattrapé autrement."""
+    relevé, jamais rattrapé autrement ; `pi_marche` : π*_0 du choc (π*) (`ordonnanceur_et_etat`)."""
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
     m = modules()
-    o, etat = ordonnanceur_et_etat(branche, choc, m)
+    o, etat = ordonnanceur_et_etat(branche, choc, m, pi_marche)
     releve = _ReleveLong(etat, o.parametres, float(branche.sentier.par.rbar), m)
     entrees = m.socle.entrees_du_tour()
     arret = None
@@ -698,7 +704,7 @@ def derouler(nom: str, branche, choc: str | None, nb_pas: int) -> Trajectoire:
         arret = exc
     a_I = m.lin.valeur_relue(o.parametres, "banque_centrale", "a_I")
     return Trajectoire(nom, choc, nb_pas, arret, releve, float(a_I), branche.etat.pi_etoile
-                       if choc != "pi*" else PI_MARCHE)
+                       if choc != "pi*" else pi_marche)
 
 
 def series(traj: Trajectoire) -> dict[str, Serie | None]:
@@ -824,9 +830,10 @@ def normaliser_lapack(ligne: str) -> str:
     return ligne
 
 
-def empreinte_normalisee(lignes) -> str:
-    """SHA-256 des lignes normalisées par `normaliser_lapack` (UTF-8, fin de ligne « \\n »)."""
-    corps = "".join(normaliser_lapack(ligne) + "\n" for ligne in lignes)
+def empreinte_normalisee(lignes, normaliser=normaliser_lapack) -> str:
+    """SHA-256 des lignes normalisées par `normaliser` (UTF-8, fin de ligne « \\n ») ; par défaut
+    `normaliser_lapack`, règle de #271 ; un autre outil passe la sienne (#270)."""
+    corps = "".join(normaliser(ligne) + "\n" for ligne in lignes)
     return hashlib.sha256(corps.encode("utf-8")).hexdigest()
 
 
