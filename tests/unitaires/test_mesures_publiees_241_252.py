@@ -293,9 +293,6 @@ def test_groupe_b_reproduit(groupe_b):
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="#270, R1 : locution « juste sous elle » à corriger par docwriter dans cette "
-                   "branche (lecture A, décision du 20/12/2026)")
 def test_controle_de_la_racine_suivante(groupe_b):
     """R1 (`monnaie`) : la ligne de contrôle (aucune racine réelle entre λ* et la paire, en module,
     dix cas × deux régimes) reproduit l'énoncé du texte."""
@@ -303,10 +300,6 @@ def test_controle_de_la_racine_suivante(groupe_b):
     assert controle.reproduit, controle.ligne()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="#270, D1 : phrase « identiques à deux décimales, sauf l'élasticité de "
-                   "l'amortissement à η_r » à corriger par docwriter dans cette branche (ξ_Λ à η_r "
-                   "ajoutée ; décision du 20/12/2026)")
 def test_enonce_des_elasticites_a_lambda_e_2_7(groupe_b):
     """D1 : la liste mesurée des élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5
     reproduit l'énoncé du texte."""
