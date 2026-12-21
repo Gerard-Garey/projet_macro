@@ -2744,6 +2744,45 @@ def test_allocations_toutes_non_finies_aucune_classee(stationnaire, base, result
         assert ": Δr̄_α sans objet ; " in l and "nan" not in l, l
 
 
+_NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"
+_NON_FINIE = "sans objet (valeur non finie)"
+
+
+@pytest.mark.parametrize("valeur, points, motif", [
+    (0.0, {0.02}, _NULLE), (-0.0, {0.02}, _NULLE), (0.0, {0.0, 0.02, 0.10}, _NULLE),
+    (-0.0, {0.0, 0.02, 0.10}, _NULLE), (5e-324, {0.02}, _NON_FINIE), (math.nan, {0.02}, _NON_FINIE)],
+    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2", "nan-a-2"])
+def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, monkeypatch, valeur, points, motif):
+    """#206 : une allocation invariante injectée à 0 (0,0 ou −0,0) à π* = 2 % (seule : étendue non nulle ; ou à
+    chaque π* du triplet : étendue nulle) donne une invariance relative « sans objet » (NaN), publiée « sans objet
+    (allocation de référence nulle à π* = 2 %) », jamais `ZeroDivisionError` (division brute avant #206). Une
+    référence sous-normale (rapport infini) ou non finie garde le motif « sans objet (valeur non finie) ». Sur T1,
+    ν_H > 0 rend le cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
+    vraie = stationnaire.mesure_alpha
+
+    def mesure(par, pi, n_a, lecture_ref="A"):
+        m = vraie(par, pi, n_a, lecture_ref)
+        if pi not in points:
+            return m
+        return {**m, "allocations": {**m["allocations"], **{q: valeur for q in stationnaire.ALLOCATIONS_INVARIANTES}}}
+
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert list(sn["invariance"]) == list(stationnaire.ALLOCATIONS_INVARIANTES)
+    for q, v in sn["invariance"].items():
+        assert not math.isfinite(v), q
+        assert math.isnan(v) == (valeur != 5e-324), q  # sous-normale : rapport infini, non NaN
+    tampon = io.StringIO()
+    stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
+    [ligne] = [l for l in tampon.getvalue().splitlines() if l.startswith("- invariance exacte")]
+    assert ligne.endswith(" : " + motif), ligne
+    assert "tenue" not in ligne
+    if motif == _NULLE:
+        assert ligne.endswith(" ".join(f"{q} sans objet" for q in stationnaire.ALLOCATIONS_INVARIANTES)
+                              + " : " + motif), ligne
+    assert stationnaire.SANS_OBJET_REFERENCE_NULLE == _NULLE
+
+
 def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):
     """C3 de l'audit de #173 : une ligne « refusée » est un constat publié, comme « état non publié », et non un refus
     de domaine des paramètres : `main` sort en code 0, la table imprimée en entier, bilan accordé au singulier."""
