@@ -1692,7 +1692,10 @@ def superneutralite(par: Parametres) -> dict[str, object]:
         "marche_2_3": grille[0.03]["r_alpha"] - grille[0.02]["r_alpha"],
         "allocations": {q: ecart(grille, q) for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES
                         + ALLOCATIONS_MESUREES},
-        "invariance": {q: ecart(grille, q) / abs(grille[0.02]["allocations"][q]) for q in ALLOCATIONS_INVARIANTES},
+        # Dénominateur gardé (#206) : une allocation de référence nulle à π* = 2 % rend NaN (motif publié par
+        # `afficher`), jamais `ZeroDivisionError` ; non finie, l'étendue est déjà NaN (#188).
+        "invariance": {q: _rapport(ecart(grille, q), abs(grille[0.02]["allocations"][q]))
+                       for q in ALLOCATIONS_INVARIANTES},
         "C_PIB_relatif_2": {pi: grille[pi]["allocations"]["C/PIB"] - grille[0.02]["allocations"]["C/PIB"]
                             for pi in (0.0, 0.10)},
         "beta_theta_G": _etendue(theta_beta),
@@ -3045,6 +3048,7 @@ def _titre_nu(nu: float) -> str:
 
 
 SANS_OBJET_NON_FINI = "sans objet (valeur non finie)"  # verdict du rendu sur une mesure non finie (#188)
+SANS_OBJET_REFERENCE_NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"  # invariance (#206)
 
 
 def _point_ou_sans_objet(x: float) -> str:
@@ -3198,6 +3202,9 @@ def afficher(r: dict[str, object], sortie=None) -> None:
             + ALLOCATIONS_MESUREES))
     verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
     invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
+    sans_objet = [q for q, v in sn["invariance"].items() if not math.isfinite(v)]
+    if sans_objet and all(sn["alpha"][0.02]["allocations"][q] == 0 for q in sans_objet):
+        invariance = SANS_OBJET_REFERENCE_NULLE  # motif propre (#206) ; sous-normale : rapport infini, non finie
     p("- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
