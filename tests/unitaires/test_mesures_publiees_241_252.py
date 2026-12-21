@@ -74,7 +74,7 @@ def test_borne_au_plus(mp):
 
 
 def test_racines_intercalees_et_poids_du_capital(mp):
-    """R1 : une racine réelle de partie réelle entre la paire et λ* est relevée, une racine hors de
+    """R1 : une racine réelle de module entre celui de la paire et celui de λ* est relevée, une racine hors de
     l'intervalle ou complexe ne l'est pas ; D2 : « tenu » si K + K^vol dans z dépasse la référence
     (mutations : bornes de l'intervalle inversées, comparaison inversée)."""
     lam, z = 0.9973, complex(0.9953, 0.0033)
@@ -328,3 +328,26 @@ def test_sortie_empreintes_et_code(mp, monkeypatch):
     assert mp.executer(["--groupe", "a"])[1] == 1
     essai = ["  [2] x : x_b = 1 ; E_b/den = 1.234567e-07 (T), 2.345678e-07 (T′) ; Δ_min = 3.456789e-07"]
     assert ml.empreinte_normalisee(essai) == ml.empreinte_normalisee(essai, normaliser=ml.normaliser_lapack)
+
+
+def test_decompte_hors_lignes_d_information(mp, monkeypatch):
+    """Une ligne d'information n'entre ni dans les chiffres comparés ni dans le code de sortie, et le
+    décompte la compte à part (mutation : `compares = list(chiffres)`)."""
+    chiffres = [mp.chiffre_decimal("l", "0,66", 0.656362, lapack=True),
+                mp.chiffre_information("i", "à publier, D1", 0.0043),
+                mp.chiffre_information("j", "à publier, D1", -0.0101)]
+    monkeypatch.setattr(mp, "GROUPES", {"a": lambda: [], "b": lambda: chiffres})
+    lignes, code = mp.executer([])
+    assert code == 0
+    assert lignes[-3] == "1 chiffres : 1 reproduits, 0 non reproduits ; 2 lignes d'information"
+    assert "i (à publier, D1, non comparé) : mesuré 0,0043000" in lignes
+
+
+def test_ligne_d_information_non_finie_refusee(mp):
+    """Une valeur non finie dans une ligne d'information lève `MesureRefusee` au lieu de publier
+    « nan » hors du décompte (mutation : contrôle de finitude retiré)."""
+    for x in (math.nan, math.inf, -math.inf):
+        with pytest.raises(mp.MesureRefusee, match="non finie"):
+            mp.chiffre_information("i", "à publier, D1", x)
+    info = mp.chiffre_information("i", "à publier, D1", -0.0101)
+    assert not info.compare and info.lapack and info.mesure_arrondie == "−0,010"
