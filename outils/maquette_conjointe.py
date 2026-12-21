@@ -2546,10 +2546,11 @@ def evaluer(c: Chiffre, lignes: list[str], fiches: dict[str, list[str]] | None =
 
 def juger_origines(resultats: list[dict[str, object]]) -> list[dict[str, object]]:
     """Contrôle du renvoi de chaque valeur d'origine (verdict « origine » d'`evaluer`) : le chiffre en vigueur nommé
-    doit être relevé, « reproduit », de même nature et de même remesure (même grandeur) ; sinon le verdict devient
-    « écart », et la justification dit pourquoi, en citant celle du jumeau s'il n'est pas reproduit (#192,
-    point 3). La valeur d'origine elle-même n'est pas contrôlée : sa remesure est faite à la table en vigueur, non
-    sous ses propres entrées (#192, point 2). Les autres relevés sont rendus tels quels."""
+    doit être relevé, « reproduit », de même nature et de remesure égale (égalité exacte des valeurs
+    remesurées) ; sinon le verdict devient « écart », et la justification dit pourquoi, en citant celle du
+    jumeau s'il n'est pas reproduit (#192, point 3). La valeur d'origine elle-même n'est pas contrôlée : sa
+    remesure est faite à la table en vigueur, non sous ses propres entrées (#192, point 2). Les autres relevés
+    sont rendus tels quels."""
     par_ident = {x["ident"]: x for x in resultats}
     sortie = []
     for x in resultats:

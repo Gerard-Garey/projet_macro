@@ -143,7 +143,8 @@ LIBELLE_PHI_NUL = ("point stationnaire de la forme fermée, non attractif au sen
 LIBELLE_HORS_C51 = "racine de la forme fermée hors du domaine C51 ; non classée"
 # Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), le libellé de P563 ne s'applique
 # pas non plus : la racine est publiée « refusée par le contrôle de domaine (<motif>) ; non classée »
-# (décision du mainteneur du 20/12/2026, #278).
+# (décision du mainteneur du 20/12/2026, #278). Sous-chaîne de LIBELLE_HORS_C51 : ne pas la chercher
+# seule dans une ligne pour classer une racine (forme complète ci-dessus).
 LIBELLE_REFUSEE = "non classée"
 
 GRANDEURS_88 = ("r̂*", "i_CB", "B2", "T^cou/PIB", "C/PIB")
