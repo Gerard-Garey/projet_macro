@@ -186,14 +186,31 @@ def test_paire_sous_la_racine_et_classement(mp):
 def test_arrivees_synthetiques(mp):
     """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (8e−7
     publié) et la ligne le dit ; un arrêt donne une ligne « non reproduit » (mutations : écart
-    maximal pris en minimum, arrêt ignoré)."""
+    maximal pris en minimum, arrêt ignoré). L'arrivée arrêtée porte des NaN, comme celle que rend
+    `arrivee_de_la_marche`, et la ligne du cas de l'écart maximal la nomme (#270, m2 ; mutation :
+    écart non fini classé `-math.inf` au lieu de `math.inf`)."""
     fermes = {pi: {"r̂*": 0.01 + pi / 10, "tu": 1.0, "K^vol/(n_a y)": 2.0 * (1 + pi), "I^vol/y": 0.1,
                    "ti": 0.14} for pi in (0.02,) + mp.CIBLES}
     arrivees = {pi: mp.Arrivee(pi, dict(fermes[pi]), 0.05, 0.05, None) for pi in mp.CIBLES}
-    arrivees[0.03] = mp.Arrivee(0.03, dict(fermes[0.03]), math.nan, 0.05, "ArretMoteur : essai")
+    arrivees[0.03] = mp.Arrivee(0.03, dict.fromkeys(mp.GRANDEURS_A, math.nan), math.nan, 0.05,
+                                "ArretMoteur : essai")
     lignes = [c.ligne() for c in mp.chiffres_des_arrivees(arrivees, fermes)]
     assert lignes[0] == "(a) marche à 3 % : non reproduit : publié aucun arrêt, mesuré arrêt : ArretMoteur : essai"
     assert lignes[1].startswith("(a) écart à la forme fermée") and "non reproduit" in lignes[1]
+    assert lignes[2].startswith("(a) cas de cet écart maximal") and "non reproduit" in lignes[2]
+    assert "mesuré r̂* à 3 %" in lignes[2], lignes[2]
+
+
+def test_exception_non_typee_en_code_2(mp, monkeypatch, capsys):
+    """#270, m1 : une exception non typée sort en code 2 (`CODE_REFUS`, mesure interrompue), jamais
+    en code 1 (réservé à « non reproduit »). Mutation : clause `except Exception` retirée."""
+    def casse(argv):
+        raise RuntimeError("panne")
+    monkeypatch.setattr(mp, "executer", casse)
+    assert mp.main([]) == mp.CODE_REFUS == 2
+    sortie = capsys.readouterr()
+    assert "mesure interrompue : exception non typée : RuntimeError : panne" in sortie.out
+    assert "Traceback" in sortie.err
 
 
 def test_ecart_maximal_et_son_cas(mp):
