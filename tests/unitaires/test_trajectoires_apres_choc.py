@@ -12,6 +12,7 @@
   n₂, puis i_CB,0).
 - #274 : sous φ = 0, libellé de P563 réservé aux racines de C51 (M1) ; exception non typée en code 2
   (m1) ; nom de la branche ζ = 4 parmi les cas de `NATURE_NON_ROBUSTE` de S1 (m6).
+- #278 : sous φ = 0, racine de C51 refusée par le contrôle de domaine « non classée ».
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
@@ -253,6 +254,33 @@ def test_libelle_de_p563_reserve_aux_racines_de_c51(tac):
             assert ligne.endswith(f"dans C51 : non ; {tac.LIBELLE_HORS_C51}"), ligne
             assert "non attractif" not in ligne and "P563" not in ligne, ligne
     assert vues["oui"] >= 1 and vues["non"] >= 1, vues
+
+
+def test_racine_de_c51_refusee_par_le_controle_de_domaine_non_classee(tac, monkeypatch):
+    """#278 (décision du mainteneur du 20/12/2026) : une racine de C51 que le contrôle de domaine
+    refuse (`HorsDomaine`) se publie « refusée par le contrôle de domaine (<motif>) ; non classée »,
+    sans le libellé de P563. Aucun cas réel : le refus est forcé par un remplacement
+    d'`etat_stationnaire` sur les seuls appels contrôlés en une racine (`r_neutre` donné,
+    `controler=True`). Appel direct de
+    `lignes_phi_nul`, φ = 0, ζ = 4. Mutations : « ; non classée » retiré ; libellé de P563 remis."""
+    M = tac.ml()
+    es = M.modules().socle.script()
+    vrai = es.etat_stationnaire
+
+    def refuse_en_racine(base, r_neutre=None, rho_bar_L=None, controler=True):
+        if r_neutre is not None and controler:
+            raise es.HorsDomaine("motif construit")
+        return vrai(base, r_neutre=r_neutre, rho_bar_L=rho_bar_L, controler=controler)
+
+    monkeypatch.setattr(es, "etat_stationnaire", refuse_en_racine)
+    sortie = []
+    tac.lignes_phi_nul(M.modules().rs.construire(tac.PI, M.valeurs_absolues(tac.FACTEURS_DE_BRANCHE[4.0])),
+                       sortie)
+    refusees = [ligne for ligne in sortie if "dans C51 : oui" in ligne]
+    assert refusees
+    for ligne in refusees:
+        assert ligne.endswith(" ; refusée par le contrôle de domaine (motif construit) ; non classée"), ligne
+        assert "non attractif" not in ligne and "P563" not in ligne, ligne
 
 
 def test_exception_non_typee_en_code_2(tac, monkeypatch, capsys):
