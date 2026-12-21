@@ -135,15 +135,13 @@ PUBLIES_ELASTICITES = (
 # λ_e = 2,5, sauf celles de la liste (décision D1 du mainteneur, 20/12/2026).
 LAMBDA_E_ANCIEN = 2.7
 PUBLIE_SIGMA_ETA_R_2_7 = "0,61"
-# Énoncé en vigueur (spécification, « Nature de la paire » : « sauf l'élasticité de l'amortissement
-# à η_r ») ; texte à corriger par docwriter dans cette branche (#270, D1) : la mesure ajoute ξ_Λ à
-# η_r, et ce littéral devient alors « σ_Λ à eta_r, ξ_Λ à eta_r ».
-PUBLIE_SAUF_2_7 = "σ_Λ à eta_r"
+# Énoncé en vigueur (spécification, « Nature de la paire », corrigé au commit 3d3a396, #270, D1) :
+# « sauf les élasticités de l'amortissement σ_Λ et de l'amortissement relatif ξ_Λ à η_r ».
+PUBLIE_SAUF_2_7 = "σ_Λ à eta_r, ξ_Λ à eta_r"
 INFORMATIONS_2_7 = (("lambda_e", "σ"), ("lambda_e", "ω"))  # à publier, D1 : trois décimales
-# Énoncé en vigueur de la réserve (c) : la paire complexe « subsiste juste sous » λ*, aux dix cas ;
-# texte à corriger par docwriter dans cette branche (lecture A, décision du 20/12/2026), ce
-# littéral devenant alors celui de la mesure, exceptions nommées.
-PUBLIE_RACINE_SUIVANTE = "20 lectures sur 20"
+# Énoncé en vigueur de la réserve (c), corrigé au commit 3d3a396 (lecture A, décision du
+# 20/12/2026) : la paire est la racine suivante en module dans 16 lectures sur 20, exceptions nommées.
+PUBLIE_RACINE_SUIVANTE = "16 lectures sur 20 ; exceptions : eta_r ×2 à 0 % et 2 %, deux régimes"
 # Critère de `macro` (D2, écrit avant l'essai) : « poids du capital croissant avec η_r et
 # décroissant avec ζ » — somme des participations de K et de K^vol dans la paire z sous λ* aux cas
 # η_r ×2 et ζ ×0,5 supérieure à celle de Λ à la référence, même π̄, même régime.
