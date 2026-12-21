@@ -17,8 +17,9 @@
   x_stat, non sur TI_−1 (lecture C, M38, #244) ; creux strictement sous ses 12 voisins de chaque côté ;
   cas limites (#261, point 2) : TI égale au seuil retenue, deux minima voisins de même valeur sans creux
   local (repli), aucun creux local avant le tour 13 ni à moins de 12 tours de la fin.
-- Plateau de l'inflation tendancielle (#261, point 3) : `controler_le_plateau` refuse un écart de plus
-  d'1 ulp sur [−27 ; −14], et `mesurer` l'applique à la trajectoire choquée.
+- Plateau (#261, point 3) : `controler_le_plateau` refuse un glissement du registre des prix antérieur au
+  choc (s ∈ [−12 ; −1]) à plus de 1e−9 point de x_stat, ne contrôle pas x_0 ; `mesurer` l'applique à la
+  trajectoire choquée avant toute grandeur, et le refus est non concluant (code 2) sous `--strict`.
 - Lecture D (lettre de Ball, P534, #261, point 1) sur des trajectoires artificielles : TI prolongée égale à
   TI aux pas t ≥ −1 ; pic strict de TI prolongée avant le creux de la lecture C, creux non relu sur le pic,
   dénominateur TI_{t_p} − TI_{t_c}, droite depuis (t_p ; 0) ; aucun pic : non concluant, sans repli.
@@ -363,53 +364,104 @@ def _paire_a_bosse(nb=400):
 
 def test_inflation_tendancielle_prolongee_egale_a_ti_et_plateau(outil):
     """Propriété : TI prolongée commence au pas −27, égale TI (mêmes termes, même ordre) aux pas t ≥ −1, et
-    vaut x_stat à 1 ulp près sur [−27 ; −14] ; `controler_le_plateau` l'accepte."""
+    vaut x_stat à 1 ulp près sur [−27 ; −14] ; `controler_le_plateau` accepte les prix de la trajectoire."""
     choc, _ = _paire_a_bosse()
     ti, x_stat = outil.inflation_tendancielle(choc.prix)
     tp, x_stat_p = outil.inflation_tendancielle_prolongee(choc.prix)
     assert outil.PREMIER_PAS_PROLONGE == -27 and x_stat_p == x_stat
     assert np.array_equal(tp[-1 - outil.PREMIER_PAS_PROLONGE:], ti)
     assert np.all(np.abs(tp[:14] - x_stat) <= np.spacing(x_stat)) and tp[15] != x_stat  # TI_−12 : bosse
-    outil.controler_le_plateau(tp, x_stat)
+    outil.controler_le_plateau(choc.prix)
 
 
-def test_plateau_refuse_un_ecart_de_plus_d_un_ulp(outil):
-    """Propriété (#261, point 3) : un pas de [−27 ; −14] à 2 ulp de x_stat est refusé (`MesureRefusee`) ;
-    à 1 ulp, accepté ; un écart au pas −13, hors du plateau, n'est pas refusé. Mutations tuées : contrôle
-    exact (« == x_stat »), plateau étendu au pas −13 ou réduit à [−26 ; −14] ou à [−27 ; −15]."""
-    x_stat = 2.0000000000000684  # x_stat mesuré du banc
-    ulp = np.spacing(x_stat)
-    for pas in (-27, -14):
-        ti = np.full(60, x_stat)
-        ti[14] = 2.5  # TI_−13
-        ti[pas + 27] = x_stat + ulp
-        outil.controler_le_plateau(ti, x_stat)
-        ti[pas + 27] = x_stat + 2 * ulp
-        with pytest.raises(outil.MesureRefusee, match="plateau"):
-            outil.controler_le_plateau(ti, x_stat)
+def _glissements(outil, prix):
+    """x_s, s = −12, …, 0, en points (indice s + 12), et x_stat (lu sur P_{−1}/P_{−2})."""
+    x = 100.0 * ((prix[1:14] / prix[:13]) ** outil.N_A - 1.0)
+    return x, 100.0 * ((prix[12] / prix[11]) ** outil.N_A - 1.0)
 
 
-def test_mesurer_controle_le_plateau_de_la_trajectoire_choquee(outil, monkeypatch):
-    """`mesurer` applique `controler_le_plateau` à la trajectoire choquée, avant toute grandeur : une TI
-    prolongée substituée hors plateau est refusée (`MesureRefusee`). Mutation tuée : appel retiré."""
+def _decale(outil, prix, premier, ecart):
+    """Prix P_k, k ≥ `premier` (indice k + 13), multipliés de sorte que x_{premier} augmente de `ecart`
+    points et qu'aucun autre glissement ne change."""
+    p = np.array(prix, dtype=float)
+    x, _ = _glissements(outil, p)
+    if premier == -13:  # P_{−13} seul : x_{−12} = (P_{−12}/P_{−13})^{n_a} − 1 change
+        base = x[0]
+        p[0] /= ((1.0 + (base + ecart) / 100.0) / (1.0 + base / 100.0)) ** (1.0 / outil.N_A)
+    else:
+        base = x[premier + 12]
+        p[premier + 13:] *= ((1.0 + (base + ecart) / 100.0) / (1.0 + base / 100.0)) ** (1.0 / outil.N_A)
+    return p
+
+
+def test_plateau_refuse_un_glissement_anterieur_au_choc_hors_tolerance(outil):
+    """Propriété (#261, point 3) : un glissement x_{−12} (P_{−13} perturbé) à 2e−9 point de x_stat est
+    refusé (`MesureRefusee`, « plateau ») ; à 5e−10 point, accepté ; x_{−1} (x_stat) déplacé de 2e−9 point,
+    refusé ; x_0 seul déplacé d'un point, non refusé (hors du contrôle). Mutations tuées : contrôle de la TI
+    remplie (tautologique), fenêtre réduite à [−11 ; −1], fenêtre étendue à x_0, tolérance d'1 ulp,
+    registre en NaN accepté."""
+    choc, _ = _paire_a_bosse()
+    x, x_stat = _glissements(outil, choc.prix)
+    assert np.max(np.abs(x[:12] - x_stat)) < 1e-12 and outil.TOLERANCE_PLATEAU == 1e-9
+    outil.controler_le_plateau(choc.prix)
+    for premier, ecart, refuse in ((-13, 2e-9, True), (-13, 5e-10, False), (-1, 2e-9, True), (0, 1.0, False)):
+        prix = _decale(outil, choc.prix, premier, ecart)
+        xp, _ = _glissements(outil, prix)
+        s = -12 if premier == -13 else premier
+        assert xp[s + 12] - x[s + 12] == pytest.approx(ecart, rel=1e-3)  # seul x_s déplacé
+        assert np.max(np.abs(np.delete(xp - x, s + 12))) < 1e-12
+        if refuse:
+            with pytest.raises(outil.MesureRefusee, match="plateau"):
+                outil.controler_le_plateau(prix)
+        else:
+            outil.controler_le_plateau(prix)
+    prix = np.array(choc.prix, dtype=float)
+    prix[5] = np.nan  # registre non fini : refusé, et non accepté en silence (mutation `ecart > tolérance`)
+    with pytest.raises(outil.MesureRefusee, match="plateau"):
+        outil.controler_le_plateau(prix)
+
+
+def _mesurer_substitue(outil, monkeypatch, prix):
+    """`mesurer` sur une paire artificielle de prix choqués `prix` ; toute grandeur calculée est relevée."""
     choc, controle = _paire_a_bosse()
+    choc.prix = prix
     choc.arret = controle.arret = None
+    grandeurs = []
+
+    def relevee(nom):
+        def f(*args, **kwargs):
+            grandeurs.append(nom)
+            raise AssertionError(f"grandeur {nom} calculée avant le contrôle du plateau")
+        return f
     monkeypatch.setattr(outil, "construire", lambda pi, valeurs=None: None)
     monkeypatch.setattr(outil, "lecture", lambda branche: types.SimpleNamespace(rayon=0.5))
     monkeypatch.setattr(outil, "paire", lambda branche, nb: (choc, controle))
-    monkeypatch.setattr(outil, "parametre_effectif", lambda branche, radical, nom: 1.0)
-    vraie = outil.inflation_tendancielle_prolongee
-    vus = []
+    for nom in ("parametre_effectif", "forme_lineaire", "sr_u", "sr_y", "sr_y_ball", "sr_y_ball_b",
+                "sr_y_ball_d", "identite_bc3"):
+        monkeypatch.setattr(outil, nom, relevee(nom))
+    return grandeurs
 
-    def substituee(prix):
-        vus.append(prix)
-        tp, x_stat = vraie(prix)
-        tp[0] += 1.0  # TI_−27 hors plateau
-        return tp, x_stat
-    monkeypatch.setattr(outil, "inflation_tendancielle_prolongee", substituee)
+
+def test_mesurer_controle_le_plateau_avant_toute_grandeur(outil, monkeypatch):
+    """`mesurer` applique `controler_le_plateau` aux prix de la trajectoire choquée, avant toute grandeur
+    (paramètres effectifs, forme linéaire, ratios) : x_{−12} à 2e−9 point de x_stat est refusé
+    (`MesureRefusee`) sans qu'aucune grandeur soit calculée. Mutations tuées : appel retiré, appel après
+    les grandeurs, contrôle appliqué au contrôle apparié."""
+    prix = _decale(outil, _paire_a_bosse()[0].prix, -13, 2e-9)
+    grandeurs = _mesurer_substitue(outil, monkeypatch, prix)
     with pytest.raises(outil.MesureRefusee, match="plateau"):
-        outil.mesurer(0.02, avec_lineaire=False)
-    assert vus and vus[0] is choc.prix
+        outil.mesurer(0.02)
+    assert grandeurs == []
+
+
+def test_main_refus_du_plateau_non_concluant_code_2(outil, monkeypatch, capsys):
+    """Un refus du contrôle du plateau, levé dans `mesurer` (sans substitution de `executer_defaut`), est
+    non concluant : code 2 sous `--strict`."""
+    prix = _decale(outil, _paire_a_bosse()[0].prix, -13, 2e-9)
+    _mesurer_substitue(outil, monkeypatch, prix)
+    assert outil.main(["--strict"]) == 2
+    sortie = capsys.readouterr().out
+    assert "Verdict : non concluant (mesure interrompue : MesureRefusee : plateau absent" in sortie
 
 
 def test_lecture_d_pic_strict_de_ti_prolongee_creux_de_la_lecture_c(outil):
