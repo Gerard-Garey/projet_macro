@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -116,6 +116,14 @@ uv run python outils/mesures_de_linearisation.py [--strict]
 ```
 
 Le pied de la sortie donne la commande, les durées, puis deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (durées remplacées par `<durée>`), seule comparable d'une exécution à l'autre. Codes de sortie sous `--strict` : 0 si les clauses jugées sont tenues et ρ_b publié, 1 si une clause est non tenue (sans arrêt ni non déterminant), 2 sinon (non déterminant, arrêt, ρ_b non publié, refus typé) ; sans `--strict`, 0 ; une exception non typée donne 2 dans les deux modes. À la table T1, le code est 1 : la ligne 4 est non tenue, en échec attendu déclaré avec l'issue #272. Les tests sont dans `tests/unitaires/test_mesures_de_linearisation.py`.
+
+Remesure des chiffres publiés de la propriété de l'issue #241 (groupe a : arrivée après une marche de cible, 6 000 pas, comparée aux formes fermées en lecture (α) ; environ 22 s) et de la nature de la paire de l'issue #252 (groupe b : écarts de module des cas de nature non robuste, contrôle de la racine suivante, participations, vecteur propre, élasticités, poids du capital ; environ 3 s) ; compose les fonctions d'`outils/mesures_longues.py`, d'`outils/etat_stationnaire.py` et des outils du critère S1 (J3), sans les recopier ; issue #270, hors des batteries :
+
+```bash
+uv run python outils/mesures_publiees_241_252.py [--groupe a|b]
+```
+
+Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
 
 Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, commit, image, coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble et par image ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issue #105). Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
