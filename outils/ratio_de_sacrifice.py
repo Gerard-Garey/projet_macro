@@ -37,8 +37,15 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
   100 Σ_{t=t_p+1}^{t_c+12} (ℓ_t − d_t)/n_a, d_t = ln(y_t/y_{t,c}) (d_t = 0 pour t < 0), ℓ droite de (t_p ; 0)
   à (t_c + 12 ; d_{t_c+12}) ; dénominateur x_stat − TI_{t_c}, en points. **Lecture B**, publiée en
   robustesse (M38) ; l'outil ne la fait entrer dans aucun verdict : même pic de valeur x_stat, même creux,
-  pic daté et droite ancrée au pas t_p = −1. La lecture A du critère d'origine (pic au pas −1 de valeur
-  TI_{−1}, verdict publié, P454) sort de l'outil ;
+  pic daté et droite ancrée au pas t_p = −1. **Lecture D**, lettre de Ball (décision P534 du 12/12/2026,
+  #261), publiée en robustesse ; l'outil ne la fait entrer dans aucun verdict : TI prolongée aux pas t < −1
+  par la même moyenne centrée (x_s = x_stat pour s < 0), même creux t_c que la lecture C (non relu sur
+  TI_{t_p}) ; pic t_p, dernier pas avant t_c strictement au-dessus de ses 12 voisins de chaque côté (aucun
+  pic : non concluant, sans repli) ; dénominateur TI_{t_p} − TI_{t_c} ; droite partant de (t_p ; 0). La
+  lecture A du critère d'origine (pic au pas −1 de valeur TI_{−1}, verdict publié, P454) sort de l'outil.
+  Contrôle du plateau (raison de P533, #261), sur la trajectoire choquée de chaque mesure, avant toute
+  grandeur : les glissements x_s du registre des prix de l'état initial résolu (s ∈ [−12 ; −1]) valent
+  x_stat à 1e−9 point près ; refus typé (`MesureRefusee`) sinon ;
 - A = 1/(λ_e λ_w β (1 + π̄₀)), B = (6,5/12)/(λ_w β (1 + π̄₀)), résidu SR_U(H) − A − B ;
 - SR_U^lin : somme de la réponse linéaire de U à l'échelon de π* (forçage par la colonne structurelle de
   π*, `colonnes_hors_spectre`), sur la jacobienne réduite de l'outil de S1 (`outils/linearisation.py`),
@@ -74,9 +81,12 @@ ses charges (vecteurs normés à 1 en norme infinie), son conditionnement, sa se
 une coalescence d'autres racines en paire complexe (λ_ti ×2). Révision prospective de la règle (décision du
 mainteneur du 02/12/2026) : sur une branche, si la plus grande racine réelle positive restante est sous la
 fenêtre de coalescence [v − s ; d + s] (d et v : D5 et sa voisine réelle à la référence, même π̄ et même
-régime ; s = d − v), D5 a coalescé avec sa voisine réelle : la paire complexe restante de plus grand module
-dans la fenêtre et de partie imaginaire au plus s (garde de coalescence, qui écarte une paire étrangère de
-la fenêtre), hors de la paire dominante, est publiée (module, argument) avec la mention « D5 coalescé
+régime ; s = d − v), ou s'il n'y a aucune racine réelle positive restante, D5 a coalescé avec sa voisine
+réelle (la position de la plus grande racine réelle positive par rapport à la borne basse v − s décide, non
+l'absence de racine réelle dans la fenêtre : une racine réelle positive sous v − s n'empêche pas la
+coalescence, une racine réelle au-dessus de d + s reste D5) : la paire complexe restante de plus grand
+module dans la fenêtre et de partie imaginaire au plus s (garde de coalescence, qui écarte une paire
+étrangère de la fenêtre), hors de la paire dominante, est publiée (module, argument) avec la mention « D5 coalescé
 avec sa voisine réelle » (cas de λ_ti ×0,5 à 2 %), au lieu de la plus grande racine réelle positive restante.
 À la référence, D5 s'identifie sans fenêtre (règle réelle) ; sans voisine réelle, ou si s = 0, la fenêtre
 est publiée « — » et seule la détection de coalescence est désactivée sur les branches.
@@ -104,9 +114,13 @@ trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est ex
 `--strict`, toujours 0. Refus typés : `LinearisationRefusee` (outil de S1), `HorsDomaine` et
 `ReferenceNonPubliee` (script de l'état stationnaire), `EtatStationnaireInexistant`, `NormalisationHorsDomaine`
 et `EchelleNonRepresentable` (couche des scénarios), `ArretNoyau`, `ArretMoteur` et `MesureRefusee` (outil) ;
-toute autre exception remonte.
+toute autre exception remonte. Exception : un refus typé de la mesure d'une valeur liée de la lecture D
+(hors verdict) est publié sur sa ligne, « non concluant », la valeur déclarée non reproduite, sans effet
+sur le code de sortie ni sur les verdicts (#261).
 
-**Liaison au texte (P242, étendue).** `VALEURS_PUBLIEES` porte λ_e retenu, SR_U, SR_Y et SR_Y^Ball à 2 % ;
+**Liaison au texte (P242, étendue).** `VALEURS_PUBLIEES` porte λ_e retenu, SR_U, SR_Y et SR_Y^Ball à 2 %,
+et SR_Y^Ball sous la lecture D à λ_e = 2,3, 2,4 et 2,5 (catégorie D, paramétrée par λ_e, hors verdict,
+publiée par la commande sans option ; le λ retenu sous D est publié par `--grille`, sans liaison au texte) ;
 `tests/unitaires/test_ratio_de_sacrifice.py` vérifie qu'elles figurent hors de `\\barre{…}` dans leur
 section de la spécification. Un commit `docs:` qui les republie peut modifier ces seuls littéraux.
 
@@ -164,8 +178,14 @@ DEMI_FENETRE_TI = 13  # moyenne centrée de 27 tours (9 trimestres de Ball)
 DEMI_FENETRE_CREUX = 12  # 4 trimestres de part et d'autre
 PAS_DU_PIC = -(DEMI_FENETRE_TI + 1)  # −14 : dernier pas du plateau de TI, lecture C (M38, #244)
 PAS_DU_PIC_B = -1  # lecture B, publiée en robustesse (M38) ; l'outil ne la fait entrer dans aucun verdict
+PREMIER_PAS_PROLONGE = -(2 * DEMI_FENETRE_TI + 1)  # −27 : premier pas de TI prolongée (lecture D, plateau)
 FRACTION_CREUX = 0.5  # TI_{t_c} ≤ x_stat − 0,5 Δ
 TOLERANCE_REPLI = 0.1  # point : règle de repli du creux
+# point : contrôle du plateau, max |x_s − x_stat| sur les glissements du registre de l'état initial résolu,
+# s ∈ [−12 ; −1] (#261, point 3). Écart mesuré : 2,9e−13 point à π̄₀ = 2 %, nul à 0 et 10 % ; une erreur ε
+# sur la valeur du pic déplace SR_Y^Ball d'environ 2,6 ε, et 1e−9 reste très en deçà de la demi-unité de
+# la 4e décimale publiée.
+TOLERANCE_PLATEAU = 1e-9
 FRACTION_H_PRIME = 0.75
 SEUIL_R0 = 1e-12
 SEUIL_R1 = 1e-3
@@ -214,16 +234,25 @@ COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
 
 SECTION_CALIBRATION = "tab:calibration"
 SECTION_ANTICIPATION = "sec:banque_centrale-anticipation"
-# (section, grandeur, valeur publiée, fonction de calcul dans l'unité publiée, catégorie) ; catégorie T :
-# trajectoire du moteur depuis l'état initial résolu ; P : paramètre de la table. Deux décimales.
-VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
-    (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P"),
+SECTION_CALIBRATION_TEXTE = "sec:calibration"  # texte de la section, hors du tableau (lecture D)
+# (section, grandeur, valeur publiée, fonction de calcul dans l'unité publiée, catégorie, λ_e de la mesure) ;
+# catégorie T : trajectoire du moteur depuis l'état initial résolu, λ_e de la table (None), deux décimales ;
+# P : paramètre de la table ; D : SR_Y^Ball sous la lecture D (robustesse, hors verdict, P534, #261),
+# trajectoire mesurée à π̄₀ = 2 % et au λ_e donné, quatre décimales.
+VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str, float | None], ...] = (
+    (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P", None),
     (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
-     lambda m: m.sr_u, "T"),
+     lambda m: m.sr_u, "T", None),
     (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,86",
-     lambda m: m.sr_y, "T"),
+     lambda m: m.sr_y, "T", None),
     (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,87",
-     lambda m: m.ball.valeur, "T"),
+     lambda m: m.ball.valeur, "T", None),
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", "2,9339",
+     lambda m: m.ball_d.valeur, "D", 2.3),
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,4", "2,8824",
+     lambda m: m.ball_d.valeur, "D", 2.4),
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,5", "2,8346",
+     lambda m: m.ball_d.valeur, "D", 2.5),
 )
 
 
@@ -320,7 +349,8 @@ def parametre_effectif(branche: Branche, radical: str, nom: str) -> float:
 
 class MesureRefusee(Exception):
     """Refus typé de l'outil : horizon sans ρ_c dans ]0 ; 1[, forçage et linéarisation de S1 à des points
-    différents. Non concluant dans `main`, comme les refus typés du moteur et de l'outil de S1."""
+    différents, glissements du registre des prix antérieurs au choc hors du plateau x_stat. Non concluant dans
+    `main`, comme les refus typés du moteur et de l'outil de S1."""
 
 
 def horizon(rayon: float) -> tuple[float, int]:
@@ -417,32 +447,71 @@ def sr_y(choc: Trajectoire, controle: Trajectoire, fin: int) -> float:
 class Ball:
     t_c: int | None
     regle: str  # « creux local » , « repli », « aucun »
-    pas_du_pic: int  # t_p : −14 sous la lecture C, −1 sous la lecture B
-    ti_pic: float  # TI_{t_p} = x_stat, points
+    pas_du_pic: int | None  # t_p : −14 sous la lecture C, −1 sous la lecture B, pic strict sous D (None : aucun)
+    ti_pic: float  # valeur du pic, points : x_stat sous C et B, TI_{t_p} sous D
     ti_creux: float  # TI_{t_c}, points
-    denominateur: float  # x_stat − TI_{t_c}, points
+    denominateur: float  # ti_pic − TI_{t_c}, points
     numerateur: float  # % d'une année de production
     part_apres_creux: float  # part du numérateur sur ]t_c ; t_c + 12]
     valeur: float  # % par point
 
 
-def inflation_tendancielle(prix: np.ndarray) -> tuple[np.ndarray, float]:
-    """(TI_t pour t = −1, …, H − 14 (indice t + 1), x stationnaire), en points ; x_t = (P_t/P_{t−1})^{n_a}
-    − 1, x_t stationnaire pour t < 0 (lu sur P_{−1}/P_{−2}). TI_t = x_stat pour t ≤ −14 (plateau, valeur du
-    pic des lectures C et B), sans calcul."""
+def _inflation_tendancielle(prix: np.ndarray, premier: int) -> tuple[np.ndarray, float]:
+    """(TI_t pour t = `premier`, …, H − 14 (indice t − `premier`), x stationnaire), en points ; x_t =
+    (P_t/P_{t−1})^{n_a} − 1, x_t = x_stat pour t < 0 (lu sur P_{−1}/P_{−2}) ; TI_t, moyenne centrée de x
+    sur [t − 13 ; t + 13]. Pour t ≥ −1, la somme porte sur les mêmes termes, dans le même ordre, quel que
+    soit `premier`."""
     x_stat = 100.0 * ((prix[12] / prix[11]) ** N_A - 1.0)
     x = 100.0 * ((prix[13:] / prix[12:-1]) ** N_A - 1.0)  # t = 0, …, H − 1
     nb = len(x)
-    etendu = np.concatenate([np.full(DEMI_FENETRE_TI + 1, x_stat), x])  # t = −14, …, H − 1
+    etendu = np.concatenate([np.full(DEMI_FENETRE_TI - premier, x_stat), x])  # t = premier − 13, …, H − 1
     largeur = 2 * DEMI_FENETRE_TI + 1
-    ti = np.array([math.fsum(etendu[t + 1:t + 1 + largeur]) / largeur
-                   for t in range(-1, nb - DEMI_FENETRE_TI)])
+    ti = np.array([math.fsum(etendu[t - premier:t - premier + largeur]) / largeur
+                   for t in range(premier, nb - DEMI_FENETRE_TI)])
     return ti, x_stat
+
+
+def inflation_tendancielle(prix: np.ndarray) -> tuple[np.ndarray, float]:
+    """(TI_t pour t = −1, …, H − 14 (indice t + 1), x stationnaire), en points ; x_t = (P_t/P_{t−1})^{n_a}
+    − 1, x_t stationnaire pour t < 0 (lu sur P_{−1}/P_{−2}). TI_t = x_stat pour t ≤ −14 (plateau, valeur du
+    pic des lectures C et B), sans calcul : découle du remplissage des glissements t < 0 par x_stat
+    (hypothèse déclarée) et de `controler_le_plateau` sur les glissements effectifs du registre."""
+    return _inflation_tendancielle(prix, -1)
+
+
+def inflation_tendancielle_prolongee(prix: np.ndarray) -> tuple[np.ndarray, float]:
+    """(TI_t pour t = −27, …, H − 14 (indice t + 27), x stationnaire), en points : TI prolongée aux pas
+    t < −1 par la même moyenne centrée, x_s = x_stat pour s < 0 (lecture D) ; égale
+    à `inflation_tendancielle` pour t ≥ −1."""
+    return _inflation_tendancielle(prix, PREMIER_PAS_PROLONGE)
+
+
+def controler_le_plateau(prix: np.ndarray) -> None:
+    """Contrôle du plateau (raison de P533, #261, point 3) sur les prix de la trajectoire choquée (`prix`
+    indexé par k + 13, registre de l'état initial résolu P_{−13}, …, P_{−1} en tête) : les glissements
+    annualisés effectifs x_s = (P_s/P_{s−1})^{n_a} − 1, en points, s ∈ [−12 ; −1], valent x_stat (lu sur
+    P_{−1}/P_{−2}) à `TOLERANCE_PLATEAU` près ; `MesureRefusee` sinon. TI_t = x_stat pour t ≤ −14 (valeur
+    du pic des lectures C et B) découle du remplissage par x_stat des glissements t < 0 dans le calcul de TI
+    (hypothèse déclarée) et de ce contrôle. x_0 n'est pas contrôlé : son égalité à x_stat sur le banc tient
+    au délai du moteur (le choc de cible n'entre dans les prix qu'au pas 1, P524), non à la définition."""
+    x_stat = 100.0 * ((prix[12] / prix[11]) ** N_A - 1.0)
+    x_passe = 100.0 * ((prix[1:13] / prix[:12]) ** N_A - 1.0)  # s = −12, …, −1
+    ecart = float(np.max(np.abs(x_passe - x_stat)))
+    if not ecart <= TOLERANCE_PLATEAU:
+        raise MesureRefusee(f"plateau absent : max |x_s − x_stat| = {ecart!r} point > {TOLERANCE_PLATEAU:g} "
+                            "sur [−12 ; −1]")
 
 
 def creux(ti: np.ndarray, pic: float) -> tuple[int | None, str]:
     """Creux t_c de l'inflation tendancielle (`ti` indexé par t + 1, t = −1, …), pic de valeur `pic`
-    (x_stat, lectures C et B) : (t_c, règle)."""
+    (x_stat, lectures C, B et D) : (t_c, règle).
+
+    Creux local : premier t ∈ [13 ; dernier − 12] (12 voisins de chaque côté, TI_{t+12} existant) tel
+    que TI_t ≤ pic − 0,5 Δ (une TI égale au seuil est retenue) et TI_t < TI_s pour tout
+    s ∈ [t − 12 ; t + 12] ∖ {t}. L'inégalité stricte aux voisins est la lecture que l'outil fait de la lettre
+    de Ball (« strictement inférieure aux voisins »), déclarée et non tranchée : deux minima voisins de même
+    valeur ne forment pas de creux local, et la recherche passe au repli. Repli : premier t où
+    |TI_t − (pic − Δ)| ≤ 0,1 point ; à défaut, aucun."""
     dernier = len(ti) - 2  # t maximal où TI_t existe
     seuil = pic - FRACTION_CREUX * DELTA * 100.0
     for t in range(DEMI_FENETRE_CREUX + 1, dernier - DEMI_FENETRE_CREUX + 1):
@@ -467,15 +536,23 @@ def _ball(choc: Trajectoire, controle: Trajectoire, pas_du_pic: int) -> Ball:
     t_c, regle = creux(ti, x_stat)
     if t_c is None or t_c + DEMI_FENETRE_CREUX >= len(choc.y):
         return Ball(t_c, regle, pas_du_pic, x_stat, math.nan, math.nan, math.nan, math.nan, math.nan)
+    numerateur, apres = _numerateur(choc, controle, pas_du_pic, t_c)
+    denominateur = x_stat - ti[t_c + 1]
+    return Ball(t_c, regle, pas_du_pic, x_stat, ti[t_c + 1], denominateur, numerateur,
+                apres / numerateur if numerateur != 0.0 else math.nan, numerateur / denominateur)
+
+
+def _numerateur(choc: Trajectoire, controle: Trajectoire, pas_du_pic: int, t_c: int) -> tuple[float, float]:
+    """(numérateur, sa part sur t = t_c + 1, …, t_c + 12), % d'une année de production : somme des écarts
+    ℓ_t − d_t sur t = t_p + 1, …, t_c + 12 à la droite de (t_p ; 0) à (t_c + 12 ; d_{t_c+12}), d_t = 0 avant
+    le choc."""
     fin = t_c + DEMI_FENETRE_CREUX
     d = np.log(choc.y[:fin + 1] / controle.y[:fin + 1])
     pente = d[fin] / (fin - pas_du_pic)
     ecarts = [pente * (t - pas_du_pic) - (d[t] if t >= 0 else 0.0) for t in range(pas_du_pic + 1, fin + 1)]
     numerateur = 100.0 * math.fsum(ecarts) / N_A
     apres = 100.0 * math.fsum(ecarts[-DEMI_FENETRE_CREUX:]) / N_A  # t = t_c + 1, …, t_c + 12
-    denominateur = x_stat - ti[t_c + 1]
-    return Ball(t_c, regle, pas_du_pic, x_stat, ti[t_c + 1], denominateur, numerateur,
-                apres / numerateur if numerateur != 0.0 else math.nan, numerateur / denominateur)
+    return numerateur, apres
 
 
 def sr_y_ball(choc: Trajectoire, controle: Trajectoire) -> Ball:
@@ -487,6 +564,40 @@ def sr_y_ball_b(choc: Trajectoire, controle: Trajectoire) -> Ball:
     """SR_Y^Ball sous la lecture B, publiée en robustesse (M38) ; l'outil ne la fait entrer dans aucun
     verdict : pic de valeur x_stat, t_p = −1."""
     return _ball(choc, controle, PAS_DU_PIC_B)
+
+
+def pic_d(ti_prolongee: np.ndarray, t_c: int) -> int | None:
+    """Pic de la lecture D (lettre de Ball) : dernier pas t < t_c où TI prolongée (indice t + 27) est
+    strictement au-dessus de ses 12 voisins de chaque côté ; None si aucun (règle « aucun pic », sans repli).
+    Seuls les pas qui ont leurs 12 voisins de chaque côté sont candidats."""
+    dernier = PREMIER_PAS_PROLONGE + len(ti_prolongee) - 1  # t maximal où TI_t existe
+    for t in range(min(t_c - 1, dernier - DEMI_FENETRE_CREUX), PREMIER_PAS_PROLONGE + DEMI_FENETRE_CREUX - 1,
+                   -1):
+        i = t - PREMIER_PAS_PROLONGE
+        v = ti_prolongee[i]
+        voisins = np.concatenate([ti_prolongee[i - DEMI_FENETRE_CREUX:i],
+                                  ti_prolongee[i + 1:i + 1 + DEMI_FENETRE_CREUX]])
+        if np.all(v > voisins):
+            return t
+    return None
+
+
+def sr_y_ball_d(choc: Trajectoire, controle: Trajectoire) -> Ball:
+    """SR_Y^Ball sous la lecture D (lettre de Ball, P534, #261), publiée en robustesse ; l'outil ne la fait
+    entrer dans aucun verdict : creux t_c de la lecture C (seuil x_stat − 0,5 Δ, non relu sur TI_{t_p}) ;
+    pic t_p de `pic_d` sur TI prolongée, de valeur TI_{t_p} ; dénominateur TI_{t_p} − TI_{t_c} ; droite de
+    (t_p ; 0) à (t_c + 12 ; d_{t_c+12}). `valeur` NaN si la lecture C n'a pas de valeur ou s'il n'y a aucun
+    pic (`pas_du_pic` None)."""
+    c = sr_y_ball(choc, controle)
+    ti, _ = inflation_tendancielle_prolongee(choc.prix)
+    t_p = pic_d(ti, c.t_c) if math.isfinite(c.valeur) else None
+    if t_p is None:
+        return Ball(c.t_c, c.regle, None, math.nan, c.ti_creux, math.nan, math.nan, math.nan, math.nan)
+    ti_pic = ti[t_p - PREMIER_PAS_PROLONGE]
+    numerateur, apres = _numerateur(choc, controle, t_p, c.t_c)
+    denominateur = ti_pic - c.ti_creux
+    return Ball(c.t_c, c.regle, t_p, ti_pic, c.ti_creux, denominateur, numerateur,
+                apres / numerateur if numerateur != 0.0 else math.nan, numerateur / denominateur)
 
 
 def identite_bc3(traj: Trajectoire, lambda_e: float, fin: int) -> float:
@@ -605,10 +716,13 @@ def mode_d5(lec, regime: str, fenetre: FenetreD5 | None) -> ModeD5:
        calibration indicative, elle rend les valeurs de `macro`, 0,996933, 0,996188 et 0,995840 à 0, 2 et
        10 %) ; sur une branche dont la référence n'a pas de fenêtre (pas de voisine réelle, ou s = 0), de
        même ;
-    2. sinon, D5 coalescé avec sa voisine réelle : la paire complexe restante de plus grand module dans
-       `fenetre` et de partie imaginaire |Im z| ≤ s (garde de coalescence : une paire étrangère de la fenêtre,
-       par exemple 0,986 ± 0,028i à 10 % pour s = 0,0070, est écartée), hors de la paire dominante (première
-       restante, si elle est complexe) ; publiée en (module, argument), sans charges ;
+    2. sinon (`fenetre` définie : D5 a coalescé si la plus grande racine réelle positive restante est sous
+       la borne basse de la fenêtre ou s'il n'y en a aucune ; une racine réelle positive sous la borne
+       basse n'empêche donc pas la coalescence), D5 coalescé avec sa voisine réelle : la paire complexe
+       restante de plus grand module dans `fenetre` et de partie imaginaire |Im z| ≤ s (garde de
+       coalescence : une paire étrangère de la fenêtre, par exemple 0,986 ± 0,028i à 10 % pour s = 0,0070,
+       est écartée), hors de la paire dominante (première restante, si elle est complexe) ; publiée en
+       (module, argument), sans charges ;
     3. sinon, D5 non identifié (ni valeur, ni paire).
 
     La borne haute d + s de `fenetre` n'agit que sur une paire ; un D5 réel peut la dépasser (η_r ×2 à 2 % :
@@ -687,6 +801,7 @@ class Mesure:
     sr_y_prime: float
     ball: Ball  # lecture C (M38)
     ball_b: Ball  # lecture B, publiée en robustesse (M38) ; dans aucun verdict de l'outil
+    ball_d: Ball  # lecture D, lettre de Ball, publiée en robustesse (P534, #261) ; dans aucun verdict
     lineaire: dict
     r0: float  # max |U_{t,c} − U^eq|
     r3_U: float
@@ -699,11 +814,13 @@ class Mesure:
 
 
 def mesurer(pi: float, valeurs: dict | None = None, *, avec_lineaire: bool = True) -> Mesure:
-    """Paire de trajectoires sur H (lu par S1 à la branche) et grandeurs du § 2."""
+    """Paire de trajectoires sur H (lu par S1 à la branche) et grandeurs du § 2 ; plateau de TI contrôlé
+    sur la trajectoire choquée avant toute grandeur (`controler_le_plateau`, `MesureRefusee` sinon)."""
     branche = construire(pi, valeurs)
     lec = lecture(branche)
     t_demi, H = horizon(lec.rayon)
     choc, controle = paire(branche, H)
+    controler_le_plateau(choc.prix)
     p = {n: parametre_effectif(branche, r, n) for r, n in (
         ("banque_centrale", "lambda_e"), ("banque_centrale", "a_pi"), ("banque_centrale", "a_I"),
         ("travail", "lambda_w"), ("travail", "beta"), ("travail", "U_eq"), ("investissement", "lambda_ti"))}
@@ -713,13 +830,14 @@ def mesurer(pi: float, valeurs: dict | None = None, *, avec_lineaire: bool = Tru
         nan = math.nan
         return Mesure(pi, p, lec.rayon, t_demi, H, arrets, nan, nan, nan, nan,
                       Ball(None, "aucun", PAS_DU_PIC, nan, nan, nan, nan, nan, nan),
-                      Ball(None, "aucun", PAS_DU_PIC_B, nan, nan, nan, nan, nan, nan), lineaire, nan, nan,
+                      Ball(None, "aucun", PAS_DU_PIC_B, nan, nan, nan, nan, nan, nan),
+                      Ball(None, "aucun", None, nan, nan, nan, nan, nan, nan), lineaire, nan, nan,
                       nan, nan, {}, {}, choc, controle)
     h_prime = math.ceil(FRACTION_H_PRIME * H)
     return Mesure(
         pi, p, lec.rayon, t_demi, H, arrets, sr_u(choc, controle, H), sr_u(choc, controle, h_prime),
         sr_y(choc, controle, H), sr_y(choc, controle, h_prime), sr_y_ball(choc, controle),
-        sr_y_ball_b(choc, controle), lineaire,
+        sr_y_ball_b(choc, controle), sr_y_ball_d(choc, controle), lineaire,
         float(np.max(np.abs(controle.U - p["U_eq"]))), float(abs(choc.U[-1] - controle.U[-1])),
         float(abs(math.log(choc.y[-1] / controle.y[-1]))), identite_bc3(choc, p["lambda_e"], H),
         {T: sr_u(choc, controle, T) for T in TOURS_PARTIELS},
@@ -853,7 +971,8 @@ def point_de_grille(lam: float) -> dict:
     """SR_Y^Ball à λ_e = `lam`, π̄₀ = 2 %, sur H lu par S1 à la branche (sans forme linéaire) ; contrôles
     R0, R1, R3, R4 et creux (`controles`)."""
     m = mesurer(PI_CRITERE, {"lambda_e": lam}, avec_lineaire=False)
-    return {"lambda": lam, "H": m.H, "rayon": m.rayon, "ball": m.ball, "ball_b": m.ball_b, "sr_u": m.sr_u,
+    return {"lambda": lam, "H": m.H, "rayon": m.rayon, "ball": m.ball, "ball_b": m.ball_b, "ball_d": m.ball_d,
+            "sr_u": m.sr_u,
             "sr_y": m.sr_y,
             "arret": any(a is not None for a in m.arrets.values()), "controles": controles(m)}
 
@@ -883,6 +1002,18 @@ def _z(z) -> str:
     if z is None:
         return "—"
     return f"{z.real:.8f}" if abs(z.imag) <= SEUIL_PARTIE_IMAGINAIRE else f"{z.real:.8f} ± {abs(z.imag):.8f}i"
+
+
+def texte_lecture_d(bd: Ball, bl: Ball) -> str:
+    """Ligne de la lecture D (robustesse, sans verdict), en regard de la lecture C `bl`."""
+    if bd.pas_du_pic is None:
+        return (f"SR_Y^Ball, lecture D (robustesse, sans verdict ; lettre de Ball) : aucun pic strict de TI "
+                f"avant t_c = {bd.t_c}, non concluant")
+    return (f"SR_Y^Ball, lecture D (robustesse, sans verdict ; lettre de Ball : pic strict de TI prolongée au "
+            f"pas {bd.pas_du_pic}, TI_tp = {bd.ti_pic:.6f}, TI_tp − x_stat = {bd.ti_pic - bl.ti_pic:+.6f} point) "
+            f"= {_f(bd.valeur, '.6f')} % (t_c = {bd.t_c} ; dénominateur {_f(bd.denominateur, '.6f')} point ; "
+            f"numérateur {_f(bd.numerateur, '.6f')} % sur [{bd.pas_du_pic + 1} ; t_c + 12] ; écart à la lecture C "
+            f"{_f(bd.valeur - bl.valeur, '+.6f')})")
 
 
 def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
@@ -921,6 +1052,7 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
     print(f"  SR_Y^Ball, lecture B (robustesse, sans verdict ; pic de valeur x_stat au pas {bb.pas_du_pic}) = "
           f"{_f(bb.valeur, '.6f')} % (t_c = {bb.t_c} ; numérateur {_f(bb.numerateur, '.6f')} % sur "
           f"[{bb.pas_du_pic + 1} ; t_c + 12] ; écart à la lecture C {_f(bb.valeur - bl.valeur, '+.6f')})")
+    print("  " + texte_lecture_d(m.ball_d, bl))
     if bl.t_c is not None:
         print(f"  t_c (C6, sans seuil) = {bl.t_c} tours, soit {bl.t_c / 3:.1f} trimestres, en regard des "
               f"{TC_BALL[0]} à {TC_BALL[1]} trimestres des épisodes de Ball (1994, tableau 5.1, p. 167)")
@@ -944,6 +1076,41 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
             f" au tour {d[2]}")
         print(f"    (4) dépassement, {nom} : {texte}")
     return ctrl
+
+
+def refus_types() -> tuple[type[Exception], ...]:
+    """Refus typés du moteur, de la couche des scénarios (existence, normalisation, échelle), de l'outil de
+    S1, du script de l'état stationnaire (domaine, référence non publiée) et de l'outil (`MesureRefusee`)."""
+    socle, lin, _ = modules()
+    return (lin.LinearisationRefusee, socle.script().HorsDomaine, socle.script().ReferenceNonPubliee,
+            EtatStationnaireInexistant, NormalisationHorsDomaine, EchelleNonRepresentable, ArretNoyau,
+            ArretMoteur, MesureRefusee)
+
+
+def publier_lecture_d(m: Mesure) -> None:
+    """Valeurs liées au texte de la lecture D (catégorie D, robustesse), hors de tout verdict et de tout code
+    de sortie : SR_Y^Ball sous D au λ_e de chaque valeur, π̄₀ = 2 %, sur la mesure `m` si λ_e est le sien,
+    sinon sur une mesure sans forme linéaire ; contrôles R0, R1, R3, R4 et creux publiés. Un refus typé
+    (`refus_types`) de la mesure d'un λ_e est publié sur sa ligne, « non concluant », et la valeur liée
+    déclarée non reproduite, sans effet sur le code de sortie ni sur les verdicts (#261)."""
+    print("Valeurs publiées de la lecture D (robustesse, sans verdict ; π̄₀ = 2 %, quatre décimales) :")
+    for section, grandeur, publie, fonction, categorie, lam in VALEURS_PUBLIEES:
+        if categorie != "D":
+            continue
+        try:
+            md = m if lam == m.parametres["lambda_e"] else mesurer(PI_CRITERE, {"lambda_e": lam},
+                                                                    avec_lineaire=False)
+        except refus_types() as refus:
+            print(f"  {grandeur} ({section}) : publiée {publie} ; lecture D à λ_e = {lam:g} : non concluant "
+                  f"({type(refus).__name__} : {refus}) ; non reproduite")
+            continue
+        echecs = [libelle for libelle, tenu in controles(md) if not tenu and not libelle.startswith(("R2", "charge"))]
+        valeur = fonction(md)
+        ecart, seuil, ok = comparer(publie, valeur)
+        print(f"  {grandeur} ({section}) : publiée {publie} ; mesurée {_f(valeur, '.6f')} (pic au pas "
+              f"{md.ball_d.pas_du_pic}, TI_tp − x_stat = {_f(md.ball_d.ti_pic - md.ball.ti_pic, '+.6f')} point ; "
+              f"t_c = {md.ball_d.t_c}) ; écart {ecart:+.6f} ; seuil {seuil:.4g} ; {'égal' if ok else 'écart'}"
+              + "".join(f" ; lecture D, NON TENU : {e}" for e in echecs))
 
 
 def executer_defaut(strict: bool) -> int:
@@ -992,11 +1159,14 @@ def executer_defaut(strict: bool) -> int:
                          f"({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})",
                          retenu_par_la_courbe_publiee(m.parametres["lambda_e"])))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
-        for section, grandeur, publie, fonction, _ in VALEURS_PUBLIEES:
+        for section, grandeur, publie, fonction, categorie, _ in VALEURS_PUBLIEES:
+            if categorie == "D":
+                continue
             ecart, seuil, ok = comparer(publie, fonction(m))
             print(f"  {grandeur} ({section}) : publiée {publie} ; mesurée {fonction(m):.6f} ; écart {ecart:+.6f} ; "
                   f"seuil {seuil:.4g} ; {'égal' if ok else 'écart'}")
             verdicts.append((f"valeur publiée {grandeur} : {publie}", ok))
+        publier_lecture_d(m)
     print("Mode identifié D5 (f) :")
     for pi in POINTS_PI_D5:
         branche = construire(pi)
@@ -1069,7 +1239,7 @@ def executer_grille(strict: bool) -> int:
     print(f"Banc : {ENTETE_BANC} ; π̄₀ = 2 % ; λ_e de la table = {lam_table:g} par an ; borne {BORNE_BALL} % "
           "(Ball, 1994, tableau 5.3, p. 170)")
     debut = time.perf_counter()
-    courbe, non_concluants = [], []
+    courbe, courbe_d, non_concluants = [], [], []
     for lam in GRILLE + GRILLE_MONOTONIE:
         pt = point_de_grille(lam)
         bl, bb = pt["ball"], pt["ball_b"]
@@ -1082,12 +1252,21 @@ def executer_grille(strict: bool) -> int:
         if pt["arret"] or echecs or not math.isfinite(bl.valeur):
             non_concluants.append(lam)
         courbe.append((lam, bl.valeur))
+        courbe_d.append((lam, pt["ball_d"].valeur))
     retenu, premier = regle(courbe)
     print(f"Durée : {time.perf_counter() - debut:.1f} s")
     print("Courbe (λ, SR_Y^Ball) : " + " ; ".join(f"({lam:.2f}, {s:.6f})" for lam, s in courbe))
     hausses = remontees(courbe)
     print(f"Règle : λ_e retenu = {retenu} ; premier point qui tient la borne {BORNE_BALL} % = {premier} ; "
           f"points où la courbe remonte : {hausses or 'aucun'}")
+    # lecture D (P534, #261) : robustesse, sans verdict ni code de sortie
+    print("Courbe, lecture D (robustesse, sans verdict) : "
+          + " ; ".join(f"({lam:.2f}, {_f(s, '.6f')})" for lam, s in courbe_d))
+    retenu_d, premier_d = regle(courbe_d)
+    finis_d = all(math.isfinite(s) for _, s in courbe_d)
+    print(f"Règle C3 sous la lecture D (robustesse, sans verdict) : λ_e retenu = {retenu_d} ; premier point qui "
+          f"tient la borne {BORNE_BALL} % = {premier_d} ; points où la courbe remonte : "
+          + (str(remontees(courbe_d) or "aucun") if finis_d else "non évalués (point sans valeur sous D)"))
     if non_concluants:
         print(f"Verdict : non concluant (points sans SR_Y^Ball ou contrôle R en échec : {non_concluants})")
         return 2 if strict else 0
@@ -1115,12 +1294,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return executer_grille(args.strict) if args.grille else executer_defaut(args.strict)
-    except (modules()[1].LinearisationRefusee, modules()[0].script().HorsDomaine,
-            modules()[0].script().ReferenceNonPubliee, EtatStationnaireInexistant, NormalisationHorsDomaine,
-            EchelleNonRepresentable, ArretNoyau, ArretMoteur, MesureRefusee) as exc:
-        # refus typé du moteur, de la couche des scénarios (existence, normalisation, échelle), de l'outil de
-        # S1, du script de l'état stationnaire (domaine, référence non publiée) ou de l'outil
-        # (`MesureRefusee`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
+    except refus_types() as exc:
+        # refus typé (`refus_types`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
         # non identifiée comprise, est un défaut de l'outil et remonte
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
         return 2 if args.strict else 0

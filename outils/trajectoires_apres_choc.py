@@ -52,8 +52,10 @@ trajectoires (verdict de #88) ; 15 statuts de ζ = 4 publiés à part. Contrôle
 des états résolus à ζ = 4 et 8 (θ_G0, cinq grandeurs au pas 0) ; non-régression de K-Gp(1,01) à
 ζ = 8 au pas 4 655 contre les valeurs publiées par S2 (0,70865946 point et 0,2810601 %, aux
 chiffres publiés) ; d(r̂*) au pas 5 499. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
-de la forme fermée publiées comme points stationnaires non attractifs, avec leur appartenance à
-C51 (lue sur `dans_domaine` de `racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`), et le maximum de θ_G/θ_G0
+de la forme fermée publiées avec leur appartenance à C51 (lue sur `dans_domaine` de
+`racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`) : dans C51,
+points stationnaires non attractifs (`LIBELLE_PHI_NUL`) ; hors de C51, non classées
+(`LIBELLE_HORS_C51`, D-88-3, #274) ; et le maximum de θ_G/θ_G0
 sur la grille de `racines_balayage`. Dérivées à i^ref et à norme tenus (`_derivee_norme_tenue`,
 `_hausse_d_un_point`) publiées avec leur sens.
 
@@ -87,7 +89,7 @@ essai de la chaîne sur des horizons fictifs (t½ = `mesures_longues.T_DEMI_COUR
 lecture de racine, H = ⌈25 t½⌉, chaque trajectoire limitée à ce H), aucun verdict ; sous `--strict`,
 code 2 si un contrôle de composition n'est pas tenu, 0 sinon. Codes de sortie sous `--strict`
 (`code_de_sortie`) : 0 tenu, 1 non tenu, 2 non concluant ou arrêt (ou contrôle de composition non
-tenu) ; sans `--strict`, 0.
+tenu) ; sans `--strict`, 0 ; une exception non typée : 2, avec ou sans `--strict` (constat m1, #274).
 
 Fragilité déclarée : l'outil dépend de noms de modules de test chargés par leur chemin (précédent :
 `outils/mesures_longues.py`).
@@ -104,6 +106,7 @@ import re
 import shlex
 import sys
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -134,6 +137,9 @@ PAS_DERIVEE = 1e-4  # dθ_G/dr̂ en une racine sous φ = 0 : différence centré
 GRILLE_BALAYAGE = tuple(-0.60 + k * 0.001 for k in range(1601))
 LIBELLE_PHI_NUL = ("point stationnaire de la forme fermée, non attractif au sens de P563 (boucle "
                    "conjointe explosive au point de référence ; spectre local non mesuré)")
+# Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), le libellé de P563
+# ne s'applique pas (D-88-3 ; décision du mainteneur du 19/12/2026, #274, M1).
+LIBELLE_HORS_C51 = "racine de la forme fermée hors du domaine C51 ; non classée"
 
 GRANDEURS_88 = ("r̂*", "i_CB", "B2", "T^cou/PIB", "C/PIB")
 DEFINITIONS_88 = {
@@ -504,7 +510,8 @@ def racines_toutes(branche, a: float, phi: float):
 
 def lignes_phi_nul(branche, sortie: list[str]) -> None:
     """φ = 0 (P563) : racines de la forme fermée, appartenance à C51, dθ_G/dr̂ en la racine et,
-    dans C51, i_CB, tu et C/PIB ; maximum de θ_G/θ_G0 sur la grille de `racines_balayage`."""
+    dans C51, i_CB, tu et C/PIB ; maximum de θ_G/θ_G0 sur la grille de `racines_balayage`. Libellé :
+    `LIBELLE_PHI_NUL` pour une racine dans C51, `LIBELLE_HORS_C51` hors de C51 (D-88-3)."""
     es = ml().modules().socle.script()
     zeta = branche.sentier.par.zeta
     base, e0 = base_et_reference(branche, 0.0)
@@ -535,7 +542,7 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
                               f"{zero_positif(v['T^cou/PIB']):.3e}")
                 except es.HorsDomaine as exc:
                     texte += f" ; refusée par le contrôle de domaine ({exc})"
-            sortie.append(texte + f" ; {LIBELLE_PHI_NUL}")
+            sortie.append(texte + f" ; {LIBELLE_PHI_NUL if dans else LIBELLE_HORS_C51}")
 
 
 # --------------------------------------------------------------------------
@@ -1071,6 +1078,10 @@ def main(argv=None) -> int:
             ArretNoyau, ArretMoteur, M.MesureRefusee, rs.MesureRefusee) as exc:
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
         return 2 if "--strict" in argv else 0
+    except Exception as exc:  # noqa: BLE001 — constat m1 de l'audit (#274) : une exception non typée sort en code 2
+        traceback.print_exc()
+        print(f"Verdict : non concluant (exception non typée : {type(exc).__name__} : {exc})")
+        return 2
     for ligne in lignes:
         print(ligne)
     return code

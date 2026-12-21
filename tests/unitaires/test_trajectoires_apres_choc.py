@@ -10,6 +10,8 @@
   composition (i) à (iii) tenus au bit, nombre de statuts, empreintes recalculées, propriétés de
   signe des arrivées (r̂* − r̄ croît avec a) et du taux tenu de K-T (i_CB,0 − 0,01 aux tours 1 à
   n₂, puis i_CB,0).
+- #274 : sous φ = 0, libellé de P563 réservé aux racines de C51 (M1) ; exception non typée en code 2
+  (m1) ; nom de la branche ζ = 4 parmi les cas de `NATURE_NON_ROBUSTE` de S1 (m6).
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
@@ -161,8 +163,8 @@ def test_essai_court(tac, court):
     """Essai court : aucun verdict, code 0 sous `--strict` (2 si un contrôle de composition n'était
     pas tenu) ; contrôles de composition (i) à (iii)
     tenus au bit ; 20 statuts à ζ = 8 et 15 à ζ = 4 (θ_G × 0,95 non exécuté à ζ = 4) ; empreintes
-    du pied égales à celles des lignes précédentes ; sous φ = 0, racines publiées avec le libellé
-    de P563. Mutations : composition de K-Gp, de K-T ou de K-A différente de celle des bancs ;
+    du pied égales à celles des lignes précédentes ; sous φ = 0, huit racines publiées, avec le
+    libellé de P563 dans C51 et « non classée » hors de C51 (#274). Mutations : composition de K-Gp, de K-T ou de K-A différente de celle des bancs ;
     θ_G × 0,95 exécuté à ζ = 4 ; empreinte calculée sur une autre liste."""
     lignes, code = court
     assert code == 0
@@ -172,7 +174,10 @@ def test_essai_court(tac, court):
     assert len(controles) == 4 and all(ligne.endswith(": tenu") for ligne in controles)
     assert any(ligne.startswith("ζ = 8 : 20 statut(s)") for ligne in lignes)
     assert any(ligne.startswith("ζ = 4 (sensibilité, hors verdict) : 15 statut(s)") for ligne in lignes)
-    assert sum(tac.LIBELLE_PHI_NUL in ligne for ligne in lignes) == 8
+    racines = [ligne for ligne in lignes if " ; dans C51 : " in ligne]
+    assert len(racines) == 8
+    assert all((tac.LIBELLE_PHI_NUL in ligne) != (tac.LIBELLE_HORS_C51 in ligne) for ligne in racines)
+    assert all((tac.LIBELLE_PHI_NUL in ligne) == (" ; dans C51 : oui ; " in ligne) for ligne in racines)
     brute, normalisee = tac.empreintes(lignes[:-2])
     assert lignes[-2].endswith(brute) and lignes[-1].endswith(normalisee)
 
@@ -221,3 +226,48 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
     assert len(r8) == 1 and r8[0].endswith(": rapport au mainteneur") and len(r4) == 1
     assert ("agrégation de l'essai court (aucun verdict) : arrêt, aucun verdict (condition d'arrêt : 1 cas, "
             "rapport au mainteneur)") in lignes
+
+
+_R_PHI_NUL = re.compile(r"r̂ = (-?[0-9.]+) % ; .* ; dans C51 : (oui|non) ;")
+
+
+def test_libelle_de_p563_reserve_aux_racines_de_c51(tac):
+    """φ = 0, ζ = 4 (D-88-3 ; #274, M1) : une racine hors de C51, (−5 % ; 100 %], est « non classée »
+    et ne porte pas « non attractif » ; une racine de C51 porte le libellé de P563. Appel direct de
+    `lignes_phi_nul`. Mutation : libellé de P563 ajouté sans condition."""
+    M = tac.ml()
+    sortie = []
+    tac.lignes_phi_nul(M.modules().rs.construire(tac.PI, M.valeurs_absolues(tac.FACTEURS_DE_BRANCHE[4.0])),
+                       sortie)
+    vues = {"oui": 0, "non": 0}
+    for ligne in sortie:
+        lu = _R_PHI_NUL.search(ligne)
+        if lu is None:
+            continue
+        r, dans = float(lu.group(1)) / 100.0, lu.group(2)
+        assert (dans == "oui") == (-0.05 < r <= 1.00), ligne
+        vues[dans] += 1
+        if dans == "oui":
+            assert ligne.endswith(f" ; {tac.LIBELLE_PHI_NUL}") and "non attractif" in ligne, ligne
+        else:
+            assert ligne.endswith(f"dans C51 : non ; {tac.LIBELLE_HORS_C51}"), ligne
+            assert "non attractif" not in ligne and "P563" not in ligne, ligne
+    assert vues["oui"] >= 1 and vues["non"] >= 1, vues
+
+
+def test_exception_non_typee_en_code_2(tac, monkeypatch, capsys):
+    """#274, m1 : une exception non typée sort en code 2 (non concluant), avec ou sans `--strict`,
+    jamais en code 1 (réservé au verdict « non tenu »). Mutation : clause `except Exception` retirée."""
+    def casse(argv):
+        raise RuntimeError("panne")
+    monkeypatch.setattr(tac, "executer", casse)
+    assert tac.main([]) == 2 and tac.main(["--strict"]) == 2
+    assert "exception non typée" in capsys.readouterr().out
+
+
+def test_nom_de_la_branche_zeta_4_parmi_les_cas_de_nature_non_robuste(tac):
+    """#274, m6 : `NOMS_DE_BRANCHE[4.0]` est le nom lu par `nature_des_lectures` dans
+    `NATURE_NON_ROBUSTE` de l'outil de S1 ; harmonisé avec le nom publié, la mention « nature non
+    robuste » disparaîtrait de la sortie. Mutation : clé renommée (« zeta × 0,5 »)."""
+    noms = {nom for nom, _ in tac.ml().modules().s1.NATURE_NON_ROBUSTE}
+    assert tac.NOMS_DE_BRANCHE[4.0] in noms

@@ -86,9 +86,11 @@ racine, le régime de l'emploi parcouru et les événements de C1 ; lignes 2 et 
 
 **Commande** : `uv run python outils/mesures_longues.py [--pi 0,0.02,0.1] [--branches NOMS]
 [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]`. Noms de branches de la
-maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; dernière ligne : SHA-256
-des lignes précédentes (UTF-8, fin de ligne « \\n »). `--court` : essai de la chaîne sur des
-horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
+maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; avant-dernière ligne :
+SHA-256 des lignes précédentes (UTF-8, fin de ligne « \\n ») ; dernière ligne : SHA-256 des mêmes
+lignes normalisées par `normaliser_lapack` (règle de #271 : enveloppes et Δ_min à 2 chiffres
+significatifs, t½/κ à 3 ; derniers chiffres dépendants de LAPACK). `--court` : essai de la chaîne
+sur des horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
 sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Refus
 d'argument ou de sélection (branche, π̄ ou choc inconnu, π̄ non numérique, choc (π*) demandé par
 `--chocs` avec un π̄ autre que 2 %, P546) : message sur la sortie d'erreur, code 2 avec ou sans
@@ -104,6 +106,7 @@ import argparse
 import dataclasses
 import hashlib
 import math
+import re
 import shlex
 import sys
 import time
@@ -595,8 +598,10 @@ def horizon_declare(pi: float, branche: str, choc: str | None) -> int:
 
 class _ReleveLong:
     """Observateur : série du test zéro, grandeurs ajoutées (y/v, K^vol/(n_a y), I^vol/y, π^e,
-    T^cou/PIB), P_t, r̂*_t, régime de l'emploi et événements de C1 par pas (fonctions du test zéro
-    et de F2, appelées sur un relevé d'un pas), hors de l'état, sans effet sur la trajectoire."""
+    T^cou/PIB), P_t, r̂*_t, ti_t, régime de l'emploi et événements de C1 par pas (fonctions du test
+    zéro et de F2, appelées sur un relevé d'un pas), hors de l'état, sans effet sur la trajectoire.
+    ti_t (état d'ouverture du pas t, t = 0, …, comme r̂*_t) n'entre dans aucun jugement de S2 : il
+    est lu par `outils/mesures_publiees_241_252.py` (#270)."""
 
     def __init__(self, etat, parametres, r_bar: float, m):
         from nations.observation.serie_test_zero import SerieDuTestZero
@@ -608,6 +613,7 @@ class _ReleveLong:
         self.extras = {nom: [] for nom in EXTRAS_JUGES + EXTRAS_PUBLIES}
         self.prix = list(reversed(etat.registre_prix))  # P_k, k = −13, … (indice k + 13)
         self.r_hat = [etat.r_hat_etoile]  # r̂*_t d'ouverture, t = 0, …
+        self.ti = [etat.ti]  # ti_t d'ouverture, t = 0, … (#270, hors de S2)
         self.regimes = []
         self.c1 = {}  # catégorie → (nombre, premier pas)
 
@@ -627,6 +633,7 @@ class _ReleveLong:
         self.extras["T^cou/PIB"].append(v["T_cou"] / pib)
         self.prix.append(e.etat.registre_prix[0])
         self.r_hat.append(e.etat.r_hat_etoile)
+        self.ti.append(e.etat.ti)
         un_pas = types.SimpleNamespace(pas=[q])
         self.regimes.append(self._m.f2.regimes_de_l_emploi(o, un_pas)[0])
         ei = types.SimpleNamespace(etat=o, parametres=self._parametres)
@@ -650,8 +657,9 @@ class Trajectoire:
     pi_etoile: float
 
 
-def ordonnanceur_et_etat(branche, choc: str | None, m):
-    """Ordonnanceur et état d'ouverture du pas 0 sous `choc` (composition hors de `src/`, F1)."""
+def ordonnanceur_et_etat(branche, choc: str | None, m, pi_marche: float = PI_MARCHE):
+    """Ordonnanceur et état d'ouverture du pas 0 sous `choc` (composition hors de `src/`, F1) ;
+    `pi_marche` : π*_0 du choc (π*), `PI_MARCHE` pour S2 (autres cibles : mesures de #241, #270)."""
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.phases import PHASES
@@ -669,7 +677,7 @@ def ordonnanceur_et_etat(branche, choc: str | None, m):
         o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), parametres, socle.ENTREES_DU_SOCLE)
         m.lin.controler_activite(o.parametres, {("finances_publiques", "theta_G"): theta})
     elif choc == "pi*":
-        etat = dataclasses.replace(etat, pi_etoile=PI_MARCHE)
+        etat = dataclasses.replace(etat, pi_etoile=pi_marche)
     elif choc == "pi^e":
         etat = dataclasses.replace(etat, pi_e=etat.pi_e + CHOC_PI_E)
     elif choc is not None:
@@ -677,14 +685,15 @@ def ordonnanceur_et_etat(branche, choc: str | None, m):
     return o, etat
 
 
-def derouler(nom: str, branche, choc: str | None, nb_pas: int) -> Trajectoire:
+def derouler(nom: str, branche, choc: str | None, nb_pas: int,
+             pi_marche: float = PI_MARCHE) -> Trajectoire:
     """`nb_pas` pas depuis l'état résolu de `branche` sous `choc` ; arrêt du noyau ou du moteur
-    relevé, jamais rattrapé autrement."""
+    relevé, jamais rattrapé autrement ; `pi_marche` : π*_0 du choc (π*) (`ordonnanceur_et_etat`)."""
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
     m = modules()
-    o, etat = ordonnanceur_et_etat(branche, choc, m)
+    o, etat = ordonnanceur_et_etat(branche, choc, m, pi_marche)
     releve = _ReleveLong(etat, o.parametres, float(branche.sentier.par.rbar), m)
     entrees = m.socle.entrees_du_tour()
     arret = None
@@ -695,7 +704,7 @@ def derouler(nom: str, branche, choc: str | None, nb_pas: int) -> Trajectoire:
         arret = exc
     a_I = m.lin.valeur_relue(o.parametres, "banque_centrale", "a_I")
     return Trajectoire(nom, choc, nb_pas, arret, releve, float(a_I), branche.etat.pi_etoile
-                       if choc != "pi*" else PI_MARCHE)
+                       if choc != "pi*" else pi_marche)
 
 
 def series(traj: Trajectoire) -> dict[str, Serie | None]:
@@ -797,6 +806,35 @@ def ligne_de_jugement(prefixe: str, j: Jugement, t_demi_b: float, t_demi_c: floa
             texte += " ; convergence plus lente que la racine déclarée (" + ", ".join(lents) + ")"
         texte += " ; rapport au mainteneur"
     return texte
+
+
+# Règle de #271 (visée le 20/12/2026, avis de `macro`) : nombres en notation e des enveloppes et de
+# Δ_min, à 2 chiffres significatifs ; t½/κ (lignes de jugement et lignes « t½/κ (κ < 0,7 »), à 3.
+RE_ENVELOPPE = re.compile(r"(E_[bc]/den = |\(T\), |Δ_min = )([-+]?[0-9.]+e[-+][0-9]+)")
+RE_T_DEMI_SUR_KAPPA = re.compile(r"(t½/κ_[bc] = )([0-9.]+)( pas)")  # lignes de jugement
+RE_MIN_MAX = re.compile(r"(min |max )([0-9.]+)( pas|,)")  # lignes « t½/κ (κ < 0,7 » seules
+
+
+def normaliser_lapack(ligne: str) -> str:
+    """Ligne de l'empreinte normalisée (règle de #271, distincte de celle des durées de P531) : dans
+    une ligne de jugement (« ; E_b/den = »), E_b/den, E_c/den (à T et T′) et Δ_min finis réécrits
+    en « .1e », t½/κ_b et t½/κ_c en « .2e » ; dans une ligne « t½/κ (κ < 0,7 », min et max en
+    « .2e » ; nan, ±inf et toute autre ligne inchangés."""
+    def lent(m):
+        return m.group(1) + format(float(m.group(2)), ".2e") + m.group(3)
+    if " ; E_b/den = " in ligne:
+        ligne = RE_ENVELOPPE.sub(lambda m: m.group(1) + format(float(m.group(2)), ".1e"), ligne)
+        return RE_T_DEMI_SUR_KAPPA.sub(lent, ligne)
+    if ligne.startswith("  t½/κ (κ < 0,7"):
+        return RE_MIN_MAX.sub(lent, ligne)
+    return ligne
+
+
+def empreinte_normalisee(lignes, normaliser=normaliser_lapack) -> str:
+    """SHA-256 des lignes normalisées par `normaliser` (UTF-8, fin de ligne « \\n ») ; par défaut
+    `normaliser_lapack`, règle de #271 ; un autre outil passe la sienne (#270)."""
+    corps = "".join(normaliser(ligne) + "\n" for ligne in lignes)
+    return hashlib.sha256(corps.encode("utf-8")).hexdigest()
 
 
 def ligne_de_racine(racine: Racine, H: int, pi_lu: float | None) -> str:
@@ -1201,7 +1239,8 @@ def selection(args) -> Selection:
 
 
 def executer(argv) -> tuple[list[str], int]:
-    """Lignes publiées (dernière : SHA-256 des précédentes) et code de sortie."""
+    """Lignes publiées (les deux dernières : SHA-256 brute et normalisée des précédentes) et code de
+    sortie."""
     # Options exactes, sans abréviation : `main` lit `--strict` dans `argv` pour le code d'une
     # mesure interrompue, et la ligne « Commande » publiée nomme les options telles qu'écrites.
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False)
@@ -1234,8 +1273,11 @@ def executer(argv) -> tuple[list[str], int]:
     if not args.sans_e8b:
         executer_e8b(sel.court, sortie)
     corps = "".join(ligne + "\n" for ligne in sortie)
+    normalisee = empreinte_normalisee(sortie)
     sortie.append(f"SHA-256 de la sortie (lignes précédentes) : "
                   f"{hashlib.sha256(corps.encode('utf-8')).hexdigest()}")
+    sortie.append(f"SHA-256 normalisée (mêmes lignes, enveloppes et Δ_min à 2 chiffres significatifs, "
+                  f"t½/κ à 3, règle de #271) : {normalisee}")
     return sortie, (code if args.strict else 0)
 
 
