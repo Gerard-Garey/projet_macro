@@ -554,6 +554,15 @@ def rho_K(n: int, delta: float, g_pr: float, g_N: float, pi: float) -> float:
     return resolveur.rho_K(n, delta, g_pr, g_N, pi)
 
 
+def hausse_salaire_pas(n: int, g_pr: float, pi: float) -> float:
+    """Hausse du salaire nominal par pas à l'état stationnaire, (1 + g_pr)^{1/n} (1 + π)^{1/n} − 1.
+
+    Facteur de l'unité « salaire », composé comme T3 du moteur (P88, #253) : produit des facteurs par pas,
+    jamais [(1 + g_pr)(1 + π)]^{1/n}, égale en arithmétique exacte.
+    """
+    return (1 + g_pr) ** (1 / n) * (1 + pi) ** (1 / n) - 1
+
+
 def facteur_restitue(n: int, x: float) -> float:
     """Facteur du ratio restitué sur 12 tours (`sec:cadre-calendrier`), x : croissance annuelle du stock."""
     return n * (1 + x) ** (1 / n) / sum((1 + x) ** (-u / n) for u in range(n))
@@ -1065,7 +1074,7 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
     pi = par.pi_cible
     o = ouverture(e, par)  # registre et salaire d'ouverture, en formes fermées (aucune règle évaluée ici)
     caisse = _caisse(e, par)
-    hausse_W = ((1 + par.g_pr) * (1 + pi)) ** (1 / n) - 1
+    hausse_W = hausse_salaire_pas(n, par.g_pr, pi)
     roe = _rapport(n * e["Pi_Bk"], e["E_Bk"])
     actif_Bk = e["L"] + e["B_Bk"] + e["Res"]
     D_c = e["D_c"] / A
@@ -1153,7 +1162,8 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
 
 GRANDEURS: tuple[Grandeur, ...] = (
     # Cadre
-    Grandeur("Gamma", "Γ̄ = [(1 + g)(1 + π̄)]^{1/n_a}", "sans dimension", "—", "pas", "sec:cadre-calendrier"),
+    Grandeur("Gamma", "Γ̄ = G_r · (1 + π̄)^{1/n_a}, G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a}", "sans dimension",
+             "—", "pas", "sec:cadre-calendrier"),
     Grandeur("gamma_pas", "γ̄ = Γ̄ − 1, croissance nominale par pas", "% par pas", "—", "pas", "sec:cadre-calendrier"),
     Grandeur("pi_pas", "π^pas = (1 + π*)^{1/n_a} − 1", "% par pas", "—", "pas", "sec:cadre-calendrier"),
     Grandeur("glissement", "π̄ = P_t/P_{t−n_a} − 1, glissement sur le registre stationnaire", "% par an", "—",
@@ -1205,7 +1215,8 @@ GRANDEURS: tuple[Grandeur, ...] = (
     Grandeur("U", "chômage Ū = U^eq (marge de N ≤ N^pa)", "fraction de la population active", "N^pa", "pas",
              "sec:travail-stationnaire"),
     Grandeur("omega", "salaire relatif W/(p pr) = ω̄", "sans dimension", "p pr", "pas", "sec:travail-stationnaire"),
-    Grandeur("hausse_salaire_pas", "hausse du salaire nominal [(1 + g_pr)(1 + π̄)]^{1/n_a} − 1 (T3 : résidu en P2)",
+    Grandeur("hausse_salaire_pas",
+             "hausse du salaire nominal (1 + g_pr)^{1/n_a} (1 + π̄)^{1/n_a} − 1 (T3 : résidu en P2)",
              "% par pas", "W_{t−1}", "pas", "sec:travail-stationnaire"),
     Grandeur("hausse_salaire_an", "glissement annuel du salaire (1 + x)^{n_a} − 1", "% par an", "W_{t−n_a}",
              "n_a tours", "sec:travail-stationnaire"),

@@ -35,10 +35,12 @@ clôture depuis l'état initial résolu.
 **Méthode.** Chaque maquette est une carte d'un pas x_t ↦ x_{t+1} sur les
 variables d'état d'ouverture, évaluée au pas 0 depuis l'état stationnaire.
 Les grandeurs qui croissent sur le sentier sont ramenées à la tendance : une
-grandeur en u.m. est divisée par Γ̄ = [(1 + g)(1 + π̄)]^{1/n_a}, un volume
-par (1 + g)^{1/n_a}, un prix par (1 + π̄)^{1/n_a} (un logarithme est diminué
-du logarithme du facteur) ; les taux, les parts et le chômage ne le sont
-pas. L'état stationnaire est alors un point fixe de la carte détendue, ce
+grandeur en u.m. est divisée par Γ̄ = G_r (1 + π̄)^{1/n_a}, un volume par
+G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a} (composés comme le moteur, P88,
+lus sur `resolveur.facteurs` par `_cadre`), un prix par (1 + π̄)^{1/n_a} (un
+logarithme est diminué du logarithme du facteur) ; les taux, les parts et le
+chômage ne le sont pas. L'état stationnaire est alors un point fixe de la
+carte détendue, ce
 que le script contrôle (résidu publié). La jacobienne est calculée par
 différences finies centrées, pas relatif `PAS_RELATIF` = 1e−6 de l'échelle
 de chaque variable (son module, avec un plancher par famille : PIB du pas
@@ -307,13 +309,15 @@ def _carte(variables: list[tuple[str, float, float, bool, float]], pas, racine_n
 BASE = es.Parametres()
 
 
-def _cadre(par, n_a: int | None = None) -> dict[str, float]:
-    """Facteurs du cadre (sec:cadre-calendrier) : croissance g, facteurs par pas, à la cible de `par`."""
+def _cadre(par, n_a: int | None = None, pi: float | None = None) -> dict[str, float]:
+    """Facteurs du cadre (sec:cadre-calendrier) : croissance g, facteurs par pas, à `pi` (défaut : la cible).
+
+    Lus sur `resolveur.facteurs` (P88, #253) : G_r = (1 + g_pr)^{1/n} (1 + g_N)^{1/n}, Γ̄ = G_r (1 + π)^{1/n},
+    composés comme le moteur ; g, notation, n'entre ni dans G_r ni dans Γ̄.
+    """
     n = par.n_a if n_a is None else n_a
-    g = (1 + par.g_pr) * (1 + par.g_N) - 1
-    Gr = (1 + g) ** (1 / n)
-    Pp = (1 + par.pi_cible) ** (1 / n)
-    return {"n": n, "g": g, "Gr": Gr, "Pp": Pp, "Gam": Gr * Pp, "gam": Gr * Pp - 1, "pis": Pp - 1}
+    f = es.resolveur.facteurs(n, par.g_pr, par.g_N, par.pi_cible if pi is None else pi)
+    return {"n": n, "g": f.g, "Gr": f.Gr, "Pp": f.Pp, "Gam": f.Gam, "gam": f.gam, "pis": f.pis}
 
 
 # --- Maquette « offre » : production, stocks, emploi, prix, salaires ---------------------
@@ -468,7 +472,7 @@ def carte_menages(theta_H: float = 0.8, regime: str = "hausse", lecture: str = "
     par = BASE
     nu_H = par.nu_H if nu_H is None else nu_H
     c = _cadre(par, n_a)
-    n, g, Gr, Pp, Gam, gam, pis = c["n"], c["g"], c["Gr"], c["Pp"], c["Gam"], c["gam"], c["pis"]
+    n, Gr, Pp, Gam, gam, pis = c["n"], c["Gr"], c["Pp"], c["Gam"], c["gam"], c["pis"]
     pi = par.pi_cible
     sig, mub, Ueq = par.sigma, par.mu_bar, par.U_eq
     lv, lIN, lw, lN = (vitesses * par.lambda_v, vitesses * par.lambda_IN, vitesses * par.lambda_w,
@@ -528,8 +532,8 @@ def carte_menages(theta_H: float = 0.8, regime: str = "hausse", lecture: str = "
         UCt = Wt / pr  # N8
         pi_m = math.exp(lP[0] - lP[n]) - 1  # glissement du tour précédent (registre)
         pi_lu = pi + h * (pi_m - pi)
-        gam_lu = ((1 + g) * (1 + pi_lu)) ** (1 / n) - 1
-        pis_lu = (1 + pi_lu) ** (1 / n) - 1
+        c_lu = _cadre(par, n, pi_lu)  # Γ^e lu sur le glissement, composé comme le moteur (P88)
+        gam_lu, pis_lu = c_lu["gam"], c_lu["pis"]
         if lecture == "cible":
             YDe = Gam * YD_m1  # H2
             V_star = nu_H * n * (YDe - pis * DH)  # H3
@@ -697,8 +701,8 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         s = {nom: x[i] for nom, i in idx.items()}
         P = [s[f"P_{u}"] for u in range(1, n + 2)]
         # Phase 0 : facteurs du moteur sur la cible d'ouverture (sec:cadre-calendrier).
-        Gam_e = ((1 + c["g"]) * (1 + pi_c)) ** (1 / n)
-        gam_e, pis = Gam_e - 1, (1 + pi_c) ** (1 / n) - 1
+        c_e = _cadre(par, n, pi_c)  # P88
+        Gam_e, gam_e, pis = c_e["Gam"], c_e["gam"], c_e["pis"]
         # Phase 1 : salaire (T2, T3) ; règle de taux et anticipation (BC1 à BC3, BC6).
         pi_prec = P[0] / P[n] - 1
         pr_m1 = pr / ((1 + par.g_pr) ** (1 / n))

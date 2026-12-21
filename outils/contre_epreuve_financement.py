@@ -21,6 +21,9 @@ y a aussi affiché les titres de sections et les lignes qui citent 1,05 et
 1,49). La fonction `un_pas` de
 `outils/etat_stationnaire.py` a été lue (fichier autorisé) mais n'est pas
 appelée : le pas ci-dessous est transcrit des encadrés de la spécification.
+Les facteurs du cadre G_r, Π_p et Γ̄ (`facteurs_cadre`) sont de même
+transcrits du texte (forme exécutée de `sec:cadre-calendrier`, P88) ; seul un
+test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
 
 **Objet.** Remesurer, autour de l'état stationnaire :
 
@@ -51,8 +54,10 @@ appelée : le pas ci-dessous est transcrit des encadrés de la spécification.
   Les pentes de ces termes sont vérifiées à part, par des tests de signe sur
   `pas` (`tests/unitaires/test_contre_epreuve_financement.py`).
 - *Linéarisation.* Jacobienne de l'application détendancée (volumes divisés
-  par (1 + g)^{t/n_a}, prix par (1 + π̄)^{t/n_a}, montants nominaux par
-  Γ̄^t), en écarts relatifs, par différences centrées (pas 1e−6). Contrôle
+  par G_r^t, G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a}, prix par
+  (1 + π̄)^{t/n_a}, montants nominaux par Γ̄^t, Γ̄ = G_r (1 + π̄)^{1/n_a} ;
+  forme exécutée de `sec:cadre-calendrier`, P88, par `facteurs_cadre`), en écarts
+  relatifs, par différences centrées (pas 1e−6). Contrôle
   de dérivabilité : différences avant et arrière comparées colonne par
   colonne (écart au plus `TOL_COUDE`) ; une colonne dont la ligne de J est
   nulle en est exemptée, car son coude est sans effet sur le spectre
@@ -203,13 +208,23 @@ def ouverture_resolue(par: Parametres) -> dict[str, float]:
     return o
 
 
-def facteurs_sentier(par: Parametres) -> dict[str, float]:
-    """Facteur de croissance par pas de chaque grandeur d'ouverture, sentier π̄ = π*."""
+def facteurs_cadre(par: Parametres, pi: float) -> tuple[float, float, float]:
+    """G_r, Π_p et Γ̄ du cadre (`sec:cadre-calendrier`) à l'inflation annuelle `pi`.
+
+    Transcrits de la forme exécutée de `sec:cadre-calendrier` (P88, #253) : G_r = f(g_pr) · f(g_N) et
+    Γ̄ = G_r · f(π), avec f(x) = (1 + x)^{1/n_a} ; g = (1 + g_pr)(1 + g_N) − 1, notation, n'entre ni dans
+    G_r ni dans Γ̄.
+    """
     n = par.n_a
-    g = (1 + par.g_pr) * (1 + par.g_N) - 1
-    Gr = (1 + g) ** (1 / n)
-    Pp = (1 + par.pi_cible) ** (1 / n)
-    Gam = Gr * Pp
+    Gr = (1 + par.g_pr) ** (1 / n) * (1 + par.g_N) ** (1 / n)
+    Pp = (1 + pi) ** (1 / n)
+    return Gr, Pp, Gr * Pp
+
+
+def facteurs_sentier(par: Parametres) -> dict[str, float]:
+    """Facteur de croissance par pas de chaque grandeur d'ouverture, sentier π̄ = π* (`facteurs_cadre`)."""
+    n = par.n_a
+    Gr, Pp, Gam = facteurs_cadre(par, par.pi_cible)
     f = {k: Gam for k in NOMINAUX}
     f["W_m1"] = Pp * (1 + par.g_pr) ** (1 / n)
     f.update({f"P{u}": Pp for u in range(n + 1)})
@@ -228,12 +243,10 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
     """Un pas, phases 1 à 9 ; rend l'ouverture du pas suivant (mêmes clés que `o`)."""
     n = par.n_a
     P = [o[f"P{u}"] for u in range(n + 1)]
-    g = (1 + par.g_pr) * (1 + par.g_N) - 1
-    Gr = (1 + g) ** (1 / n)
     pi_c = o["pi_cible"]
-    Gam_e = ((1 + g) * (1 + pi_c)) ** (1 / n)  # Γ^e du moteur, sur la cible d'ouverture
+    Gr, Pp_c, Gam_e = facteurs_cadre(par, pi_c)  # Γ^e du moteur (P88), sur la cible d'ouverture
     gam_e = Gam_e - 1
-    pis = (1 + pi_c) ** (1 / n) - 1  # π^{*,pas}
+    pis = Pp_c - 1  # π^{*,pas}
     a_pi, a_I = (0.0, 0.0) if cfg.taux == "exogene" else (par.a_pi, par.a_I)
 
     # Phase 1 : salaire (T2, T3), banque centrale (BC1 à BC3).
@@ -548,7 +561,7 @@ def rayon_conjoint(par: Parametres, cfg: Config) -> dict[str, object]:
 def rayon_boucle_propre(par: Parametres) -> Spectre:
     """Capital en volume et part visée, à demande, prix et taux exogènes (y sur son sentier)."""
     n = par.n_a
-    Gr = ((1 + par.g_pr) * (1 + par.g_N)) ** (1 / n)
+    Gr = facteurs_cadre(par, par.pi_cible)[0]
     k0 = n * par.kappa / par.tu_bar  # K^vol / y
     ti0 = (Gr - 1 + par.delta / n) * k0
 
@@ -566,7 +579,7 @@ def rayon_boucle_propre(par: Parametres) -> Spectre:
 def part_autonome(par: Parametres, m: float) -> float:
     """A de la condition de domaine (`sec:investissement-conditions`), fraction de la production."""
     n = par.n_a
-    Gr = ((1 + par.g_pr) * (1 + par.g_N)) ** (1 / n)
+    Gr = facteurs_cadre(par, par.pi_cible)[0]
     v_sur_y = 1 / (1 + n * par.sigma * (Gr - 1))
     return v_sur_y - m / Gr - (n * (Gr - 1) + par.delta) * par.kappa / par.tu_bar
 
@@ -574,7 +587,7 @@ def part_autonome(par: Parametres, m: float) -> float:
 def rayon_boucle_reduite(par: Parametres, m: float) -> Spectre:
     """Production (N1 à N7, N10, N11) et S3, S6 ; d = A + m y_{t−1} + I^{vol,plan} ; prix et taux exogènes."""
     n = par.n_a
-    Gr = ((1 + par.g_pr) * (1 + par.g_N)) ** (1 / n)
+    Gr = facteurs_cadre(par, par.pi_cible)[0]
     A = part_autonome(par, m)
     y0 = 1.0
     v0 = y0 / (1 + n * par.sigma * (Gr - 1))
@@ -752,7 +765,7 @@ def calculer(par: Parametres | None = None) -> dict[str, object]:
             lignes.append(ligne("boucle propre, période (tours), λ_ti × 2", "2360", sp.periode,
                                 "sec:investissement-conditions (« environ »)", environ=True))
     n = par.n_a
-    Gr = ((1 + par.g_pr) * (1 + par.g_N)) ** (1 / n)
+    Gr = facteurs_cadre(par, par.pi_cible)[0]
     lignes.append(ligne("boucle propre, approximation √((1 − δ/n_a)/(1 + g)^{1/n_a})", "0,99709",
                         math.sqrt((1 - par.delta / n) / Gr), "sec:investissement-conditions"))
 

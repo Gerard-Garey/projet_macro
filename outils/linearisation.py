@@ -26,10 +26,11 @@ moteur, réservée à ce contrôle).
 
 **Ramenée au sentier.** Une grandeur qui croît sur le sentier est divisée par
 son facteur de tendance sur un pas, lu dans son **unité** (`FACTEURS_PAR_UNITE`) :
-u.m. par Γ̄ = [(1 + g)(1 + π̄)]^{1/n_a} ; u.v. et u.v. par pas par
-(1 + g)^{1/n_a} ; productivité (u.v. par personne et par pas) par
-(1 + g_pr)^{1/n_a} ; personnes par (1 + g_N)^{1/n_a} ; salaire (u.m. par
-personne et par pas) par [(1 + g_pr)(1 + π̄)]^{1/n_a} ; prix, registre compris,
+u.m. par Γ̄ = G_r (1 + π̄)^{1/n_a} ; u.v. et u.v. par pas par
+G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a} ; productivité (u.v. par personne
+et par pas) par (1 + g_pr)^{1/n_a} ; personnes par (1 + g_N)^{1/n_a} ; salaire
+(u.m. par personne et par pas) par (1 + g_pr)^{1/n_a} (1 + π̄)^{1/n_a} ;
+prix, registre compris,
 par (1 + π̄)^{1/n_a} ; fraction, sans dimension et taux par 1. L'invariance
 d'unité de la déclaration (ADR 0012, C1) ne suffit pas à fixer la tendance :
 N et N^pa sont des volumes au sens de la redénomination mais croissent au taux
