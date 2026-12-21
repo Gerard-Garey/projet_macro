@@ -128,6 +128,15 @@ def test_releve_couvre_chaque_chiffre_recense(maquette):
     assert not set(maquette.EXCLUS) & couverts
 
 
+def test_racine_baisse_262_publiee(maquette):
+    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997444), est écrite, hors
+    valeur barrée, dans sec:banque_centrale-conditions, seul paragraphe qu'elle déclare."""
+    (c,) = [c for c in maquette.releve() if c.ident == "socle.racine.pi0.1.baisse.reelle"]
+    assert c.motif == "0,997444" and c.ou == ("sec:banque_centrale-conditions",)
+    trouves = {label for label, _ in maquette.lignes_du_motif(maquette.lire_spec(), c.motif, c.ou)}
+    assert trouves == set(c.ou)
+
+
 def _lever_barres(ligne):
     """Ligne dont chaque valeur barrée, `\\barre{…}`, est remplacée par son contenu (deux niveaux d'accolades)."""
     levee = re.sub(r"\\barre\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}", r"\1", ligne)
@@ -280,7 +289,7 @@ def releve_affiche(maquette):
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
 def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
-    """Liste exacte : 9 chiffres non reproduits sur 186, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    """Liste exacte : 9 chiffres non reproduits sur 187, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 8 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
@@ -309,7 +318,7 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
     if famille != "reste":
         return
-    assert len(r["releve"]) == 186
+    assert len(r["releve"]) == 187
     assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
     par_ident = {x["ident"]: x for x in r["releve"]}
@@ -341,7 +350,8 @@ def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
                              origine=("valeur de la fiche", "essai.en_vigueur"))
         x = maquette.evaluer(c, lignes)
         assert x["verdict"] == "origine" and not x["reproduit"]
-        assert x["justification"] == "valeur de la fiche ; en vigueur : essai.en_vigueur"
+        assert x["justification"] == ("valeur de la fiche ; valeur non contrôlée, remesure à la table en vigueur ; "
+                                      "en vigueur : essai.en_vigueur")
     assert maquette.evaluer(maquette.Chiffre("essai", "2,75", "2,75", "rayon", "socle", "essai", lambda: 2.75),
                             lignes)["justification"] is None
     assert maquette._cause_sans_frontiere("essai", lambda x: 0.5 + 0.4 * x, 0.0, 1.0)() == (
@@ -353,6 +363,40 @@ def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
         "racine dominante réelle (cas : 0,900000)")
     # Aucune racine dominante réelle (θ_H = 1 seul : paires dominantes complexes) : cause non constatée.
     assert maquette._cause_periodes_menages([(1.0, "hausse"), (1.0, "baisse")], "a")() is None
+
+
+def test_valeur_d_origine_publiee_non_controlee(releve_affiche):
+    """#192, point 2 (option (b)) : la valeur d'origine n'est pas contrôlée ; sa justification le dit et précise que
+    la remesure est faite à la table en vigueur (celle du jumeau, même remesure)."""
+    r, texte = releve_affiche
+    par_ident = {x["ident"]: x for x in r["releve"]}
+    x = par_ident["instabilite17.a.n_a4.hausse"]
+    assert x["verdict"] == "origine"
+    assert "non contrôlée" in x["justification"] and "remesure à la table en vigueur" in x["justification"]
+    assert x["remesure"] == par_ident[x["en_vigueur"]]["remesure"]
+    ligne = next(l for l in texte.splitlines() if l.startswith("instabilite17.a.n_a4.hausse "))
+    assert "valeur non contrôlée, remesure à la table en vigueur" in ligne
+
+
+def test_valeur_d_origine_sans_objet_garde_sa_cause(maquette):
+    """#192, point 3 : une valeur d'origine dont la remesure vaut None garde la cause mesurée dans sa justification
+    (elle n'est plus écrasée par le renvoi), et `juger_origines`, si le jumeau n'est pas reproduit, cite la
+    justification du jumeau dans celle de l'écart."""
+    lignes = maquette.lire_spec()
+    origine = maquette.Chiffre("essai", "275", "275", "période", "socle", "essai", lambda: None,
+                               cause=lambda: "racine réelle (essai)", origine=("valeur de la fiche", "essai.vigueur"))
+    jumeau = maquette.Chiffre("essai.vigueur", "275", "275", "période", "socle", "essai", lambda: None,
+                              cause=lambda: "racine réelle (jumeau)")
+    x, y = maquette.evaluer(origine, lignes), maquette.evaluer(jumeau, lignes)
+    assert x["verdict"] == "origine" and x["remesure"] is None
+    assert x["justification"] == ("valeur de la fiche ; valeur non contrôlée, remesure à la table en vigueur, sans "
+                                  "objet : racine réelle (essai) ; en vigueur : essai.vigueur")
+    assert y["verdict"] == "sans objet"
+    juge = maquette.juger_origines([x, y])[0]
+    assert juge["verdict"] == "écart"
+    assert juge["justification"].endswith(
+        "chiffre en vigueur non reproduit (sans objet : racine réelle (jumeau))"), juge["justification"]
+    assert "racine réelle (essai)" in juge["justification"]
 
 
 # Mesures mises en cache qui lisent `BASE` à l'appel (lecture du module, 17/11/2026) : à vider quand `BASE` est
@@ -1330,7 +1374,7 @@ def test_juger_origines(maquette):
                 "publie": "1,0415", "lignes": [], "lignes_fiches": []}
     origine = x("o", "origine", en_vigueur="v")
     assert maquette.juger_origines([origine, x("v", "reproduit")])[0]["verdict"] == "origine"
-    for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart)"),
+    for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart : valeur d'origine)"),
                             ([x("v", "reproduit", remesure=0.94)], "d'une autre grandeur"),
                             ([x("v", "reproduit", nature="période")], "d'une autre grandeur")):
         juge = maquette.juger_origines([origine] + jumeaux)[0]

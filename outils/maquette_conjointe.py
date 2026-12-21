@@ -10,11 +10,14 @@ de la spécification où le chiffre est écrit. Verdicts : « reproduit » ou
 « écart » à la dernière décimale publiée ; « sans objet » si la remesure
 n'existe pas (racine réelle, frontière disparue), avec sa cause mesurée à
 l'appel (`Chiffre.cause`) ; « origine » pour une valeur historique citée à
-côté de sa remesure en vigueur, relevée à part (`Chiffre.origine`, #168),
-contrôlée par `juger_origines` (chiffre en vigueur absent, non reproduit ou
-d'une autre grandeur : « écart »). La cause ou le renvoi est publié en
-colonne « justification » (clé `justification` du JSON) ; l'écart d'une
-valeur d'origine est affiché « — » (le JSON garde sa valeur numérique).
+côté de sa remesure en vigueur, relevée à part (`Chiffre.origine`, #168).
+La valeur d'origine elle-même n'est pas contrôlée : sa remesure est faite à
+la table en vigueur, par le calcul de son jumeau. `juger_origines` contrôle
+seulement le renvoi : présence du jumeau (chiffre en vigueur), son verdict
+« reproduit », sa nature et l'égalité des remesures ; sinon
+« écart » (#192, point 2). La cause ou le renvoi est publié en colonne
+« justification » (clé `justification` du JSON) ; l'écart d'une valeur
+d'origine est affiché « — » (le JSON garde sa valeur numérique).
 
 **Indépendance.** Le script n'importe ni `src/` ni `archive/` ; il charge
 `outils/etat_stationnaire.py` par son chemin, et par lui le module feuille
@@ -1411,8 +1414,9 @@ class Chiffre:
     cause: Callable[[], str | None] | None = None
     # Valeur d'origine (#168) : chiffre publié comme valeur historique, mesurée sous d'autres entrées que la table
     # en vigueur, et cité à côté de sa remesure en vigueur : (description, identifiant du chiffre en vigueur qui
-    # remesure la même grandeur). Verdict « origine » si ce chiffre est relevé, reproduit et de même remesure
-    # (`juger_origines`), « écart » sinon ; le chiffre en vigueur est jugé à part.
+    # remesure la même grandeur). La valeur d'origine n'est pas contrôlée : elle est remesurée à la table en
+    # vigueur, par le calcul de son jumeau (#192, point 2). Verdict « origine » si le jumeau est relevé, reproduit,
+    # de même nature et de même remesure (`juger_origines`), « écart » sinon ; le chiffre en vigueur est jugé à part.
     origine: tuple[str, str] | None = None
 
 
@@ -1757,13 +1761,16 @@ def releve() -> list[Chiffre]:
                     "déclarées à part)",
                     lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
                     ou=courant[0] + calib if regime == "hausse" else None)
-    # Racine dominante à 10 % : paire complexe, relevée en régime de hausse (période de la spécification).
+    # Racine dominante à 10 % : paire complexe, relevée dans les deux régimes (période de la spécification).
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997445", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: lectures_socle(0.10, "hausse").suivante.real, ou=socle_bc)
     ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002950", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: abs(lectures_socle(0.10, "hausse").suivante.imag), ou=socle_bc)
+    ajouter("socle.racine.pi0.1.baisse.reelle", "0,997444", "racine", "socle",
+            "partie réelle de la racine dominante (c), π̄ = 10 %, régime de baisse",
+            lambda: lectures_socle(0.10, "baisse").suivante.real, ou=socle_bc)
     ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002949", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: abs(lectures_socle(0.10, "baisse").suivante.imag), ou=socle_bc)
@@ -2521,8 +2528,12 @@ def evaluer(c: Chiffre, lignes: list[str], fiches: dict[str, list[str]] | None =
             ecart, _, ok = es.comparer(c.publie.replace("{,}", ","), valeur)
         verdict = "reproduit" if ok else "écart"
     if c.origine is not None:  # verdict provisoire, contrôlé par `juger_origines` sur le relevé entier
+        # Valeur non contrôlée, remesurée à la table en vigueur (#192, point 2) ; une remesure sans objet garde sa
+        # cause mesurée (#192, point 3).
         verdict = "origine"
-        justification = f"{c.origine[0]} ; en vigueur : {c.origine[1]}"
+        justification = (f"{c.origine[0]} ; valeur non contrôlée, remesure à la table en vigueur"
+                         + ("" if valeur is not None else f", sans objet : {justification}")
+                         + f" ; en vigueur : {c.origine[1]}")
     return {
         "ident": c.ident, "nature": c.nature, "maquette": c.maquette, "hypothese": c.hypothese,
         "publie": c.publie.replace("{,}", ","), "remesure": valeur, "ecart": ecart, "verdict": verdict,
@@ -2535,8 +2546,11 @@ def evaluer(c: Chiffre, lignes: list[str], fiches: dict[str, list[str]] | None =
 
 def juger_origines(resultats: list[dict[str, object]]) -> list[dict[str, object]]:
     """Contrôle du renvoi de chaque valeur d'origine (verdict « origine » d'`evaluer`) : le chiffre en vigueur nommé
-    doit être relevé, « reproduit », de même nature et de même remesure (même grandeur) ; sinon le verdict devient
-    « écart », et la justification dit pourquoi. Les autres relevés sont rendus tels quels."""
+    doit être relevé, « reproduit », de même nature et de remesure égale (égalité exacte des valeurs
+    remesurées) ; sinon le verdict devient « écart », et la justification dit pourquoi, en citant celle du
+    jumeau s'il n'est pas reproduit (#192, point 3). La valeur d'origine elle-même n'est pas contrôlée : sa
+    remesure est faite à la table en vigueur, non sous ses propres entrées (#192, point 2). Les autres relevés
+    sont rendus tels quels."""
     par_ident = {x["ident"]: x for x in resultats}
     sortie = []
     for x in resultats:
@@ -2545,7 +2559,8 @@ def juger_origines(resultats: list[dict[str, object]]) -> list[dict[str, object]
             if jumeau is None:
                 defaut = "chiffre en vigueur absent du relevé"
             elif jumeau["verdict"] != "reproduit":
-                defaut = f"chiffre en vigueur non reproduit ({jumeau['verdict']})"
+                defaut = f"chiffre en vigueur non reproduit ({jumeau['verdict']}" + (
+                    "" if jumeau["justification"] is None else f" : {jumeau['justification']}") + ")"
             elif jumeau["nature"] != x["nature"] or jumeau["remesure"] != x["remesure"]:
                 defaut = "chiffre en vigueur d'une autre grandeur (nature ou remesure différente)"
             else:

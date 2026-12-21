@@ -54,8 +54,9 @@ des états résolus à ζ = 4 et 8 (θ_G0, cinq grandeurs au pas 0) ; non-régre
 chiffres publiés) ; d(r̂*) au pas 5 499. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
 de la forme fermée publiées avec leur appartenance à C51 (lue sur `dans_domaine` de
 `racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`) : dans C51,
-points stationnaires non attractifs (`LIBELLE_PHI_NUL`) ; hors de C51, non classées
-(`LIBELLE_HORS_C51`, D-88-3, #274) ; et le maximum de θ_G/θ_G0
+points stationnaires non attractifs (`LIBELLE_PHI_NUL`), sauf refus du contrôle de domaine, non
+classées (`LIBELLE_REFUSEE`, #278) ; hors de C51, non classées (`LIBELLE_HORS_C51`, D-88-3, #274) ;
+et le maximum de θ_G/θ_G0
 sur la grille de `racines_balayage`. Dérivées à i^ref et à norme tenus (`_derivee_norme_tenue`,
 `_hausse_d_un_point`) publiées avec leur sens.
 
@@ -140,6 +141,11 @@ LIBELLE_PHI_NUL = ("point stationnaire de la forme fermée, non attractif au sen
 # Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), le libellé de P563
 # ne s'applique pas (D-88-3 ; décision du mainteneur du 19/12/2026, #274, M1).
 LIBELLE_HORS_C51 = "racine de la forme fermée hors du domaine C51 ; non classée"
+# Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), le libellé de P563 ne s'applique
+# pas non plus : la racine est publiée « refusée par le contrôle de domaine (<motif>) ; non classée »
+# (décision du mainteneur du 20/12/2026, #278). Sous-chaîne de LIBELLE_HORS_C51 : ne pas la chercher
+# seule dans une ligne pour classer une racine (forme complète ci-dessus).
+LIBELLE_REFUSEE = "non classée"
 
 GRANDEURS_88 = ("r̂*", "i_CB", "B2", "T^cou/PIB", "C/PIB")
 DEFINITIONS_88 = {
@@ -511,7 +517,9 @@ def racines_toutes(branche, a: float, phi: float):
 def lignes_phi_nul(branche, sortie: list[str]) -> None:
     """φ = 0 (P563) : racines de la forme fermée, appartenance à C51, dθ_G/dr̂ en la racine et,
     dans C51, i_CB, tu et C/PIB ; maximum de θ_G/θ_G0 sur la grille de `racines_balayage`. Libellé :
-    `LIBELLE_PHI_NUL` pour une racine dans C51, `LIBELLE_HORS_C51` hors de C51 (D-88-3)."""
+    `LIBELLE_PHI_NUL` pour une racine dans C51 dont le contrôle de domaine est tenu,
+    `LIBELLE_REFUSEE` pour une racine dans C51 qu'il refuse (#278), `LIBELLE_HORS_C51` hors de C51
+    (D-88-3)."""
     es = ml().modules().socle.script()
     zeta = branche.sentier.par.zeta
     base, e0 = base_et_reference(branche, 0.0)
@@ -533,6 +541,7 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
                   - es._theta_alpha(base, r - PAS_DERIVEE, e0["rho_L"])) / (2 * PAS_DERIVEE))
             texte = (f"    θ_G × {virgule(a)} : r̂ = {100 * r:.6f} % ; dθ_G/dr̂ = {d:+.4f} (point par point, "
                      f"signe {'+' if d > 0 else '−'}) ; dans C51 : {'oui' if dans else 'non'}")
+            libelle = LIBELLE_PHI_NUL if dans else LIBELLE_HORS_C51
             if dans:
                 try:
                     e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=True)
@@ -542,7 +551,8 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
                               f"{zero_positif(v['T^cou/PIB']):.3e}")
                 except es.HorsDomaine as exc:
                     texte += f" ; refusée par le contrôle de domaine ({exc})"
-            sortie.append(texte + f" ; {LIBELLE_PHI_NUL if dans else LIBELLE_HORS_C51}")
+                    libelle = LIBELLE_REFUSEE
+            sortie.append(f"{texte} ; {libelle}")
 
 
 # --------------------------------------------------------------------------

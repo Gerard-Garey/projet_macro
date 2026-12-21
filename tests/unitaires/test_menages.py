@@ -177,7 +177,13 @@ def _frontiere_du_coefficient(lambda_H):
     """Frontière en π* du refus du coefficient de richesse sur `INTERVALLE_DE_PI_ETOILE`, par
     bissection à `PRECISION_DE_LA_FRONTIERE` : (dernier π* admis, premier refusé), ou None si
     aucune borne n'est refusée. Exige π* = 0 admis ; une borne haute admise est complétée par la
-    grille au pas `PAS_DE_LA_GRILLE` (aucun refus intérieur), sans hypothèse de monotonie."""
+    grille au pas `PAS_DE_LA_GRILLE` (aucun refus intérieur). La bissection suppose un seul
+    passage d'admis à refusé : le coefficient λ_H/n_a + ν_H λ_H (f − 1) − (a f − 1), avec
+    f = (1 + π*)^{1/n_a} et a = f(g_pr) f(g_N) (`coefficient_de_richesse`), est affine en f, de
+    pente ν_H λ_H − a (et non ν_H λ_H − 1), et f est strictement croissant en π* : il change
+    donc de signe au plus une fois sur l'intervalle (#192, point 5). À T1 (ν_H = 1,1 an), la
+    pente est négative pour λ_H < a/ν_H ≈ 0,91 (passage d'admis à refusé), positive au-delà
+    (aucun refus si π* = 0 est admis)."""
     bas, haut = INTERVALLE_DE_PI_ETOILE
     assert not _refus_du_coefficient(bas, lambda_H)
     if not _refus_du_coefficient(haut, lambda_H):
