@@ -3214,8 +3214,11 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
     invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
     sans_objet = [q for q, v in sn["invariance"].items() if not math.isfinite(v)]
-    if sans_objet and all(sn["alpha"][0.02]["allocations"][q] == 0 for q in sans_objet):
-        invariance = SANS_OBJET_REFERENCE_NULLE  # motif propre (#206) ; sous-normale : rapport infini, non finie
+    if sans_objet and all(sn["alpha"][0.02]["allocations"][q] == 0 and math.isfinite(sn["allocations"][q])
+                          for q in sans_objet):
+        # Motif propre (#206), si l'étendue est finie : elle est NaN dès qu'une valeur du triplet ne l'est pas (#188),
+        # et garde alors « valeur non finie ». Sous-normale : rapport infini, non finie.
+        invariance = SANS_OBJET_REFERENCE_NULLE
     p("- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
