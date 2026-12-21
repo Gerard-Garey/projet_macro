@@ -249,8 +249,9 @@ def _formes_suspectes(source: str) -> list[tuple[str, int, str]]:
     - affectation à un nom de `TAUX_ELEMENTAIRES` d'une expression qui contient un produit (1 + a)(1 + b)
       (`pi = (1 + g)(1 + π_c) − 1`, puis `(1 + pi) ** (1 / n)`).
 
-    Formes non reconnues (borne déclarée ; les sites B et C sont en outre gardés par un espion,
-    `test_gamma_e_des_cartes_lu_sur_cadre`) : exposant littéral (`** 0.0833…`) ou calculé hors d'une
+    Formes non reconnues (borne déclarée ; les sites B, C et F sont en outre gardés par un espion,
+    `test_gamma_e_des_cartes_lu_sur_cadre` et
+    `test_pas_de_la_contre_epreuve_lit_facteurs_cadre`) : exposant littéral (`** 0.0833…`) ou calculé hors d'une
     division par n (`n ** -1`, appel de fonction) ; alias de c / n porté par un attribut (`self.inv`) ou
     défini dans un autre module ; racine par `sqrt`, `cbrt` ou une itération ; taux composé par un autre chemin qu'un produit
     (1 + a)(1 + b) écrit dans le module (somme a + b + ab, valeur lue d'un autre module) ; fonction d'un
@@ -318,16 +319,31 @@ def _formes_vues(source: str) -> list[str]:
     return [s[0] for s in _formes_suspectes(source)]
 
 
-DELTA_ESPION = 1e-6  # marque relative portée par l'espion sur Γ̄ et γ̄ des appels à π explicite
+DELTA_ESPION = 1e-6  # marque relative portée par l'espion sur un facteur des appels à π explicite
+
+# Facteurs de l'appel à π explicite que lit chaque pas (sites B et C) : « gam » (Γ^e = 1 + γ^e, H2 et H4),
+# « pis » (π^{*,pas}, H3 et, au socle, S4, E1, E8, E12, F2). La lecture « cible » n'en lit aucun.
+LUS_DES_CARTES = {
+    ("menages", "cible"): frozenset(),
+    ("menages", "a"): frozenset({"gam"}),
+    ("menages", "a_entretien"): frozenset({"gam"}),
+    ("menages", "hs_glissement"): frozenset({"gam", "pis"}),
+    ("menages", "hs_glissement_pas"): frozenset({"pis"}),
+    ("socle", None): frozenset({"gam", "pis"}),
+}
 
 
-@pytest.mark.parametrize("carte", ["menages", "socle"])
-def test_gamma_e_des_cartes_lu_sur_cadre(mq, monkeypatch, carte):
-    """Sites B et C : `carte_menages` (lecture « a ») et `carte_socle` appellent `_cadre` avec π lu (π_lu) ou
-    la cible d'ouverture (π_c), et leur Γ^e en vient : un espion marque Γ̄ et γ̄ de ces appels, et la sortie
-    du pas change. Une réécriture de Γ^e hors de `_cadre`, quelle que soit sa forme, laisse la sortie intacte."""
+@pytest.mark.parametrize("marque", ["gam", "pis"])
+@pytest.mark.parametrize(("carte", "lecture"), list(LUS_DES_CARTES),
+                         ids=[f"{c}-{l}" if l else c for c, l in LUS_DES_CARTES])
+def test_gamma_e_des_cartes_lu_sur_cadre(mq, monkeypatch, carte, lecture, marque):
+    """Sites B et C : `carte_menages` (cinq lectures) et `carte_socle` appellent `_cadre` avec π lu (π_lu) ou
+    la cible d'ouverture (π_c), et chaque facteur qu'ils lisent en vient : un espion marque, seul, Γ̄ et γ̄
+    (« gam ») ou π^{*,pas} (« pis ») de ces appels, et la sortie du pas change si et seulement si la lecture lit
+    ce facteur (`LUS_DES_CARTES`). Une réécriture d'un facteur hors de `_cadre`, quelle que soit sa forme
+    (exposant littéral compris, constat m2 de la revue finale), laisse la sortie intacte sous sa marque."""
     if carte == "menages":
-        c = mq.carte_menages(lecture="a")
+        c = mq.carte_menages(lecture=lecture)
         x = c.x0.copy()
         i = c.noms.index("lnP_1")
         x[i] += 1e-3  # glissement distinct de la cible
@@ -347,14 +363,43 @@ def test_gamma_e_des_cartes_lu_sur_cadre(mq, monkeypatch, carte):
         resultat = dict(reel(par, n_a, pi))
         if pi is not None:
             appels.append(pi)
-            resultat["Gam"] *= 1 + DELTA_ESPION
-            resultat["gam"] = resultat["Gam"] - 1
+            if marque == "gam":
+                resultat["Gam"] *= 1 + DELTA_ESPION
+                resultat["gam"] = resultat["Gam"] - 1
+            else:
+                resultat["pis"] *= 1 + DELTA_ESPION
         return resultat
 
     monkeypatch.setattr(mq, "_cadre", espion)
     avec = np.asarray(c.pas(x), dtype=float)
     assert appels == attendu
-    assert np.any(avec != sans)
+    assert bool(np.any(avec != sans)) == (marque in LUS_DES_CARTES[carte, lecture])
+
+
+@pytest.mark.parametrize("marque", [0, 1, 2], ids=["Gr", "Pp", "Gam"])
+def test_pas_de_la_contre_epreuve_lit_facteurs_cadre(ce, monkeypatch, marque):
+    """Site F : `pas` appelle `facteurs_cadre` une fois, à la cible d'ouverture, et lit G_r, Π_p (π^{*,pas}) et
+    Γ^e de son retour : un espion marque, seul, l'un des trois facteurs, et la sortie du pas change. Une
+    réécriture d'un facteur après l'appel, quelle que soit sa forme (exposant littéral compris, constat m3 de la
+    revue finale), laisse la sortie intacte sous sa marque."""
+    par = ce.Parametres()
+    o = ce.ouverture_resolue(par)
+    cfg = ce.Config()
+    sans = ce.pas(o, par, cfg)
+    reel = ce.facteurs_cadre
+    appels = []
+
+    def espion(p, pi):
+        appels.append(pi)
+        f = list(reel(p, pi))
+        f[marque] *= 1 + DELTA_ESPION
+        return tuple(f)
+
+    monkeypatch.setattr(ce, "facteurs_cadre", espion)
+    avec = ce.pas(o, par, cfg)
+    assert appels == [o["pi_cible"]]
+    assert avec.keys() == sans.keys()
+    assert any(avec[k] != sans[k] for k in sans)
 
 
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
