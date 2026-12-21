@@ -60,7 +60,8 @@ mesuré Y ». Sortie déterministe ; avant-dernière ligne : SHA-256 des lignes 
 ligne « \\n ») ; dernière ligne : SHA-256 des mêmes lignes, la valeur mesurée des chiffres du groupe
 (b), issus de LAPACK (valeurs et vecteurs propres), réécrite à l'arrondi publié
 (`mesures_longues.empreinte_normalisee`). Code de sortie : 0 si tous les chiffres sont reproduits, 1
-sinon ; 2 si la mesure est interrompue (refus typé du moteur ou des outils) ou un argument refusé.
+sinon ; 2 si la mesure est interrompue (refus typé du moteur ou des outils, ou exception non typée,
+avec sa trace sur la sortie d'erreur) ou un argument refusé.
 Durée mesurée : 22 s pour le groupe (a) (six trajectoires de 6 000 pas), 3 s pour le groupe (b) ;
 mesures longues hors des batteries (P517).
 """
@@ -77,6 +78,7 @@ import math
 import shlex
 import sys
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -706,6 +708,10 @@ def main(argv=None) -> int:
             EtatStationnaireInexistant, NormalisationHorsDomaine, EchelleNonRepresentable,
             ArretNoyau, ArretMoteur, MesureRefusee, ml.MesureRefusee, rs.MesureRefusee) as exc:
         print(f"mesure interrompue : {type(exc).__name__} : {exc}")
+        return CODE_REFUS
+    except Exception as exc:  # noqa: BLE001 — constat m1 de la revue finale (#270) : une exception non typée sort en code 2
+        traceback.print_exc()
+        print(f"mesure interrompue : exception non typée : {type(exc).__name__} : {exc}")
         return CODE_REFUS
     for ligne in lignes:
         print(ligne)
