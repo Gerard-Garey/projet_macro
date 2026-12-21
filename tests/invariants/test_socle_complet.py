@@ -2041,7 +2041,7 @@ def test_temps_de_doublement_sous_phi_nul(socle, maquette, pi, publier):
     publier(f"C62 sous φ = 0, choc de 1 %, π* = {100 * pi:g} % ({ETIQUETTE} ; sans verdict)", [
         "choc de 1 % hors du régime linéaire : aucune racine identifiée sur le moteur ; la racine "
         "du moteur est publiée par `test_temps_de_doublement_en_regime_lineaire`",
-        maxima, _premier_ecart_d_un_point(ecarts),
+        maxima, _premier_ecart_d_un_point(ecarts, arret),
         f"{_maquette_en_regard(maquette, pi)} (pour mémoire)", arret])
 
 
@@ -2051,10 +2051,14 @@ def test_temps_de_doublement_sous_phi_nul(socle, maquette, pi, publier):
 UN_POINT = 0.01
 
 
-def _premier_ecart_d_un_point(ecarts):
+def _premier_ecart_d_un_point(ecarts, arret):
     """Premier pas t où |Δi_CB| ≥ `UN_POINT`, avec son tour (t + 1) et sa date (année, mois),
-    `sec:cadre-calendrier` ; ou son absence sur les pas relevés. Mesure, sans verdict."""
-    assert ecarts and all(math.isfinite(x) for x in ecarts), "série Δi_CB vide ou non finie"
+    `sec:cadre-calendrier` ; ou son absence sur les pas relevés. Mesure, sans verdict. Une série
+    vide (trajectoire choquée arrêtée au pas 0) est publiée « non mesurable / fenêtre censurée »,
+    `arret` à l'appui, sans faire échouer le test (#192, point 4)."""
+    if not ecarts:
+        return f"non mesurable / fenêtre censurée : aucun pas relevé ({arret})"
+    assert all(math.isfinite(x) for x in ecarts), "série Δi_CB non finie"
     t = next((k for k, x in enumerate(ecarts) if abs(x) >= UN_POINT), None)
     if t is None:
         return (f"|Δi_CB| < {UN_POINT:g} (un point) aux {len(ecarts)} pas relevés (max "
@@ -2064,6 +2068,17 @@ def _premier_ecart_d_un_point(ecarts):
     return (f"premier écart d'un point (|Δi_CB| ≥ {UN_POINT:g}) : pas t = {t}, tour "
             f"{calendrier.tour_du_pas(t)} (année {annee}, mois {mois}) ; |Δi_CB| = "
             f"{abs(ecarts[t]):.4e} (contre {precedent})")
+
+
+def test_premier_ecart_d_un_point_serie_vide_publiee_censuree():
+    """#192, point 4 : une trajectoire choquée arrêtée au pas 0 (série Δi_CB vide) publie « non
+    mesurable / fenêtre censurée » et cite l'arrêt, au lieu de faire échouer le test ; une série
+    non vide non finie reste refusée."""
+    arret = "arrêt au pas 0 : essai"
+    assert _premier_ecart_d_un_point([], arret) == (
+        "non mesurable / fenêtre censurée : aucun pas relevé (arrêt au pas 0 : essai)")
+    with pytest.raises(AssertionError, match="non finie"):
+        _premier_ecart_d_un_point([0.0, math.nan], arret)
 
 
 # Mesure complémentaire de C62 en régime linéaire (décision du mainteneur du 15/11/2026) :

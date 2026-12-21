@@ -691,6 +691,22 @@ def test_q1_publie_comme_constat_sous_mu_bar_d_origine_seulement(stationnaire, b
     assert tampon.getvalue().count("q1 : D_F en fin de phase 4 négatif") == 3 * colonnes_nu
 
 
+def test_libelle_de_zeta_fixe_par_la_valeur_et_non_par_la_variante(stationnaire, base):
+    """#192, point 1 : le libellé d'une ligne de la sensibilité à ζ dépend de la valeur de ζ (ζ de `Parametres()` :
+    « table T1 » ; ζ = 4 : « calibration indicative »), pas du ζ de la variante calculée. Sur la variante à ζ = 4
+    (`ENTREES_D_ORIGINE`), les libellés ne s'inversent pas (mesuré avant la correction : « ζ = 4 (table T1) » et
+    « ζ = 8 (calibration indicative) »)."""
+    assert base.zeta == 8.0 and stationnaire.ENTREES_D_ORIGINE["zeta"] == 4.0
+    assert stationnaire.statut_zeta(base.zeta) == "table T1"
+    assert stationnaire.statut_zeta(4.0) == "calibration indicative"
+    assert stationnaire.statut_zeta(stationnaire.ZETA_ILLUSTRATION) == "illustration, sans verdict"
+    tampon = io.StringIO()
+    stationnaire.afficher(stationnaire.calculer(replace(base, **stationnaire.ENTREES_D_ORIGINE)), tampon)
+    lignes = [l for l in tampon.getvalue().splitlines() if l.startswith("  - ζ = ")]
+    assert [l.split(" : ")[0] for l in lignes] == [
+        "  - ζ = 2 (illustration, sans verdict)", "  - ζ = 4 (calibration indicative)", "  - ζ = 8 (table T1)"]
+
+
 # --- Valeurs publiées (propriété 9 ; critère J1) --------------------------------
 
 

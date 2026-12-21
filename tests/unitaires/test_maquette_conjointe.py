@@ -356,6 +356,40 @@ def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
     assert maquette._cause_periodes_menages([(1.0, "hausse"), (1.0, "baisse")], "a")() is None
 
 
+def test_valeur_d_origine_publiee_non_controlee(releve_affiche):
+    """#192, point 2 (option (b)) : la valeur d'origine n'est pas contrôlée ; sa justification le dit et précise que
+    la remesure est faite à la table en vigueur (celle du jumeau, même remesure)."""
+    r, texte = releve_affiche
+    par_ident = {x["ident"]: x for x in r["releve"]}
+    x = par_ident["instabilite17.a.n_a4.hausse"]
+    assert x["verdict"] == "origine"
+    assert "non contrôlée" in x["justification"] and "remesure à la table en vigueur" in x["justification"]
+    assert x["remesure"] == par_ident[x["en_vigueur"]]["remesure"]
+    ligne = next(l for l in texte.splitlines() if l.startswith("instabilite17.a.n_a4.hausse "))
+    assert "valeur non contrôlée, remesure à la table en vigueur" in ligne
+
+
+def test_valeur_d_origine_sans_objet_garde_sa_cause(maquette):
+    """#192, point 3 : une valeur d'origine dont la remesure vaut None garde la cause mesurée dans sa justification
+    (elle n'est plus écrasée par le renvoi), et `juger_origines`, si le jumeau n'est pas reproduit, cite la
+    justification du jumeau dans celle de l'écart."""
+    lignes = maquette.lire_spec()
+    origine = maquette.Chiffre("essai", "275", "275", "période", "socle", "essai", lambda: None,
+                               cause=lambda: "racine réelle (essai)", origine=("valeur de la fiche", "essai.vigueur"))
+    jumeau = maquette.Chiffre("essai.vigueur", "275", "275", "période", "socle", "essai", lambda: None,
+                              cause=lambda: "racine réelle (jumeau)")
+    x, y = maquette.evaluer(origine, lignes), maquette.evaluer(jumeau, lignes)
+    assert x["verdict"] == "origine" and x["remesure"] is None
+    assert x["justification"] == ("valeur de la fiche ; valeur non contrôlée, remesure à la table en vigueur, sans "
+                                  "objet : racine réelle (essai) ; en vigueur : essai.vigueur")
+    assert y["verdict"] == "sans objet"
+    juge = maquette.juger_origines([x, y])[0]
+    assert juge["verdict"] == "écart"
+    assert juge["justification"].endswith(
+        "chiffre en vigueur non reproduit (sans objet : racine réelle (jumeau))"), juge["justification"]
+    assert "racine réelle (essai)" in juge["justification"]
+
+
 # Mesures mises en cache qui lisent `BASE` à l'appel (lecture du module, 17/11/2026) : à vider quand `BASE` est
 # remplacée. Les autres caches du module sont indexés par des paramètres complets (`etat_socle`, `carte_socle`,
 # `lectures`) ou ne lisent pas la table (`_paragraphes`) ; `test_caches_lisant_la_table_recenses` tient la liste.
