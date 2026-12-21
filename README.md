@@ -93,13 +93,13 @@ uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]
 
 Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
 
-Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 870 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
+Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 877 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
 
 ```bash
 uv run python outils/mesures_longues.py [--pi 0,0.02,0.1] [--branches NOMS] [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]
 ```
 
-Noms de branches de la maquette séparés par `;`. Sortie déterministe ; sa dernière ligne porte l'empreinte SHA-256 des lignes précédentes. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0 ; un argument ou une sélection refusés donnent le code 2 dans les deux modes. Les tests sont dans `tests/unitaires/test_mesures_longues.py`.
+Noms de branches de la maquette séparés par `;`. Sortie déterministe ; son avant-dernière ligne porte l'empreinte SHA-256 brute des lignes précédentes, sa dernière l'empreinte SHA-256 des mêmes lignes normalisées (règle de #271 : enveloppes et Δ_min à deux chiffres significatifs, t½/κ à trois), qui ne dépend pas des derniers chiffres rendus par LAPACK. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0 ; un argument ou une sélection refusés donnent le code 2 dans les deux modes. Les tests sont dans `tests/unitaires/test_mesures_longues.py`.
 
 Trajectoires après choc sur le socle complet : arrivée après un choc budgétaire permanent (θ_G × 0,95, 0,99, 1,01 et 1,05 sous φ = 1, ζ = 8 jugé et ζ = 4 en sensibilité, comparée à la forme fermée d'`outils/etat_stationnaire.py` ; racines de la forme fermée sous φ = 0 ; issue #88) et lectures des trajectoires de l'issue #111 ; fonctions de jugement importées d'`outils/mesures_longues.py` ; environ 36 s, hors des batteries :
 
