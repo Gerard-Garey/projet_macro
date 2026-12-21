@@ -331,6 +331,10 @@ LARGEUR_BISSECTION = 1e-14  # fraction par an
 ITERATIONS_MAX = 200
 ZETA_MINIMUM_BORNES = (2.0, 200.0)  # intervalle de recherche du minimum de Δr̄_α en ζ (#173, P273)
 TOL_ZETA_MINIMUM = 1e-3  # largeur finale de la bissection en ζ (#173, P273)
+# Borne haute de ζ des mesures de sensibilité de la forme fermée (`mesure_alpha`, #204, option A de P602) : domaine
+# ]0 ; 1 000], plus large que le domaine 0 ≤ ζ ≤ 20 du paramètre (`controler_domaine`, P139, inchangé) ; ζ > 20 n'a
+# aucune trajectoire du moteur.
+ZETA_SENSIBILITE_MAX = 1000.0
 SEUIL_SUPERNEUTRALITE = 0.001  # 0,1 point (critère 13 de la fiche 8) ; liste L2 du J3, après `mesure_alpha`
 
 POINTS_PI = (0.0, 0.02, 0.10)
@@ -1529,7 +1533,14 @@ def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -
     lecture B (i^ref suit r̄_α) n'est pas dans le script : elle se mesure une
     fois, hors du script, si A ne reproduit pas les valeurs publiées
     (décision du 05/10/2026, point 5).
+
+    Domaine de ζ (#204, option A de P602) : ]0 ; `ZETA_SENSIBILITE_MAX`], déclaré pour les seules mesures de
+    sensibilité de la forme fermée ; ζ ≤ 0, ζ > 1 000, NaN et ±inf sont refusés (`HorsDomaine`) avant toute
+    résolution. `controler_domaine` garde 0 ≤ ζ ≤ 20 pour le paramètre.
     """
+    if not 0 < par.zeta <= ZETA_SENSIBILITE_MAX:
+        raise HorsDomaine(f"zeta = {par.zeta!r} : 0 < ζ ≤ {ZETA_SENSIBILITE_MAX:g} attendu pour les mesures de "
+                          "sensibilité de la forme fermée (#204, P602 ; ζ > 20 sans trajectoire du moteur)")
     if lecture_ref != "A":
         raise HorsDomaine("seule la lecture A de i^ref est mise en œuvre (décision du 05/10/2026, point 5)")
     base = replace(par, pi_cible=0.02, n_a=n_a, rbar=0.01)
