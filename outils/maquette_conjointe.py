@@ -1761,13 +1761,16 @@ def releve() -> list[Chiffre]:
                     "déclarées à part)",
                     lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
                     ou=courant[0] + calib if regime == "hausse" else None)
-    # Racine dominante à 10 % : paire complexe, relevée en régime de hausse (période de la spécification).
+    # Racine dominante à 10 % : paire complexe, relevée dans les deux régimes (période de la spécification).
     ajouter("socle.racine.pi0.1.hausse.reelle", "0,997445", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: lectures_socle(0.10, "hausse").suivante.real, ou=socle_bc)
     ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002950", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: abs(lectures_socle(0.10, "hausse").suivante.imag), ou=socle_bc)
+    ajouter("socle.racine.pi0.1.baisse.reelle", "0,997444", "racine", "socle",
+            "partie réelle de la racine dominante (c), π̄ = 10 %, régime de baisse",
+            lambda: lectures_socle(0.10, "baisse").suivante.real, ou=socle_bc)
     ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002949", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: abs(lectures_socle(0.10, "baisse").suivante.imag), ou=socle_bc)

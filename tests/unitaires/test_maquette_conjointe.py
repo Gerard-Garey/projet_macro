@@ -128,6 +128,12 @@ def test_releve_couvre_chaque_chiffre_recense(maquette):
     assert not set(maquette.EXCLUS) & couverts
 
 
+# #262 : partie réelle de la racine dominante (c) à π̄ = 10 % en régime de baisse, relevée avant sa publication dans
+# sec:banque_centrale-conditions (commit docs: du rang 6 de la ligne 16 quater) ; le commit tests: qui suit le commit
+# docs: vide cet ensemble.
+EN_ATTENTE_262 = frozenset({"socle.racine.pi0.1.baisse.reelle"})
+
+
 def _lever_barres(ligne):
     """Ligne dont chaque valeur barrée, `\\barre{…}`, est remplacée par son contenu (deux niveaux d'accolades)."""
     levee = re.sub(r"\\barre\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}", r"\1", ligne)
@@ -139,10 +145,11 @@ def test_chaque_chiffre_releve_a_sa_ligne(maquette):
     """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les six
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
-    batterie."""
+    batterie. Les chiffres de `EN_ATTENTE_262` attendent leur publication (#262)."""
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     paragraphes = {label for label, _ in maquette.PARAGRAPHES} | {f for f, _ in maquette.LIGNES_FICHES}
-    releve = maquette.releve()
+    releve = [c for c in maquette.releve() if c.ident not in EN_ATTENTE_262]
+    assert len(releve) == len(maquette.releve()) - len(EN_ATTENTE_262)
     absents = []
     for c in releve:
         assert c.ou and set(c.ou) <= paragraphes, c.ident
@@ -280,7 +287,7 @@ def releve_affiche(maquette):
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
 def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
-    """Liste exacte : 9 chiffres non reproduits sur 186, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    """Liste exacte : 9 chiffres non reproduits sur 187, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 8 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
@@ -309,7 +316,7 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
     if famille != "reste":
         return
-    assert len(r["releve"]) == 186
+    assert len(r["releve"]) == 187
     assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
     par_ident = {x["ident"]: x for x in r["releve"]}
