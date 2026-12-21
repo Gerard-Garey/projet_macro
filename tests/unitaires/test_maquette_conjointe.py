@@ -129,9 +129,20 @@ def test_releve_couvre_chaque_chiffre_recense(maquette):
 
 
 # #262 : partie réelle de la racine dominante (c) à π̄ = 10 % en régime de baisse, relevée avant sa publication dans
-# sec:banque_centrale-conditions (commit docs: du rang 6 de la ligne 16 quater) ; le commit tests: qui suit le commit
-# docs: vide cet ensemble.
+# sec:banque_centrale-conditions (commit docs: du rang 6 de la ligne 16 quater) ; contrôlée à part, en échec attendu
+# strict, par `test_racine_baisse_262_publiee`. Le commit tests: qui suit le commit docs: vide cet ensemble et retire
+# la marque ; le test dédié reste alors un test ordinaire, qui retrouve le chiffre par son identifiant littéral.
 EN_ATTENTE_262 = frozenset({"socle.racine.pi0.1.baisse.reelle"})
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#262 : 0,997444 non encore publié")
+def test_racine_baisse_262_publiee(maquette):
+    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997444), est écrite, hors
+    valeur barrée, dans sec:banque_centrale-conditions, seul paragraphe qu'elle déclare."""
+    (c,) = [c for c in maquette.releve() if c.ident == "socle.racine.pi0.1.baisse.reelle"]
+    assert c.motif == "0,997444" and c.ou == ("sec:banque_centrale-conditions",)
+    trouves = {label for label, _ in maquette.lignes_du_motif(maquette.lire_spec(), c.motif, c.ou)}
+    assert trouves == set(c.ou)
 
 
 def _lever_barres(ligne):
@@ -145,7 +156,7 @@ def test_chaque_chiffre_releve_a_sa_ligne(maquette):
     """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les six
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
-    batterie. Les chiffres de `EN_ATTENTE_262` attendent leur publication (#262)."""
+    batterie. Les chiffres de `EN_ATTENTE_262` sont contrôlés par `test_racine_baisse_262_publiee`."""
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     paragraphes = {label for label, _ in maquette.PARAGRAPHES} | {f for f, _ in maquette.LIGNES_FICHES}
     releve = [c for c in maquette.releve() if c.ident not in EN_ATTENTE_262]
