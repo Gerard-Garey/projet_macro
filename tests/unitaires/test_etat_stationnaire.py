@@ -2050,6 +2050,35 @@ def test_alpha_r_alpha_varie_avec_zeta(stationnaire, base):
         assert abs(r[0] - r[1]) > 1e-6, pi
 
 
+@pytest.mark.parametrize("zeta", [0.0, -0.0, -5.0, math.nextafter(1000.0, math.inf), 1001.0, math.nan, math.inf,
+                                  -math.inf])
+def test_alpha_domaine_de_zeta_refuse(stationnaire, base, zeta):
+    """#204, option A de P602 : `mesure_alpha` refuse ζ hors de ]0 ; 1 000] (ζ ≤ 0, ζ > 1 000, NaN, ±inf) par
+    `HorsDomaine`, avant toute résolution ; `Calculs.r_alpha` hérite du refus (ζ = −5 rendait 1 %, #204)."""
+    with pytest.raises(stationnaire.HorsDomaine, match="#204"):
+        stationnaire.mesure_alpha(replace(base, zeta=zeta), 0.02, 12)
+    with pytest.raises(stationnaire.HorsDomaine, match="#204"):
+        stationnaire.Calculs(base).r_alpha(0.02, zeta)
+
+
+@pytest.mark.parametrize("zeta", [1000.0, 200.0, 68.0, 2.0])
+def test_alpha_domaine_de_zeta_accepte(stationnaire, base, zeta):
+    """#204, P602 : ζ = 1 000 (borne incluse) et les ζ des lignes publiées au-delà de 20 (68, borne haute 200 du
+    minimum) sont acceptés par `mesure_alpha`, avec r̄_α fini hors de π* = 2 %."""
+    assert stationnaire.ZETA_SENSIBILITE_MAX == 1000.0
+    for pi in (0.0, 0.10):
+        assert math.isfinite(stationnaire.mesure_alpha(replace(base, zeta=zeta), pi, 12)["r_alpha"]), (zeta, pi)
+
+
+def test_alpha_domaine_de_zeta_laisse_controler_domaine_inchange(stationnaire, base):
+    """#204, P602 : le domaine des mesures de sensibilité ne s'étend pas au paramètre ; `controler_domaine` garde
+    0 ≤ ζ ≤ 20 (P139), donc refuse ζ = 68 que `mesure_alpha` accepte, et accepte ζ = 0 que `mesure_alpha` refuse."""
+    with pytest.raises(stationnaire.HorsDomaine, match="0 ≤ zeta ≤ 20"):
+        stationnaire.controler_domaine(replace(base, zeta=68.0))
+    for zeta in (0.0, 20.0):
+        stationnaire.controler_domaine(replace(base, zeta=zeta))
+
+
 def test_alpha_eta_r_ne_touche_que_ti(stationnaire, base):
     """`macro` et `monnaie` : η_r sans effet bit à bit sur r̄_α ; parmi les allocations, seul ti change."""
     for pi in (0.0, 0.10):
