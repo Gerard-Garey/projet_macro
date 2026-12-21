@@ -1671,13 +1671,18 @@ def superneutralite(par: Parametres) -> dict[str, object]:
     toutes = ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES + ALLOCATIONS_MESUREES
     par_zeta = {z: {pi: mesure_alpha(replace(par, zeta=z), pi, 12) for pi in POINTS_PI}
                 for z in (ZETA_ILLUSTRATION,) + ZETA_PLAGE}
-    dependantes = [q for q in toutes if any(
+    # Une allocation non finie en un (ζ, π*) n'est classée ni dépendante ni indépendante de ζ : toute comparaison à
+    # NaN est fausse et la classerait « non dépendante » en silence (#205, suite de #188). Elle est publiée à part.
+    non_finies = [q for q in toutes if not all(
+        math.isfinite(par_zeta[z][pi]["allocations"][q]) for z in par_zeta for pi in POINTS_PI)]
+    dependantes = [q for q in toutes if q not in non_finies and any(
         abs(par_zeta[z][pi]["allocations"][q] - par_zeta[ZETA_PLAGE[0]][pi]["allocations"][q])
         > TOL_INVARIANCE * abs(par_zeta[ZETA_PLAGE[0]][pi]["allocations"][q]) for z in par_zeta for pi in POINTS_PI)]
     return {
         "zeta": {z: {"r_alpha": {pi: d[pi]["r_alpha"] for pi in POINTS_PI}, "delta_r_alpha": ecart(d),
                      "allocations": {q: ecart(d, q) for q in toutes}} for z, d in par_zeta.items()},
         "dependantes_de_zeta": dependantes,
+        "non_finies_en_zeta": non_finies,
         "alpha": grille,
         "delta_r_alpha": ecart(grille),
         "delta_r_alpha_n_a": {n: ecart(autres[n]) for n in (4, 52)},
@@ -3042,6 +3047,12 @@ def _titre_nu(nu: float) -> str:
 SANS_OBJET_NON_FINI = "sans objet (valeur non finie)"  # verdict du rendu sur une mesure non finie (#188)
 
 
+def _point_ou_sans_objet(x: float) -> str:
+    """Étendue publiée en point à six décimales ; « sans objet » si elle n'est pas finie (#205 : `_etendue` rend NaN
+    dès qu'une valeur ne l'est pas, #188). Sur une valeur finie, identique à `f"{100 * x:.6f}"`."""
+    return f"{100 * x:.6f}" if math.isfinite(x) else "sans objet"
+
+
 def _verdict_seuil(valeurs, seuil: float, tenu: str = "tenu", non_tenu: str = "non tenu (défaut connu, #80)") -> str:
     """Verdict « max(valeurs) ≤ seuil » du rendu ; « sans objet (valeur non finie) » dès qu'une valeur n'est pas
     finie (#188) : une comparaison à NaN est fausse et rendrait « non tenu », et `max` ignore un NaN hors de tête."""
@@ -3202,10 +3213,14 @@ def afficher(r: dict[str, object], sortie=None) -> None:
       + " ; ".join(_f(z) for z in ZETA_PLAGE) + "} (calibration indicative ; table T1) et à ζ = "
       + f"{_f(ZETA_ILLUSTRATION)} en illustration, sans verdict")
     for z, d in sn["zeta"].items():
-        p(f"  - ζ = {_f(z)} ({statut_zeta(z)}) : Δr̄_α {100 * d['delta_r_alpha']:.6f} ; " + " ; ".join(
-            f"{q} {100 * v:.6f}" for q, v in d["allocations"].items()))
+        p(f"  - ζ = {_f(z)} ({statut_zeta(z)}) : Δr̄_α {_point_ou_sans_objet(d['delta_r_alpha'])} ; " + " ; ".join(
+            f"{q} {_point_ou_sans_objet(v)}" for q, v in d["allocations"].items()))
     p("  - allocations dépendantes de ζ (par r̄_α ; écart relatif > " + f"{TOL_INVARIANCE:g} entre ζ ∈ "
-      "{" + " ; ".join(_f(z) for z in sn["zeta"]) + "}, mesuré) : " + ", ".join(sn["dependantes_de_zeta"]))
+      "{" + " ; ".join(_f(z) for z in sn["zeta"]) + "}, mesuré) : "
+      + (", ".join(sn["dependantes_de_zeta"]) or "aucune"))
+    if sn["non_finies_en_zeta"]:  # publiées à part, jamais classées (#205) ; aucune sur T1, ligne absente
+        p("  - allocations non classées, " + SANS_OBJET_NON_FINI + " en un (ζ ; π*) au moins : "
+          + ", ".join(sn["non_finies_en_zeta"]))
     p()
     p("## Configuration de contrôle C-F (ϖ_L = ϖ_D = 0), non admissible : "
       "condition d'existence du dividende de la banque")
