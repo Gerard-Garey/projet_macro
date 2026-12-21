@@ -15,7 +15,10 @@ Propriétés énoncées (cahier de `macro` du rang 1c, § 4 ; avis sur ρ_b de l
   r̂* et π^e nulles hors d'elles-mêmes ; refus d'un paramètre du sentier ; ligne 4 (période de la paire
   attribuée dans [36 ; 96] tours, deux régimes, trois pas) en échec attendu, défaut connu #272 ;
 - ρ_b : u = 0 rend ρ_c de S1 au bit ; colonne R_12 de J_C nulle ; contrôles de l'avis tenus ;
-- pied : empreinte normalisée insensible aux seules durées des lignes « Durée » ; codes de sortie.
+- pied : empreinte normalisée insensible aux seules durées des lignes « Durée » ; codes de sortie ;
+- empreinte normalisée de R277-3 (#277) : résidus lus sur LAPACK absorbés, lectures, seuils, verdicts
+  et distance de hausse bruts, jetons intacts, deux exécutions et une exécution perturbée de
+  (1 + 1e−12) de même empreinte normalisée, `normaliser_lapack` sans effet sur la sortie.
 """
 
 import importlib.util
@@ -356,6 +359,146 @@ def test_empreinte_normalisee_insensible_aux_seules_durees(outil):
     assert outil.empreintes(a)[0] != outil.empreintes(b)[0]
     assert outil.empreintes(a)[1] != outil.empreintes(c)[1]
 
+
+# Lignes réelles de `uv run python outils/mesures_de_linearisation.py --strict` (régime de baisse,
+# diagnostic de P-4b, refus de P-4b, contre-épreuve de C, ρ_b à π̄ = 2 %).
+BAISSE = ("      baisse : attribuée ; meilleure paire 0.87408909 ± 0.04929340i, part 0.7124, T = 111.5338 tours, "
+          "|λ| = 0.87547791, t½ = 5.21 tours ; marge 0.5282 ; rayon de la composition (sans verdict) 0.99769951 ; "
+          "|λ − (1 − λ_N/n_a)| 1.74e-09 ; exclusion 0.00e+00 ; composition (P-4a) : |λ − (1 − λ_w/n_a)| 2.52e-10, "
+          "|J[hors bloc, {W, IN, μ̃}]| 2.34e-10")
+HAUSSE = BAISSE.replace("      baisse : ", "      hausse : ").replace("| 1.74e-09 ;", "| 1.27e-01 ;")
+DIAGNOSTIC = ("    diagnostic (P-4b, sans verdict) : |λ − (1 − λ_N/n_a)| du régime de baisse, pas 1e-06 : 2.93e-08 ; "
+              "pas 1e-05 : 7.20e-10 ; pas 1e-07 : 2.26e-07")
+REFUS_N = ("    non publié (ControlePrixFige : 1 − λ_N/n_a = 0.7083333333333333 absente du régime de baisse à 1e-08 "
+           "(écart 2.932e-08))")
+REFUS_W = ("    pas 1e-06 : refus (ControlePrixFige : hausse : composition de P-4a, |λ − (1 − λ_w/n_a)| 2.000e-08 "
+           "(seuil 1e-08), |J[hors bloc, {W, IN, μ̃}]| 2.340e-10 (seuil 1e-09))")
+CONTRE_EPREUVE = ("    contre-épreuve de C (deux passes), pas 1e-06, hausse : écart des spectres 9.936e-08 (seuil 1e-07, "
+                  "marge ×1.006) : tenue ; pire racine appariée 0.44150204, κ = 4.20e+03 ; écarts de ρ 8.03e-12 et de "
+                  "λ* 6.14e-11 (sans seuil)")
+RHO_B = ("    C (ρ_b, tout le bloc 8 (décision du 19/12/2026)), hausse : ρ = 0.99702446 ; λ* 0.99701727 ± 0.00378715i "
+         "(complexe) ; t½ 232.60 ; T 1654.14 tours ; |w·v_nom| 1.94e-12, |g·u_S| 2.72e-11")
+
+
+def _normalisee(outil, *lignes):
+    return outil.empreintes(list(lignes))[1]
+
+
+@pytest.fixture(scope="module")
+def execution_complete(outil):
+    """Lignes et code de `executer(["--strict"])` (environ 4 s)."""
+    return outil.executer(["--strict"])
+
+
+def test_residus_lus_sur_lapack_absorbes(outil):
+    """R277-3, R277-7 (2) : un résidu changé (a) λ_w des deux régimes, λ_N du régime de baisse,
+    (b) diagnostic de P-4b, (c) écart d'un refus de P-4b et λ_w d'un refus de P-4a, (d) écart des
+    spectres, marge, écarts de ρ et de λ* de la contre-épreuve) ne change pas l'empreinte normalisée.
+    Mutations tuées : un libellé de R277-3 oublié ; `residus` hors de `normaliser`."""
+    for ligne, avant, apres in ((BAISSE, "| 1.74e-09 ;", "| 1.71e-09 ;"), (BAISSE, "| 2.52e-10,", "| 2.49e-10,"),
+                                (HAUSSE, "| 2.52e-10,", "| 2.49e-10,"), (DIAGNOSTIC, "2.93e-08", "2.95e-08"),
+                                (DIAGNOSTIC, "7.20e-10", "7.31e-10"), (DIAGNOSTIC, "2.26e-07", "2.20e-07"),
+                                (REFUS_N, "2.932e-08", "2.951e-08"), (REFUS_W, "2.000e-08", "2.100e-08"),
+                                (CONTRE_EPREUVE, "9.936e-08", "9.941e-08"), (CONTRE_EPREUVE, "×1.006", "×1.001"),
+                                (CONTRE_EPREUVE, "8.03e-12", "8.01e-12"), (CONTRE_EPREUVE, "6.14e-11", "3.38e-11")):
+        voisine = ligne.replace(avant, apres)
+        assert voisine != ligne and _normalisee(outil, voisine) == _normalisee(outil, ligne), (ligne, apres)
+
+
+def test_lectures_et_distance_de_hausse_restent_brutes(outil):
+    """R277-3, R277-7 (3) : l'empreinte normalisée change avec une lecture publiée (ρ_b 0.99702446
+    devenu 0.99702447, période 111.5338, κ de la pire racine), un seuil, un mot de verdict, le pas h
+    d'un diagnostic, la fuite du bloc et la distance de hausse |λ − (1 − λ_N/n_a)| (1.27e-01 devenu
+    1.27e-09, amendement M4). Mutations tuées : distance de hausse tokenisée ; lectures, seuils ou
+    pas réécrits ; ligne entière remplacée."""
+    for ligne, avant, apres in ((RHO_B, "0.99702446", "0.99702447"), (BAISSE, "111.5338", "111.5339"),
+                                (HAUSSE, "| 1.27e-01 ;", "| 1.27e-09 ;"), (CONTRE_EPREUVE, "4.20e+03", "4.21e+03"),
+                                (CONTRE_EPREUVE, ": tenue ;", ": NON TENUE ;"), (CONTRE_EPREUVE, "seuil 1e-07", "seuil 1e-06"),
+                                (DIAGNOSTIC, "pas 1e-05", "pas 2e-05"), (REFUS_W, "2.340e-10", "2.350e-10"),
+                                (BAISSE, "2.34e-10", "2.35e-10")):
+        assert _normalisee(outil, ligne.replace(avant, apres)) != _normalisee(outil, ligne), (ligne, apres)
+
+
+def test_jetons_intacts_dans_les_residus(outil):
+    """R277-4, R277-7 (4) : « <résidu> », le pas « pas 1e-06 », « nan » et « infinie » traversent
+    `normaliser` intacts, qui est idempotente. Mutation tuée : motif de nombre qui lit « nan » ou le
+    pas h."""
+    assert outil.normaliser(DIAGNOSTIC) == (
+        "    diagnostic (P-4b, sans verdict) : |λ − (1 − λ_N/n_a)| du régime de baisse, pas 1e-06 : <résidu> ; "
+        "pas 1e-05 : <résidu> ; pas 1e-07 : <résidu>")
+    for ligne in (DIAGNOSTIC.replace("2.93e-08", "nan"), CONTRE_EPREUVE.replace("marge ×1.006", "marge infinie"),
+                  BAISSE, HAUSSE, REFUS_N, REFUS_W, CONTRE_EPREUVE):
+        norme = outil.normaliser(ligne)
+        assert outil.normaliser(norme) == norme
+    assert "pas 1e-06 : nan ; pas 1e-05 : <résidu>" in outil.normaliser(DIAGNOSTIC.replace("2.93e-08", "nan"))
+    assert "marge infinie) : tenue" in outil.normaliser(CONTRE_EPREUVE.replace("marge ×1.006", "marge infinie"))
+    assert "|λ − (1 − λ_N/n_a)| 1.27e-01 ;" in outil.normaliser(HAUSSE)
+    assert outil.NOMBRE == outil.ml().NOMBRE
+
+
+def test_deux_executions_de_meme_empreinte_normalisee(outil, execution_complete):
+    """R277-7 (1) : deux exécutions complètes ont la même empreinte normalisée et les mêmes lignes
+    hors des durées. Mutation tuée : durées hors de la normalisation."""
+    lignes, code = outil.executer(["--strict"])
+    assert code == execution_complete[1] and lignes[-1] == execution_complete[0][-1]
+    assert ([x for x in lignes[:-2] if not x.startswith("Durée")]
+            == [x for x in execution_complete[0][:-2] if not x.startswith("Durée")])
+
+
+def _perturber_linalg(monkeypatch, epsilon: float, graine: int) -> None:
+    """Sorties de `numpy.linalg` (`eig`, `eigvals`, `svd`, `inv`) perturbées de façon aléatoire (R277,
+    perturbation (r)) : chaque valeur propre ou valeur singulière × (1 + ε u), u uniforme sur
+    [−1 ; 1], le même facteur pour deux valeurs propres conjuguées ; vecteurs propres, vecteurs
+    singuliers et inverse bruités élément par élément à ε ; graine fixe."""
+    rng = np.random.default_rng(graine)
+    eig, eigvals, svd, inv = np.linalg.eig, np.linalg.eigvals, np.linalg.svd, np.linalg.inv
+
+    def facteurs(w):
+        f = 1.0 + epsilon * rng.uniform(-1.0, 1.0, size=w.shape)
+        if np.iscomplexobj(w):
+            for i in np.flatnonzero(w.imag < 0.0):
+                f[i] = f[int(np.argmin(np.abs(w - np.conj(w[i]))))]
+        return f
+
+    def bruit(a):
+        return a * (1.0 + epsilon * rng.uniform(-1.0, 1.0, size=np.shape(a)))
+
+    def eig_perturbe(a):
+        w, v = eig(a)
+        return w * facteurs(w), bruit(v)
+
+    def svd_perturbe(a, *args, **kwargs):
+        rendu = svd(a, *args, **kwargs)
+        if isinstance(rendu, np.ndarray):
+            return rendu * facteurs(rendu)
+        u, s, vh = rendu
+        return bruit(u), s * facteurs(s), bruit(vh)
+
+    monkeypatch.setattr(np.linalg, "eig", eig_perturbe)
+    monkeypatch.setattr(np.linalg, "eigvals", lambda a: (lambda w: w * facteurs(w))(eigvals(a)))
+    monkeypatch.setattr(np.linalg, "svd", svd_perturbe)
+    monkeypatch.setattr(np.linalg, "inv", lambda a: bruit(inv(a)))
+
+
+def test_perturbation_de_lapack_absorbee(outil, execution_complete, monkeypatch):
+    """R277-7 (2) : exécution complète, sorties de `numpy.linalg` perturbées de (1 + 1e−12)
+    aléatoire (graine 277, conjugaison conservée) : la sortie brute change, l'empreinte normalisée
+    est celle de l'exécution non perturbée, le code de sortie aussi. Mutations tuées : un résidu de
+    R277-3 non tokenisé ; une lecture arrondie au-delà de sa marge."""
+    _perturber_linalg(monkeypatch, 1e-12, 277)
+    lignes, code = outil.executer(["--strict"])
+    sans_durees = [x for x in lignes[:-2] if not x.startswith("Durée")]
+    assert sans_durees != [x for x in execution_complete[0][:-2] if not x.startswith("Durée")]
+    assert code == execution_complete[1] and lignes[-1] == execution_complete[0][-1]
+
+
+def test_normaliser_lapack_sans_effet_sur_la_sortie(outil, execution_complete):
+    """R277-3, R277-7 (6) : `normaliser_lapack` (R271 étendue) ne change aucune ligne de la sortie
+    complète (pas d'effet croisé). Mutation tuée : critère de racine lue élargi à toute ligne
+    « t½ … »."""
+    ml = outil.ml()
+    lignes = execution_complete[0]
+    assert len(lignes) > 100 and all(ml.normaliser_lapack(x) == x for x in lignes)
 
 def test_codes_de_sortie(outil):
     assert outil.code_de_sortie(("tenu", "tenu"), True) == 0

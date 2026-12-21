@@ -15,6 +15,9 @@ moteur : fonctions de jugement sur des trajectoires artificielles courtes.
 - E-8b (P545, P547 ; ordre de la règle, point 8) : horizons dérivés de t½ = 397,115 pas, classement
   à une fin donnée, statut dans l'ordre de la règle, contrôle d'arrivée.
 - Identité de C46 : exacte sur une trajectoire artificielle qui suit BC2 (forme en log).
+- Empreinte normalisée (règle R271 étendue, P603 ; R277-6 et R277-7, #277) : enveloppes et Δ_min à 2
+  chiffres significatifs, t½/κ, κ_b, κ_c, t½ et P d'une racine lue à 3 ; entiers, niveaux, jetons non
+  numériques et lignes de E-8b bruts.
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
@@ -332,6 +335,64 @@ def test_empreinte_normalisee_hors_des_lignes_visees(ml):
     jugement = _ligne_normalisee(ml) + " ; min 1234.56, max 1234.56 pas"
     assert "min 1234.56, max 1234.56 pas" in ml.normaliser_lapack(jugement)
 
+
+# Lignes réelles de E-8b (`uv run python outils/mesures_longues.py --strict`) : racine déclarée sans
+# lecture (`pi_lu = None`), enveloppe et statut.
+LIGNES_E8B = (
+    "=== E-8b (#211), banc à taux tenu (i_CB,0 − 1 point), 7943 pas",
+    "  racine : t½ = 397.1150 pas ; P = — ; ℓ = 398 ; D = 1986 ; W = 1986 ; H = 7943 ; H′ = 5957 ; nature : "
+    "réelle positive",
+    "  à H : m1 = +7.401098123e-03, m2 = ē = +7.401098712e-03, |m1 − m2| = 5.883e-10 ; |e_(H−1)| = 7.401099e-03 ; "
+    "classe : nouveau palier",
+    "  enveloppe : E(T) = 5.093735e-09, E(T′) = 1.641577e-07, κ = 1.0018, t½/κ = 396.39 pas",
+    "  statut (sans verdict) : nouveau palier ; ē(H) = +0.740110 point (palier pour C46 si le statut est "
+    "« nouveau palier », sous C-HS, φ = 1)",
+)
+
+
+def test_lignes_de_e8b_brutes(ml):
+    """R277-6 (i), R277-7 (5) : les lignes de E-8b sortent identiques de `normaliser_lapack` ; la
+    racine de E-8b, construite sans lecture (`ligne_de_racine(…, None)`, sans « lue à π̄ = »), garde
+    sa 4e décimale, et son dernier chiffre change l'empreinte normalisée ; l'enveloppe (E(T), κ,
+    t½/κ) et le statut restent bruts. Mutation tuée : critère de racine lue réduit à « t½ = »."""
+    racine = ml.ligne_de_racine(ml.Racine(ml.T_DEMI_E8B, None, "réelle positive"), ml.H_E8B, None)
+    assert "  racine : " + racine == LIGNES_E8B[1]
+    for ligne in LIGNES_E8B:
+        assert ml.normaliser_lapack(ligne) == ligne
+    for ligne, avant, apres in ((LIGNES_E8B[1], "397.1150", "397.1151"), (LIGNES_E8B[3], "κ = 1.0018", "κ = 1.0019"),
+                                (LIGNES_E8B[3], "5.093735e-09", "5.093736e-09"),
+                                (LIGNES_E8B[3], "396.39 pas", "396.38 pas")):
+        assert ml.empreinte_normalisee([ligne.replace(avant, apres)]) != ml.empreinte_normalisee([ligne]), apres
+
+
+def test_racine_lue_et_kappa_a_trois_chiffres(ml):
+    """R271 étendue (points 2, 4 et 7 de P603 ; R277-7 (2) à (4)) : dans une ligne de racine lue, t½
+    et P à 3 chiffres significatifs, les entiers ℓ, D, W, H, H′ bruts (H = 5820 devenu 5821 change
+    l'empreinte), « — » intact ; dans une ligne de jugement, κ_b et κ_c à 3 chiffres, signe compris,
+    « +inf », « −inf » et « nan » intacts ; un κ négatif × (1 + 1e−12) est absorbé, son 3e chiffre
+    significatif ne l'est pas. Mutations tuées : P ou κ_c oubliés ; entiers normalisés ; signe perdu."""
+    racine = ml.ligne_de_racine(ml.Racine(232.7708, 1742.45, "complexe"), 5820, 0.02)
+    assert ml.normaliser_lapack(racine) == ("t½ = 2.33e+02 pas, lue à π̄ = 2 % ; P = 1.74e+03 ; ℓ = 233 ; "
+                                            "D = 1164 ; W = 1743 ; H = 5820 ; H′ = 4656 ; nature : complexe")
+    e = ml.empreinte_normalisee([racine])
+    for avant, apres in (("H = 5820", "H = 5821"), ("D = 1164", "D = 1165"), ("1742.45", "1752.45"),
+                         ("232.7708", "231.7708")):
+        assert ml.empreinte_normalisee([racine.replace(avant, apres)]) != e, apres
+    sans_periode = ml.ligne_de_racine(ml.Racine(232.7708, None, "réelle positive"), 5820, 0.02)
+    assert " ; P = — ; ℓ = 233" in ml.normaliser_lapack(sans_periode)
+    nan = math.nan
+    for kb, kc, attendu in ((-0.61235, 0.70001, "κ_b = -6.12e-01 ; E_c/den = 0.0e+00 (T), 0.0e+00 (T′) ; κ_c = 7.00e-01"),
+                            (-math.inf, nan, "κ_b = −inf ; E_c/den = 0.0e+00 (T), 0.0e+00 (T′) ; κ_c = nan"),
+                            (nan, math.inf, "κ_b = nan ; E_c/den = 0.0e+00 (T), 0.0e+00 (T′) ; κ_c = +inf")):
+        j = ml.Jugement(0.01, 0.01, 0.01, 2e-6, 1e-6, 1e-7, 2e-7, kb, 0.0, 0.0, kc, -1e-7, "tenu")
+        assert attendu in ml.normaliser_lapack(ml.ligne_de_jugement("  [1] r̂*", j, 232.77, 232.77))
+
+    def ligne(k):
+        j = ml.Jugement(0.01, 0.01, 0.01, 2e-6, 1e-6, 1e-7, 2e-7, k, 0.0, 0.0, math.inf, -1e-7, "tenu")
+        return ml.ligne_de_jugement("  [1] r̂*", j, 232.77, None)
+    assert ligne(-0.61235) != ligne(-0.61235 * (1.0 + 1e-12))
+    assert ml.empreinte_normalisee([ligne(-0.61235)]) == ml.empreinte_normalisee([ligne(-0.61235 * (1.0 + 1e-12))])
+    assert ml.empreinte_normalisee([ligne(-0.61235)]) != ml.empreinte_normalisee([ligne(-0.62235)])
 
 def test_agregation_de_s2(ml):
     """Arrêt prioritaire (aucun verdict), puis non tenu, puis non concluant avec le décompte par

@@ -13,7 +13,7 @@ attendues :
 - signes : sous (Gp), r̂* monte (Δr̄ > 0 en forme fermée) ; sous (π*), r̂* baisse (r̄_α(3 %) < r̄) ;
 - E-8b : premier écart positif au tour 3 (V1 du critère) ;
 - sortie déterministe : deux exécutions identiques à l'octet, avant-dernière ligne = SHA-256 des
-  précédentes, dernière = leur empreinte normalisée (règle de #271) ; aucun verdict en mode court.
+  précédentes, dernière = leur empreinte normalisée (règle R271 étendue) ; aucun verdict en mode court.
 """
 
 import hashlib
@@ -51,7 +51,7 @@ def sortie_courte(ml):
 
 def test_sortie_courte_deterministe_et_hachee(ml, sortie_courte):
     """Deux exécutions identiques à l'octet (sous-ensemble minimal) ; l'avant-dernière ligne est le
-    SHA-256 des lignes précédentes, la dernière leur empreinte normalisée (règle de #271) ; le mode
+    SHA-256 des lignes précédentes, la dernière leur empreinte normalisée (règle R271 étendue) ; le mode
     court ne rend aucun verdict (ni de S2 ni de E-8b)."""
     a, _ = ml.executer(ARGUMENTS_MINIMAUX)
     b, _ = ml.executer(ARGUMENTS_MINIMAUX)
