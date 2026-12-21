@@ -2748,30 +2748,35 @@ _NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"
 _NON_FINIE = "sans objet (valeur non finie)"
 
 
-@pytest.mark.parametrize("valeur, points, motif", [
-    (0.0, {0.02}, _NULLE), (-0.0, {0.02}, _NULLE), (0.0, {0.0, 0.02, 0.10}, _NULLE),
-    (-0.0, {0.0, 0.02, 0.10}, _NULLE), (5e-324, {0.02}, _NON_FINIE), (math.nan, {0.02}, _NON_FINIE)],
-    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2", "nan-a-2"])
-def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, monkeypatch, valeur, points, motif):
+@pytest.mark.parametrize("injection, motif", [
+    ({0.02: 0.0}, _NULLE), ({0.02: -0.0}, _NULLE), ({0.0: 0.0, 0.02: 0.0, 0.10: 0.0}, _NULLE),
+    ({0.0: -0.0, 0.02: -0.0, 0.10: -0.0}, _NULLE), ({0.02: 5e-324}, _NON_FINIE), ({0.02: math.nan}, _NON_FINIE),
+    ({0.02: 0.0, 0.10: math.nan}, _NON_FINIE), ({0.02: 0.0, 0.10: math.inf}, _NON_FINIE)],
+    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2", "nan-a-2",
+         "zero-a-2-nan-a-10", "zero-a-2-inf-a-10"])
+def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, monkeypatch, injection, motif):
     """#206 : une allocation invariante injectée à 0 (0,0 ou −0,0) à π* = 2 % (seule : étendue non nulle ; ou à
     chaque π* du triplet : étendue nulle) donne une invariance relative « sans objet » (NaN), publiée « sans objet
     (allocation de référence nulle à π* = 2 %) », jamais `ZeroDivisionError` (division brute avant #206). Une
-    référence sous-normale (rapport infini) ou non finie garde le motif « sans objet (valeur non finie) ». Sur T1,
-    ν_H > 0 rend le cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
+    référence sous-normale (rapport infini) ou non finie garde le motif « sans objet (valeur non finie) », de même
+    qu'une référence nulle à 2 % dont l'étendue n'est pas finie (NaN ou +inf à 10 % : étendue NaN, #188 ; constat
+    m1 de la revue finale : le motif de la référence nulle masquait la valeur non finie). Sur T1, ν_H > 0 rend le
+    cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
     vraie = stationnaire.mesure_alpha
 
     def mesure(par, pi, n_a, lecture_ref="A"):
         m = vraie(par, pi, n_a, lecture_ref)
-        if pi not in points:
+        if pi not in injection:
             return m
-        return {**m, "allocations": {**m["allocations"], **{q: valeur for q in stationnaire.ALLOCATIONS_INVARIANTES}}}
+        return {**m, "allocations": {**m["allocations"],
+                                     **{q: injection[pi] for q in stationnaire.ALLOCATIONS_INVARIANTES}}}
 
     monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
     sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
     assert list(sn["invariance"]) == list(stationnaire.ALLOCATIONS_INVARIANTES)
     for q, v in sn["invariance"].items():
         assert not math.isfinite(v), q
-        assert math.isnan(v) == (valeur != 5e-324), q  # sous-normale : rapport infini, non NaN
+        assert math.isnan(v) == (injection[0.02] != 5e-324), q  # sous-normale : rapport infini, non NaN
     tampon = io.StringIO()
     stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
     [ligne] = [l for l in tampon.getvalue().splitlines() if l.startswith("- invariance exacte")]
