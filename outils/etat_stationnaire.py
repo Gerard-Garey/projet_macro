@@ -1563,8 +1563,21 @@ TOL_INVARIANCE = 1e-12  # invariance exacte, relative
 # allocations qui en dépendent (par r̄_α) sont mesurées, non supposées. `ZETA_PLAGE` n'est pas une plage de la table :
 # la table T1 retient le seul ζ = 8 (M34, #55) ; (4 ; 8) réunit la valeur de la calibration indicative et celle de T1.
 # La sortie le dit : « calibration indicative ; table T1 » (libellé visé par `macro`, #172).
-ZETA_PLAGE = (4.0, 8.0)
+ZETA_CALIBRATION_INDICATIVE = 4.0  # ζ de la calibration indicative, par unité de taux réel annuel (#172)
+ZETA_PLAGE = (ZETA_CALIBRATION_INDICATIVE, Parametres().zeta)
 ZETA_ILLUSTRATION = 2.0
+
+
+def statut_zeta(zeta: float) -> str:
+    """Libellé d'une ligne de la sensibilité à ζ, fixé par la valeur de ζ et non par le ζ de la variante calculée
+    (#192, point 1) : le ζ de la table de référence `Parametres()` est « table T1 », `ZETA_CALIBRATION_INDICATIVE`
+    « calibration indicative », toute autre valeur une illustration. Sur une variante à ζ = 4 (`ENTREES_D_ORIGINE`),
+    les libellés ne s'inversent donc pas."""
+    if zeta == Parametres().zeta:
+        return "table T1"
+    if zeta == ZETA_CALIBRATION_INDICATIVE:
+        return "calibration indicative"
+    return "illustration, sans verdict"
 
 GRANDEURS_ALPHA: tuple[Grandeur, ...] = (
     Grandeur("r_alpha", "r̄_α(π*), racine de θ_G(r̄ ; π*, n_a) = θ_G* ; lecture A de i^ref (E4 garde r̄ = 1 %), "
@@ -3178,9 +3191,7 @@ def afficher(r: dict[str, object], sortie=None) -> None:
       + " ; ".join(_f(z) for z in ZETA_PLAGE) + "} (calibration indicative ; table T1) et à ζ = "
       + f"{_f(ZETA_ILLUSTRATION)} en illustration, sans verdict")
     for z, d in sn["zeta"].items():
-        statut = ("table T1" if z == base.zeta else "calibration indicative" if z in ZETA_PLAGE
-                  else "illustration, sans verdict")
-        p(f"  - ζ = {_f(z)} ({statut}) : Δr̄_α {100 * d['delta_r_alpha']:.6f} ; " + " ; ".join(
+        p(f"  - ζ = {_f(z)} ({statut_zeta(z)}) : Δr̄_α {100 * d['delta_r_alpha']:.6f} ; " + " ; ".join(
             f"{q} {100 * v:.6f}" for q, v in d["allocations"].items()))
     p("  - allocations dépendantes de ζ (par r̄_α ; écart relatif > " + f"{TOL_INVARIANCE:g} entre ζ ∈ "
       "{" + " ; ".join(_f(z) for z in sn["zeta"]) + "}, mesuré) : " + ", ".join(sn["dependantes_de_zeta"]))

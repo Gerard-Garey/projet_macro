@@ -341,7 +341,8 @@ def test_cause_sans_objet_et_valeur_d_origine(maquette, capsys):
                              origine=("valeur de la fiche", "essai.en_vigueur"))
         x = maquette.evaluer(c, lignes)
         assert x["verdict"] == "origine" and not x["reproduit"]
-        assert x["justification"] == "valeur de la fiche ; en vigueur : essai.en_vigueur"
+        assert x["justification"] == ("valeur de la fiche ; valeur non contrôlée, remesure à la table en vigueur ; "
+                                      "en vigueur : essai.en_vigueur")
     assert maquette.evaluer(maquette.Chiffre("essai", "2,75", "2,75", "rayon", "socle", "essai", lambda: 2.75),
                             lignes)["justification"] is None
     assert maquette._cause_sans_frontiere("essai", lambda x: 0.5 + 0.4 * x, 0.0, 1.0)() == (
@@ -1330,7 +1331,7 @@ def test_juger_origines(maquette):
                 "publie": "1,0415", "lignes": [], "lignes_fiches": []}
     origine = x("o", "origine", en_vigueur="v")
     assert maquette.juger_origines([origine, x("v", "reproduit")])[0]["verdict"] == "origine"
-    for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart)"),
+    for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart : valeur d'origine)"),
                             ([x("v", "reproduit", remesure=0.94)], "d'une autre grandeur"),
                             ([x("v", "reproduit", nature="période")], "d'une autre grandeur")):
         juge = maquette.juger_origines([origine] + jumeaux)[0]
