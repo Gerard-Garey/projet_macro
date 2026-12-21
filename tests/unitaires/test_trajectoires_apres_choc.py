@@ -177,7 +177,9 @@ def test_essai_court(tac, court):
     assert any(ligne.startswith("ζ = 4 (sensibilité, hors verdict) : 15 statut(s)") for ligne in lignes)
     racines = [ligne for ligne in lignes if " ; dans C51 : " in ligne]
     assert len(racines) == 8
-    assert all((tac.LIBELLE_PHI_NUL in ligne) != (tac.LIBELLE_HORS_C51 in ligne) for ligne in racines)
+    assert all((tac.LIBELLE_PHI_NUL in ligne) != (tac.LIBELLE_HORS_C51 in ligne) for ligne in racines), (
+        "racine de C51 refusée par le contrôle de domaine (#278) : revoir la phrase de "
+        "sec:finances_publiques-conditions")
     assert all((tac.LIBELLE_PHI_NUL in ligne) == (" ; dans C51 : oui ; " in ligne) for ligne in racines)
     brute, normalisee = tac.empreintes(lignes[:-2])
     assert lignes[-2].endswith(brute) and lignes[-1].endswith(normalisee)
@@ -249,7 +251,9 @@ def test_libelle_de_p563_reserve_aux_racines_de_c51(tac):
         assert (dans == "oui") == (-0.05 < r <= 1.00), ligne
         vues[dans] += 1
         if dans == "oui":
-            assert ligne.endswith(f" ; {tac.LIBELLE_PHI_NUL}") and "non attractif" in ligne, ligne
+            assert ligne.endswith(f" ; {tac.LIBELLE_PHI_NUL}") and "non attractif" in ligne, (
+                f"{ligne} : racine de C51 sans le libellé de P563, refusée par le contrôle de domaine ? "
+                "(#278) : revoir la phrase de sec:finances_publiques-conditions")
         else:
             assert ligne.endswith(f"dans C51 : non ; {tac.LIBELLE_HORS_C51}"), ligne
             assert "non attractif" not in ligne and "P563" not in ligne, ligne
