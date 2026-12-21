@@ -324,6 +324,40 @@ Source : **questionnaire de séance du 21/12/2026, avant le code du rang 5** (r�
 - reportés : « 2,63 % au tour 2 401 » (#273).
 
 
+### Complément du 21/12/2026, rang 8 de la ligne 16 quinquies : extraits de la tête à `66a41cc` sortis avec P623 (condensation de la tête)
+
+Texte copié sans modification depuis `git show 66a41cc:docs/feuille-de-route.md` (rang 7 de la ligne 16 quinquies fait, PR brouillon #282), pour ramener la tête sous son plafond de 60 ko (P76, P570) après la consignation du rang 8 (tête à 59 047 octets avant la consignation) ; copie faite par `architect` le 21/12/2026, sur demande de la session. Sections copiées en entier, titres décalés de deux niveaux (P317) : en-tête (mise à jour de P620 à P622), § 3 (en-tête du relevé après P618 ; dans la tête, remplacé par le relevé du rang 8) et § 4, sous-section « Décisions P620 à P622 », avec les points ouverts après P622 (dans la tête, P620 à P622 deviennent un index ; le reste du § 4 y est inchangé). Les renvois « § 1 » à « § 8 », « ci-dessus » et « ci-dessous » se lisent dans la tête à `66a41cc`. Les numéros P-n restent stables.
+
+#### En-tête (extrait : mise à jour de la tête du 21/12/2026, décisions P620 à P622)
+
+**Dernière mise à jour** : 21/12/2026, décisions **P620 à P622** (§ 4 ; `architect`, au rang 7 : visa des empreintes de #277, valeur de la superneutralité republiée avec #206, décalage de la maquette), branche à `71b4b4e` (rangs 0 à 6 faits), PR brouillon #282. `main` = `681a9af` (PR #281), fusionnée dans la branche par `5a34296`. Précédentes : P619, branche à `a5d9a24` ; P615 à P618, branche à `806a8b5` ; rang 0 de la ligne 16 quinquies (P609 à P614), texte à `806a8b5` ; tête condensée au rang 7 (P76, P570) : historique, partie N, complément du rang 7 ; antérieures : parties N à A.
+
+#### 3. Issues hors plan (extrait : en-tête du relevé après P618)
+
+*Relevé du 21/12/2026, après P618* : **77 issues ouvertes** (`gh api --paginate "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR, `architect`) : les 76 du rang 0, plus #283 (P616) ; aucune fermée depuis (`issues?state=closed&since=2026-12-21T12:00:00Z` : les cinq de la PR #279, et les PR #279 et #281). PR ouverte : #282 seule. Relevé du rang 0 : historique, partie N, complément du 21/12/2026, après P618, § 3 ; relevés antérieurs et remarques entières : partie N, complément du 21/12/2026, § 3, puis partie M. Remarques condensées ci-dessous.
+
+#### 4. Décisions du mainteneur (extrait : sous-section P620 à P622, avec les points ouverts après P622)
+
+##### Décisions P620 à P622 (rangs 5 et 6 de la ligne 16 quinquies), 21/12/2026
+
+Source : **questionnaires de séance du 21/12/2026, rangs 5 et 6** (réponses relevées mot pour mot), sur les avis d'`audit`, de `monnaie` (pilote) et de `macro`, et les constats de `docwriter`. Texte : PR #282, section « Rang 5 » ; messages de `7a25e4d`, `79ed35c` et `71b4b4e`. Chaque réponse suit la recommandation.
+- **P620** (#277, visa des empreintes) : question « Rang 5 de #277 : visez-vous la republication des trois empreintes normalisées ? […] Quel choix ? » ; réponse « **Viser, corriger le texte (Recommandé)** ». Effet : empreintes normalisées ~~`08c732ba…`~~ `6b322216…`, ~~`73081702…`~~ `c85a8097…` et ~~`2e0510d4…`~~ `781f5b0b…` (trajectoires, linéarisation, mesures longues ; tableau de `00a60a0`) visées (R277-8, précédent P586), republiées au rang 6 par `71b4b4e` ; sorties brutes hors durées, empreinte brute `3f854ec3…`, verdicts et codes 0, 1, 0 inchangés. Fait mesuré par `monnaie` et `macro` : sous perturbation de `numpy.linalg`, les lectures de la linéarisation tiennent aux amplitudes essayées jusqu'à ±3·10⁻¹¹, et une lecture bascule au 8ᵉ décimal à ±10⁻¹⁰ ; la marge est de 30 à 100 fois 1e−12, non « au moins 100 fois ». Correction prospective (mesure de référence, R277-7 (2), résumé de P619 dans la spécification) ; le texte visé de R277 reste publié dans la PR ; critère R277-7 (2) à 1e−12 tenu. Constat sans action sur le code, de même nature que P614. ADR 0008 annoté (empreinte de la linéarisation).
+- **P621** (#206, superneutralité) : question « Superneutralité : la spécification publie un écart d'invariance de V_H/(n_a YD^HS) « 4·10⁻¹⁶ mesuré ». Le script imprime 2,02·10⁻¹⁶ depuis #233 (commit 0e5f1ff), qui l'a changé sans que le texte soit republié. […] Quel choix ? » ; réponse « **Intégrer à #206 (Recommandé)** ». Effet : republication dans le commit `docs:` de #206 (`7a25e4d`) : ~~4·10⁻¹⁶~~ 2·10⁻¹⁶, avec la phrase « aucune valeur publiée » de « État initial du moteur » corrigée ; verdict inchangé (seuil 10⁻¹²) ; extension de texte du périmètre de #206, sans issue ajoutée.
+- **P622** (maquette, critère commun n° 1) : question « Sortie de outils/maquette_conjointe.py : les commits docs: du rang 6 la font passer de bec99917… à d0b4596e…. 150 lignes changent, mais seulement par les numéros de ligne de la spécification qu'elle relit (+5, défaut #189). […] Prenez-vous acte de ce décalage, comme pour P607 ? » ; réponse « **Prendre acte (Recommandé)** ». Effet : décalage accepté, valeurs et statuts identiques (contrôle de `macro`) ; une ligne avant / après dans chaque commit `docs:` du rang 6 qui le cause ; le critère commun n° 1 (§ 1) se lit en conséquence, sans être déplacé.
+
+**Points ouverts au 21/12/2026, après P622** :
+- instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
+- correctif rapide de #216, point 1 (P598) : fait, fusionné le 21/12/2026 (`681a9af`, PR #281) ; `main` fusionnée dans la branche par `5a34296` ; #216 reste ouverte (point 2 en J3-g2b) ;
+- ligne 16 quinquies : rang 7 (revue finale complète, `/code-review`), puis rang 8 (consignation, handoff, sortie du brouillon) ; vérifier à la fusion que #204, #205, #206, #253 et #277 sont fermées, et elles seules ;
+- #280 : tranchée (P617, P618) ; republication en J3-g2b, après #253 ; relecture de `macro` sur le texte amendé ;
+- #283 : créée (P616), à rattacher au prochain point d'étape ;
+- préalables de J3-g1 :
+  - P419 tranchée par P612 ; note datée de la docstring à écrire en J3-g1 ;
+  - #229 : tranchée (P615, option (ii-b)), en J3-g1b ; corps de l'issue à corriger ;
+  - annotations de l'ADR 0014 (#159, #161) et de l'ADR 0017 (P615), au rang 0 de J3-g1 ;
+  - redécoupage au point d'étape qui la précède ;
+- reportés : « 2,63 % au tour 2 401 » (#273).
+
 ## Partie M : fiche de la ligne 16 ter à sa fusion et extraits de la tête, copiés le 21/12/2026 (point d'étape après la fusion de la PR #276, rang 0 de la ligne 16 quater), figés
 
 Texte copié sans modification depuis `git show 09c6913:docs/feuille-de-route.md` (commit de fusion de la PR #276), pour ramener la tête sous son plafond de 60 ko (P76, P570) ; copie faite par `architect` au rang 0 de la ligne 16 quater, sur autorisation de la session (P597). Les renvois « § 1 » à « § 8 », « ci-dessus » et « ci-dessous » de ces extraits se lisent dans la tête à `09c6913`. Les numéros M-n et P-n restent stables.
