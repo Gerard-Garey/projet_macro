@@ -75,7 +75,7 @@ Ratio de sacrifice d'une désinflation sur le socle complet et calibration de λ
 uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]
 ```
 
-Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1) ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
+Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1, sauf le refus de la mesure d'une valeur de la lecture D, publié sur sa ligne (« non concluant », valeur non reproduite) sans effet sur le code ni sur les verdicts) ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
 
 Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre ; issue #66) :
 
@@ -123,7 +123,7 @@ Remesure des chiffres publiés de la propriété de l'issue #241 (groupe a : arr
 uv run python outils/mesures_publiees_241_252.py [--groupe a|b]
 ```
 
-Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
+Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé, ou exception non typée, trace sur la sortie d'erreur) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
 
 Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, commit, image, coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble et par image ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issue #105). Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
