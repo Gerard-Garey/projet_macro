@@ -714,10 +714,9 @@ def mode_d5(lec, regime: str, fenetre: FenetreD5 | None) -> ModeD5:
        calibration indicative, elle rend les valeurs de `macro`, 0,996933, 0,996188 et 0,995840 à 0, 2 et
        10 %) ; sur une branche dont la référence n'a pas de fenêtre (pas de voisine réelle, ou s = 0), de
        même ;
-    2. sinon (`fenetre` définie et plus grande racine réelle positive restante sous sa borne basse, ou
-       aucune racine réelle positive restante : la coalescence est décidée par la position de la racine
-       par rapport à la fenêtre, non par l'absence de racine réelle ; une racine réelle positive sous la
-       borne basse n'empêche pas la coalescence), D5 coalescé avec sa voisine réelle : la paire complexe
+    2. sinon (`fenetre` définie : D5 a coalescé si la plus grande racine réelle positive restante est sous
+       la borne basse de la fenêtre ou s'il n'y en a aucune ; une racine réelle positive sous la borne
+       basse n'empêche donc pas la coalescence), D5 coalescé avec sa voisine réelle : la paire complexe
        restante de plus grand module dans `fenetre` et de partie imaginaire |Im z| ≤ s (garde de
        coalescence : une paire étrangère de la fenêtre, par exemple 0,986 ± 0,028i à 10 % pour s = 0,0070,
        est écartée), hors de la paire dominante (première restante, si elle est complexe) ; publiée en
