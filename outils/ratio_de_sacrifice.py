@@ -43,8 +43,9 @@ les variables du pas, P_t en tête du registre de fin du pas t) :
   TI_{t_p}) ; pic t_p, dernier pas avant t_c strictement au-dessus de ses 12 voisins de chaque côté (aucun
   pic : non concluant, sans repli) ; dénominateur TI_{t_p} − TI_{t_c} ; droite partant de (t_p ; 0). La
   lecture A du critère d'origine (pic au pas −1 de valeur TI_{−1}, verdict publié, P454) sort de l'outil.
-  Contrôle du plateau (raison de P533), sur la trajectoire choquée de chaque mesure : TI prolongée vaut
-  x_stat à 1 ulp près sur [−27 ; −14] ; refus typé (`MesureRefusee`) sinon ;
+  Contrôle du plateau (raison de P533, #261), sur la trajectoire choquée de chaque mesure, avant toute
+  grandeur : les glissements x_s du registre des prix de l'état initial résolu (s ∈ [−12 ; −1]) valent
+  x_stat à 1e−9 point près ; refus typé (`MesureRefusee`) sinon ;
 - A = 1/(λ_e λ_w β (1 + π̄₀)), B = (6,5/12)/(λ_w β (1 + π̄₀)), résidu SR_U(H) − A − B ;
 - SR_U^lin : somme de la réponse linéaire de U à l'échelon de π* (forçage par la colonne structurelle de
   π*, `colonnes_hors_spectre`), sur la jacobienne réduite de l'outil de S1 (`outils/linearisation.py`),
@@ -178,6 +179,11 @@ PAS_DU_PIC_B = -1  # lecture B, publiée en robustesse (M38) ; l'outil ne la fai
 PREMIER_PAS_PROLONGE = -(2 * DEMI_FENETRE_TI + 1)  # −27 : premier pas de TI prolongée (lecture D, plateau)
 FRACTION_CREUX = 0.5  # TI_{t_c} ≤ x_stat − 0,5 Δ
 TOLERANCE_REPLI = 0.1  # point : règle de repli du creux
+# point : contrôle du plateau, max |x_s − x_stat| sur les glissements du registre de l'état initial résolu,
+# s ∈ [−12 ; −1] (#261, point 3). Écart mesuré : 2,9e−13 point à π̄₀ = 2 %, nul à 0 et 10 % ; une erreur ε
+# sur la valeur du pic déplace SR_Y^Ball d'environ 2,6 ε, et 1e−9 reste très en deçà de la demi-unité de
+# la 4e décimale publiée.
+TOLERANCE_PLATEAU = 1e-9
 FRACTION_H_PRIME = 0.75
 SEUIL_R0 = 1e-12
 SEUIL_R1 = 1e-3
@@ -341,7 +347,7 @@ def parametre_effectif(branche: Branche, radical: str, nom: str) -> float:
 
 class MesureRefusee(Exception):
     """Refus typé de l'outil : horizon sans ρ_c dans ]0 ; 1[, forçage et linéarisation de S1 à des points
-    différents, plateau de l'inflation tendancielle absent de la trajectoire mesurée. Non concluant dans
+    différents, glissements du registre des prix antérieurs au choc hors du plateau x_stat. Non concluant dans
     `main`, comme les refus typés du moteur et de l'outil de S1."""
 
 
@@ -466,27 +472,32 @@ def _inflation_tendancielle(prix: np.ndarray, premier: int) -> tuple[np.ndarray,
 def inflation_tendancielle(prix: np.ndarray) -> tuple[np.ndarray, float]:
     """(TI_t pour t = −1, …, H − 14 (indice t + 1), x stationnaire), en points ; x_t = (P_t/P_{t−1})^{n_a}
     − 1, x_t stationnaire pour t < 0 (lu sur P_{−1}/P_{−2}). TI_t = x_stat pour t ≤ −14 (plateau, valeur du
-    pic des lectures C et B), sans calcul ; plateau contrôlé par `controler_le_plateau`."""
+    pic des lectures C et B), sans calcul : découle du remplissage des glissements t < 0 par x_stat
+    (hypothèse déclarée) et de `controler_le_plateau` sur les glissements effectifs du registre."""
     return _inflation_tendancielle(prix, -1)
 
 
 def inflation_tendancielle_prolongee(prix: np.ndarray) -> tuple[np.ndarray, float]:
     """(TI_t pour t = −27, …, H − 14 (indice t + 27), x stationnaire), en points : TI prolongée aux pas
-    t < −1 par la même moyenne centrée, x_s = x_stat pour s < 0 (lecture D, contrôle du plateau) ; égale
+    t < −1 par la même moyenne centrée, x_s = x_stat pour s < 0 (lecture D) ; égale
     à `inflation_tendancielle` pour t ≥ −1."""
     return _inflation_tendancielle(prix, PREMIER_PAS_PROLONGE)
 
 
-def controler_le_plateau(ti_prolongee: np.ndarray, x_stat: float) -> None:
-    """Contrôle du plateau (raison de P533, #261) sur TI prolongée (`inflation_tendancielle_prolongee`) :
-    TI_t = x_stat à 1 ulp près pour t ∈ [−27 ; −14] (moyennes centrées de glissements tous antérieurs au
-    choc : valeur du pic des lectures C et B) ; `MesureRefusee` sinon. La clause TI_{−13} ≠ x_stat n'est pas
-    contrôlée : sur le banc, le glissement du pas 0 vaut x_stat (le choc de cible n'entre dans les prix
-    qu'au pas 1), si bien que TI_{−13} = x_stat (question soumise à `monnaie`, #261)."""
-    plateau = ti_prolongee[:PAS_DU_PIC - PREMIER_PAS_PROLONGE + 1]  # t = −27, …, −14
-    ecart = float(np.max(np.abs(plateau - x_stat)))
-    if ecart > math.ulp(x_stat):
-        raise MesureRefusee(f"plateau de TI absent : max |TI_t − x_stat| = {ecart!r} > 1 ulp sur [−27 ; −14]")
+def controler_le_plateau(prix: np.ndarray) -> None:
+    """Contrôle du plateau (raison de P533, #261, point 3) sur les prix de la trajectoire choquée (`prix`
+    indexé par k + 13, registre de l'état initial résolu P_{−13}, …, P_{−1} en tête) : les glissements
+    annualisés effectifs x_s = (P_s/P_{s−1})^{n_a} − 1, en points, s ∈ [−12 ; −1], valent x_stat (lu sur
+    P_{−1}/P_{−2}) à `TOLERANCE_PLATEAU` près ; `MesureRefusee` sinon. TI_t = x_stat pour t ≤ −14 (valeur
+    du pic des lectures C et B) découle du remplissage par x_stat des glissements t < 0 dans le calcul de TI
+    (hypothèse déclarée) et de ce contrôle. x_0 n'est pas contrôlé : son égalité à x_stat sur le banc tient
+    au délai du moteur (le choc de cible n'entre dans les prix qu'au pas 1, P524), non à la définition."""
+    x_stat = 100.0 * ((prix[12] / prix[11]) ** N_A - 1.0)
+    x_passe = 100.0 * ((prix[1:13] / prix[:12]) ** N_A - 1.0)  # s = −12, …, −1
+    ecart = float(np.max(np.abs(x_passe - x_stat)))
+    if not ecart <= TOLERANCE_PLATEAU:
+        raise MesureRefusee(f"plateau absent : max |x_s − x_stat| = {ecart!r} point > {TOLERANCE_PLATEAU:g} "
+                            "sur [−12 ; −1]")
 
 
 def creux(ti: np.ndarray, pic: float) -> tuple[int | None, str]:
@@ -803,11 +814,12 @@ class Mesure:
 
 def mesurer(pi: float, valeurs: dict | None = None, *, avec_lineaire: bool = True) -> Mesure:
     """Paire de trajectoires sur H (lu par S1 à la branche) et grandeurs du § 2 ; plateau de TI contrôlé
-    sur la trajectoire choquée (`controler_le_plateau`, `MesureRefusee` sinon)."""
+    sur la trajectoire choquée avant toute grandeur (`controler_le_plateau`, `MesureRefusee` sinon)."""
     branche = construire(pi, valeurs)
     lec = lecture(branche)
     t_demi, H = horizon(lec.rayon)
     choc, controle = paire(branche, H)
+    controler_le_plateau(choc.prix)
     p = {n: parametre_effectif(branche, r, n) for r, n in (
         ("banque_centrale", "lambda_e"), ("banque_centrale", "a_pi"), ("banque_centrale", "a_I"),
         ("travail", "lambda_w"), ("travail", "beta"), ("travail", "U_eq"), ("investissement", "lambda_ti"))}
@@ -820,7 +832,6 @@ def mesurer(pi: float, valeurs: dict | None = None, *, avec_lineaire: bool = Tru
                       Ball(None, "aucun", PAS_DU_PIC_B, nan, nan, nan, nan, nan, nan),
                       Ball(None, "aucun", None, nan, nan, nan, nan, nan, nan), lineaire, nan, nan,
                       nan, nan, {}, {}, choc, controle)
-    controler_le_plateau(*inflation_tendancielle_prolongee(choc.prix))
     h_prime = math.ceil(FRACTION_H_PRIME * H)
     return Mesure(
         pi, p, lec.rayon, t_demi, H, arrets, sr_u(choc, controle, H), sr_u(choc, controle, h_prime),
