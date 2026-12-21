@@ -251,6 +251,16 @@ def chiffre_texte(libelle: str, publie: str, mesure: str, *, lapack: bool) -> Ch
     return Chiffre(libelle, publie, mesure, mesure, mesure == publie, lapack)
 
 
+def chiffre_information(libelle: str, publie: str, x: float) -> Chiffre:
+    """Ligne d'information (valeur « à publier », hors du décompte), issue de LAPACK, écrite à 7
+    décimales et, dans l'empreinte normalisée, à 3 ; `MesureRefusee` si x n'est pas fini (une ligne
+    non comparée ne doit pas publier silencieusement « nan »)."""
+    if not math.isfinite(x):
+        raise MesureRefusee(f"{libelle} : valeur non finie ({x!r})")
+    return Chiffre(libelle, publie, _a_la_francaise(x, 7, False), _a_la_francaise(x, 3, False),
+                   True, True, compare=False)
+
+
 def chiffre_invariant(libelle: str, ecart: float, nom: str = "étendue") -> Chiffre:
     """Grandeur publiée « ne change pas » (ou variation publiée « 0 ») : reproduite si son écart
     relatif `nom` (étendue, |variation|) ne dépasse pas `TOL_INVARIANCE` de `outils/
@@ -605,9 +615,8 @@ def chiffres_de_la_nature_de_la_paire() -> list[Chiffre]:
                                 ", ".join(differentes_a_deux_decimales(a_2_5, a_2_7)), lapack=True))
     for p, g in INFORMATIONS_2_7:
         x = a_2_7[(p, g)]
-        rendus.append(Chiffre(f"(b) élasticité de {LIBELLES_RACINE[g]} à {p}, 2 %, hausse, λ_e = 2,7",
-                              "à publier, D1", _a_la_francaise(x, 7, False), _a_la_francaise(x, 3, False),
-                              True, True, compare=False))
+        rendus.append(chiffre_information(f"(b) élasticité de {LIBELLES_RACINE[g]} à {p}, 2 %, hausse, "
+                                          "λ_e = 2,7", "à publier, D1", x))
     return rendus
 
 
