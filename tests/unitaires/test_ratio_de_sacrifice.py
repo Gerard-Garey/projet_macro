@@ -489,6 +489,19 @@ def test_lecture_d_pic_strict_de_ti_prolongee_creux_de_la_lecture_c(outil):
     assert d.part_apres_creux == pytest.approx(_part_apres_creux(choc, controle, d.t_c, -10), rel=1e-12)
 
 
+def test_pic_d_dernier_pic_strict_avant_le_creux(outil):
+    """Propriété (lecture D, règle « dernier pic avant t_c ») : TI prolongée synthétique à deux bosses
+    strictes, aux pas 10 (la plus haute) et 60 ; avant t_c = 100, le pic est 60, le dernier, non 10 ni le
+    plus haut ; avant t_c = 60 (pic à t_c exclu), il est 10 ; avant t_c = 10, aucun. Mutations tuées :
+    premier pic au lieu du dernier, pic le plus haut, pic à t_c admis."""
+    ti = np.zeros(200)  # pas −27, …, 172
+    ti[10 - outil.PREMIER_PAS_PROLONGE] = 1.0
+    ti[60 - outil.PREMIER_PAS_PROLONGE] = 0.5
+    assert outil.pic_d(ti, 100) == 60
+    assert outil.pic_d(ti, 60) == 10
+    assert outil.pic_d(ti, 10) is None
+
+
 def test_lecture_d_aucun_pic_non_concluant_sans_repli(outil):
     """Propriété (règle « aucun pic », sans repli) : TI prolongée plate puis décroissante avant le creux
     (aucune bosse) : aucun pic strict, `pas_du_pic` None et SR_Y^Ball sous D non fini, alors que la lecture

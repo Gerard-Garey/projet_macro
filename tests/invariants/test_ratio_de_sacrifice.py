@@ -37,6 +37,11 @@ import pytest
 RACINE = Path(__file__).resolve().parents[2]
 TOURS_T2 = (120, 720)
 NB_VALEURS_LIEES = 7
+# Identifiants lisibles des cas de `test_valeurs_liees_au_texte_reproduites`, dans l'ordre de
+# `VALEURS_PUBLIEES` (statiques : l'outil n'est chargé qu'à l'exécution) ; le suffixe d'une lecture D est
+# son λ_e, contrôlé par `test_valeurs_liees_au_texte_au_nombre_de_sept`.
+IDS_DES_VALEURS_LIEES = ("lambda_e_retenu", "SR_U", "SR_Y", "SR_Y_Ball", "Ball_D_lambda_e_2.3",
+                         "Ball_D_lambda_e_2.4", "Ball_D_lambda_e_2.5")
 
 
 def _charger(nom, chemin):
@@ -112,8 +117,10 @@ _REPUBLIEES: dict[int, str] = {}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
-    assert len(outil.VALEURS_PUBLIEES) == NB_VALEURS_LIEES
+    assert len(outil.VALEURS_PUBLIEES) == NB_VALEURS_LIEES == len(IDS_DES_VALEURS_LIEES)
     assert set(_REPUBLIEES) <= set(range(NB_VALEURS_LIEES))
+    assert [ident.rsplit("_", 1)[1] for ident in IDS_DES_VALEURS_LIEES if ident.startswith("Ball_D")] == \
+        [f"{lam:g}" for *_, categorie, lam in outil.VALEURS_PUBLIEES if categorie == "D"]
 
 
 @pytest.fixture(scope="module")
@@ -135,7 +142,7 @@ def mesures_par_lambda(outil, mesure):
 @pytest.mark.parametrize("indice", [
     pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=_REPUBLIEES[i])]
                  if i in _REPUBLIEES else [])
-    for i in range(NB_VALEURS_LIEES)])
+    for i in range(NB_VALEURS_LIEES)], ids=IDS_DES_VALEURS_LIEES)
 def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, indice):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
     de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`), sur la mesure de son λ_e."""
