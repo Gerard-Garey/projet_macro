@@ -394,6 +394,7 @@ def test_racine_lue_et_kappa_a_trois_chiffres(ml):
     assert ml.empreinte_normalisee([ligne(-0.61235)]) == ml.empreinte_normalisee([ligne(-0.61235 * (1.0 + 1e-12))])
     assert ml.empreinte_normalisee([ligne(-0.61235)]) != ml.empreinte_normalisee([ligne(-0.62235)])
 
+
 def test_agregation_de_s2(ml):
     """Arrêt prioritaire (aucun verdict), puis non tenu, puis non concluant avec le décompte par
     type, puis tenu. Mutations tuées : arrêts ignorés ; non concluant avant non tenu."""

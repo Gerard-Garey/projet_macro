@@ -198,6 +198,7 @@ def test_deux_essais_courts_de_meme_empreinte_normalisee(tac, court):
     assert ([x for x in lignes[:-2] if not x.startswith("Durée")]
             == [x for x in court[0][:-2] if not x.startswith("Durée")])
 
+
 def test_comparaison_au_bit(tac):
     """−0,0 et 0,0 diffèrent au bit ; une série trop courte n'est pas égale. Mutation : `==` sur
     les flottants ; troncature muette."""

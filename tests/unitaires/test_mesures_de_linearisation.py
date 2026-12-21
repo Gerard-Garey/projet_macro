@@ -500,6 +500,30 @@ def test_normaliser_lapack_sans_effet_sur_la_sortie(outil, execution_complete):
     lignes = execution_complete[0]
     assert len(lignes) > 100 and all(ml.normaliser_lapack(x) == x for x in lignes)
 
+
+RACINE_LUE = ("t½ = 232.6012 pas, lue à π̄ = 2 % ; P = 1654.1400 ; ℓ = 1 ; D = 3 ; W = 4 ; H = 500 ; H′ = 497 ; "
+              "nature : complexe")
+JUGEMENT = "  E-8 ; E_b/den = 1.234e-05 ; t½/κ_b = 12.345 pas ; κ_b = 0.98765 ; κ_c = 0.5 ; Δ_min = 3.21e-04 : tenu"
+DUREE = "Durée : 4.12 s"
+
+
+def test_normaliser_compose_les_trois_regles(outil):
+    """R277-3 : `normaliser` = `residus` ∘ `normaliser_duree` ∘ `normaliser_lapack` (R271 étendue, importée de
+    `mesures_longues`). Lignes synthétiques : une racine lue et une ligne de jugement, que seule
+    `normaliser_lapack` réécrit (la sortie de l'outil n'en contient pas : test précédent), une durée et des
+    lignes de résidus. Mutation tuée : `normaliser_lapack` retirée de la composition (constat m4 de la revue
+    finale)."""
+    ml = outil.ml()
+    assert outil.normaliser(RACINE_LUE) == (
+        "t½ = 2.33e+02 pas, lue à π̄ = 2 % ; P = 1.65e+03 ; ℓ = 1 ; D = 3 ; W = 4 ; H = 500 ; H′ = 497 ; "
+        "nature : complexe")
+    assert outil.normaliser(JUGEMENT) == (
+        "  E-8 ; E_b/den = 1.2e-05 ; t½/κ_b = 1.23e+01 pas ; κ_b = 9.88e-01 ; κ_c = 5.00e-01 ; Δ_min = 3.2e-04 : tenu")
+    assert outil.normaliser(DUREE) == "Durée : <durée> s"
+    for ligne in (RACINE_LUE, JUGEMENT, DUREE, BAISSE, HAUSSE, DIAGNOSTIC, REFUS_N, REFUS_W, CONTRE_EPREUVE, RHO_B):
+        assert outil.normaliser(ligne) == outil.residus(outil.normaliser_duree(ml.normaliser_lapack(ligne))), ligne
+
+
 def test_codes_de_sortie(outil):
     assert outil.code_de_sortie(("tenu", "tenu"), True) == 0
     assert outil.code_de_sortie(("tenu", "non tenu (x)"), True) == 1
