@@ -220,6 +220,74 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 
 Compteur Fable : ligne 16 ter à sa fusion, **0 sur 3** (handoff `b763bf4`) ; ligne 16 quater, au 21/12/2026, rang 8 : 0 sur 3.
 
+### Complément du 21/12/2026, après P618 : extraits de la tête à `806a8b5` sortis avec P615 à P618 (condensation de la tête)
+
+Texte copié sans modification depuis `git show 806a8b5:docs/feuille-de-route.md` (rang 0 de la ligne 16 quinquies, PR brouillon #282), pour ramener la tête sous son plafond de 60 ko (P76, P570) après l'ajout de P615 à P618 ; copie faite par `architect` le 21/12/2026, sur demande de la session. Sections copiées en entier, titres décalés de deux niveaux (P317) : en-tête (mise à jour du rang 0 de la ligne 16 quinquies), § 3 (en-tête du relevé et dépendances du rang 0 ; le tableau est tenu dans la tête) et § 4, sous-section « Décisions P609 et suivantes », avec les points ouverts du rang 0 (le reste du § 4 est inchangé dans la tête). Les renvois « § 1 » à « § 8 », « ci-dessus » et « ci-dessous » de ces extraits se lisent dans la tête à `806a8b5`.
+
+#### En-tête (extrait : mise à jour de la tête du 21/12/2026, rang 0 de la ligne 16 quinquies)
+
+**Dernière mise à jour** : 21/12/2026, rang 0 de la ligne 16 quinquies (`architect`, point d'étape du 21/12/2026 après la fusion de la PR #279), branche à `e5cbb22` (création), PR brouillon #282 : plan au § 1, **P609 à P614** (§ 4). `main` = `e5cbb22` (§ 7). Précédentes : rang 8 de la ligne 16 quater, texte à `e5cbb22` ; tête condensée au rang 0 (P76, P570) : historique, partie N ; antérieures : parties N à A.
+
+#### 3. Issues hors plan (extrait : en-tête du relevé et dépendances du rang 0)
+
+*Relevé du 21/12/2026, point d'étape après la fusion de la PR #279* : **76 issues ouvertes** (`gh api --paginate "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR, `architect`, 21/12/2026). Ce sont les 80 du relevé précédent, moins #275, #192, #262, #278 et #207, fermées par la fusion de la PR #279 (12:45:03 à 12:45:05 UTC), et elles seules (`gh api "repos/…/issues?state=closed&since=2026-12-21T09:30:00Z"` ne rend que ces cinq, plus la PR #279), plus #280, créée le 21/12/2026 sur accord du mainteneur (P605). Aucune PR ouverte au relevé ; depuis, la PR #281 (correctif rapide de #216, point 1) et la PR brouillon #282 de la ligne 16 quinquies. Relevés antérieurs, lignes des issues fermées et remarques entières : historique, partie N, complément du 21/12/2026, § 3, puis partie M. Remarques condensées ci-dessous.
+
+**Dépendances, mise à jour du 21/12/2026** (point d'étape après la fusion de la PR #279) :
+- **levées** par la fusion de la PR #279 (`e5cbb22`) :
+  - #192 → #262 (même fichier) ;
+  - #275 (rang 1) → rang 6 ;
+  - ligne 16 quater → J3-g1, remplacée ci-dessous.
+- **transformées** :
+  - #262 ↔ #189 devient « relevé de #262 dans la maquette ↔ #189 » ;
+  - #253, #204, #205, #206, #277 → une seule republication (P598) devient « #277 au dernier rang de la ligne 16 quinquies ».
+- **ajoutées** :
+  - ligne 16 quinquies → J3-g1 (P609) ;
+  - #204 → #205 → #206 (même chemin, `mesure_alpha` sous `superneutralite`) ;
+  - rangs 2 à 4 → #277 (empreintes sur l'état final des outils) ;
+  - #253 → #280 (`outils/contre_epreuve_financement.py`, `outils/maquette_conjointe.py`) ;
+  - #280 → J3-g2b, avec #189 (P611) ;
+  - #280 ↔ M28 (question au mainteneur) ;
+  - P419 (P612) et #229 (P613) → J3-g1 ;
+  - annotations de l'ADR 0014 → #159, #161 ;
+  - P608 ↔ #277 (constat sans action, P614) ;
+  - fusion de la PR #281 → fusion de `main` dans la branche de travail.
+- **maintenues** :
+  - #216 point 2 ↔ #179 ;
+  - #277 ↔ #179 ;
+  - #277 ↔ P569 ;
+  - #88 → #269 → #89 ;
+  - #88 (point 2) ↔ #223 ;
+  - #267 ↔ #56 ;
+  - #263 → #266 ;
+  - #266 ↔ #80 ;
+  - #263 ↔ #247, #245, #54 ;
+  - #264 → M37, M38 ;
+  - les listes antérieures (historique, parties N, M, L, K) qui ne sont ni levées ni transformées.
+
+#### 4. Décisions du mainteneur (extrait : sous-section P609, avec les points ouverts du rang 0)
+
+##### Décisions P609 et suivantes (point d'étape après la fusion de la PR #279, rang 0 de la ligne 16 quinquies), 21/12/2026
+
+Source : **questionnaires de séance du 21/12/2026** (deux formulaires, Q1 à Q4 puis Q5 et Q6 ; questions de la session, réponses du mainteneur relevées mot pour mot), sur le point d'étape d'`architect` du même jour. Chaque réponse suit la recommandation d'`architect`.
+- **P609** (Q1) : question « Ordre des deux prochaines branches après la ligne 16 quater (fusionnée, e5cbb22) : architect recommande d'ouvrir J3-g2a3 « suites du script et empreintes LAPACK », déjà entièrement instruite, puis J3-g1 « chemin chaud » juste après, sans autre ligne entre les deux. Les préalables de J3-g1 (P419, #229) s'instruiraient hors branche pendant J3-g2a3. Quelle branche ouvrir maintenant ? » ; réponse « **J3-g2a3 d'abord (Recommandé)** ». Effet : ligne 16 quinquies, `claude/j3-g2a3-suites-du-script-et-empreintes`, créée le 21/12/2026 depuis `main` = `e5cbb22` (§ 1) ; J3-g1 juste après elle, sans ligne intercalée hors correctif rapide (§ 2) ; préalables de J3-g1 instruits hors branche pendant la ligne 16 quinquies (P612, P613).
+- **P610** (Q2) : question « Périmètre et ordre de J3-g2a3 : architect propose #204 (domaine de ζ, option A de P602), puis #205 et #206 (gardes de superneutralite), puis #253 (compositions de G_r et Γ̄, avec un écart possible d'un ulp et un tableau avant / après) et enfin #277 (empreintes LAPACK, republiées une seule fois). Le rang 1 serait une lecture des experts avant le code, et vous viseriez la règle des deux outils de #277. Quel choix ? » ; réponse « **Tel quel (Recommandé)** ». Effet : périmètre fermé #204, #205, #206, #253, #277, rangs 1 à 5 dans cet ordre (§ 1) ; lectures de `macro` (#253) et de `monnaie` (#277) avant tout code ; visa du mainteneur sur la règle des deux outils de #277 avant le rang 5, puis sur les empreintes republiées une seule fois (rang 5, précédent P586).
+- **P611** (Q3) : question « Que faire de l'issue #280 : chiffres publiés de l'instabilité 18 non reproduits à la calibration en vigueur, et levier sur p K^vol stable au socle ? » ; réponse « **Instruire hors branche (Recommandé)** ». Effet : instruction dès le 21/12/2026, `macro` pilote, `monnaie` consulté, lancée par la session (§ 8) ; republication en J3-g2b, avec #189 (§ 2) ; question au mainteneur, sur l'avis des experts : la mesure est-elle un fait nouveau au regard de M28 ? ; #253 précède la republication (même outil, `outils/contre_epreuve_financement.py`).
+- **P612** (Q4) : question « Que faire de la classe « famille de #195 » de classer_l_arret (P419, préalable de J3-g1), qui n'a vu aucun arrêt depuis M35 ? » ; réponse « **La maintenir (Recommandé)** ». Effet : P419 tranchée ; la classe reste, comme classe de garde ; une note datée dans la docstring de `classer_l_arret` le dit (aucun arrêt de cette famille depuis M35), à écrire en J3-g1 ; aucun résultat ne change.
+- **P613** (Q5) : question « Faut-il faire confirmer dès maintenant, hors branche, l'option (ii) de #229 (hypothèse ε < 1 de la tolérance du noyau, préalable de J3-g1) par macro-approfondi ? L'option (ii) restreint le domaine d'un paramètre typé du noyau (ADR 0017, M35), ce qui touche un contrat partagé. » ; réponse « **Oui, maintenant (Recommandé)** ». Effet : consultation de `macro-approfondi` (Opus, effort `high`) lancée hors branche par la session le 21/12/2026 (§ 8) ; l'option retenue revient au mainteneur, sur cet avis, avant J3-g1 ; si l'option (ii) est retenue, l'ADR 0017 est annoté (contrat partagé).
+- **P614** (Q6) : question « La fragilité d'arrondi signalée par P608 (valeur 0,997445 de la maquette conjointe, sensible au dernier chiffre de LAPACK) entre-t-elle dans le périmètre de #277 (empreintes normalisées) ? » ; réponse « **Non, constat sans action (Recommandé)** ». Effet : hors du périmètre de #277 ; le constat reste consigné (P608, commentaire 7911289078 sur #277) ; aucune règle d'empreinte nouvelle pour la sortie de la maquette dans la ligne 16 quinquies.
+
+**Points ouverts au 21/12/2026, rang 0 de la ligne 16 quinquies** :
+- instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
+- correctif rapide de #216, point 1 (P598) : fait, `c9e1dfa` (`CLAUDE.md`, règle « Mots-clés de fermeture dans le seul corps de PR »), branche temporaire `claude/laughing-gates-2masxb`, PR #281 vers `main`, sans fermeture (#216 reste ouverte) ; non fusionnée au 21/12/2026 ; à sa fusion, `main` est fusionnée dans la branche de travail ;
+- #280 : instruction hors branche en cours (`macro`, `monnaie`, P611), puis question M28 au mainteneur ;
+- préalables de J3-g1 :
+  - P419 tranchée par P612 ; note datée de la docstring à écrire en J3-g1 ;
+  - #229 : consultation de `macro-approfondi` en cours (P613), puis décision du mainteneur ;
+  - annotations de l'ADR 0014 (#159, #161) ;
+  - redécoupage au point d'étape qui la précède ;
+- reportés : « 2,63 % au tour 2 401 » (#273).
+
+
 ## Partie M : fiche de la ligne 16 ter à sa fusion et extraits de la tête, copiés le 21/12/2026 (point d'étape après la fusion de la PR #276, rang 0 de la ligne 16 quater), figés
 
 Texte copié sans modification depuis `git show 09c6913:docs/feuille-de-route.md` (commit de fusion de la PR #276), pour ramener la tête sous son plafond de 60 ko (P76, P570) ; copie faite par `architect` au rang 0 de la ligne 16 quater, sur autorisation de la session (P597). Les renvois « § 1 » à « § 8 », « ci-dessus » et « ci-dessous » de ces extraits se lisent dans la tête à `09c6913`. Les numéros M-n et P-n restent stables.

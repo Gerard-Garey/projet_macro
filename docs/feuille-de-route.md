@@ -2,11 +2,11 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à L et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 21/12/2026, rang 0 de la ligne 16 quinquies (`architect`, point d'étape du 21/12/2026 après la fusion de la PR #279), branche à `e5cbb22` (création), PR brouillon #282 : plan au § 1, **P609 à P614** (§ 4). `main` = `e5cbb22` (§ 7). Précédentes : rang 8 de la ligne 16 quater, texte à `e5cbb22` ; tête condensée au rang 0 (P76, P570) : historique, partie N ; antérieures : parties N à A.
+**Dernière mise à jour** : 21/12/2026, décisions **P615 à P618** (§ 4 ; `architect`, après P614 : #229, #283, #280 et M28, colonne « Publié »), branche à `806a8b5`, PR brouillon #282. `main` = `681a9af` (fusion de la PR #281, correctif rapide ; § 4, points ouverts). Précédentes : rang 0 de la ligne 16 quinquies (point d'étape après la fusion de la PR #279, P609 à P614), texte à `806a8b5` ; rang 8 de la ligne 16 quater, texte à `e5cbb22` ; tête condensée au rang 0 (P76, P570) : historique, partie N ; antérieures : parties N à A.
 
 ## 1. Branche de travail en cours
 
-**Ligne 16 quinquies, J3-g2a3 « suites du script et empreintes LAPACK »** : `claude/j3-g2a3-suites-du-script-et-empreintes`, créée le 21/12/2026 par la session depuis `main` = `e5cbb22` (fusion de la PR #279) ; PR brouillon #282. Plan : point d'étape d'`architect` du 21/12/2026 ; ordre et périmètre approuvés par le mainteneur (**P609, P610**). La ligne passe avant J3-g1 (P609). Pendant ce temps, les préalables de J3-g1 s'instruisent hors branche : P419 (P612) et #229 (P613). Ligne 16 quater, fusionnée : § 7 ; sa fiche à la fusion : historique, partie N.
+**Ligne 16 quinquies, J3-g2a3 « suites du script et empreintes LAPACK »** : `claude/j3-g2a3-suites-du-script-et-empreintes`, créée le 21/12/2026 par la session depuis `main` = `e5cbb22` (fusion de la PR #279) ; PR brouillon #282. Plan : point d'étape d'`architect` du 21/12/2026 ; ordre et périmètre approuvés par le mainteneur (**P609, P610**). La ligne passe avant J3-g1 (P609). Pendant ce temps, les préalables de J3-g1 s'instruisent hors branche : P419 (P612) et #229 (P613), tranchés (P612, P615). Ligne 16 quater, fusionnée : § 7 ; sa fiche à la fusion : historique, partie N.
 
 **Périmètre**, fermé, cinq issues, dans cet ordre ; dans le corps de la PR, une ligne `Closes` par issue :
 - **#204** (`Calculs.r_alpha`, `mesure_alpha` : domaine ]0 ; 1 000] déclaré pour les seules mesures de sensibilité ; option A de P602) : `Closes` ;
@@ -16,8 +16,9 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 - **#277** (empreinte normalisée des grandeurs LAPACK de `trajectoires_apres_choc.py` et de `mesures_de_linearisation.py` ; règle R271 étendue de P603 dans `mesures_longues.py`) : `Closes`.
 
 Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. **Hors périmètre** :
-- #280 (instruction hors branche, P611 ; republication en J3-g2b) ;
-- J3-g1 (§ 2) ; P419 et #229, instruits hors branche ;
+- #280 (instruite hors branche, P611 ; M28 maintenue, P617 ; republication en J3-g2b, avec la colonne « Publié », P618) ;
+- J3-g1 (§ 2) ; P419 et #229, tranchées hors branche (P612, P615) ;
+- #283 (née de #229, P616 ; à rattacher au prochain point d'étape) ;
 - #179, #177, #189, #216 point 2, #254 (J3-g2b) ;
 - #216 point 1 (correctif rapide hors branche, P598 : PR #281) ;
 - #272 (hors branche, échec attendu) ;
@@ -119,7 +120,7 @@ Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. 
 - `mesures_longues.py` : environ 877 s par exécution, deux exécutions ;
 - #253 touche `contre_epreuve_financement.py`, que #280 republiera ensuite (J3-g2b).
 
-**Escalades, relances et arrêts** (détail : lignes de la PR) : rang 0 par `architect` (Opus, effort `medium`), point d'étape hors branche le 21/12/2026 (§ 8), puis écriture du rang 0 sur la branche ; instructions hors branche de #280 (`macro`, P611) et de #229 (`macro-approfondi`, P613) lancées par la session le 21/12/2026 (§ 8). Compteur Fable : 0 sur 3.
+**Escalades, relances et arrêts** (détail : lignes de la PR) : rang 0 par `architect` (Opus, effort `medium`), point d'étape hors branche le 21/12/2026 (§ 8), puis écriture du rang 0 sur la branche ; instructions hors branche de #280 (`macro`, P611 ; `monnaie-approfondi` consulté) et de #229 (`macro-approfondi`, P613), lancées et rendues le 21/12/2026 (§ 8), tranchées par P615 à P618. Compteur Fable : 0 sur 3.
 
 ## 2. Branches suivantes
 
@@ -130,8 +131,8 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
 | 16 quinquies | J3-g2a3 « suites du script et empreintes LAPACK », `claude/j3-g2a3-suites-du-script-et-empreintes`, **en cours depuis le 21/12/2026** (plan au § 1 ; P609, P610) | #204, #205, #206, #253, #277 (chacune `Closes`) | Fin de J3-g2a, avant J3-g1 (P609). Motifs : même module (`outils/etat_stationnaire.py` : #204, #205, #206, #253) ; une seule republication des empreintes LAPACK, sur l'état final des outils (P598 ; R271 étendue, P603). Moteur inchangé. |
-| 17 | J3-g1 « chemin chaud » | #110, #159, #160, #161, #156, #220 (P385), #228, #229 (P418), #250 (P497) | **Après la ligne 16 quinquies, sans ligne intercalée hors correctif rapide (P609).** Forme du code sans changement de résultat (critère « identique au bit ») ; avant G1. Point 1 de #110 fait (P455). Préalables instruits hors branche pendant la ligne 16 quinquies : P419 tranchée (P612 : classe maintenue, note datée dans la docstring de `classer_l_arret`, à écrire en J3-g1) ; #229, option (ii) soumise à `macro-approfondi` (P418, P613). Annotations de l'ADR 0014 avant le code de #159 et #161 (grandeurs d'ouverture, contrat partagé) : `architect`, au rang 0. Redécoupage au point d'étape qui la précède (proposition du 20/12/2026 : J3-g1a, #156, #159, #160, #161 ; J3-g1b, #110, #228, #220, #250, #229). |
-| 18 | J3-g2b « budget, références, passage » | G1 (à rédiger), références et `outils/regenerer_references.py` (à rédiger), #179, #177, #189 (P300), #216 point 2 (P598), #280 (P611) ; #254 au passage du J3 (P520) | Dix exécutions, premières références, passage de J3. #280 avec #189 (même outil, `outils/maquette_conjointe.py`), après son instruction hors branche. Liste indicative, à redécouper au point d'étape qui la précède. |
+| 17 | J3-g1 « chemin chaud » | #110, #159, #160, #161, #156, #220 (P385), #228, #229 (P418, P615), #250 (P497) | **Après la ligne 16 quinquies, sans ligne intercalée hors correctif rapide (P609).** Forme du code sans changement de résultat (critère « identique au bit ») ; avant G1. Point 1 de #110 fait (P455). Préalables instruits hors branche pendant la ligne 16 quinquies : P419 tranchée (P612 : classe maintenue, note datée dans la docstring de `classer_l_arret`, à écrire en J3-g1) ; #229 tranchée (P615, option (ii-b) : 0 < ε < 1, domaine déclaré sur le paramètre typé `TOLERANCE_IDENTITE_PAS` et vérifié par le noyau à chaque ouverture, `_verifier_tolerance` ; commits `code:` et `tests:` en J3-g1b, aucun changement de résultat ; annotation datée de l'ADR 0017, section III, point 13, par `architect` au rang 0 de J3-g1, avec celle de l'ADR 0014 si elle est retenue ; spécification au passage de `docwriter` ; `CONTEXT.md`, « Tolérance ε » ; corps de #229 à corriger). Annotations de l'ADR 0014 avant le code de #159 et #161 (grandeurs d'ouverture, contrat partagé) : `architect`, au rang 0. Redécoupage au point d'étape qui la précède (proposition du 20/12/2026 : J3-g1a, #156, #159, #160, #161 ; J3-g1b, #110, #228, #220, #250, #229 (ii-b, P615)). |
+| 18 | J3-g2b « budget, références, passage » | G1 (à rédiger), références et `outils/regenerer_references.py` (à rédiger), #179, #177, #189 (P300), #216 point 2 (P598), #280 (P611, P617, P618) ; #254 au passage du J3 (P520) | Dix exécutions, premières références, passage de J3. #280 avec #189 (même outil, `outils/maquette_conjointe.py`), après #253 : M28 maintenue, motif précisé de façon prospective, texte amendé de `monnaie` (P617, § 4) ; republication de `tab:instabilites` ligne 18 et de `sec:ecartees`, tableau avant / après, visa et relecture de `macro` ; colonne « Publié » de `outils/contre_epreuve_financement.py` requalifiée, commit `code:` avec #280 (P618). Liste indicative, à redécouper au point d'étape qui la précède. |
 
 **J4, ligne « refus typés hors du sentier »** (P316), indicative : #194, #197, #199, #201, #202 et Q-a ; #226 et #227 après leur instruction hors branche (P418). **J4, scénarios appariés** : #269 (partie J4 de #88, P564) avec #56 et #89 ; #273 (mémoire du taux neutre, P575, P580).
 
@@ -141,7 +142,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 
 ## 3. Issues hors plan
 
-*Relevé du 21/12/2026, point d'étape après la fusion de la PR #279* : **76 issues ouvertes** (`gh api --paginate "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR, `architect`, 21/12/2026). Ce sont les 80 du relevé précédent, moins #275, #192, #262, #278 et #207, fermées par la fusion de la PR #279 (12:45:03 à 12:45:05 UTC), et elles seules (`gh api "repos/…/issues?state=closed&since=2026-12-21T09:30:00Z"` ne rend que ces cinq, plus la PR #279), plus #280, créée le 21/12/2026 sur accord du mainteneur (P605). Aucune PR ouverte au relevé ; depuis, la PR #281 (correctif rapide de #216, point 1) et la PR brouillon #282 de la ligne 16 quinquies. Relevés antérieurs, lignes des issues fermées et remarques entières : historique, partie N, complément du 21/12/2026, § 3, puis partie M. Remarques condensées ci-dessous.
+*Relevé du 21/12/2026, après P618* : **77 issues ouvertes** (`gh api --paginate "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR, `architect`) : les 76 du rang 0, plus #283 (P616) ; aucune fermée depuis (`issues?state=closed&since=2026-12-21T12:00:00Z` : les cinq de la PR #279, et les PR #279 et #281). PR ouverte : #282 seule. Relevé du rang 0 : historique, partie N, complément du 21/12/2026, après P618, § 3 ; relevés antérieurs et remarques entières : partie N, complément du 21/12/2026, § 3, puis partie M. Remarques condensées ci-dessous.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -182,7 +183,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 | #223 | Bloc 8 : taux directeur négatif durable ; plancher (P181) | avant J4 (P398) | ↔ #88 (point 2), #81, #248 |
 | #224 | Bloc 9 : priorité de caisse effective | avant J6 (P399) | `macro` pilote ; restitution par #82 |
 | #226, #227 | Résolveur sous E8 RD ; identité cumulée sur son incrément | instruction hors branche, puis J4, « refus typés » (P418) | #226 : `monnaie` ; #227 : `macro`, option (i) ou (ii) |
-| #228, #229 | Coût du noyau seul en CI ; hypothèse ε < 1 | J3-g1 (P418) | #229 : option (ii) soumise à `macro-approfondi` hors branche (P613, en cours) ; (ii) change le domaine d'un paramètre typé |
+| #228, #229 | Coût du noyau seul en CI ; hypothèse ε < 1 | J3-g1 (P418) ; #229 en J3-g1b (P615) | #229 : option (ii-b) retenue (P615) : 0 < ε < 1, paramètre typé et noyau ; aucun résultat ne change ; contrat partagé (ADR 0017 annotée en J3-g1) ; corps de l'issue à corriger ; #229 ↔ #283 |
 | #238 | Fiches : lignes qui disent « maquette » sans la nommer | hors plan : relecture intégrale avant le J4 (P452) | créée contre la recommandation d'`architect` |
 | #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | avec #263 |
@@ -200,41 +201,27 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 | #272 | Ligne 4 de I1 : cycle des stocks à prix figé de 111,5 tours (non tenu) | hors branche, échec attendu ; écho au J4 avec `jeu` (P575) | née de #267 ; empreinte citée `d024a746…` → `73081702…`, commentaire 7907173332 (P600) |
 | #273 | Mémoire du taux neutre retenu par la règle | J4 (P575) | points 4 à 7 de `jeu` (P580) ; P578 |
 | #277 | Empreinte normalisée des grandeurs LAPACK (portée de P569) | **ligne 16 quinquies, `Closes`** (P610) | R271 étendue visée (P603) ; P608 : constat sans action (P614) |
-| #280 | Instabilité 18 : chiffres de `50daa4c` non reproduits à T1 ; levier sur p K^vol stable au socle (0,9971) | instruction hors branche (`macro` pilote, `monnaie`, en cours), puis J3-g2b avec #189 (P611) | P605, P606 ; question « fait nouveau au regard de M28 ? » au mainteneur, sur l'avis des experts ; après #253 (`contre_epreuve_financement.py`) |
+| #280 | Instabilité 18 : chiffres de `50daa4c` non reproduits à T1 ; levier sur p K^vol stable au socle (0,9968 à 0,9980) | J3-g2b avec #189 (P611), après #253 | instruite hors branche (`macro` pilote, `monnaie-approfondi`) ; pas de fait nouveau, M28 maintenue, motif précisé (P617) ; colonne « Publié » requalifiée (P618) ; visa de `macro` |
+| #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | à rattacher au prochain point d'étape (`needs-triage`) | née de l'avis de `macro-approfondi` sur #229 (P616) ; aucune trajectoire ne change ; la spécification admet deux lectures ; #229 ↔ #283 |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
-**Dépendances, mise à jour du 21/12/2026** (point d'étape après la fusion de la PR #279) :
-- **levées** par la fusion de la PR #279 (`e5cbb22`) :
-  - #192 → #262 (même fichier) ;
-  - #275 (rang 1) → rang 6 ;
-  - ligne 16 quater → J3-g1, remplacée ci-dessous.
-- **transformées** :
-  - #262 ↔ #189 devient « relevé de #262 dans la maquette ↔ #189 » ;
-  - #253, #204, #205, #206, #277 → une seule republication (P598) devient « #277 au dernier rang de la ligne 16 quinquies ».
+**Dépendances, mise à jour du 21/12/2026, après P618** (celles du rang 0, avec les levées et transformées par la PR #279 : historique, partie N, complément du 21/12/2026, après P618, § 3) :
+- **levée** : #280 ↔ M28, par P617 (M28 maintenue) ;
+- **transformée** : P419 et #229 → J3-g1 devient « #229 → J3-g1b (P615) » ;
 - **ajoutées** :
+  - #229 ↔ #283 (domaines de la table du cadre ; P616) ;
+  - annotation de l'ADR 0017 (P615) → code de #229 ;
+- **en vigueur depuis le rang 0** :
   - ligne 16 quinquies → J3-g1 (P609) ;
   - #204 → #205 → #206 (même chemin, `mesure_alpha` sous `superneutralite`) ;
   - rangs 2 à 4 → #277 (empreintes sur l'état final des outils) ;
-  - #253 → #280 (`outils/contre_epreuve_financement.py`, `outils/maquette_conjointe.py`) ;
+  - #253 → #280 et colonne « Publié » (P618) (`outils/contre_epreuve_financement.py`, `outils/maquette_conjointe.py`) ;
   - #280 → J3-g2b, avec #189 (P611) ;
-  - #280 ↔ M28 (question au mainteneur) ;
-  - P419 (P612) et #229 (P613) → J3-g1 ;
   - annotations de l'ADR 0014 → #159, #161 ;
   - P608 ↔ #277 (constat sans action, P614) ;
-  - fusion de la PR #281 → fusion de `main` dans la branche de travail.
-- **maintenues** :
-  - #216 point 2 ↔ #179 ;
-  - #277 ↔ #179 ;
-  - #277 ↔ P569 ;
-  - #88 → #269 → #89 ;
-  - #88 (point 2) ↔ #223 ;
-  - #267 ↔ #56 ;
-  - #263 → #266 ;
-  - #266 ↔ #80 ;
-  - #263 ↔ #247, #245, #54 ;
-  - #264 → M37, M38 ;
-  - les listes antérieures (historique, parties N, M, L, K) qui ne sont ni levées ni transformées.
+  - fusion de la PR #281 (`681a9af`) → fusion de `main` dans la branche de travail ;
+- **maintenues** : #216 point 2 ↔ #179 ; #277 ↔ #179 ; #277 ↔ P569 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties N, M, L, K) qui ne sont ni levées ni transformées.
 
 ## 4. Décisions du mainteneur
 
@@ -269,7 +256,7 @@ M1 à M36, arrêtées du 29/09/2026 au 30/11/2026 : **texte intégral, qui fait 
 | M25 | 03/10/2026 | Travail et salaires : option C ; conversion géométrique (G) | `docs/blocs/travail.md` § 8 ; ADR 0008, I |
 | M26 | 03/10/2026 | Prix : option M, coût unitaire majoré ; P_t lecture (c) | `docs/blocs/prix.md` § 8 ; ADR 0008, II |
 | M27 | 03/10/2026 | Ménages : option C, cible de richesse | `docs/blocs/menages.md` § 8 |
-| M28 | 03/10/2026 | Investissement : option S-ζ, règle de financement F | `docs/blocs/investissement.md` § 8 |
+| M28 | 03/10/2026 | Investissement : option S-ζ, règle de financement F | `docs/blocs/investissement.md` § 8 ; motif précisé de façon prospective par P617 (21/12/2026) |
 | M29 | 03/10/2026 | Contrat des phases : écritures d'état en phase 9 | ADR 0009 |
 | M30 | 03/10/2026 | Cible π\*_t variable d'état ; facteur Γ^e | ADR 0010 |
 | M31 | 04/10/2026 | Banque commerciale : option C | `docs/blocs/banque.md` § 8 |
@@ -337,24 +324,33 @@ Texte : historique, partie N, complément du 21/12/2026, § 4 (copié sans modif
 - P607 : décalage de la maquette accepté, `279626d1…` ;
 - P608 : fragilité d'arrondi signalée sur #277.
 
-### Décisions P609 et suivantes (point d'étape après la fusion de la PR #279, rang 0 de la ligne 16 quinquies), 21/12/2026
+### Décisions P609 à P614 (point d'étape après la fusion de la PR #279, rang 0 de la ligne 16 quinquies), 21/12/2026 (index)
 
-Source : **questionnaires de séance du 21/12/2026** (deux formulaires, Q1 à Q4 puis Q5 et Q6 ; questions de la session, réponses du mainteneur relevées mot pour mot), sur le point d'étape d'`architect` du même jour. Chaque réponse suit la recommandation d'`architect`.
-- **P609** (Q1) : question « Ordre des deux prochaines branches après la ligne 16 quater (fusionnée, e5cbb22) : architect recommande d'ouvrir J3-g2a3 « suites du script et empreintes LAPACK », déjà entièrement instruite, puis J3-g1 « chemin chaud » juste après, sans autre ligne entre les deux. Les préalables de J3-g1 (P419, #229) s'instruiraient hors branche pendant J3-g2a3. Quelle branche ouvrir maintenant ? » ; réponse « **J3-g2a3 d'abord (Recommandé)** ». Effet : ligne 16 quinquies, `claude/j3-g2a3-suites-du-script-et-empreintes`, créée le 21/12/2026 depuis `main` = `e5cbb22` (§ 1) ; J3-g1 juste après elle, sans ligne intercalée hors correctif rapide (§ 2) ; préalables de J3-g1 instruits hors branche pendant la ligne 16 quinquies (P612, P613).
-- **P610** (Q2) : question « Périmètre et ordre de J3-g2a3 : architect propose #204 (domaine de ζ, option A de P602), puis #205 et #206 (gardes de superneutralite), puis #253 (compositions de G_r et Γ̄, avec un écart possible d'un ulp et un tableau avant / après) et enfin #277 (empreintes LAPACK, republiées une seule fois). Le rang 1 serait une lecture des experts avant le code, et vous viseriez la règle des deux outils de #277. Quel choix ? » ; réponse « **Tel quel (Recommandé)** ». Effet : périmètre fermé #204, #205, #206, #253, #277, rangs 1 à 5 dans cet ordre (§ 1) ; lectures de `macro` (#253) et de `monnaie` (#277) avant tout code ; visa du mainteneur sur la règle des deux outils de #277 avant le rang 5, puis sur les empreintes republiées une seule fois (rang 5, précédent P586).
-- **P611** (Q3) : question « Que faire de l'issue #280 : chiffres publiés de l'instabilité 18 non reproduits à la calibration en vigueur, et levier sur p K^vol stable au socle ? » ; réponse « **Instruire hors branche (Recommandé)** ». Effet : instruction dès le 21/12/2026, `macro` pilote, `monnaie` consulté, lancée par la session (§ 8) ; republication en J3-g2b, avec #189 (§ 2) ; question au mainteneur, sur l'avis des experts : la mesure est-elle un fait nouveau au regard de M28 ? ; #253 précède la republication (même outil, `outils/contre_epreuve_financement.py`).
-- **P612** (Q4) : question « Que faire de la classe « famille de #195 » de classer_l_arret (P419, préalable de J3-g1), qui n'a vu aucun arrêt depuis M35 ? » ; réponse « **La maintenir (Recommandé)** ». Effet : P419 tranchée ; la classe reste, comme classe de garde ; une note datée dans la docstring de `classer_l_arret` le dit (aucun arrêt de cette famille depuis M35), à écrire en J3-g1 ; aucun résultat ne change.
-- **P613** (Q5) : question « Faut-il faire confirmer dès maintenant, hors branche, l'option (ii) de #229 (hypothèse ε < 1 de la tolérance du noyau, préalable de J3-g1) par macro-approfondi ? L'option (ii) restreint le domaine d'un paramètre typé du noyau (ADR 0017, M35), ce qui touche un contrat partagé. » ; réponse « **Oui, maintenant (Recommandé)** ». Effet : consultation de `macro-approfondi` (Opus, effort `high`) lancée hors branche par la session le 21/12/2026 (§ 8) ; l'option retenue revient au mainteneur, sur cet avis, avant J3-g1 ; si l'option (ii) est retenue, l'ADR 0017 est annoté (contrat partagé).
-- **P614** (Q6) : question « La fragilité d'arrondi signalée par P608 (valeur 0,997445 de la maquette conjointe, sensible au dernier chiffre de LAPACK) entre-t-elle dans le périmètre de #277 (empreintes normalisées) ? » ; réponse « **Non, constat sans action (Recommandé)** ». Effet : hors du périmètre de #277 ; le constat reste consigné (P608, commentaire 7911289078 sur #277) ; aucune règle d'empreinte nouvelle pour la sortie de la maquette dans la ligne 16 quinquies.
+Texte : historique, partie N, complément du 21/12/2026, après P618, § 4 (copié sans modification de la tête à `806a8b5`, avec les points ouverts du rang 0), en vigueur. Rappels :
+- P609 : J3-g2a3 avant J3-g1, sans ligne intercalée ;
+- P610 : périmètre et ordre de la ligne 16 quinquies ; visas de la règle des deux outils et des empreintes de #277 ;
+- P611 : #280 instruite hors branche, republication en J3-g2b ;
+- P612 : P419, classe « famille de #195 » maintenue, note datée en J3-g1 ;
+- P613 : #229, option (ii) soumise à `macro-approfondi` ;
+- P614 : P608 hors de #277, constat sans action.
 
-**Points ouverts au 21/12/2026, rang 0 de la ligne 16 quinquies** :
+### Décisions P615 et suivantes (après P614, instructions hors branche de #229 et de #280), 21/12/2026
+
+Source : **questionnaires de séance du 21/12/2026, après P614** (deux formulaires, Q7 et Q8 puis Q9 et Q10 ; questions de la session, réponses du mainteneur relevées mot pour mot), sur les avis rendus hors branche (§ 8) : `macro-approfondi` (#229), `macro` pilote et `monnaie-approfondi` (#280). Chaque réponse suit la recommandation.
+- **P615** (Q7, #229) : question « #229 (préalable de J3-g1) : macro-approfondi confirme l'option (ii). Avec ε ≥ 1, la tolérance du noyau ε·S déborde vers l'infini et le noyau accepte alors un résidu infini, y compris au contrôle de caisse (mesuré). Aucune valeur ≥ 1 n'est utilisée dans le dépôt : aucun résultat ne change, pour un coût mesuré d'environ +73 ns par pas. Quel domaine retenir pour ε, et où le vérifier ? » ; réponse « **(ii-b) 0<ε<1, paramètre + noyau (Recommandé)** ». Effet : domaine 0 < ε < 1 (forme stricte, lettre de P418) déclaré sur le paramètre typé (`src/nations/moteur/parametres/cadre.py:48-52`) et vérifié par le noyau à chaque ouverture (`_verifier_tolerance`, `src/nations/noyau/grand_livre.py:217-223`) ; commits `code:` et `tests:` en J3-g1b, aucun changement de résultat ; annotation datée de l'ADR 0017 (section III, point 13) par `architect` en J3-g1 ; spécification au passage de `docwriter` (l. 3827, l. 3864, encadrés de `eq:noyau-tolerance-pas` et `eq:noyau-caisse-nette`) ; `CONTEXT.md`, « Tolérance ε » ; corps de #229 à corriger : (ii) demande code, tests et spécification. Constats de l'avis (sondes hors dépôt) : avec ε ≥ 1, ε·S vaut l'infini et `dans_la_tolerance` accepte un résidu infini, contrôle de caisse compris ; condition exacte ε ≤ 1 ; valeurs de ε en usage 1e−12 et 1e−6, aucune ≥ 1 ; +73 ns par ouverture de pas, hors plateforme de référence.
+- **P616** (Q8) : question « macro propose une issue hors périmètre : « Table du cadre : domaines non vérifiés à la construction d'un Cadre varié » (needs-triage) […] Faut-il la créer ? » ; réponse « **Créer l'issue (Recommandé)** ». Effet : #283 créée le 21/12/2026 par la session (`needs-triage`), à rattacher au prochain point d'étape ; lien avec #229 (§ 3).
+- **P617** (Q9, #280, M28) : question « #280 et M28 : à la calibration en vigueur T1, le levier sur p K^vol est stable au socle (0,9968 à 0,9980), mais reste explosif dans la boucle de la fiche à taux exogène (1,0034 à 1,0049). Les dépôts sur les ventes du pas restent explosifs (1,38 à 1,58). La stabilité au socle tient à l'impôt des ménages τ_H et aux fonds propres retenus par la banque ϑ, et elle cède pour λ_w au-dessus de 0,62 par an. macro et monnaie lisent P606 « sur le fond » (L2) : ce n'est pas un fait nouveau. Quelle option retenez-vous ? » ; réponse « **A : M28 maintenue (Recommandé)** ». Effet : lecture L2 de P606, pas de réouverture de M28 ; motif précisé de façon prospective (ancien texte barré, précédent P276), texte amendé de `monnaie` : « ~~explosif dans la boucle de la fiche et au socle sous la règle de taux~~ ; à la table T1 (M34, λ_e de M38), le levier sur p K^vol reste explosif dans la boucle de la fiche à taux exogène, configuration de la décision (1,0034 à 1,0049, paire complexe de période 212 à 220 pas) ; il y est stable si π^e est tenue à la cible (0,9969 à 0,9992), et à la frontière de stabilité sous la règle de taux (0,9993 à 1,0004, au-dessus de 1 en régime de baisse à λ_ti × 2 seulement). Il est stable au socle (0,9968 à 0,9980) ; à taux exogène, sa racine dominante y est celle de F. Cette stabilité tient à deux fuites absentes de la boucle de la fiche, l'impôt des ménages (τ_H) et les fonds propres retenus par la banque (ϑ), dont chacune suffit, et dépend de λ_w (explosif au-delà de 0,62 à 0,82 par an), de ν_H (en deçà de 0,60 à 0,70 an) et de λ_H (en deçà de 0,22 à 0,23 par an, taux exogène), alors que F est stable sur ces plages. Le levier n'est stable nulle part où F ne l'est pas, et son rayon au socle diffère de celui de F de moins de 6·10⁻⁴. Le motif de M28 tient : le levier ne garantit pas la stabilité. Les dépôts sur les ventes du pas restent explosifs (1,38 à 1,58). » Republication en J3-g2b, après #253 : `tab:instabilites` ligne 18, `sec:ecartees` (nouvelles plages ; « mêmes conditions » 1,003630–1,003761 / 1,435294 / 1,388115 ; F 0,997904 / 0,997961 ; commande citée ; motif), journal `sec:changements-v3x`, annotation datée d'`investissement.md` § 3.N, `outils/maquette_conjointe.py` relié à la ligne 18 (chiffres `instabilite18.*`) ; tableau avant / après, lignes remesurées, expliquées par T1 (λ_w bascule le levier au socle ; ν_H baisse les dépôts ; λ_e en sens contraire ; BC2 en log, environ 2e−4 sous la règle) ; visa de `macro` (chiffres de maquette). Ces chiffres sont des constats d'instruction, mesurés sans critère écrit avant l'essai, à remesurer en J3-g2b. Désaccord factuel de `monnaie` avec `macro` (écart levier − F de −2,5e−4 à +5,9e−4 ; « racine dominante celle de F » vraie à taux exogène seulement) intégré au texte ; relecture de `macro` en J3-g2b.
+- **P618** (Q10, colonne « Publié ») : question « Colonne « Publié » de outils/contre_epreuve_financement.py (#66) : elle compare aussi les lignes « socle » à des valeurs de la fiche, que ni la fiche ni la spécification n'ont jamais publiées pour le socle. Que faire en J3-g2b ? » ; réponse « **Requalifier (Recommandé, monnaie)** ». Effet : colonne gardée pour la seule configuration « fiche », étiquetée « fiche § 3.N, calibration indicative » ; aucune valeur publiée sur les lignes « socle » ; `sec:ecartees` retiré des sources de ces lignes (`outils/contre_epreuve_financement.py:720-735`) ; seul `outils/maquette_conjointe.py` relié au texte en vigueur ; commit `code:` en J3-g2b, avec #280.
+
+**Points ouverts au 21/12/2026, après P618** :
 - instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
-- correctif rapide de #216, point 1 (P598) : fait, `c9e1dfa` (`CLAUDE.md`, règle « Mots-clés de fermeture dans le seul corps de PR »), branche temporaire `claude/laughing-gates-2masxb`, PR #281 vers `main`, sans fermeture (#216 reste ouverte) ; non fusionnée au 21/12/2026 ; à sa fusion, `main` est fusionnée dans la branche de travail ;
-- #280 : instruction hors branche en cours (`macro`, `monnaie`, P611), puis question M28 au mainteneur ;
+- correctif rapide de #216, point 1 (P598) : fait, `c9e1dfa` (`CLAUDE.md`, règle « Mots-clés de fermeture dans le seul corps de PR »), branche temporaire `claude/laughing-gates-2masxb`, PR #281 vers `main`, sans fermeture (#216 reste ouverte) ; **fusionnée le 21/12/2026 à 13:37:34 UTC, `681a9af`** ; fusion de `main` dans la branche de travail à faire (`git merge-base --is-ancestor origin/main HEAD` en échec à `806a8b5`) ;
+- #280 : tranchée (P617, P618) ; republication en J3-g2b, après #253 ; relecture de `macro` sur le texte amendé ;
+- #283 : créée (P616), à rattacher au prochain point d'étape ;
 - préalables de J3-g1 :
   - P419 tranchée par P612 ; note datée de la docstring à écrire en J3-g1 ;
-  - #229 : consultation de `macro-approfondi` en cours (P613), puis décision du mainteneur ;
-  - annotations de l'ADR 0014 (#159, #161) ;
+  - #229 : tranchée (P615, option (ii-b)), en J3-g1b ; corps de l'issue à corriger ;
+  - annotations de l'ADR 0014 (#159, #161) et de l'ADR 0017 (P615), au rang 0 de J3-g1 ;
   - redécoupage au point d'étape qui la précède ;
 - reportés : « 2,63 % au tour 2 401 » (#273).
 
@@ -392,7 +388,7 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 | Date | Fiche / modèle / critère déclenché / statut obtenu / suite |
 |---|---|
 | 21/12/2026 | Point d'étape après la fusion de la PR #279 et plan de la ligne 16 quinquies / `architect` / Opus, effort `medium` / point d'étape périodique (routine) ; critères signalés : une ligne placée (J3-g2a3 avant J3-g1), empreintes publiées republiées (#277), contrat partagé à venir en J3-g1 (#229 (ii), #159, #161) ; seuil du § 4.3 non atteint (J3-g1 non redécoupée) / `revue requise`, P609 à P614 rendues le jour même (questionnaires de séance) / Fable 0, reporté sur la ligne 16 quinquies. |
-| 21/12/2026 | Instruction de #280 (instabilité 18 : chiffres de `50daa4c` à republier à T1 ; fait nouveau éventuel au regard de M28) / `macro`, pilote ; `monnaie` consulté / Opus, effort `medium` / question de fond hors branche (P611) / **en cours** (lancée par la session le 21/12/2026) / avis des experts, puis question M28 au mainteneur ; republication en J3-g2b. |
-| 21/12/2026 | Confirmation de l'option (ii) de #229 (hypothèse ε < 1 de la tolérance du noyau, domaine d'un paramètre typé, ADR 0017, M35) / `macro-approfondi` / Opus, effort `high` / contrat partagé (`routage.md` § 4), sur décision du mainteneur (P613) / **en cours** (lancée par la session le 21/12/2026) / décision du mainteneur avant J3-g1. |
+| 21/12/2026 | Instruction de #280 (instabilité 18 : chiffres de `50daa4c` à republier à T1 ; fait nouveau éventuel au regard de M28) / `macro`, pilote ; `monnaie` consulté / Opus, effort `medium` / question de fond hors branche (P611) / `revue requise`, rendue le 21/12/2026 ; consultation de `monnaie-approfondi`, Opus, effort `high` (jugement : validation de plan, deux lectures), `revue requise`, rendue / décisions P617 et P618 ; republication en J3-g2b. |
+| 21/12/2026 | Confirmation de l'option (ii) de #229 (hypothèse ε < 1 de la tolérance du noyau, domaine d'un paramètre typé, ADR 0017, M35) / `macro-approfondi` / Opus, effort `high` / contrat partagé (`routage.md` § 4), sur décision du mainteneur (P613) / `revue requise`, rendue le 21/12/2026 / décisions P615 et P616 ; code et tests en J3-g1b. |
 
-Compteur Fable : ligne 16 quater à sa fusion, **0 sur 3** (handoff `0204eba`) ; ligne 16 quinquies, au 21/12/2026, rang 0 : 0 sur 3.
+Compteur Fable : ligne 16 quater à sa fusion, **0 sur 3** (handoff `0204eba`) ; ligne 16 quinquies, au 21/12/2026, après P618 : 0 sur 3.
