@@ -675,6 +675,8 @@ Sondes du scratchpad, lancées depuis `/home/user/projet_macro` à `708c1aa` (`g
 - **Contrôles.** À ζ = 4, les sondes retrouvent les valeurs publiées : 320 et 31 tours, arrêt au pas 523 ; ρ̂ = 1,001819 ; rayons 1,001818 et 1,011036 ; distributions de main 0,61710 / 0,50480 / 0,36359.
 - Commande type : `uv run python -I <scratchpad>/sondes55/<sonde>.py`. Sorties : `<scratchpad>/sondes55/sortie_*.txt`.
 
+> *Annotation du 21/12/2026 (#207, #185, option (a) de P313 ; décision inchangée).* La sonde `s55.py` comparait les valeurs publiées d'une variante (champ `script`) au moyen de `calculer`. Ce n'est plus possible depuis le commit `f733048` (#185) : `calculer` ne calcule plus ni le relevé des valeurs publiées, ni l'historique, ni la contre-épreuve. Ces trois tables ne sont calculées que par `publier()`, sur la seule table de référence `Parametres()`, qui ne prend pas de table en argument. Mesure à la tête `ea516fa` : `calculer(Parametres())` rend les clés `cf`, `controles`, `declares`, `fermeture`, `grille`, `niveaux`, `nu_g_retenu`, `parametres`, `propositions`, `reference_hors_domaine`, `republication` et `superneutralite`, sans clé `publiees`. Les comptes des § 3.4.2 et 3.4.3 (grille, 185 valeurs publiées en écart sur 449) restent des mesures faites avant #185, non rejouables telles qu'écrites. La grille d'une variante se compare toujours par `calculer`.
+
 #### 3.4.2 `tab:etat-stationnaire` et valeurs résolues B1 à B26
 
 - **Contre l'état à μ̄ = 0,60 (§ 1) : aucune ligne ne change**, à toutes les décimales. Plus grand écart relatif sur toute la grille : 0. Ni ζ, ni κ inchangé n'entrent à Δϱ = 0. **Vérifiée.**
@@ -699,6 +701,8 @@ Explication commune : sous la lecture (α), la cible change et Δϱ ≠ 0 entre 
 **#80 reste en échec attendu** : Δr̄_α = 0,297 point et écart de C/Y_o = 0,631 point, au-dessus du seuil de 0,1 point des deux tests `xfail(strict=True)`. Aucun succès inattendu. **Vérifiée** (valeurs du script ; tests non exécutés à ζ = 8).
 
 **C51 « à ζ calibré »** (P161) : `calculer` ne lève aucun refus à ζ = 8 (ni à 5, 6, 6,28, 8,79, 10, 12,56, 17 ou 20). La racine de la fonction de fermeture est donc unique sur [−60 % ; 100 %], sans pôle, et les trois « racines parasites » restent « aucune ». **Vérifiée sous φ = 1.** Sous φ = 0, la publication des racines n'est **pas mesurée**.
+
+> *Annotation du 21/12/2026 (#207, #185 ; décision inchangée).* Depuis le commit `f733048` (#185), l'absence de refus de `calculer` ne couvre plus que l'unicité de la racine dans le domaine C51 et l'absence de pôle (`racine_unique`, par `superneutralite`). Le refus « plus d'une racine parasite » et la valeur publiée « aucune » (`_racine_parasite`) ne sont plus évalués que par `publier()`, sur la table de référence. Remesuré à la tête `ea516fa` sous φ = 1, en lisant directement `calculer(replace(Parametres(), zeta=z))["superneutralite"]["alpha"][π]["racines"]` : aucun refus aux dix valeurs de ζ, et aucune racine r̄ ≤ −5 % à π = 0, 2 et 10 %. Le constat reste donc vrai, mais il se mesure désormais par cette lecture.
 
 #### 3.4.4 Lignes propres à #55 et à C62
 
@@ -1204,6 +1208,8 @@ Statut : **choix déclaré, source lue, écart de dénominateur contesté** (§ 
 | r̄ = g | r̄ = 0,02 | 37,20 | 2,564 | 0,25894 | 0,89336 | 0,033232 | 0,88302 | 336 | Au-dessus des deux fourchettes lues (FOMC : 1,9 au plus) ; solde primaire stationnaire positif (+0,019 % à 2 %) |
 
 **Variante « écarts longs » (ϖ_D = 0) : l'état de référence existe, le script la refuse.** La marge d'existence est positive aux trois π̄ et aux trois n_a (0,020053 par an à π̄ = 2 %, n_a = 12). Mais `calculer` lève `HorsDomaine` dans `_canal_ecarts_nominaux` (l. 2268), qui force ϖ_L = 0 pour une mesure publiée : avec ϖ_D = 0 aussi, les deux écarts sont nuls et la condition d'existence échoue, comme publié (« avec des écarts nuls, elle échoue »). C'est une limite d'une mesure publiée, pas de l'état. **Vérifiée** (trace d'appel, sonde `wlong.py`). Elle n'est pas proposée.
+
+> *Annotation du 21/12/2026 (#207 ; suite de #185, commit `f733048`, option (a) de P313 ; décision inchangée).* Le refus décrit dans ce paragraphe et la mention « refus du script » du tableau ci-dessus ont été mesurés par `calculer` avant #185, quand il calculait aussi le relevé des valeurs publiées sur la table reçue. Depuis, le relevé, l'historique et la contre-épreuve sont calculés par `publier`, sur la seule table de référence `Parametres()`, et une variante ne peut pas y être soumise. Ainsi, `calculer(replace(Parametres(), varpi_D=0.0))` est admis, sans relevé. Le refus porte désormais sur la seule mesure, quand on l'appelle sur la variante : `_canal_ecarts_nominaux` (aujourd'hui l. 2465 d'`outils/etat_stationnaire.py`) y lève toujours `HorsDomaine` sur la condition d'existence du dividende de la banque (n_a Π^Bk − n_a γ̄ E^Bk = −0,0101 < 0). Ces deux constats sont remesurés à la tête `ea516fa` par appel direct des fonctions. La conclusion ne change pas : c'est une limite d'une mesure publiée, pas de l'état, et la variante n'est pas proposée. Cette limite reste couverte par `test_canal_ecarts_nominaux_seul_varpi_L_s_isole` et `test_refus_de_la_condition_d_existence_a_ecarts_nuls`.
 
 **Variantes de r̄** (π̄ = 0 / 2 / 10 %) : taux directeur i_CB = (1 + r̄)(1 + π̄) − 1, calculé à la main et égal au script.
 
@@ -1903,6 +1909,8 @@ Les commandes ont été lancées depuis `/home/user/projet_macro` à `d865683`, 
   - `boucle45.py` retrouve les rayons publiés de la boucle salaires – prix : 0,8969 / 0,9068 / 0,9225 / 0,9385 et 0,9172 ;
   - `maq45.py 1.0` donne 9 écarts, tous préexistants dans le dépôt (`uv run python outils/maquette_conjointe.py` en donne les mêmes 9, à la même tête) ;
   - les sorties sont dans `<scratchpad>/outils45/sortie_*.txt`.
+
+> *Annotation du 21/12/2026 (#207, #185 ; décision inchangée).* Les 9 698 feuilles comptées par `es45.py` incluaient les 449 valeurs publiées que `calculer` rendait avant le commit `f733048` (#185). Depuis, le résultat de `calculer` ne contient plus de valeurs publiées, et `publier()` ne les calcule que sur la table de référence. La comparaison des valeurs publiées sous une variante de λ_w ne se rejoue donc plus telle qu'écrite. Mesure à la tête `ea516fa` : `calculer(Parametres())` compte 4448 feuilles par décompte récursif, et `publier()` 453 valeurs publiées. Ces deux chiffres ne sont pas comparables aux 9 698 et aux 449 d'origine, qui portaient sur une autre table et une autre liste.
 
 #### 6.4.2 État stationnaire : inchangé (aucune condition d'arrêt)
 
