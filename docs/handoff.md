@@ -1,69 +1,54 @@
-# Handoff — claude/j3-g2a3-suites-du-script-et-empreintes (21 décembre 2026, cours de branche)
+# Handoff — claude/j3-g2a3-suites-du-script-et-empreintes (21 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `a0dccb5` (dernier commit avant celui-ci), égale à `origin/claude/j3-g2a3-suites-du-script-et-empreintes`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7bc99c2` (dernier commit avant celui-ci), égale à `origin/claude/j3-g2a3-suites-du-script-et-empreintes`, arbre propre ; aucun agent ni aucune commande en arrière-plan.
 >
-> Batteries de `CLAUDE.md`, « Commandes » :
-> - unitaires : 2 750 passed, 2 skipped, 3 xfailed (session, à `a0dccb5`) ;
-> - invariants : 1 064 passed, 3 skipped, 5 xfailed (`coder`, sur l'arbre de la reprise du rang 4, identique à `a0dccb5` hors docstring d'`outils/contre_epreuve_financement.py`) ;
-> - concordance et matrices : « Aucun écart. » (session, à `a0dccb5`).
+> Batteries de `CLAUDE.md`, « Commandes », lancées par la session à `7bc99c2` :
+> - unitaires : 2 778 passed, 2 skipped, 3 xfailed ;
+> - invariants : 1 064 passed, 3 skipped, 5 xfailed ;
+> - concordance et matrices : « Aucun écart. ».
 >
-> CI : quatre contrôles verts à `ceebd1a` et à `d0e91aa` ; à `a0dccb5`, « Tests » en cours au moment de la rédaction. Celle du commit du présent handoff fait foi.
+> CI : quatre contrôles verts à `66a41cc` ; à `7bc99c2`, trois verts et « Tests » en cours au moment de la rédaction. Celle du commit du présent handoff fait foi.
 >
 > Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-Rangs 0 à 4 de la ligne 16 quinquies faits (plan : `docs/feuille-de-route.md` § 1 ; corps de la PR #282). Prochaine action : **rang 5, #277**. `coder` met en œuvre la règle R277 consolidée, visée par le mainteneur le 21/12/2026 (texte dans le corps de la PR #282, section « Rang 1 — règle des deux outils de #277 »). Ensuite :
-- `audit` ;
-- `monnaie` (pilote), avec `macro` consulté ;
-- les trois empreintes (`08c732ba…`, `73081702…`, `2e0510d4…`) republiées une seule fois, avec un tableau avant / après et le visa du mainteneur (P586).
-
-Puis rang 6 (`docwriter`, un commit `docs:` par issue), rang 7 (revue finale complète et `/code-review`), rang 8 (consignation, handoff de fin, sortie du brouillon).
-
-Avant le rang 5, `architect` consigne P619 dans la feuille de route : le visa de R277 n'y est pas encore (voir la rubrique 3).
+Les rangs 0 à 7 de la ligne 16 quinquies sont faits, et le rang 8 l'est jusqu'au présent handoff (plan : `docs/feuille-de-route.md` § 1 ; détail : corps de la PR #282). Restent, dans l'ordre (`docs/agents/handoff.md`, « Sortir du brouillon ») :
+1. `git fetch origin claude/j3-g2a3-suites-du-script-et-empreintes`, puis `bash .claude/outils/controle_handoff.sh origin/claude/j3-g2a3-suites-du-script-et-empreintes` au statut 0. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script ;
+2. CI verte sur le commit du handoff ;
+3. sortie du brouillon de la PR #282, puis fusion par le mainteneur (commit de fusion) ;
+4. après la fusion : vérifier que #204, #205, #206, #253 et #277 sont fermées, et elles seules. Au point d'étape suivant (`architect`) : consigner la fusion et rattacher #283, #284 et #285.
 
 ## 2. En cours, et pourquoi
 
 Rien n'est engagé sans commit.
 
 Faits qui ne sont écrits nulle part ailleurs :
-- **Empreinte brute de `outils/mesures_longues.py`** : `09dbf346…` dans ce conteneur, à la tête comme avant le rang 2, au lieu de `3f854ec3…` (mesure de `coder`, confirmée sans rapport avec le diff par `audit`). `3f854ec3…` n'a jamais été reproduite que dans un même conteneur. Le critère commun 1 (« `mesures_longues.py` (`3f854ec3…`) ») ne se lit donc dans un conteneur que comme « identique à la tête ». La CI verte à `ceebd1a` ne dit pas, à elle seule, si la CI contrôle cette empreinte (supposé, non vérifié). L'empreinte normalisée de #277 (rang 5) est faite pour lever ce point.
-- **Réserves mineures restantes** : les rangs 3 et 4 ont épuisé leur unique reprise. Les réserves restantes sont notées dans le corps de la PR #282 (sections « Rangs 2 et 3 » et « Rang 4 ») et sont à traiter aux corrections de la revue finale (rang 7) :
-  - motif « référence nulle » à n'appliquer que si l'étendue est finie (`monnaie`) ;
-  - lignes « nan » de la section superneutralité et « inf » de l'invariance (`audit`) ;
-  - espion de `_cadre` en lecture « a » seule, et site F gardé par le seul scanner (`audit`).
-- **Avis complets** (`macro` et `monnaie` sur #280 et #229, `monnaie` sur R277) : leur essentiel est dans P615 à P618 (feuille de route) et dans le corps de la PR. Les fichiers du scratchpad disparaissent avec le conteneur.
-- **Méthode des commits multiples** : faire préparer par `coder` les fichiers de chaque état intermédiaire dans le scratchpad, les sauvegarder avant tout commit, puis les copier dans l'arbre et commiter un à un (rangs 3 et 4).
+- **Empreinte brute de `outils/mesures_longues.py`** : `3f854ec3…` est reproduite dans le conteneur de cette session, avant comme après le rang 5 (`coder`, `docwriter`). Le handoff précédent signalait `09dbf346…` dans un autre conteneur. Supposé, non vérifié : la normalisée `781f5b0b…` absorbe cet écart entre conteneurs.
+- **Copies `git archive` hors dépôt** : `tests/unitaires/test_empreintes_des_bancs.py` y donne 4 failed et 17 errors, ce fichier exigeant un dépôt git et un venv propre à chaque copie (`coder`, `audit`). Dans le dépôt, tout passe. C'est un artefact de montage, pas un défaut.
+- **Agents de fond à 40 tours** : `monnaie` et `macro` ont atteint leur limite au rang 6, en validant le diff de la spécification. Une relance par message a suffi pour obtenir leur rapport.
 
 ## 3. En attente du mainteneur
 
-- **P619, à consigner** : la décision existe seulement dans le corps de la PR #282 et dans ce fichier. Question : « Visa de la règle des deux outils de #277 (R277 consolidée, monnaie pilote, macro d'accord), avant le code du rang 5. […] Quel choix ? » ; réponse « **Viser R277 consolidée (Recommandé)** » (séance du 21/12/2026). Effet : R277-0 à R277-8 deviennent le critère du rang 5 ; le point 6 de P603 est étendu aux t½ (S2, 27 lignes, et #88, à 4 décimales) ; trois assertions de `tests/unitaires/test_mesures_longues.py` (l. 281, 321, 322-323) changent avec le point 2 de P603.
-- **Issue proposée par `macro`, non créée** : « Tests : oracles de G_r, Γ̄ et du facteur du salaire restés sur l'ancienne forme (suite de #253) », `needs-triage`. Texte dans le corps de la PR #282 (section « Rang 4 »).
-- **Lignes « nan » de la section superneutralité** (suite de #188) : `audit` propose une issue, `monnaie` un constat sans action ; à trancher.
-- **Trois libellés publiés en notation `(1 + g)^{1/n_a}`**, égaux en arithmétique exacte, hors de la liste du rang 1 : `outils/contre_epreuve_financement.py:765`, `outils/maquette_conjointe.py:1752`, `outils/etat_stationnaire.py:2005`. `macro` dit s'ils sont repris au rang 6.
-- **Annotation de l'ADR 0014** en plus de l'ADR 0017 pour #229 (recommandée par `architect`) : décision au rang 0 de J3-g1.
-- Toujours ouverts : #270 D1 et creux ex æquo de #261 (P601) ; #280 (republication en J3-g2b, P617, P618) ; #283 (à rattacher).
+- Fusion de la PR #282 une fois sortie du brouillon (rubrique 1).
+- Rien d'autre : toutes les décisions de la session sont consignées (P619 à P623).
 
 ## 4. Renvois
 
-- **PR #282** (brouillon) : corps (plan, critère de #253, R277 visée, commits, reprises, réserves, tableau avant / après du rang 4, issue proposée, escalades).
-- **Feuille de route** : § 1 (fiche de la ligne 16 quinquies) ; § 4 (P609 à P618, points ouverts) ; historique, partie N.
-- **Commits de la session sur la branche** : `git log --oneline e5cbb22..a0dccb5` :
-  - rang 0 : `806a8b5` ;
-  - P615 à P618 : `cc58466` ;
-  - fusion de `main` : `5a34296` ;
-  - #204 : `6f2a3f3`, `d0e91aa` ;
-  - #205 : `7222db0`, `481fc30` ;
-  - #206 : `e84763b`, `ceebd1a` ;
-  - #253 : `1e18d58`, `a0dccb5`.
-- **Correctif rapide de #216, point 1** : `c9e1dfa`, PR #281, fusionnée (`681a9af`) ; #216 reste ouverte (point 2 en J3-g2b).
-- **Issue créée** : #283 (P616).
-- **Handoff précédent** : `0204eba` (fin de la ligne 16 quater).
+- **PR #282** : corps, sections des rangs 1 à 7, tableaux avant / après, visas, lignes d'escalade, contrôles.
+- **Feuille de route** : § 1 (fiche de la ligne 16 quinquies) ; § 4 (P619 à P623, points ouverts après P623) ; historique, partie N (compléments des rangs 7 et 8).
+- **Commits de la session** (`git log --oneline a5d9a24..7bc99c2`) :
+  - P619 : `d668a05` ;
+  - rang 5 (#277) : `00a60a0`, `12b1f3a` ;
+  - rang 6 : `fe3ea8a` (#204), `8ca249a` (#205), `7a25e4d` (#206), `79ed35c` (#253), `71b4b4e` (#277) ;
+  - P620 à P622, ADR 0008 : `9998c38` ;
+  - rang 7 : `45d42b4`, `e3ae33d` (#206), `fa1d77d` (#253), `66a41cc` (#277) ;
+  - rang 8 et P623 : `7bc99c2`.
+- **Issues créées** : #284, #285 (P623).
+- **Réserves laissées en l'état sur avis de `macro`** : `docs/feuille-de-route.md`, points ouverts après P623.
+- **Handoff précédent** : `a5d9a24`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` : consigner P619 (et, s'il y a lieu, l'issue proposée).
-- Rang 5 : `coder` (R277-1 à R277-7, mutations), `audit`, `monnaie` puis `macro` ; `mesures_longues.py` dure environ 877 s par exécution.
-- Rang 6 : `docwriter` (règle 9), puis validation de `monnaie` et `macro` ; skill `compiler-doc` (installer TeX Live d'abord en session cloud).
-- Rang 7 : `audit` (revue finale), puis `/code-review`.
-- Toute mutation d'agent se fait sur une copie `git archive` sous le scratchpad ; jamais `git stash`.
+- Après la fusion : `architect`, pour le point d'étape et la ligne suivante (J3-g1 ou J3-g2b, selon P609), et pour rattacher #283, #284 et #285.
+- `macro` : décider s'il faut une issue de notation (G_r au lieu de (1 + g)^{1/n_a}, spécification l. 1110), comme il l'a proposé au rang 6.
