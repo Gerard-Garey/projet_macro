@@ -114,7 +114,9 @@ trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est ex
 `--strict`, toujours 0. Refus typés : `LinearisationRefusee` (outil de S1), `HorsDomaine` et
 `ReferenceNonPubliee` (script de l'état stationnaire), `EtatStationnaireInexistant`, `NormalisationHorsDomaine`
 et `EchelleNonRepresentable` (couche des scénarios), `ArretNoyau`, `ArretMoteur` et `MesureRefusee` (outil) ;
-toute autre exception remonte.
+toute autre exception remonte. Exception : un refus typé de la mesure d'une valeur liée de la lecture D
+(hors verdict) est publié sur sa ligne, « non concluant », la valeur déclarée non reproduite, sans effet
+sur le code de sortie ni sur les verdicts (#261).
 
 **Liaison au texte (P242, étendue).** `VALEURS_PUBLIEES` porte λ_e retenu, SR_U, SR_Y et SR_Y^Ball à 2 %,
 et SR_Y^Ball sous la lecture D à λ_e = 2,3, 2,4 et 2,5 (catégorie D, paramétrée par λ_e, hors verdict,
@@ -1076,15 +1078,32 @@ def publier_mesure(m: Mesure) -> list[tuple[str, bool]]:
     return ctrl
 
 
+def refus_types() -> tuple[type[Exception], ...]:
+    """Refus typés du moteur, de la couche des scénarios (existence, normalisation, échelle), de l'outil de
+    S1, du script de l'état stationnaire (domaine, référence non publiée) et de l'outil (`MesureRefusee`)."""
+    socle, lin, _ = modules()
+    return (lin.LinearisationRefusee, socle.script().HorsDomaine, socle.script().ReferenceNonPubliee,
+            EtatStationnaireInexistant, NormalisationHorsDomaine, EchelleNonRepresentable, ArretNoyau,
+            ArretMoteur, MesureRefusee)
+
+
 def publier_lecture_d(m: Mesure) -> None:
     """Valeurs liées au texte de la lecture D (catégorie D, robustesse), hors de tout verdict et de tout code
     de sortie : SR_Y^Ball sous D au λ_e de chaque valeur, π̄₀ = 2 %, sur la mesure `m` si λ_e est le sien,
-    sinon sur une mesure sans forme linéaire ; contrôles R0, R1, R3, R4 et creux publiés."""
+    sinon sur une mesure sans forme linéaire ; contrôles R0, R1, R3, R4 et creux publiés. Un refus typé
+    (`refus_types`) de la mesure d'un λ_e est publié sur sa ligne, « non concluant », et la valeur liée
+    déclarée non reproduite, sans effet sur le code de sortie ni sur les verdicts (#261)."""
     print("Valeurs publiées de la lecture D (robustesse, sans verdict ; π̄₀ = 2 %, quatre décimales) :")
     for section, grandeur, publie, fonction, categorie, lam in VALEURS_PUBLIEES:
         if categorie != "D":
             continue
-        md = m if lam == m.parametres["lambda_e"] else mesurer(PI_CRITERE, {"lambda_e": lam}, avec_lineaire=False)
+        try:
+            md = m if lam == m.parametres["lambda_e"] else mesurer(PI_CRITERE, {"lambda_e": lam},
+                                                                    avec_lineaire=False)
+        except refus_types() as refus:
+            print(f"  {grandeur} ({section}) : publiée {publie} ; lecture D à λ_e = {lam:g} : non concluant "
+                  f"({type(refus).__name__} : {refus}) ; non reproduite")
+            continue
         echecs = [libelle for libelle, tenu in controles(md) if not tenu and not libelle.startswith(("R2", "charge"))]
         valeur = fonction(md)
         ecart, seuil, ok = comparer(publie, valeur)
@@ -1275,12 +1294,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return executer_grille(args.strict) if args.grille else executer_defaut(args.strict)
-    except (modules()[1].LinearisationRefusee, modules()[0].script().HorsDomaine,
-            modules()[0].script().ReferenceNonPubliee, EtatStationnaireInexistant, NormalisationHorsDomaine,
-            EchelleNonRepresentable, ArretNoyau, ArretMoteur, MesureRefusee) as exc:
-        # refus typé du moteur, de la couche des scénarios (existence, normalisation, échelle), de l'outil de
-        # S1, du script de l'état stationnaire (domaine, référence non publiée) ou de l'outil
-        # (`MesureRefusee`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
+    except refus_types() as exc:
+        # refus typé (`refus_types`) : non concluant, jamais « non tenu » ; toute autre exception, `ValueError`
         # non identifiée comprise, est un défaut de l'outil et remonte
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
         return 2 if args.strict else 0
