@@ -20,6 +20,8 @@
 - Plateau (#261, point 3) : `controler_le_plateau` refuse un glissement du registre des prix antérieur au
   choc (s ∈ [−12 ; −1]) à plus de 1e−9 point de x_stat, ne contrôle pas x_0 ; `mesurer` l'applique à la
   trajectoire choquée avant toute grandeur, et le refus est non concluant (code 2) sous `--strict`.
+- Refus typé de la mesure d'une valeur liée de la lecture D (#261), par substitution : publié sur sa ligne,
+  « non concluant », valeur déclarée non reproduite ; code de sortie et verdicts inchangés.
 - Lecture D (lettre de Ball, P534, #261, point 1) sur des trajectoires artificielles : TI prolongée égale à
   TI aux pas t ≥ −1 ; pic strict de TI prolongée avant le creux de la lecture C, creux non relu sur le pic,
   dénominateur TI_{t_p} − TI_{t_c}, droite depuis (t_p ; 0) ; aucun pic : non concluant, sans repli.
@@ -462,6 +464,55 @@ def test_main_refus_du_plateau_non_concluant_code_2(outil, monkeypatch, capsys):
     assert outil.main(["--strict"]) == 2
     sortie = capsys.readouterr().out
     assert "Verdict : non concluant (mesure interrompue : MesureRefusee : plateau absent" in sortie
+
+
+def _defaut_substitue(outil, monkeypatch, refus_a=None):
+    """`executer_defaut` sur des mesures artificielles (aucune trajectoire, aucune lecture de S1) : λ_e de la
+    table 2,5, contrôles tenus, aucune branche de sensibilité ni point de D5 ; la mesure à λ_e = `refus_a`
+    lève `refus_a[1]`. Rend la sortie de `executer_defaut(strict=True)` et son code."""
+    def ball(valeur):
+        return outil.Ball(100, "creux local", -9, 2.0, 1.0, 1.0, 1.0, 0.1, valeur)
+
+    def mesurer(pi, valeurs=None, *, avec_lineaire=True):
+        lam = (valeurs or {}).get("lambda_e", 2.5)
+        if refus_a is not None and lam == refus_a[0]:
+            raise refus_a[1]
+        return types.SimpleNamespace(
+            pi=pi, parametres={"lambda_e": lam}, sr_u=2.58, sr_y=2.86, ball=ball(2.87), ball_d=ball(2.9),
+            lineaire={outil.REGIME_DU_CRITERE: types.SimpleNamespace(infini=2.58)})
+    monkeypatch.setattr(outil, "tete_git", lambda: "essai")
+    monkeypatch.setattr(outil, "valeur_de_la_table", lambda nom: {"lambda_e": 2.5}[nom])
+    monkeypatch.setattr(outil, "mesurer", mesurer)
+    monkeypatch.setattr(outil, "publier_mesure", lambda m: [("R0 : essai", True)])
+    monkeypatch.setattr(outil, "controles", lambda m: [("R0 : essai", True)])
+    monkeypatch.setattr(outil, "retenu_par_la_courbe_publiee", lambda lam: True)
+    monkeypatch.setattr(outil, "BRANCHES_DE_SENSIBILITE", ())
+    monkeypatch.setattr(outil, "POINTS_PI_D5", ())
+    return outil.executer_defaut(True)
+
+
+def test_refus_type_de_la_lecture_d_publie_sans_effet_sur_code_et_verdicts(outil, monkeypatch, capsys):
+    """#261 : la lecture D est hors de tout verdict et de tout code de sortie ; un refus typé de la mesure
+    à λ_e = 2,3 (`MesureRefusee`, `ArretMoteur`, `LinearisationRefusee`) est publié sur sa ligne, « non
+    concluant », la valeur liée déclarée non reproduite ; code de sortie et verdicts identiques à ceux de
+    l'exécution sans refus, et la ligne de λ_e = 2,4 toujours publiée. Mutation tuée : refus non rattrapé
+    dans `publier_lecture_d` (il remontait à `main` : toute la commande « non concluante »)."""
+    def verdicts(sortie):
+        return sortie[sortie.index("Verdicts (π̄₀ = 2 %) :"):]
+    code_sans = _defaut_substitue(outil, monkeypatch)
+    sans = capsys.readouterr().out
+    assert code_sans == 0 and "non concluant" not in sans
+    _, lin, _ = outil.modules()
+    for refus in (outil.MesureRefusee("plateau absent : essai"), ArretMoteur("essai"),
+                  lin.LinearisationRefusee("essai")):
+        code = _defaut_substitue(outil, monkeypatch, (2.3, refus))
+        sortie = capsys.readouterr().out
+        assert code == code_sans and verdicts(sortie) == verdicts(sans)
+        lignes = [ligne for ligne in sortie.splitlines() if "lecture D, %" in ligne]
+        assert len(lignes) == 3, lignes
+        assert lignes[0].endswith(f"lecture D à λ_e = 2.3 : non concluant ({type(refus).__name__} : {refus}) ; "
+                                  "non reproduite"), lignes[0]
+        assert "λ_e = 2,4" in lignes[1] and "mesurée 2.900000" in lignes[1]
 
 
 def test_lecture_d_pic_strict_de_ti_prolongee_creux_de_la_lecture_c(outil):
