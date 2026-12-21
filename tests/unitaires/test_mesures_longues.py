@@ -255,7 +255,7 @@ def test_t_demi_sur_kappa_publie_pour_une_racine_trop_lente(ml):
 
 
 # --------------------------------------------------------------------------
-# Empreinte normalisée (règle de #271)
+# Empreinte normalisée (règle de #271, étendue par P603 : R271 étendue, R277-6)
 # --------------------------------------------------------------------------
 
 
@@ -268,10 +268,11 @@ def _ligne_normalisee(ml, eb=1.234567e-07, x_b=0.016832393456, delta_min=-1.6728
 
 
 def test_empreinte_normalisee_d_une_ligne_de_jugement(ml):
-    """Règle de #271 : E_b/den au-delà de 2 chiffres significatifs n'entre pas dans l'empreinte
+    """Règle R271 étendue : E_b/den au-delà de 2 chiffres significatifs n'entre pas dans l'empreinte
     normalisée ; au 2e chiffre, x_b au dernier chiffre publié, elle change ; « +inf » intact,
-    « 0.000000e+00 » réécrit « 0.0e+00 », Δ_min négatif garde son signe. Mutations tuées :
-    précision de l'enveloppe, x_b normalisé, signe de Δ_min perdu, ligne de jugement ignorée."""
+    « 0.000000e+00 » réécrit « 0.0e+00 », Δ_min négatif garde son signe ; κ_b à 3 chiffres
+    significatifs (point 2 de P603, R277-6 (iii)). Mutations tuées : précision de l'enveloppe, x_b
+    normalisé, signe de Δ_min perdu, ligne de jugement ignorée."""
     ref = _ligne_normalisee(ml)
     norme = ml.normaliser_lapack(ref)
     assert "E_b/den = 1.2e-07 (T), 3.7e-05 (T′)" in norme
@@ -279,7 +280,7 @@ def test_empreinte_normalisee_d_une_ligne_de_jugement(ml):
     assert "Δ_min = -1.7e-06 : tenu" in norme
     assert "x_b = 0.016832393456 ; x_c = 0.0168323818757 ; den = 0.0168324" in norme
     assert "d(T) = 6.879760e-07 ; d(T′) = 1.352398e-05 ; d(T)/d(T′) = 0.05087" in norme
-    assert "κ_b = 0.9942" in norme
+    assert "κ_b = 9.94e-01" in norme
     e = ml.empreinte_normalisee([ref])
     assert ml.empreinte_normalisee([_ligne_normalisee(ml, eb=1.234568e-07)]) == e
     assert ml.empreinte_normalisee([_ligne_normalisee(ml, eb=1.334567e-07)]) != e
@@ -312,15 +313,19 @@ def test_empreinte_normalisee_de_t_demi_sur_kappa(ml):
 
 
 def test_empreinte_normalisee_hors_des_lignes_visees(ml):
-    """Règle de #271 : une ligne de racine (t½ au 4e décimal, P) ou de E-8b est inchangée, et t½
-    au dernier chiffre change l'empreinte normalisée ; « min » et « max » ne sont réécrits que dans
-    une ligne « t½/κ (κ < 0,7 », ni ailleurs ni dans une ligne de jugement. Mutations tuées :
-    normalisation de min et max étendue à toute ligne, ou aux lignes de jugement."""
-    racine = ("t½ = 232.7708 pas, lue à π̄ = 2 % ; P = 1646.00 ; ℓ = 1 ; D = 1164 ; W = 1646 ; "
-              "H = 4656 ; H′ = 3492 ; nature : complexe")
-    assert ml.normaliser_lapack(racine) == racine
+    """Règle R271 étendue (point 2 de P603, R277-6 (iii)) : une ligne de racine lue (ligne réelle de
+    `outils/trajectoires_apres_choc.py`) a t½ et P à 3 chiffres significatifs, ses entiers bruts, et
+    t½ au dernier chiffre (232,7708 devenu 232,7709) n'entre plus dans l'empreinte normalisée ; une
+    ligne de E-8b est inchangée ; « min » et « max » ne sont réécrits que dans une ligne « t½/κ
+    (κ < 0,7 », ni ailleurs ni dans une ligne de jugement. Mutations tuées : normalisation de min et
+    max étendue à toute ligne, ou aux lignes de jugement ; ligne de racine lue ignorée."""
+    racine = ("  racine : t½ = 232.7708 pas, lue à π̄ = 2 % ; P = 1742.45 ; ℓ = 233 ; D = 1164 ; W = 1743 ; "
+              "H = 5820 ; H′ = 4656 ; nature : 2 % : complexe (hausse), complexe (baisse) | 3 % : complexe "
+              "(hausse), complexe (baisse) ; robustesse non évaluée")
+    assert ml.normaliser_lapack(racine) != racine
+    assert ml.normaliser_lapack(racine) == racine.replace("232.7708", "2.33e+02").replace("1742.45", "1.74e+03")
     assert (ml.empreinte_normalisee([racine])
-            != ml.empreinte_normalisee([racine.replace("232.7708", "232.7709")]))
+            == ml.empreinte_normalisee([racine.replace("232.7708", "232.7709")]))
     for texte in ("E-8b : ē = 1.234567e-07 (H), +inf (H′) ; κ = nan", "Δ_min = 1.234567e-07",
                   "  régime de l'emploi : max 1234.56 pas"):
         assert ml.normaliser_lapack(texte) == texte

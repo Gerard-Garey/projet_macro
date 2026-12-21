@@ -88,8 +88,9 @@ racine, le régime de l'emploi parcouru et les événements de C1 ; lignes 2 et 
 [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]`. Noms de branches de la
 maquette, séparés par `;` (« x » admis pour « × »). Sortie déterministe ; avant-dernière ligne :
 SHA-256 des lignes précédentes (UTF-8, fin de ligne « \\n ») ; dernière ligne : SHA-256 des mêmes
-lignes normalisées par `normaliser_lapack` (règle de #271 : enveloppes et Δ_min à 2 chiffres
-significatifs, t½/κ à 3 ; derniers chiffres dépendants de LAPACK). `--court` : essai de la chaîne
+lignes normalisées par `normaliser_lapack` (règle R271 étendue, P603, #277 : enveloppes et Δ_min à 2
+chiffres significatifs ; t½/κ, κ_b, κ_c, et t½ et P d'une racine lue par `outils/linearisation.py`,
+à 3 ; derniers chiffres dépendants de LAPACK ; lignes de E-8b brutes). `--court` : essai de la chaîne
 sur des horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
 sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Refus
 d'argument ou de sélection (branche, π̄ ou choc inconnu, π̄ non numérique, choc (π*) demandé par
@@ -813,26 +814,43 @@ def ligne_de_jugement(prefixe: str, j: Jugement, t_demi_b: float, t_demi_c: floa
 RE_ENVELOPPE = re.compile(r"(E_[bc]/den = |\(T\), |Δ_min = )([-+]?[0-9.]+e[-+][0-9]+)")
 RE_T_DEMI_SUR_KAPPA = re.compile(r"(t½/κ_[bc] = )([0-9.]+)( pas)")  # lignes de jugement
 RE_MIN_MAX = re.compile(r"(min |max )([0-9.]+)( pas|,)")  # lignes « t½/κ (κ < 0,7 » seules
+# R271 étendue (P603, visée le 21/12/2026 ; mise en œuvre par R277-6, #277) : κ_b et κ_c des lignes de
+# jugement, t½ et P des lignes de racine lue par `outils/linearisation.py`, à 3 chiffres significatifs.
+# Nombre reconnu (R277-4) ; « nan », « +inf », « −inf » et « — » ne le sont pas et restent intacts.
+NOMBRE = r"[-+]?[0-9.]+(?:e[-+][0-9]+)?"
+RE_KAPPA = re.compile(r"( ; κ_[bc] = )(" + NOMBRE + ")")  # « t½/κ_b = » n'est pas précédé de « ; »
+# Seul critère d'une racine lue (R277-6 (i)), partagé avec `outils/trajectoires_apres_choc.py` : la
+# racine de E-8b, déclarée sans lecture (`pi_lu = None`), ne porte pas « lue à π̄ = » et reste brute.
+RE_RACINE_LUE = re.compile(r"(t½ = )(" + NOMBRE + r")( pas, lue à π̄ = )")
+RE_PERIODE = re.compile(r"( ; P = )(" + NOMBRE + ")( ; )")
+
+
+def _a_3_chiffres(m) -> str:
+    """Groupe 2 de `m` réécrit à 3 chiffres significatifs (« .2e »), signe compris, entre ses ancres."""
+    return m.group(1) + format(float(m.group(2)), ".2e") + "".join(m.groups()[2:])
 
 
 def normaliser_lapack(ligne: str) -> str:
-    """Ligne de l'empreinte normalisée (règle de #271, distincte de celle des durées de P531) : dans
-    une ligne de jugement (« ; E_b/den = »), E_b/den, E_c/den (à T et T′) et Δ_min finis réécrits
-    en « .1e », t½/κ_b et t½/κ_c en « .2e » ; dans une ligne « t½/κ (κ < 0,7 », min et max en
-    « .2e » ; nan, ±inf et toute autre ligne inchangés."""
-    def lent(m):
-        return m.group(1) + format(float(m.group(2)), ".2e") + m.group(3)
+    """Ligne de l'empreinte normalisée (règle R271 étendue, P603, #277 ; distincte de celle des durées
+    de P531) : dans une ligne de jugement (« ; E_b/den = »), E_b/den, E_c/den (à T et T′) et Δ_min finis
+    réécrits en « .1e », t½/κ_b, t½/κ_c, κ_b et κ_c en « .2e » ; dans une ligne « t½/κ (κ < 0,7 », min
+    et max en « .2e » ; dans une ligne de racine lue (« t½ = <nombre> pas, lue à π̄ = »), t½ et P en
+    « .2e » ; nan, ±inf, « — », les entiers (ℓ, D, W, H, H′), les lignes de E-8b et toute autre ligne
+    inchangés."""
     if " ; E_b/den = " in ligne:
         ligne = RE_ENVELOPPE.sub(lambda m: m.group(1) + format(float(m.group(2)), ".1e"), ligne)
-        return RE_T_DEMI_SUR_KAPPA.sub(lent, ligne)
+        ligne = RE_T_DEMI_SUR_KAPPA.sub(_a_3_chiffres, ligne)
+        return RE_KAPPA.sub(_a_3_chiffres, ligne)
     if ligne.startswith("  t½/κ (κ < 0,7"):
-        return RE_MIN_MAX.sub(lent, ligne)
+        return RE_MIN_MAX.sub(_a_3_chiffres, ligne)
+    if RE_RACINE_LUE.search(ligne):
+        return RE_PERIODE.sub(_a_3_chiffres, RE_RACINE_LUE.sub(_a_3_chiffres, ligne, count=1), count=1)
     return ligne
 
 
 def empreinte_normalisee(lignes, normaliser=normaliser_lapack) -> str:
     """SHA-256 des lignes normalisées par `normaliser` (UTF-8, fin de ligne « \\n ») ; par défaut
-    `normaliser_lapack`, règle de #271 ; un autre outil passe la sienne (#270)."""
+    `normaliser_lapack`, règle R271 étendue ; un autre outil passe la sienne (#270, R277-1)."""
     corps = "".join(normaliser(ligne) + "\n" for ligne in lignes)
     return hashlib.sha256(corps.encode("utf-8")).hexdigest()
 
@@ -1276,8 +1294,8 @@ def executer(argv) -> tuple[list[str], int]:
     normalisee = empreinte_normalisee(sortie)
     sortie.append(f"SHA-256 de la sortie (lignes précédentes) : "
                   f"{hashlib.sha256(corps.encode('utf-8')).hexdigest()}")
-    sortie.append(f"SHA-256 normalisée (mêmes lignes, enveloppes et Δ_min à 2 chiffres significatifs, "
-                  f"t½/κ à 3, règle de #271) : {normalisee}")
+    sortie.append(f"SHA-256 normalisée (mêmes lignes, enveloppes et Δ_min à 2 chiffres significatifs ; "
+                  f"t½/κ, κ_b, κ_c, t½ et P des racines lues à 3 ; règle R271 étendue, #277) : {normalisee}")
     return sortie, (code if args.strict else 0)
 
 
