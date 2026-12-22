@@ -2,11 +2,11 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à P et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 bis (`architect-approfondi`, point d'étape après la fusion de la PR #286), branche `claude/j3-g1b-cout-ci-bancs-epsilon` à `5899168` (création), PR brouillon à ouvrir : plan au § 1, **P630 et P631** (§ 4). `main` = `5899168` (§ 7). Précédentes : rang 8 de la ligne 17 (P627 à P629), texte à `5899168` ; tête condensée au rang 0 (P76, P570) : historique, partie P ; antérieures : parties P à A.
+**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 bis (`architect-approfondi`, point d'étape après la fusion de la PR #286), branche `claude/j3-g1b-cout-ci-bancs-epsilon` à `5899168` (création), PR brouillon #289 : plan au § 1, **P630 et P631** (§ 4). `main` = `5899168` (§ 7). Précédentes : rang 8 de la ligne 17 (P627 à P629), texte à `5899168` ; tête condensée au rang 0 (P76, P570) : historique, partie P ; antérieures : parties P à A.
 
 ## 1. Branche de travail en cours
 
-**Ligne 17 bis, J3-g1b « coût en CI, bancs et domaine de ε »** : `claude/j3-g1b-cout-ci-bancs-epsilon`, créée le 22/12/2026 par la session depuis `main` = `5899168` (fusion de la PR #286) ; PR brouillon à ouvrir. Plan : point d'étape d'`architect-approfondi` du 22/12/2026, approuvé par le mainteneur (**P630, P631**). Ligne 17, fusionnée : § 7 ; sa fiche à la fusion : historique, partie P.
+**Ligne 17 bis, J3-g1b « coût en CI, bancs et domaine de ε »** : `claude/j3-g1b-cout-ci-bancs-epsilon`, créée le 22/12/2026 par la session depuis `main` = `5899168` (fusion de la PR #286) ; PR brouillon #289. Plan : point d'étape d'`architect-approfondi` du 22/12/2026, approuvé par le mainteneur (**P630, P631**). Ligne 17, fusionnée : § 7 ; sa fiche à la fusion : historique, partie P.
 
 **But** : connaître le coût en CI par processeur, rendre de la marge au job « Tests », nettoyer deux bancs, déclarer le domaine de ε. Aucun résultat ne change.
 
@@ -39,7 +39,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **État** (22/12/2026) :
 - **0** : point d'étape hors branche (§ 8), P630 et P631, écriture du rang 0 (le présent texte).
-- **1** : campagne lancée, première exécution 51022639330 (09:29:51 UTC) ; mesures « avant » à faire.
+- **1** : campagne lancée, première exécution 51022639330 (09:29:51 UTC) ; mesures « avant » à `5899168` : banc d'empreintes, globale `21a618a2…` ; `outils/etat_stationnaire.py`, `966a6e45…` (code 0).
 - **2 à 9** : à faire.
 
 **Campagne de #228** (définie avant l'essai) :
@@ -362,7 +362,7 @@ Source : **questionnaire de séance du 22/12/2026** (questions de la session, r�
 - **P631** : question « Le noyau comptable seul coûte jusqu'à 0,498 ms par pas sur le processeur de CI le plus lent, pour un seuil de test de 0,5 ms. Faut-il réduire ce coût dès maintenant ? » ; réponse « **Non, mesurer d'abord (Recommandé)** » (description de l'option : garder le seuil, mesurer sur dix exécutions de CI, et s'arrêter pour rendre compte au premier dépassement, sans relance qui l'efface). Effet : seuil inchangé ; campagne de #228 et condition d'arrêt du § 1.
 
 **Points ouverts au 22/12/2026, rang 0 de la ligne 17 bis** :
-- ligne 17 bis : ouvrir la PR brouillon ; rangs 1 à 9 (§ 1) ;
+- ligne 17 bis (PR #289) : rangs 1 à 9 (§ 1) ;
 - **CI sur l'AMD EPYC 7763** : un échec de la CI y reste possible, sur le coût (24 mesures de 0,4749 à 0,4980 ms, seuil 0,5) comme sur la durée ; suites fixées par P631 et par P360 ;
 - #177 : à sortir de la ligne 18 (proposition, § 2), et question du mainteneur avant tout travail ;
 - redécoupage de J3-g2b, au point d'étape qui la précède ;
