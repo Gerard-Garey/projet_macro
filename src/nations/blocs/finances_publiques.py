@@ -51,10 +51,11 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
 - phase 5, après les blocs prix et production : lit p_t et le volume servi G^vol_t ; propose la
   ligne 2 (E2) ;
 - phase 6 : lit ses calculs de la phase 2 (T_H, Tr^lev, Tr et les trois termes de E7),
-  l'ouverture (K, L, D_F, i_L, i_D), les montants exécutés des lignes 1 à 5 et δ/n_a (grandeur
-  du moteur `delta_pas`, #144, point 2) ; E5, E13
-  (première part) ; écrit `T_F` et `Tr_non_verses`, propose les lignes 6, 7 (T_H + T_F) et 11a à
-  11c (termes de E7 de la phase 2) ; ne lit rien de ce qu'un autre bloc écrit dans la phase ;
+  l'ouverture (K, L, D_F), les montants exécutés des lignes 1 à 5 et les
+  grandeurs du moteur δ/n_a (`delta_pas`, #144, point 2), i_L/n_a et i_D/n_a (`i_L_pas`,
+  `i_D_pas`, #161) ; E5, E13 (première part) ; écrit `T_F` et `Tr_non_verses`, propose les
+  lignes 6, 7 (T_H + T_F) et 11a à 11c (termes de E7 de la phase 2) ; ne lit rien de ce qu'un
+  autre bloc écrit dans la phase ;
 - phase 7, seul écrivain : lit les montants exécutés des lignes 2, 6, 7, 11a à 11c, puis 5, 10,
   14 et 15 (colonne des ménages), M^G et D_H d'ouverture, ς_{B,t} (phase 0), π^{∗,pas}, θ_CB et
   Π^CB (phase 1), T^cou, G^visé, G^plan, Tr^lev et Tr (phase 2 ; les quatre derniers pour les
@@ -281,8 +282,8 @@ class FinancesPubliques:
         Siege("6", ("T_F", "Tr_non_verses"),
               (Lecture("2", "T_H"), Lecture("2", "Tr_lev"), Lecture("2", "Tr"),
                Lecture("2", "iB_BH"), Lecture("2", "iB_BBk"), Lecture("2", "iB_BCB"),
-               Lecture("0", "delta_pas"))
-              + _ouverture("K", "L", "D_F", "i_L", "i_D")
+               Lecture("0", "delta_pas"), Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"))
+              + _ouverture("K", "L", "D_F")
               + _grand_livre("1", "2", "3", "4", "5"),
               ("6", "7", "11a", "11b", "11c"), (), ()),
         Siege("7", ("M_G_etoile", "Em"),
@@ -341,15 +342,15 @@ class FinancesPubliques:
         """Transferts (ligne 6) et part non versée (E13), impôts (ligne 7 : E3, E5), intérêts sur
         titres (lignes 11a à 11c : termes de E7 calculés en phase 2, lus sans recalcul)."""
         table = vue.parametres.finances_publiques
-        i_D_pas = par_pas(TauxDeFlux(vue.ouverture.i_D))
-        # E5 : intérêts et amortissement recalculés sur l'ouverture, comme F3 ; D_F reçu brut, lu
-        # en max(0 ; ·) dans la fonction (lecture nette).
+        # E5 : intérêts et amortissement recalculés sur l'ouverture, comme F3, aux taux convertis
+        # au pas par le moteur (#161) ; D_F reçu brut, lu en max(0 ; ·) dans la fonction (lecture
+        # nette).
         T_F = impot_des_entreprises(
             table.tau_F, vue.grand_livre.montant_execute_ligne("1"),
             vue.grand_livre.montant_execute_ligne("2"), vue.grand_livre.montant_execute_ligne("3"),
             vue.grand_livre.montant_execute_ligne("4"), vue.grand_livre.montant_execute_ligne("5"),
             vue.lire("delta_pas") * vue.ouverture.K,
-            par_pas(TauxDeFlux(vue.ouverture.i_L)) * vue.ouverture.L, i_D_pas, vue.ouverture.D_F)
+            vue.lire("i_L_pas") * vue.ouverture.L, vue.lire("i_D_pas"), vue.ouverture.D_F)
         Tr = vue.lire("Tr")
         _, Tr_non_verses = part_non_payee(vue.lire("Tr_lev"), Tr)
         vue.ecrire_pas("T_F", T_F)

@@ -10,7 +10,8 @@ l'égalité des formes de B1 à B7 du bloc et du script d'état stationnaire (P9
 n_a ∈ {4 ; 12 ; 52}, P77 : n_a ≠ 12 couvert par le script), E^Bk calculé sur les
 six positions comparé à `valeur_nette_stock` (ADR 0013, annotation du 14/11/2026,
 point 5) et le contrat de poussière (D_H et D_F lus en max(0 ; ·), critère 4 du
-07/10/2026), éprouvé sur la méthode de phase par une vue d'essai. Seuils écrits
+07/10/2026), éprouvé sur la méthode de phase par une vue d'essai et, depuis #156,
+par appel direct de B4 et B5, qui portent la lecture nette. Seuils écrits
 avant l'essai (fiche 7, § 9.6 ; `sec:banque-conditions`), non déplacés. Les
 tests de formes appellent les fonctions pures de `nations.blocs.banque`, sans le
 moteur.
@@ -48,6 +49,9 @@ SEUIL_I_D = 1e-15
 # B7 sur tirages (critère 1 du 07/10/2026) : graine déclarée, 10^6 tirages.
 GRAINE_B7 = 20261115
 NB_TIRAGES = 10**6
+# Lecture nette de B4 et B5 (#156) : graine déclarée, 10^4 tirages.
+GRAINE_LECTURE_NETTE = 20261222
+NB_TIRAGES_LECTURE_NETTE = 10**4
 
 
 def pas(taux):
@@ -431,25 +435,27 @@ def test_script_execute_b7_sous_la_forme_moins_min(stationnaire):
 
 
 # --------------------------------------------------------------------------
-# Contrat de poussière : la méthode de phase 6 lit D_H et D_F en max(0 ; ·)
+# Contrat de poussière : B4 et B5 lisent D_H et D_F en max(0 ; ·)
 # --------------------------------------------------------------------------
 
 
 class _VueDEssai:
-    """Vue d'essai de la phase 6 : l'ouverture, la table du bloc 7, i_CB du tour et la ligne 18
-    exécutée ; relève les propositions et les écritures. Elle n'est pas la vue du moteur (aucun
-    contrôle de droits) : elle isole le câblage de la méthode."""
+    """Vue d'essai de la phase 6 : l'ouverture, la table du bloc 7, i_L et i_D convertis au pas
+    (grandeurs du moteur, #161), i_CB du tour et la ligne 18 exécutée ; relève les
+    propositions et les écritures. Elle n'est pas la vue du moteur (aucun contrôle de droits) :
+    elle isole le câblage de la méthode."""
 
-    def __init__(self, ouverture, i_CB, delta_L):
+    def __init__(self, ouverture, i_L_pas, i_D_pas, i_CB, delta_L):
         self.ouverture = types.SimpleNamespace(**ouverture)
         self.parametres = PARAMETRES_DE_REFERENCE
-        self._i_CB, self._delta_L = i_CB, delta_L
+        self._lues = {"i_L_pas": i_L_pas, "i_D_pas": i_D_pas, "i_CB": i_CB}
+        self._delta_L = delta_L
         self.grand_livre = types.SimpleNamespace(
             montant_execute_ligne=lambda ligne: {"18": self._delta_L}[ligne])
         self.propose, self.pas = {}, {}
 
     def lire(self, nom):
-        return {"i_CB": self._i_CB}[nom]
+        return self._lues[nom]
 
     def ecrire_pas(self, nom, valeur):
         self.pas[nom] = valeur
@@ -481,9 +487,8 @@ def test_contrat_de_poussiere_d_h_et_d_f_lus_en_max_zero(D_H, D_F):
     phase 6 : terme de la ligne 10 nul, Π^Bk sans ce terme ; E^Bk, identité de bilan, porte la
     position telle quelle. Chaque valeur est comparée au bit à la forme recalculée par le test,
     sur la méthode `phase_6` du bloc appelée avec une vue d'essai."""
-    ouverture = {"L": 600.0, "B_Bk": 290.0, "Res": 3.0, "L_CB": 20.0, "D_H": D_H, "D_F": D_F,
-                 "i_L": 0.05, "i_D": 0.02}
-    vue = _VueDEssai(ouverture, 0.04, 10.0)
+    ouverture = {"L": 600.0, "B_Bk": 290.0, "Res": 3.0, "L_CB": 20.0, "D_H": D_H, "D_F": D_F}
+    vue = _VueDEssai(ouverture, pas(0.05), pas(0.02), 0.04, 10.0)
     bloc.Banque().phase_6(vue)
     iL, iD, i = 0.05 / N_A, 0.02 / N_A, 0.04 / N_A
     dh, df = max(0.0, D_H), max(0.0, D_F)
@@ -495,6 +500,60 @@ def test_contrat_de_poussiere_d_h_et_d_f_lus_en_max_zero(D_H, D_F):
     assert vue.propose["15"] == {"Div_Bk": max(0.0, e_bk + pi_bk - TABLE.vartheta * 610.0)}
 
 
+def _ancienne_composition(i_L, L, i_B, B_Bk, i_res, Res, i_D, D_H, D_F, i_CB, L_CB):
+    """Composition d'avant #156 : max(0 ; ·) appliqué par la phase 6, puis B4 et B5 sur les dépôts
+    nets, dans l'ordre d'opérations d'alors. Rend les deux termes de la ligne 10 et Π^Bk."""
+    D_H, D_F = max(0.0, D_H), max(0.0, D_F)
+    return (i_D * D_H, i_D * D_F,
+            i_L * L + i_B * B_Bk + i_res * Res - i_D * (D_H + D_F) - i_CB * L_CB)
+
+
+def _ecarts_a_l_ancienne_composition(arguments):
+    """Grandeurs (nom, nouvelle, ancienne) de B4 et B5 qui diffèrent en `float.hex`."""
+    i_D, D_H, D_F = arguments[6:9]
+    nouvelles = (*bloc.interets_sur_depots(i_D, D_H, D_F), bloc.resultat(*arguments))
+    return [(nom, x.hex(), y.hex()) for nom, x, y in zip(
+        ("l10_H", "l10_F", "Pi_Bk"), nouvelles, _ancienne_composition(*arguments), strict=True)
+        if x.hex() != y.hex()]
+
+
+# Dépôts du test direct : poussières (−1 ulp, −0,5 ε × S), zéros signés, négatif franc, positifs.
+DEPOTS_DU_TEST_DIRECT = (MOINS_UN_ULP, -0.5 * EPSILON * S_DU_DETENTEUR, -0.25, -0.0, 0.0, 110.0,
+                         700.0)
+
+
+@pytest.mark.parametrize("D_F", DEPOTS_DU_TEST_DIRECT, ids=repr)
+@pytest.mark.parametrize("D_H", DEPOTS_DU_TEST_DIRECT, ids=repr)
+def test_b4_et_b5_lisent_les_depots_bruts_en_max_zero(D_H, D_F):
+    """#156 : B4 et B5 appelées sur les dépôts bruts égalent, en `float.hex` (signe du zéro
+    compris), l'ancienne composition ; les autres postes sont nuls ou ceux du cas à la main."""
+    for L, B_Bk, Res, L_CB in ((600.0, 290.0, 3.0, 20.0), (0.0, 0.0, 0.0, 0.0)):
+        for i_D in (0.02, 0.0, -0.01):
+            arguments = (pas(0.05), L, pas(0.04), B_Bk, pas(0.04), Res, pas(i_D), D_H, D_F,
+                         pas(0.04), L_CB)
+            assert not _ecarts_a_l_ancienne_composition(arguments), i_D
+
+
+def test_b4_et_b5_egales_a_l_ancienne_composition_sur_tirages():
+    """#156 : même égalité en `float.hex` sur 10^4 tirages (graine déclarée), taux et positions de
+    signe quelconque et d'échelles étalées. Le lot couvre les quatre combinaisons de signe des
+    dépôts et distingue i_D (D_H + D_F) de la somme des deux termes de B4 (regroupement
+    interdit)."""
+    rng = np.random.default_rng(GRAINE_LECTURE_NETTE)
+    signes, regroupement = set(), 0
+    for _ in range(NB_TIRAGES_LECTURE_NETTE):
+        i_L, i_CB, i_D = (rng.standard_normal(3) * 0.01).tolist()
+        L, B_Bk, Res, D_H, D_F, L_CB = (
+            rng.standard_normal(6) * np.exp(rng.uniform(-10, 10, 6))).tolist()
+        arguments = (i_L, L, i_CB, B_Bk, i_CB, Res, i_D, D_H, D_F, i_CB, L_CB)
+        assert not _ecarts_a_l_ancienne_composition(arguments), arguments
+        signes.add((D_H < 0.0, D_F < 0.0))
+        l10_H, l10_F = bloc.interets_sur_depots(i_D, D_H, D_F)
+        regroupement += l10_H + l10_F != i_D * (max(0.0, D_H) + max(0.0, D_F))
+    assert len(signes) == 4
+    assert regroupement > 0
+
+
 # --------------------------------------------------------------------------
 # Phases, empreinte, monnaie endogène, déclaration (inspection)
 # --------------------------------------------------------------------------
@@ -503,15 +562,17 @@ def test_contrat_de_poussiere_d_h_et_d_f_lus_en_max_zero(D_H, D_F):
 def test_declaration_conforme_a_tab_banque_phases():
     """`tab:banque-phases` et ADR 0013, annotation du 14/11/2026, point 5 : sièges en phases 6 et
     8 (c) seulement (aucune écriture en phases 3 et 7) ; en phase 6, lectures de l'ouverture L,
-    B_Bk, Res, L^CB, D_H, D_F, i_L, i_D, de i_CB (phase 1) et de la ligne 18 exécutée (phase 3),
-    rien d'autre ; écriture Π^Bk ; lignes 9, 10, 15 ; en 8 (c), position Res au grand livre, L^CB
-    d'ouverture, i_CB ; ligne 21 ; états i_L, i_D ; aucune ligne 18 ni 19a, aucun montant
-    couvert ; aucune variable `i_res` ni `i_B` ; aucune lecture de valeur nette."""
+    B_Bk, Res, L^CB, D_H, D_F, des grandeurs du moteur i_L/n_a et i_D/n_a (phase 0, #161), de
+    i_CB (phase 1) et de la ligne 18 exécutée (phase 3), rien d'autre ; écriture Π^Bk ; lignes 9,
+    10, 15 ; en 8 (c), position Res au grand livre, L^CB d'ouverture, i_CB ; ligne 21 ; états i_L,
+    i_D ; aucune ligne 18 ni 19a, aucun montant couvert ; aucune variable `i_res` ni `i_B` ; aucune
+    lecture de valeur nette."""
     sieges = {s.etape: s for s in bloc.Banque.declaration.sieges}
     assert tuple(sieges) == ("6", "8c")
     assert set(sieges["6"].lit) == {Lecture(OUVERTURE, n) for n in (
-        "L", "B_Bk", "Res", "L_CB", "D_H", "D_F", "i_L", "i_D")} | {
-        Lecture("1", "i_CB"), Lecture(GRAND_LIVRE, "18")}
+        "L", "B_Bk", "Res", "L_CB", "D_H", "D_F")} | {
+        Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"), Lecture("1", "i_CB"),
+        Lecture(GRAND_LIVRE, "18")}
     assert sieges["6"].ecrit == ("Pi_Bk",) and sieges["6"].etat == ()
     assert set(sieges["8c"].lit) == {Lecture(GRAND_LIVRE, "Res"), Lecture(OUVERTURE, "L_CB"),
                                      Lecture("1", "i_CB")}

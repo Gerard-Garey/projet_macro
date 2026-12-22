@@ -88,11 +88,14 @@ dont le radical est le nom du module.
 7. **Aucune reconstruction d'une conversion partagée** (#144, point 2 ; ADR 0013,
    annotation du 16/11/2026, point 2 ; modèle du point 5) : f(g_pr), f(g_N) et δ/n_a
    sont des grandeurs d'ouverture (`facteur_g_pr`, `facteur_g_N`, `delta_pas`) que la
-   phase 0 calcule seule, et un bloc les lit. Est refusé, partout dans le module, tout
-   appel de `par_pas` ou de `facteur_par_pas` (sous son nom ou renommé à l'importation)
-   dont un argument **dépend de δ, g_pr ou g_N** : contient un attribut `delta`, `g_pr`
-   ou `g_N` (`table.delta`, `vue.parametres.production.g_pr`), ou un identifiant marqué
-   par la fermeture du graphe des liaisons du point 5, graines changées. `par_pas`, comme
+   phase 0 calcule seule, et un bloc les lit ; de même i_L/n_a et i_D/n_a (`i_L_pas`,
+   `i_D_pas`), taux lus à l'ouverture (#161 ; ADR 0014, annotation du 22/12/2026,
+   point 4). Est refusé, partout dans le module, tout appel de `par_pas` ou de
+   `facteur_par_pas` (sous son nom ou renommé à l'importation) dont un argument **dépend
+   de δ, g_pr, g_N, i_L ou i_D** : contient un attribut `delta`, `g_pr`, `g_N`, `i_L` ou
+   `i_D` (`table.delta`, `vue.parametres.production.g_pr`, `vue.ouverture.i_L`), ou un
+   identifiant marqué par la fermeture du graphe des liaisons du point 5, graines
+   changées. `par_pas`, comme
    `facteur_par_pas`, ne s'emploie qu'appelé directement (`c = par_pas` refusé). Une
    autre conversion (`par_pas(table.lambda_v)`) reste admise.
 8. **Hors du contrôle** : `vue.parametres` (lecture de paramètres, que B2 ne
@@ -221,11 +224,13 @@ LOGARITHMES = frozenset({"log", "log1p", "log2", "log10"})
 FONCTIONS_DE_MATH_SURVEILLEES = RACINES | EXPONENTIELLES | LOGARITHMES | {"pow"}
 MOTIF_PUISSANCE = "puissance d'une grandeur qui dépend de π* refusée (recalcul de f(π*))"
 MOTIF_MATH = "sur une grandeur qui dépend de π* refusé (recalcul de f(π*))"
-# Point 7 (#144, point 2) : paramètres dont la conversion est une grandeur d'ouverture
-# (paramètre → grandeur à lire), et les deux conversions qui la reconstruiraient.
-CONVERSIONS_PARTAGEES = {"delta": "delta_pas", "g_pr": "facteur_g_pr", "g_N": "facteur_g_N"}
+# Point 7 (#144, point 2 ; #161) : paramètres et variables d'état lues à l'ouverture dont la
+# conversion est une grandeur d'ouverture (nom → grandeur à lire), et les deux conversions qui la
+# reconstruiraient.
+CONVERSIONS_PARTAGEES = {"delta": "delta_pas", "g_pr": "facteur_g_pr", "g_N": "facteur_g_N",
+                         "i_L": "i_L_pas", "i_D": "i_D_pas"}
 CONVERSIONS_SURVEILLEES = frozenset({"par_pas", CONVERSION_GEOMETRIQUE})
-MOTIF_CONVERSION_PARTAGEE = "sur δ, g_pr ou g_N refusé (conversion partagée"
+MOTIF_CONVERSION_PARTAGEE = "sur δ, g_pr, g_N, i_L ou i_D refusé (conversion partagée"
 # Point 6 (R2 de `monnaie`) : π* ne se lit que dans l'état d'ouverture.
 MOTIF_CIBLE_HORS_DE_L_ETAT = ("π* lue hors de l'état d'ouverture refusée (tout bloc lit π*_t, "
                               "vue.ouverture.pi_etoile ; ADR 0010 ; R2 de monnaie)")
@@ -730,7 +735,7 @@ def _contient_un_parametre_converti(valeur: ast.AST) -> bool:
 def _reconstructions_des_conversions_partagees(arbre: ast.AST, parents: dict,
                                                graphe: _Graphe) -> list[str]:
     """Écarts du point 7 : `par_pas` ou `facteur_par_pas` appliqué, dans un bloc, à une grandeur
-    qui dépend de δ, g_pr ou g_N (voir le docstring du module, point 7). L'emploi de
+    qui dépend de δ, g_pr, g_N, i_L ou i_D (voir le docstring du module, point 7). L'emploi de
     `facteur_par_pas` hors d'un appel direct est relevé par le point 5, celui de `par_pas` ici."""
     alias = {(a.asname or a.name): a.name for n in ast.walk(arbre)
              if isinstance(n, ast.ImportFrom)
@@ -743,7 +748,7 @@ def _reconstructions_des_conversions_partagees(arbre: ast.AST, parents: dict,
             n.attr in CONVERSIONS_PARTAGEES or n.attr in marques))
             or (isinstance(n, ast.Name) and n.id in marques) for n in ast.walk(x))
 
-    lire = "lire " + ", ".join(sorted(CONVERSIONS_PARTAGEES.values())) + ", #144"
+    lire = "lire " + ", ".join(sorted(CONVERSIONS_PARTAGEES.values())) + ", #144, #161"
     ecarts = []
     for n in ast.walk(arbre):
         if not (isinstance(n, ast.Name) and n.id in alias and isinstance(n.ctx, ast.Load)):
@@ -1684,8 +1689,9 @@ def test_cout_des_homonymes():
 
 CONVERTIR_LINEAIRE = "def convertir(u):\n    return par_pas(u)\n"
 
-# (forme insérée dans `phase_5`, fonctions ajoutées au module) : chacune convertit δ, g_pr ou
-# g_N dans le bloc au lieu de lire `delta_pas`, `facteur_g_pr` ou `facteur_g_N`.
+# (forme insérée dans `phase_5`, fonctions ajoutées au module) : chacune convertit δ, g_pr, g_N,
+# i_L ou i_D dans le bloc au lieu de lire `delta_pas`, `facteur_g_pr`, `facteur_g_N`, `i_L_pas`
+# ou `i_D_pas`.
 CONVERSIONS_RECONSTRUITES = [
     ("        c = par_pas(vue.parametres.investissement.delta)\n", ""),
     ("        c = facteur_par_pas(vue.parametres.production.g_pr)\n", ""),
@@ -1703,6 +1709,14 @@ CONVERSIONS_RECONSTRUITES = [
      CONVERTIR_LINEAIRE),
     (("        def k(u=vue.parametres.production.g_pr):\n"
       "            return facteur_par_pas(u)\n        c = k()\n"), ""),
+    # i_L et i_D lus à l'ouverture (#161) : forme d'avant #161, par un nom intermédiaire, par une
+    # fonction du module, dans une combinaison.
+    ("        c = par_pas(TauxDeFlux(vue.ouverture.i_L))\n", ""),
+    ("        c = par_pas(TauxDeFlux(vue.ouverture.i_D))\n", ""),
+    ("        x = vue.ouverture.i_L\n        y = x\n        c = par_pas(TauxDeFlux(y))\n", ""),
+    ("        x = TauxDeFlux(vue.ouverture.i_D)\n        c = par_pas(x)\n", ""),
+    ("        c = convertir(TauxDeFlux(vue.ouverture.i_D))\n", CONVERTIR_LINEAIRE),
+    ("        c = par_pas(TauxDeFlux(vue.ouverture.i_L - vue.ouverture.i_D))\n", ""),
 ]
 
 
@@ -1715,8 +1729,9 @@ def _avec_conversion(forme: str, fonctions: str) -> str:
 @pytest.mark.parametrize("forme, fonctions", CONVERSIONS_RECONSTRUITES)
 def test_conversion_partagee_refusee(forme, fonctions):
     """Point 7 (#144, point 2 ; ADR 0013, annotation du 16/11/2026, point 2) : `par_pas` ou
-    `facteur_par_pas` appliqué à δ, g_pr ou g_N, sous chaque forme de liaison suivie par le
-    point 5, est refusé ; ces conversions se lisent dans l'espace du pas."""
+    `facteur_par_pas` appliqué à δ, g_pr, g_N, ou à i_L et i_D d'ouverture (#161), sous
+    chaque forme de liaison suivie par le point 5, est refusé ; ces conversions se lisent dans
+    l'espace du pas."""
     ecarts = analyser_texte(_avec_conversion(forme, fonctions))
     assert any(MOTIF_CONVERSION_PARTAGEE in e for e in ecarts), ecarts
 
@@ -1749,6 +1764,14 @@ def test_autres_conversions_admises(forme):
     """Point 7 : une autre conversion (vitesse propre au bloc, lue par un seul siège, qui reste
     au site) et une lecture de δ sans conversion ne sont pas refusées par le point 7."""
     assert analyser_texte(_avec_forme(forme, "")) == []
+
+
+def test_conversion_de_i_cb_admise_par_le_point_7():
+    """Point 7 : i_CB, écrit en phase 1, n'est pas une grandeur d'ouverture (ADR 0014, annotation du
+    22/12/2026, point 2) ; sa conversion au site n'est pas refusée par le point 7."""
+    ecarts = analyser_texte(_avec_conversion(
+        "        c = par_pas(TauxDeFlux(vue.lire('i_CB')))\n", ""))
+    assert ecarts == ["phase_5 : pas 'i_CB' faite, non déclarée"]  # le relevé seul (point 2)
 
 
 def test_cout_du_point_7_au_pire_cas():

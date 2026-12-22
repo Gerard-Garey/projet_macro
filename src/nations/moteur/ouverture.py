@@ -31,13 +31,25 @@ travail, phase 1 ; `facteur_g`), `facteur_g_N` = f(g_N) (travail, phase 4 ;
 investissement, phases 3 et 6 ; finances publiques, phase 6). Aucun bloc ne
 les reconstruit (contrôle statique, `tests/invariants/test_lectures_statiques.py`).
 
-En J3-c (#61 ; ADR 0010, point 4 ; même annotation, point 7), suivent, dans
-cet ordre, la cible par pas π^{∗,pas}_t = f(π*_t) − 1, le **facteur de
-croissance nominale attendue Γ^e_t = `facteur_g` · f(π*_t)**, égal à
+En J3-c (#61 ; ADR 0010, point 4 ; ADR 0013, annotation du 14/11/2026, point 7),
+suivent la cible par pas π^{∗,pas}_t = f(π*_t) − 1, le **facteur de croissance
+nominale attendue Γ^e_t = `facteur_g` · f(π*_t)**, égal à
 [(1 + g)(1 + π*_t)]^{1/n_a} à l'arrondi près, et γ^e_t = Γ^e_t − 1, où π*_t
-est la cible en vigueur lue à l'ouverture (`pi_etoile`). Aucun bloc ne
+est la cible en vigueur lue à l'ouverture (`pi_etoile`). Depuis #159, elles sont
+précédées de `facteur_pi_etoile` = f(π*_t), converti une fois par pas et lu tel
+quel par `pi_etoile_pas` et `Gamma_e` (ADR 0014, annotation du 22/12/2026,
+points 1 et 2 : la règle des conversions partagées s'étend aux variables d'état
+lues à l'ouverture) ; ses deux lecteurs sont du moteur, aucun bloc ne la déclare,
+et f n'est jamais reconstruit par 1 + `pi_etoile_pas`. Aucun bloc ne
 recalcule Γ^e : il le lit sous `Gamma_e` (contrôle statique,
 `tests/invariants/test_lectures_statiques.py`).
+
+Viennent enfin, depuis #161 (même annotation de l'ADR 0014, points 1 à 4 ; P625),
+`i_L_pas` = i_{L,t}/n_a et `i_D_pas` = i_{D,t}/n_a, convertis par `par_pas` sur les
+taux lus à l'ouverture et lus par la phase 6 de trois blocs (banque,
+investissement, finances publiques). Les produits sur encours restent calculés
+dans chaque bloc (M31, C41) ; aucun bloc ne refait la conversion (même contrôle
+statique). i_CB, écrit en phase 1, n'est pas une grandeur d'ouverture.
 """
 
 from __future__ import annotations
@@ -48,7 +60,7 @@ from dataclasses import dataclass
 from nations.etat.unites import UNITES
 from nations.moteur import calendrier
 from nations.moteur.conversions import facteur_par_pas, par_pas
-from nations.moteur.parametres import TauxDeCroissance
+from nations.moteur.parametres import TauxDeCroissance, TauxDeFlux
 
 # Préfixe d'un label d'équation (`CONVENTIONS.md` § 2.1).
 _PREFIXE_DE_LABEL = "eq:"
@@ -120,27 +132,45 @@ def _delta_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]
     return par_pas(parametres.investissement.delta)
 
 
-def _facteur_de_la_cible(etat: object) -> float:
-    """f(π*_t), π*_t lue à l'ouverture (variable d'état `pi_etoile`)."""
+def _facteur_pi_etoile(etat: object, parametres: object,
+                       grandeurs: Mapping[str, object]) -> float:
+    """f(π*_t), f = `facteur_par_pas`, π*_t lue à l'ouverture (variable d'état `pi_etoile`) :
+    facteur par pas de la cible en vigueur (renvoi : `eq:moteur-conversion-croissance`), lu par
+    `pi_etoile_pas` et `Gamma_e` (#159)."""
     return facteur_par_pas(TauxDeCroissance(etat.pi_etoile))
 
 
 def _cible_par_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
     """π^{∗,pas}_t = f(π*_t) − 1, par pas (renvoi : `eq:moteur-croissance-nominale-attendue`)."""
-    return _facteur_de_la_cible(etat) - 1.0
+    return grandeurs["facteur_pi_etoile"] - 1.0
 
 
 def _croissance_nominale_attendue(etat: object, parametres: object,
                                   grandeurs: Mapping[str, object]) -> float:
-    """Γ^e_t = `facteur_g` · f(π*_t), forme exécutée de [(1 + g)(1 + π*_t)]^{1/n_a} (P88)."""
+    """Γ^e_t = `facteur_g` · f(π*_t), forme exécutée de [(1 + g)(1 + π*_t)]^{1/n_a} (P88) ;
+    f(π*_t) lu tel quel dans `facteur_pi_etoile` (#159)."""
     # eq:moteur-croissance-nominale-attendue
-    return grandeurs["facteur_g"] * _facteur_de_la_cible(etat)
+    return grandeurs["facteur_g"] * grandeurs["facteur_pi_etoile"]
 
 
 def _croissance_nominale_attendue_par_pas(etat: object, parametres: object,
                                           grandeurs: Mapping[str, object]) -> float:
     """γ^e_t = Γ^e_t − 1, par pas (renvoi : `eq:moteur-croissance-nominale-attendue`)."""
     return grandeurs["Gamma_e"] - 1.0
+
+
+def _i_L_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
+    """i_{L,t}/n_a, converti par `par_pas`, i_L lu à l'ouverture : taux des crédits par pas
+    (renvoi : `eq:moteur-conversion-taux`), lu en phase 6 par la banque (B3, B5),
+    l'investissement (F3) et les finances publiques (E5) (#161)."""
+    return par_pas(TauxDeFlux(etat.i_L))
+
+
+def _i_D_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
+    """i_{D,t}/n_a, converti par `par_pas`, i_D lu à l'ouverture : taux des dépôts par pas
+    (renvoi : `eq:moteur-conversion-taux`), lu en phase 6 par la banque (B4, B5),
+    l'investissement (F3) et les finances publiques (E5) (#161)."""
+    return par_pas(TauxDeFlux(etat.i_D))
 
 
 GRANDEURS_OUVERTURE = (
@@ -162,14 +192,22 @@ GRANDEURS_OUVERTURE = (
     GrandeurOuverture("facteur_g", _facteur_g, "eq:moteur-conversion-croissance",
                       "sans dimension"),
     GrandeurOuverture("delta_pas", _delta_pas, "eq:moteur-conversion-taux", "sans dimension"),
+    # Facteur par pas de la cible π*_t lue à l'ouverture, converti une fois (#159 ; ADR 0014,
+    # annotation du 22/12/2026, points 1 et 2) ; label de renvoi à la conversion.
+    GrandeurOuverture("facteur_pi_etoile", _facteur_pi_etoile, "eq:moteur-conversion-croissance",
+                      "sans dimension"),
     # Cible par pas, facteur de croissance nominale attendue et son taux par pas, après
-    # `facteur_g`, sur π*_t lue à l'ouverture (#61 ; ADR 0013, annotation du 14/11/2026,
-    # point 7). La balise est dans la fonction de `Gamma_e` ; les deux autres labels sont des
-    # renvois. Taux par pas : « sans dimension » (P96, aucune unité nouvelle).
+    # `facteur_g` et `facteur_pi_etoile` (#61 ; ADR 0013, annotation du 14/11/2026, point 7).
+    # La balise est dans la fonction de `Gamma_e` ; les deux autres labels sont des renvois.
+    # Taux par pas : « sans dimension » (P96, aucune unité nouvelle).
     GrandeurOuverture("pi_etoile_pas", _cible_par_pas,
                       "eq:moteur-croissance-nominale-attendue", "sans dimension"),
     GrandeurOuverture("Gamma_e", _croissance_nominale_attendue,
                       "eq:moteur-croissance-nominale-attendue", "sans dimension"),
     GrandeurOuverture("gamma_e", _croissance_nominale_attendue_par_pas,
                       "eq:moteur-croissance-nominale-attendue", "sans dimension"),
+    # Taux des crédits et des dépôts par pas, sur i_L et i_D lus à l'ouverture, convertis une
+    # fois (#161 ; ADR 0014, annotation du 22/12/2026, points 1 à 3) ; labels de renvoi.
+    GrandeurOuverture("i_L_pas", _i_L_pas, "eq:moteur-conversion-taux", "sans dimension"),
+    GrandeurOuverture("i_D_pas", _i_D_pas, "eq:moteur-conversion-taux", "sans dimension"),
 )

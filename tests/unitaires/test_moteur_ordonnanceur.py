@@ -26,7 +26,7 @@ from nations.etat import schema
 from nations.etat.sauvegarde import sauvegarder
 from nations.etat.schema import EtatPays, Invariance, VariableEtat
 from nations.moteur import ordonnanceur as ordo
-from nations.moteur import registre
+from nations.moteur import ouverture, registre
 from nations.moteur.contrat_bloc import (
     GRAND_LIVRE,
     OUVERTURE,
@@ -889,8 +889,8 @@ def test_fin_de_pas_porte_variables_et_grandeurs():
     # référence : produit des conversions géométriques de g_pr et de g_N (P88) ; g retirée
     # (#144, point 3).
     facteur_g = facteur_par_pas(TauxDeCroissance(0.02)) * facteur_par_pas(TauxDeCroissance(0.0))
-    # Puis la cible par pas, Γ^e et γ^e sur π*_t lue à l'ouverture (#61 ; ADR 0013, annotation
-    # du 14/11/2026, point 7), π* reconduite par le bloc d'essai.
+    # Puis f(π*_t) (#159), la cible par pas, Γ^e et γ^e sur π*_t lue à l'ouverture (#61 ;
+    # ADR 0013, annotation du 14/11/2026, point 7), π* reconduite par le bloc d'essai.
     f_cible = facteur_par_pas(TauxDeCroissance(e["pi_etoile"]))
     gamma_e = facteur_g * f_cible
     # Conversions partagées (#144, point 2) : f(g_pr), f(g_N), puis `facteur_g`, puis δ/n_a.
@@ -899,7 +899,10 @@ def test_fin_de_pas_porte_variables_et_grandeurs():
                    ("facteur_g", facteur_g),
                    ("delta_pas", par_pas(PARAMETRES_DE_REFERENCE.investissement.delta)))
     tendance = conversions + (
-        ("pi_etoile_pas", f_cible - 1.0), ("Gamma_e", gamma_e), ("gamma_e", gamma_e - 1.0))
+        ("facteur_pi_etoile", f_cible), ("pi_etoile_pas", f_cible - 1.0),
+        ("Gamma_e", gamma_e), ("gamma_e", gamma_e - 1.0),
+        # i_L/n_a et i_D/n_a sur les taux d'ouverture (#161).
+        ("i_L_pas", e["i_L"] / N_A), ("i_D_pas", e["i_D"] / N_A))
     assert fins[0].grandeurs_ouverture == (("annee", 1), ("mois", 1),
                                            ("date_de_decision", True)) + tendance
     assert fins[13].grandeurs_ouverture == (("annee", 2), ("mois", 2),
@@ -931,8 +934,27 @@ def test_gamma_e_calcule_une_seule_fois_par_pas_en_phase_0(monkeypatch):
     for _ in range(3):
         etat = executer_pas(etat, ENTREES_VIDES, o, ObservateurNul())
     precedentes = ("annee", "mois", "date_de_decision", "facteur_g_pr", "facteur_g_N",
-                   "facteur_g", "delta_pas", "pi_etoile_pas")
+                   "facteur_g", "delta_pas", "facteur_pi_etoile", "pi_etoile_pas")
     assert appels == [(t, precedentes) for t in range(3)]
+
+
+def test_facteur_de_la_cible_converti_une_seule_fois_par_pas(monkeypatch):
+    """#159 (ADR 0014, annotation du 22/12/2026, points 1 et 2) : la phase 0 convertit π*_t en
+    facteur par pas une seule fois par pas ; décompte des appels de `facteur_par_pas` par le
+    module des grandeurs d'ouverture, à π* = 7 %, valeur distincte de g_pr et de g_N."""
+    convertis = []
+
+    def compter(taux):
+        convertis.append(taux.valeur)
+        return facteur_par_pas(taux)
+    monkeypatch.setattr(ouverture, "facteur_par_pas", compter)
+    monkeypatch.setitem(VARIABLES_DES_BLOCS, "pi_etoile", 0.07)
+    o = ordonnanceur_d_essai(plans_nuls(3))
+    etat = etat_initial()
+    for _ in range(3):
+        etat = executer_pas(etat, ENTREES_VIDES, o, ObservateurNul())
+    p = PARAMETRES_DE_REFERENCE
+    assert convertis == [p.production.g_pr.valeur, p.travail.g_N.valeur, 0.07] * 3
 
 
 def test_grandeur_d_ouverture_non_finie_refusee_au_nom_du_moteur_en_phase_0(monkeypatch):

@@ -400,7 +400,8 @@ class _VueDEssai:
 def _phase_6(D_F):
     etat = _etat(dict(OUVERTURE_DU_CAS, D_F=D_F))
     lues = {"Gamma_e": 1.0033, "pi_etoile_pas": 0.00165, "v_e_suivant": 100.0,
-            "delta_pas": par_pas(TABLE.delta)}
+            "delta_pas": par_pas(TABLE.delta), "i_L_pas": par_pas(TauxDeFlux(etat.i_L)),
+            "i_D_pas": par_pas(TauxDeFlux(etat.i_D))}
     # Engagement 6 de #132 : F3 lit les cellules signées de la colonne des entreprises
     # (capital pour la ligne 18, courante pour 1, 2 et 5 ; WB débité, −100,2).
     montants = {("18", "entreprises_capital"): 3.0, ("1", "entreprises_courant"): 107.5,
@@ -497,7 +498,8 @@ def test_declaration_conforme_a_tab_investissement_phases():
     2, 3, 5, 6 et 9 ; phase 2 : ouverture, registre et grandeurs du moteur seulement (aucun plan
     de la phase) ; phase 3 : ouverture, δ/n_a (grandeur `delta_pas`, #144, point 2), ς_L et le
     plan de la phase 2 ; phase 5 : p, I^vol (phase 5), tu, y (phase 4), tu* (phase 2) ; phase 6 :
-    δ/n_a (`delta_pas`), ni la ligne 7 (impôt), ni les lignes 9 et 10 (intérêts) du pas ; phase
+    δ/n_a (`delta_pas`), i_L/n_a et i_D/n_a (`i_L_pas`, `i_D_pas`, #161), ni i_L ni i_D
+    d'ouverture, ni la ligne 7 (impôt), ni les lignes 9 et 10 (intérêts) du pas ; phase
     9 : la ligne 7 seule, au grand livre. Lignes 18, 3, 8, 14 ; états ϱ̄_L (2), ti et y_{t−1}
     (5), T_{F,t−1} (9)."""
     sieges = {s.etape: s for s in bloc.Investissement.declaration.sieges}
@@ -523,7 +525,9 @@ def test_declaration_conforme_a_tab_investissement_phases():
     assert lues_au_grand_livre == {"18", "5", "1", "2"}
     assert not lues_au_grand_livre & {"7", "9", "10"}
     assert {lu.nom for lu in six.lit if lu.source == "0"} == {"Gamma_e", "pi_etoile_pas",
-                                                             "delta_pas"}
+                                                             "delta_pas", "i_L_pas",
+                                                             "i_D_pas"}
+    assert {lu.nom for lu in six.lit if lu.source == OUVERTURE} == {"K", "L", "D_F", "T_F_m1"}
     assert (six.propose, six.etat) == (("8", "14"), ())
     neuf = sieges["9"]
     assert neuf.lit == (Lecture(GRAND_LIVRE, "7"),) and neuf.etat == ("T_F_m1",)

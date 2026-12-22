@@ -24,21 +24,26 @@ B1 à B7.
   ligne 20 du noyau ajoute ce flottant même à la position lue, d'où
   Res_{t+1} ≥ 0, L^CB_{t+1} ≥ 0 et Res_{t+1} L^CB_{t+1} = 0 exactement ;
 - B3 à B5 sur les **taux du tour au pas** : i_L et i_D d'ouverture, i_CB du tour
-  (phase 1), convertis par `par_pas` ; i_B ≡ i_res ≡ i_CB sont des identités de
+  (phase 1), convertis par `par_pas`, les deux premiers par le moteur (grandeurs
+  d'ouverture `i_L_pas` et `i_D_pas`, #161) ; i_B ≡ i_res ≡ i_CB sont des identités de
   notation (ADR 0011, P6 ; aucune variable `i_res` ni `i_B`) ;
 - **contrat de poussière** (critère 4 du 07/10/2026 ; ADR 0012, A8) : D_H et D_F,
   moyens de paiement soumis à la lecture nette du contrôle de caisse, sont lus en
-  max(0 ; ·) dans B4 et B5 ; les réserves en sont exclues (découvert intra-pas
-  légitime), comme L, B_Bk et L^CB, qui ne sont pas des moyens de paiement ;
+  max(0 ; ·) **dans les fonctions balisées** B4 et B5 (localité, #156 ; ADR 0014,
+  annotation du 22/12/2026, point 4) : la phase 6 les passe bruts ; les réserves en
+  sont exclues (découvert intra-pas légitime), comme L, B_Bk et L^CB, qui ne sont
+  pas des moyens de paiement ;
 - **E^Bk_t** (B6) est calculé par le bloc depuis les six positions d'ouverture,
   L + B_Bk + Res − D_H − D_F − L^CB, sans lecture de valeur nette (H5.3 fermé) ;
-  il porte les positions telles quelles (identité de bilan, non lecture d'un
-  moyen de paiement) ; un test le compare à `valeur_nette_stock`.
+  il porte les positions telles quelles : seule lecture brute de D_H et D_F du
+  bloc, exception d'identité de la liste fermée (ADR 0014, A8.2 ; P107) ; un test
+  le compare à `valeur_nette_stock`.
 
 **Phases** (`tab:banque-phases` ; annotation du 14/11/2026, point 5) :
 
 - phase 6, avec les blocs 6 et 9 (aucune lecture mutuelle) : lit l'ouverture (L,
-  B_Bk, Res, L^CB, D_H, D_F, i_L, i_D), `i_CB` (phase 1) et le montant exécuté
+  B_Bk, Res, L^CB, D_H, D_F), les grandeurs du moteur `i_L_pas` et `i_D_pas`
+  (phase 0, #161), `i_CB` (phase 1) et le montant exécuté
   de la ligne 18 (phase 3) ; B3, B4, B5, B6 ; écrit la variable du pas `Pi_Bk`
   et propose les lignes 9, 10 et 15 ;
 - phase 8 (c) : lit la position de réserves `Res` au grand livre (après 8 (b),
@@ -83,9 +88,10 @@ def interets_sur_credits(i_L_pas: float, L: float) -> float:
 
 def interets_sur_depots(i_D_pas: float, D_H: float, D_F: float) -> tuple[float, float]:
     """B4 : ligne 10 = i_{D,t} D_{H,t}/n_a + i_{D,t} D_{F,t}/n_a, u.m. par pas, ses deux termes
-    (ménages, entreprises) ; `i_D_pas` converti au pas, D_H et D_F reçus en max(0 ; ·)."""
+    (ménages, entreprises) ; `i_D_pas` converti au pas ; D_H et D_F reçus bruts, lus en
+    max(0 ; ·) ici (lecture nette, #156)."""
     # eq:banque-interets-depots
-    return i_D_pas * D_H, i_D_pas * D_F
+    return i_D_pas * max(0.0, D_H), i_D_pas * max(0.0, D_F)
 
 
 def resultat(i_L_pas: float, L: float, i_B_pas: float, B_Bk: float, i_res_pas: float,
@@ -93,10 +99,11 @@ def resultat(i_L_pas: float, L: float, i_B_pas: float, B_Bk: float, i_res_pas: f
              L_CB: float) -> float:
     """B5 : Π^Bk_t = [i_L L + i_B B_Bk + i_res Res − i_D (D_H + D_F) − i_CB L^CB]/n_a, u.m. par
     pas, sur les encours d'ouverture ; taux reçus convertis au pas (i_B ≡ i_res ≡ i_CB), D_H et
-    D_F reçus en max(0 ; ·)."""
+    D_F reçus bruts, lus en max(0 ; ·) ici (lecture nette, #156). Le terme des dépôts porte sur
+    leur somme, qui n'est pas, au bit, la somme des deux termes de B4."""
     # eq:banque-resultat
-    return i_L_pas * L + i_B_pas * B_Bk + i_res_pas * Res - i_D_pas * (D_H + D_F) \
-        - i_CB_pas * L_CB
+    return i_L_pas * L + i_B_pas * B_Bk + i_res_pas * Res \
+        - i_D_pas * (max(0.0, D_H) + max(0.0, D_F)) - i_CB_pas * L_CB
 
 
 def dividendes(E_Bk: float, Pi_Bk: float, vartheta: float, L: float, Delta_L: float) -> float:
@@ -117,7 +124,8 @@ def fonds_propres(L: float, B_Bk: float, Res: float, D_H: float, D_F: float,
                   L_CB: float) -> float:
     """E^Bk_t = L + B_Bk + Res − D_H − D_F − L^CB, u.m., sur les six positions d'ouverture du
     bilan de la banque (`sec:cadre-bilans`), dans l'ordre de `catalogue.POSTES_DU_BILAN` ;
-    définition du cadre, non une équation du bloc (aucune balise)."""
+    définition du cadre, non une équation du bloc (aucune balise). **Lecture brute de D_H et
+    D_F** (exception d'identité, ADR 0013, annotation du 15/11/2026 (J3-d2), point 4 ; P107)."""
     return -D_H - D_F + L + B_Bk + Res - L_CB
 
 
@@ -136,8 +144,9 @@ class Banque:
     __slots__ = ()
     declaration = DeclarationDeBloc("banque", (
         Siege("6", ("Pi_Bk",),
-              _ouverture("L", "B_Bk", "Res", "L_CB", "D_H", "D_F", "i_L", "i_D")
-              + (Lecture("1", "i_CB"), Lecture(GRAND_LIVRE, "18")),
+              _ouverture("L", "B_Bk", "Res", "L_CB", "D_H", "D_F")
+              + (Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"), Lecture("1", "i_CB"),
+                 Lecture(GRAND_LIVRE, "18")),
               ("9", "10", "15"), (), ()),
         Siege("8c", (), (Lecture(GRAND_LIVRE, "Res"),) + _ouverture("L_CB")
               + (Lecture("1", "i_CB"),), ("21",), (), ("i_L", "i_D")),
@@ -150,16 +159,16 @@ class Banque:
         B_Bk = vue.ouverture.B_Bk
         Res = vue.ouverture.Res
         L_CB = vue.ouverture.L_CB
-        # Contrat de poussière : D_H et D_F, soumis à la lecture nette, lus en max(0 ; ·).
-        D_H = max(0.0, vue.ouverture.D_H)
-        D_F = max(0.0, vue.ouverture.D_F)
-        i_L_pas = par_pas(TauxDeFlux(vue.ouverture.i_L))
-        i_D_pas = par_pas(TauxDeFlux(vue.ouverture.i_D))
+        # i_L et i_D d'ouverture, déjà convertis au pas par le moteur (#161).
+        i_L_pas = vue.lire("i_L_pas")
+        i_D_pas = vue.lire("i_D_pas")
         # i_B ≡ i_res ≡ i_CB : un seul taux du tour, converti au pas.
         i_pas = par_pas(TauxDeFlux(vue.lire("i_CB")))
-        iD_DH, iD_DF = interets_sur_depots(i_D_pas, D_H, D_F)
-        Pi_Bk = resultat(i_L_pas, L, i_pas, B_Bk, i_pas, Res, i_D_pas, D_H, D_F, i_pas, L_CB)
-        # E^Bk_t sur les six positions d'ouverture telles quelles (identité de bilan).
+        # Contrat de poussière : D_H et D_F passés bruts à B4 et B5, qui les lisent en max(0 ; ·).
+        iD_DH, iD_DF = interets_sur_depots(i_D_pas, vue.ouverture.D_H, vue.ouverture.D_F)
+        Pi_Bk = resultat(i_L_pas, L, i_pas, B_Bk, i_pas, Res, i_D_pas, vue.ouverture.D_H,
+                         vue.ouverture.D_F, i_pas, L_CB)
+        # E^Bk_t lit D_H et D_F bruts (exception d'identité, point 4 ; P107).
         E_Bk = fonds_propres(L, B_Bk, Res, vue.ouverture.D_H, vue.ouverture.D_F, L_CB)
         vue.ecrire_pas("Pi_Bk", Pi_Bk)
         vue.proposer("9", {"iL_L": interets_sur_credits(i_L_pas, L)})

@@ -51,9 +51,10 @@ l'arrondi (c < 1 par le domaine de δ, I_t ≥ 0 par S4 et N6).
 - phase 5, après les blocs prix et production : lit p_t, le volume servi I^vol_t, tu_t et y_t
   (phase 4), tu*_t (phase 2) ; propose la ligne 3 (S5) ; écrit ti_{t+1} (S6) et y_t, retenue
   comme `y_m1` ;
-- phase 6 : lit l'ouverture (K, L, D_F, i_L, i_D, T_{F,t−1}), le registre, les grandeurs du
-  moteur (Γ^e, π^{∗,pas}, δ/n_a), les montants exécutés des lignes 18, 5, 1 et 2 dans la colonne des
-  entreprises (cellules signées, engagement 6 de #132) et v^e_{t+1}
+- phase 6 : lit l'ouverture (K, L, D_F, T_{F,t−1}), le registre, les grandeurs du moteur (Γ^e,
+  π^{∗,pas}, δ/n_a, et i_L/n_a, i_D/n_a sous `i_L_pas`, `i_D_pas`, #161), les montants exécutés
+  des lignes 18, 5, 1 et 2 dans la colonne des entreprises (cellules signées, engagement 6 de
+  #132) et v^e_{t+1}
   (`v_e_suivant`, phase 5) ; S7, F2, F4, F3 ; écrit `D_etoile_F` et `T_e_F`, propose les
   lignes 8 et 14 ; ne lit ni l'impôt ni les intérêts exécutés du pas ;
 - phase 9, groupe des blocs (M29) : lit au grand livre le montant exécuté de la ligne 7 dans la
@@ -75,7 +76,7 @@ from nations.moteur.contrat_bloc import (
     Lecture,
     Siege,
 )
-from nations.moteur.conversions import TauxDeFlux, par_pas
+from nations.moteur.conversions import par_pas
 
 # --------------------------------------------------------------------------
 # Équations S1 à S7 et F1 à F4 : fonctions pures
@@ -169,7 +170,7 @@ def dividendes(D_F: float, Delta_L: float, C: float, G: float, WB: float, intere
     """F3 : Div_{F,t} = max{0 ; D̃_{F,t} + ΔL_t + C_t + G_t − WB_t − i_{L,t} L_t/n_a
     + i_{D,t} D̃_{F,t}/n_a − T^e_{F,t} − D*_{F,t+1}}, u.m. par pas, ligne 14, versée en dernier ;
     intérêts recalculés sur les encours et les taux d'ouverture (`interets_L` = i_L L/n_a ;
-    `i_D_pas` = i_D/n_a, converti par `par_pas`) ; D_F reçu brut, lu ici en D̃_F = max(0 ; D_F),
+    `i_D_pas` = i_D/n_a, converti par le moteur) ; D_F reçu brut, lu ici en D̃_F = max(0 ; D_F),
     dans le terme de dépôts et dans les intérêts (lecture nette ; #142), comme E5. Le plancher est
     une contrainte de domaine de la ligne 14 (M28 (e)), sans paramètre."""
     # eq:investissement-dividendes
@@ -221,10 +222,10 @@ class Investissement:
                                   Lecture("4", "y"), Lecture("2", "tu_etoile")),
               ("3",), (), ("ti", "y_m1")),
         Siege("6", ("D_etoile_F", "T_e_F"),
-              _ouverture("K", "L", "D_F", "i_L", "i_D", "T_F_m1")
+              _ouverture("K", "L", "D_F", "T_F_m1")
               + (Lecture(REGISTRE, "dernier_prix"), Lecture("0", "Gamma_e"),
                  Lecture("0", "pi_etoile_pas"), Lecture("0", "delta_pas"),
-                 Lecture(GRAND_LIVRE, "18"),
+                 Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"), Lecture(GRAND_LIVRE, "18"),
                  Lecture(GRAND_LIVRE, "5"), Lecture(GRAND_LIVRE, "1"), Lecture(GRAND_LIVRE, "2"),
                  Lecture("5", "v_e_suivant")),
               ("8", "14"), (), ()),
@@ -274,8 +275,9 @@ class Investissement:
         D_etoile_F = depots_vises(table.nu_F, vue.parametres.cadre.pas_par_an, P_m1,
                                   pi_etoile_pas, vue.lire("v_e_suivant"))
         T_e_F = impot_anticipe(vue.lire("Gamma_e"), vue.ouverture.T_F_m1)
-        # Intérêts recalculés sur les encours et les taux d'ouverture (M31, C41), non lus.
-        interets_L = par_pas(TauxDeFlux(vue.ouverture.i_L)) * L
+        # Intérêts recalculés sur les encours et les taux d'ouverture (M31, C41), non lus ; taux
+        # convertis au pas par le moteur (#161).
+        interets_L = vue.lire("i_L_pas") * L
         vue.ecrire_pas("D_etoile_F", D_etoile_F)
         vue.ecrire_pas("T_e_F", T_e_F)
         vue.proposer("8", {"deltaK": amortissement(vue.lire("delta_pas"), vue.ouverture.K)})
@@ -289,7 +291,7 @@ class Investissement:
             vue.grand_livre.montant_execute("1", "entreprises_courant"),
             vue.grand_livre.montant_execute("2", "entreprises_courant"),
             sortie(vue.grand_livre.montant_execute("5", "entreprises_courant")), interets_L,
-            par_pas(TauxDeFlux(vue.ouverture.i_D)), T_e_F, D_etoile_F)})
+            vue.lire("i_D_pas"), T_e_F, D_etoile_F)})
 
     def phase_9(self, vue) -> None:
         """Impôt des entreprises exécuté du pas, retenu pour le pas suivant (M29)."""

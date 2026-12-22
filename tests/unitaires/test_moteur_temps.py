@@ -277,25 +277,31 @@ def test_grandeurs_d_ouverture_du_j2():
     point 4), calculé une fois depuis les tables de la production et du travail, g retirée
     (#144, point 3 ; ADR 0013, annotation du 16/11/2026, point 3) ; puis (J3-c,
     #61 ; ADR 0013, annotation du 14/11/2026, point 7) π^{∗,pas}, Γ^e et γ^e, dans cet ordre,
-    sur π*_t lue à l'ouverture, labels de renvoi à `eq:moteur-croissance-nominale-attendue` ;
+    sur π*_t lue à l'ouverture, labels de renvoi à `eq:moteur-croissance-nominale-attendue`,
+    précédées de f(π*_t) (#159 ; ADR 0014, annotation du 22/12/2026, point 1) ;
     conversions partagées f(g_pr), f(g_N) et δ/n_a (#144, point 2 ; ADR 0013, annotation du
-    16/11/2026, point 2), labels de renvoi aux deux conversions, « sans dimension »."""
+    16/11/2026, point 2), labels de renvoi aux deux conversions, « sans dimension » ; enfin
+    i_L/n_a et i_D/n_a, taux lus à l'ouverture (#161 ; ADR 0014, annotation du 22/12/2026,
+    point 1) : treize grandeurs."""
     nominale = "eq:moteur-croissance-nominale-attendue"
     croissance = "eq:moteur-conversion-croissance"
     assert [(g.nom, g.label) for g in GRANDEURS_OUVERTURE] == [
         ("annee", "eq:moteur-calendrier-date"), ("mois", "eq:moteur-calendrier-date"),
         ("date_de_decision", "eq:moteur-date-decision"),
         ("facteur_g_pr", croissance), ("facteur_g_N", croissance), ("facteur_g", croissance),
-        ("delta_pas", "eq:moteur-conversion-taux"), ("pi_etoile_pas", nominale),
-        ("Gamma_e", nominale), ("gamma_e", nominale)]
+        ("delta_pas", "eq:moteur-conversion-taux"), ("facteur_pi_etoile", croissance),
+        ("pi_etoile_pas", nominale), ("Gamma_e", nominale), ("gamma_e", nominale),
+        ("i_L_pas", "eq:moteur-conversion-taux"), ("i_D_pas", "eq:moteur-conversion-taux")]
     # Rangs et prédicat : « sans dimension », le type portant la nature ; le
     # vocabulaire des unités n'est pas étendu (annotation du 07/10/2026, point 6 ; P96).
     assert {g.unite for g in GRANDEURS_OUVERTURE[:3]} == {"sans dimension"}
-    assert [g.unite for g in GRANDEURS_OUVERTURE[3:]] == ["sans dimension"] * 7
+    assert [g.unite for g in GRANDEURS_OUVERTURE[3:]] == ["sans dimension"] * 10
 
     class Ouverture:
         t = 25
         pi_etoile = 0.10
+        i_L = 0.13
+        i_D = -0.01
 
     valeurs = {}
     for g in GRANDEURS_OUVERTURE:
@@ -306,11 +312,13 @@ def test_grandeurs_d_ouverture_du_j2():
                        "facteur_g_pr": facteur_par_pas(PRODUCTION.g_pr),
                        "facteur_g_N": facteur_par_pas(TRAVAIL.g_N), "facteur_g": facteur_g,
                        "delta_pas": par_pas(PARAMETRES_DE_REFERENCE.investissement.delta),
-                       "pi_etoile_pas": f_cible - 1.0,
-                       "Gamma_e": facteur_g * f_cible, "gamma_e": facteur_g * f_cible - 1.0}
+                       "facteur_pi_etoile": f_cible, "pi_etoile_pas": f_cible - 1.0,
+                       "Gamma_e": facteur_g * f_cible, "gamma_e": facteur_g * f_cible - 1.0,
+                       "i_L_pas": 0.13 / 12, "i_D_pas": -0.01 / 12}
     assert all(type(valeurs[nom]) is float
                for nom in ("facteur_g_pr", "facteur_g_N", "facteur_g", "delta_pas",
-                           "pi_etoile_pas", "Gamma_e", "gamma_e"))
+                           "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e", "i_L_pas",
+                           "i_D_pas"))
 
 
 def test_croissance_tendancielle_lit_les_deux_tables():
@@ -324,6 +332,8 @@ def test_croissance_tendancielle_lit_les_deux_tables():
     class Ouverture:
         t = 0
         pi_etoile = 0.02
+        i_L = 0.05
+        i_D = 0.02
 
     valeurs = {}
     for g in GRANDEURS_OUVERTURE:
