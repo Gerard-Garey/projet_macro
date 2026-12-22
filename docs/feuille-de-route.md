@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à O et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 (`architect-approfondi`, point d'étape après la fusion de la PR #282), branche `claude/j3-g1a-chemin-chaud` à `6a04047` (création), PR brouillon #286 : plan au § 1, **P624 à P626** (§ 4). `main` = `6a04047` (§ 7). Précédentes : rang 8 de la ligne 16 quinquies (P623), texte à `6a04047` ; tête condensée au rang 0 (P76, P570) : historique, partie O ; antérieures : parties O à A.
+**Dernière mise à jour** : 22/12/2026, rang 8 de la ligne 17 (`architect-approfondi` : consignation, décisions **P627 à P629**), branche à `c4139af`, rangs 0 à 7 faits, PR brouillon #286. `main` = `6a04047` (§ 7). Précédentes : rang 0 de la ligne 17 (P624 à P626), texte à `afeb4ae` ; tête condensée au rang 0 (P76, P570) : historique, partie O ; antérieures : parties O à A.
 
 ## 1. Branche de travail en cours
 
@@ -19,7 +19,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. **Hors périmètre** :
 - #110, #228, #220, #250, #229 et l'annotation de l'ADR 0017 (J3-g1b) ;
 - #284 (change une empreinte de banc, § 3), #285 (J3-g2b) ; #283 (J4) ;
-- i_CB/n_a, converti quatre fois par pas (`banque.py:159`, `banque_centrale.py:172` et `178`, `finances_publiques.py:321`) : i_CB est écrit en phase 1, ce n'est pas une grandeur d'ouverture ; constat à noter dans la PR.
+- i_CB/n_a, converti quatre fois par pas (`banque.py:159`, `banque_centrale.py:172` et `178`, `finances_publiques.py:321` ; numéros de ligne à `6a04047`) : i_CB est écrit en phase 1, ce n'est pas une grandeur d'ouverture ; constat noté dans la PR.
 
 **Experts** : `monnaie`, pilote du bloc 7 (#156 ; B3 à B5 de #161) ; `macro`, pilote des blocs 1, 6 et 9 (#159, #160 ; F3, S7 et E5 de #161) ; `jeu` et `app-review` : non déclenchés ; désaccord : le mainteneur tranche.
 
@@ -35,7 +35,29 @@ Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. 
 | 7 | toutes | Revue finale complète (règle 10), puis `/code-review` | `audit` | — | corrections revues sur leur diff |
 | 8 | — | Mesures « après » ; consignation ; handoff en dernier commit ; `controle_handoff.sh` ; CI ; sortie du brouillon ; fusion | `architect` ; session ; mainteneur | `docs:` | vérifier que #156, #159, #160 et #161 sont fermées, et elles seules |
 
-**État** : 0 : point d'étape hors branche (22/12/2026, § 8), P624 à P626 rendues le jour même ; écriture du rang 0 (le présent texte). Rangs 1 à 8 : à faire.
+**État** (22/12/2026 ; vérifications et batteries rapportées par la session, détail dans la PR #286) :
+- **0** : point d'étape hors branche (§ 8), P624 à P626, écriture du rang 0 : `309a731`, `afeb4ae`.
+- **1** : mesures « avant » à `6a04047` : banc d'empreintes, globale `21a618a2…` ; `outils/etat_stationnaire.py`, `966a6e45…` (code 0) ; `outils/mesures_de_linearisation.py --strict`, SHA-256 normalisée `c85a8097…` (code 1, attendu, #272).
+- **2** : #156, `cd00ec7`, `caa67f3` ; banc en code 0.
+- **3** : #159, `21d68cd`, `33d226b` ; banc en code 3, globale inchangée.
+- **4** : #161, `523c935`, `14ba5f1` ; banc en code 3, globale inchangée ; arrêt avant commit sur un refus déplacé, accepté (P627, complétée par P628).
+- **5** : #160, `95e1ed1` ; docstring seule.
+- **6** : `docwriter`, `54ac06d` (#156), `7254a50` (#159), `6160fa7` (#161) ; validés par `monnaie` et `macro`.
+- **7** : `audit` sur la branche entière : conforme avec réserves, quatre constats mineurs. m1 : numéros de ligne d'i_CB/n_a datés de `6a04047` (ci-dessus) ; m2 : corps de la PR, par la session ; m3 : docstring d'`etat/banque.py`, `9dec607` ; m4 : lecteurs de D̃_H et D̃_F, table des symboles, `c4139af` (`docs:`, #156). `/code-review` (effort `medium`) : aucune constatation importante. Batteries à `6160fa7` : unitaires 2 846 passed, 2 skipped, 3 xfailed ; invariants 1 072 passed, 3 skipped, 5 xfailed ; concordance et matrices « Aucun écart. » ; 76 tests ajoutés. Contrôle P366 vide sur les 14 commits de `309a731` à `c4139af`.
+- **8** : consignation (le présent texte). Restent : handoff en dernier commit, `controle_handoff.sh`, CI, sortie du brouillon, fusion, contrôle des fermetures.
+
+**Coût en CI** (noyau seul en ms par pas ; socle complet en ms par pays-semaine ; durée du job « Tests »). Aucune condition d'arrêt atteinte : 0,5 ms et 15 min ne sont pas dépassés.
+
+| Commit | Processeur | Noyau seul | Socle complet | « Tests » |
+|---|---|---|---|---|
+| `6a04047` (`main`, avant) | AMD EPYC 9V74 | 0,3066 | 0,0834 | 9 min 59 s |
+| `33d226b` (#159) | AMD EPYC 9V74 | 0,3105 | 0,0837 | 9 min 58 s |
+| `caa67f3` (#156) | Intel Xeon 6973P-C | 0,3291 | 0,0884 | 10 min 19 s |
+| `afeb4ae` (avant tout code) | AMD EPYC 7763 | 0,4822 | 0,1304 | 14 min 45 s |
+| `14ba5f1` (#161 ; exécution annulée en fin de job) | AMD EPYC 7763 | 0,4913 | 0,1313 | sans objet |
+| `6160fa7` (#156, #159, #161, #160) | AMD EPYC 7763 | 0,4926 | 0,1308 | 15 min 00 s |
+
+Sur le 7763, 14 exécutions antérieures au code de la branche donnent déjà 0,4795 à 0,4980 ms et 13 min 44 s à 14 min 54 s (relevé de la session par `gh api`, 60 exécutions réussies : les échecs éventuels n'y sont pas). L'écart de la branche reste dans cette dispersion.
 
 **Mesures préalables** (prototype hors dépôt, 720 pas, huit bancs, trois π\*, 22/12/2026) : #156 seul, code 0 ; #159 seul, code 3 ; #156, #159 et #161 ensemble, code 3, globale égale à celle de `6a04047` (`21a618a2…`) ; tests d'invariants sans échec (`test_archive_*` non lancés). Coût sur la plateforme de référence à `6a04047` (run 50986624328, AMD EPYC 9V74) : socle complet 0,3613 ms par pas, soit 0,0834 ms par pays-semaine ; noyau seul 0,3066 ms par pas.
 
@@ -53,6 +75,7 @@ Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. 
    - quatre batteries vertes en tête de chaque paire `code:` / `tests:` poussée ;
    - marques d'échec attendu inchangées (3 unitaires, 5 invariants) ;
    - sorties d'`outils/etat_stationnaire.py` et d'`outils/mesures_de_linearisation.py --strict` identiques à l'octet, code de sortie compris ;
+     - *correction prospective du 22/12/2026* : mal posé pour la linéarisation, dont la sortie contient des durées (deux exécutions du même code diffèrent). À la lettre, **non tenu** au rang 2, par ces seules lignes ; à partir du rang 3, il se lit sur la SHA-256 normalisée (R277-3), inchangée ;
    - verdicts inchangés : test zéro, critères S1, F2 et S2 (J3) ;
    - `VERSION_SCHEMA` à 5 ; labels et balises en nombre inchangé ; aucune exemption nouvelle de « conversion unique » ;
    - coût P57 et noyau seul publiés avant et après, avec le modèle du processeur, sans seuil de gain ;
@@ -83,18 +106,17 @@ Rien d'autre : tout ajout demande l'accord du mainteneur et se note dans la PR. 
 - part d'un bloc au-delà de 0,48 ms par pas, ou noyau seul au-delà de 0,5 ms, sur la plateforme de référence ;
 - seconde reprise `coder` → `audit` sur une issue ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; Fable au-delà de 3.
 
-**Visas** : mainteneur, P624 à P626 (rendues ; aucun visa de résultat, aucun ne change) ; `monnaie`, rangs 2, 4 et 6 ; `macro`, rangs 3 à 6.
+**Visas** : mainteneur, P624 à P626, puis P627 et P628 (refus déplacé par #161), rendues ; aucun visa de résultat, aucun ne change ; `monnaie`, rangs 2, 4 et 6 ; `macro`, rangs 3 à 6.
 
 **Sortie du brouillon** (ADR 0018) : rangs 0 à 7 faits ; consignation, puis handoff en dernier commit ; `bash .claude/outils/controle_handoff.sh origin/claude/j3-g1a-chemin-chaud` au statut 0 ; CI verte sur ce commit.
 
 **Vigilance** :
 - commits `code:` et `tests:` d'une même issue poussés ensemble : le premier seul fait échouer les tests de déclaration (#161) et de liste des grandeurs (#159, #161) ;
 - `tests/invariants/socle_partiel.py` non modifié : il construit les bancs d'empreintes ;
-- le contrôle de localité exige aujourd'hui la mention « Lecture brute de M^G » : à rendre propre à chaque bloc pour admettre `fonds_propres` ;
 - la part P57 des blocs 6, 7 et 9 peut baisser et le noyau seul monter (trois écritures de plus en phase 0) : effet attendu, non une régression ;
 - mots-clés de fermeture dans le seul corps de PR (#216).
 
-**Escalades, relances et arrêts** (détail : lignes de la PR) : rang 0 par `architect-approfondi` (Opus, effort `high`). Compteur Fable : 0 sur 3.
+**Escalades, relances et arrêts** (détail : lignes de la PR) : rang 0 par `architect-approfondi` (Opus, effort `high`) ; rang 4, `macro` et `monnaie` (Opus, effort `medium`) : condition d'arrêt « refus existant modifié », arrêt avant le commit de #161, tranché par P627 ; le cas de i_D, omis de la question, a été soumis après le commit et le push (P628). Compteur Fable : 0 sur 3.
 
 ## 2. Branches suivantes
 
@@ -104,8 +126,8 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 17 | J3-g1a « chemin chaud : grandeurs d'ouverture et localité », `claude/j3-g1a-chemin-chaud`, **en cours depuis le 22/12/2026** (plan au § 1 ; P624 à P626) | #156, #159, #161, #160 (chacune `Closes`) | Forme du moteur, vérifiable d'un bloc par le banc d'empreintes ; avant #228, qui mesure le coût final. |
-| 17 bis | J3-g1b « coût en CI, bancs et domaine de ε » | #110, #228, #220 (P385), #250 (P497), #229 (P615) | **Après la ligne 17 (P624)**, sans changement de résultat ; avant G1. #110 : point 1 fait (P455), reste la colonne « processeur ». #228 : au moins trois exécutions de CI, après #159 et #161. #220 avec la note datée de P612 (docstring de `classer_l_arret`, classe « famille de #195 » maintenue). #229, option (ii-b) : 0 < ε < 1, domaine déclaré sur `TOLERANCE_IDENTITE_PAS` et vérifié par le noyau à chaque ouverture (`_verifier_tolerance`) ; annotation de l'ADR 0017 (section III, point 13) au rang 0 de cette ligne, `CONTEXT.md` (« Tolérance ε »), spécification au passage de `docwriter`. |
+| 17 | J3-g1a « chemin chaud : grandeurs d'ouverture et localité », `claude/j3-g1a-chemin-chaud`, **en cours depuis le 22/12/2026** (rangs 0 à 7 faits, § 1 ; P624 à P629) | #156, #159, #161, #160 (chacune `Closes`) | Forme du moteur, vérifiable d'un bloc par le banc d'empreintes ; avant #228, qui mesure le coût final. |
+| 17 bis | J3-g1b « coût en CI, bancs et domaine de ε » | #110, #228, #220 (P385), #250 (P497), #229 (P615) | **Après la ligne 17 (P624)**, sans changement de résultat ; avant G1. #110 : point 1 fait (P455), reste la colonne « processeur ». #228 : au moins trois exécutions de CI, après #159 et #161 ; marges minces sur l'EPYC 7763 (§ 4, points ouverts). #220 avec la note datée de P612 (docstring de `classer_l_arret`, classe « famille de #195 » maintenue). #229, option (ii-b) : 0 < ε < 1, domaine déclaré sur `TOLERANCE_IDENTITE_PAS` et vérifié par le noyau à chaque ouverture (`_verifier_tolerance`) ; annotation de l'ADR 0017 (section III, point 13) au rang 0 de cette ligne, `CONTEXT.md` (« Tolérance ε »), spécification au passage de `docwriter`. |
 | 18 | J3-g2b « budget, références, passage » | G1 (à rédiger), références et `outils/regenerer_references.py` (à rédiger), #179, #177, #189 (P300), #216 point 2 (P598), #280 (P611, P617, P618), #284, #285 ; #254 au passage du J3 (P520) | Dix exécutions, premières références, passage de J3. #280 avec #189 (même outil) : M28 maintenue, motif précisé, texte amendé de `monnaie` (P617) ; republication de `tab:instabilites` ligne 18 et de `sec:ecartees`, tableau avant / après, visa et relecture de `macro` ; colonne « Publié » requalifiée, commit `code:` avec #280 (P618). **À redécouper** au point d'étape qui la précède ; proposition du 22/12/2026 : d'abord script, maquette et oracles (#189, #280, #284, #285, #177), puis budget, références et passage (G1, références, #179 avec #216 point 2, #254). |
 
 **J4, ligne « refus typés hors du sentier »** (P316), indicative : #194, #197, #199, #201, #202 et Q-a ; #226 et #227 après leur instruction hors branche (P418) ; #120 avec #283. **J4, scénarios appariés** : #269 (partie J4 de #88, P564) avec #56 et #89 ; #273 (mémoire du taux neutre, P575, P580).
@@ -116,7 +138,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 
 ## 3. Issues hors plan
 
-*Relevé du 22/12/2026, point d'étape après la fusion de la PR #282* : **74 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100&page=N"`, hors PR, `architect-approfondi`) : les 79 du relevé précédent, moins #204, #205, #206, #253 et #277, fermées par la fusion de la PR #282 (06:03:44 à 06:03:46 UTC), et elles seules. Aucune PR ouverte au relevé. Relevés antérieurs et lignes des issues fermées : historique, partie O, complément du 22/12/2026, § 3, puis partie N. Remarques condensées ci-dessous.
+*Relevé du 22/12/2026, rang 8 de la ligne 17* : **75 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100&page=N"`, hors PR, `architect-approfondi`) : les 74 du relevé du rang 0, plus #287 (P629). PR ouverte : #286. Relevé du rang 0 : historique, partie O, complément du rang 8 de la ligne 17 ; relevés antérieurs et lignes des issues fermées : complément du 22/12/2026, § 3, puis partie N. Remarques condensées ci-dessous.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -175,6 +197,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #284 | Tests : oracles de G_r, Γ̄ et du facteur du salaire restés sur l'ancienne forme | **J3-g2b, avant les premières références** ; jamais en ligne 17 | `macro` ; aligner `tests/invariants/socle_partiel.py:206` change l'empreinte du banc « essai pur » à π\* = 10 % (code 1, mesure du 22/12/2026) ; commentaire autorisé (session) |
 | #285 | Section superneutralité : lignes encore « nan » et « inf » | **J3-g2b, avant #179** (même script) | inatteignable sur T1 ; sortie de T1 à l'octet |
+| #287 | Tests : câblage de E5 en phase 6 éprouvé par un seul test indirect (τ_F = 0 au socle) | **à rattacher au prochain point d'étape** (`needs-triage`) | `macro` (bloc 9), P629 ; constat d'`audit` sur #161, défaut de couverture antérieur à la branche ; tests seuls |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
@@ -183,7 +206,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 - **transformées** :
   - #229 → J3-g1b (P615) devient « annotation de l'ADR 0017, rang 0 de J3-g1b → code de #229 » ;
   - annotations de l'ADR 0014 → #159, #161 devient « annotation du 22/12/2026 → #156, #159, #160, #161 » ;
-- **ajoutées** : ligne 17 → ligne 17 bis (P624) ; #159, #161 → #228 (trois écritures de plus en phase 0 dans le coût du noyau seul) ; #284 → premières références ; #285 → #179 ; #283 ↔ #120 ;
+- **ajoutées** : ligne 17 → ligne 17 bis (P624) ; #159, #161 → #228 (trois écritures de plus en phase 0 dans le coût du noyau seul) ; #284 → premières références ; #285 → #179 ; #283 ↔ #120 ; #161 → #287 (câblage de E5, rang 8) ;
 - **maintenues** : #280 → J3-g2b, avec #189 (P611) ; #229 ↔ #283 ; #284 ↔ #280 ; #216 point 2 ↔ #179 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties O à K) qui ne sont ni levées ni transformées.
 
 ## 4. Décisions du mainteneur
@@ -325,7 +348,17 @@ Source : **questionnaire de séance du 22/12/2026** (questions de la session, r�
 - **P626** : question « En fin de pas, le moteur revérifie l'état (champs, identité, types), en partie déjà garanti ailleurs (#160). Retirer ces contrôles gagnerait environ 6 µs par pas, soit 1 % environ, et modifierait l'ADR 0014 qui les prescrit. Que faire ? » ; réponse « **Tout garder, documenter (Recommandé)** ». Effet : aucun contrôle retiré ; voie de chacun écrite dans la docstring d'`etat_de_cloture` ; piste écartée consignée (même annotation, point 5) ; #160 fermée par la ligne 17.
 - **Sans numéro**, même questionnaire : commentaire sur #284 (empreinte du banc « essai pur ») et correction du corps de #229 (P615) autorisés, faits le 22/12/2026 (constat de #284 remesuré par la session : code 1, seul « essai pur » à π\* = 10 % change).
 
-**Points ouverts au 22/12/2026, rang 0 de la ligne 17** :
+### Décisions P627 à P629 (rangs 4 à 7 de la ligne 17), 22/12/2026
+
+Source : **questionnaires de séance du 22/12/2026** (questions de la session, réponses transmises par elle).
+- **P627** (#161, i_L), rendue **avant** le commit de #161 : question « #161 déplace un refus existant, ce que le plan range parmi les conditions d'arrêt. Un taux du crédit i_L infini ou NaN, forcé dans un état déjà construit, était refusé en phase 2 par le bloc investissement ; il l'est désormais dès la phase 0, avec un message sans pas ni bloc. Le moteur ne peut pas produire ce cas : `audit` a vérifié l'état initial, la reprise de sauvegarde et l'écriture en fin de pas, qui refusent tous ces valeurs. L'acceptez-vous ? » ; réponse « **Accepter (Recommandé)** ». Effet : #161 commitée (`523c935`, `14ba5f1`).
+- **P628** (#161, i_D), rendue **après** le commit et le push de #161 : la question de P627 ne mentionnait pas ce second refus déplacé. Question « Ma question sur #161 était incomplète : elle ne parlait que du taux du crédit i_L. Un taux des dépôts i_D infini ou NaN, forcé dans un état déjà construit, est lui aussi refusé plus tôt : en phase 0 au lieu de la phase 6, avec exactement le même type et le même message. Le cas est tout aussi inatteignable par le moteur (vérifié par `audit`). L'acceptez-vous aussi ? #161 est déjà commitée et poussée sur la branche, pas encore fusionnée. » ; réponse « **Accepter (Recommandé)** ». Effet : #161 maintenue telle quelle ; les deux refus sont décrits dans la spécification (`6160fa7`).
+- **P629** : question « `audit` signale une couverture mince, antérieure à la branche : permuter i_L et i_D dans l'impôt des entreprises (E5) n'est détecté que par un seul test, indirect, car l'impôt est nul dans la configuration de base (τ_F = 0). Faut-il créer une issue pour un test direct à τ_F > 0 ? » ; réponse « **Créer l'issue (Recommandé)** ». Effet : #287 créée le 22/12/2026, hors périmètre (aucune fermeture par la PR #286).
+
+**Points ouverts au 22/12/2026, rang 8 de la ligne 17** :
+- ligne 17 : handoff, sortie du brouillon et fusion ; puis vérifier que #156, #159, #160 et #161 sont fermées, et elles seules, et consigner la fusion (§ 7) ;
+- **CI sur l'AMD EPYC 7763, pour J3-g1b (#110, #228)** : le noyau seul y vaut 0,4795 à 0,4980 ms pour un seuil de 0,5 ms, et le job « Tests » y dure 13 min 44 s à 15 min 00 s pour une condition d'arrêt à 15 min. Un échec aléatoire de la CI est possible selon le processeur tiré ; le risque est antérieur à la ligne 17. Aucun seuil n'est décidé ici ;
+- #287 : à rattacher au prochain point d'étape ;
 - instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
 - réserves laissées en l'état sur avis de `macro` (historique, partie O), dont la notation de G_r, (1 + g)^{1/n_a}, dans la spécification et trois libellés d'`outils/` : issue éventuelle, à proposer par `macro` ;
 - #283 : deux lectures de la spécification, à trancher par le mainteneur au J4 ;
@@ -367,4 +400,4 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 |---|---|
 | 22/12/2026 | Point d'étape après la fusion de la PR #282 et plan de la ligne 17 / `architect-approfondi` / Opus, effort `high` / plan de branche, contrat partagé (`routage.md` § 4.2 : grandeurs d'ouverture, ADR 0014, C3, F2, H4, H5 ; D1 pour #160) ; seuil du § 4.3 jugé non atteint (J3-g1 scindée comme prévu, J3-g2b indicative) / `revue requise`, P624 à P626 rendues le jour même (questionnaire de séance) / Fable 0. |
 
-Compteur Fable : ligne 16 quinquies à sa fusion, **0 sur 3** (handoff `1c8e835`) ; ligne 17, au rang 0 : 0 sur 3.
+Compteur Fable : ligne 16 quinquies à sa fusion, **0 sur 3** (handoff `1c8e835`) ; ligne 17, au rang 8 : 0 sur 3.

@@ -287,6 +287,31 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 
 Compteur Fable : ligne 16 quater à sa fusion, **0 sur 3** (handoff `0204eba`) ; ligne 16 quinquies, au 21/12/2026, après P618 : 0 sur 3.
 
+### Complément du 22/12/2026, rang 8 de la ligne 17 : extraits de la tête à `6160fa7` remplacés à la consignation
+
+Texte copié sans modification depuis `git show 6160fa7:docs/feuille-de-route.md` ; copie faite par `architect-approfondi` le 22/12/2026, sur demande de la session. Titres décalés de deux niveaux (P317). Les renvois de ces extraits se lisent dans la tête à `6160fa7`.
+
+#### En-tête (extrait : mise à jour de la tête du 22/12/2026, rang 0 de la ligne 17)
+
+**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 (`architect-approfondi`, point d'étape après la fusion de la PR #282), branche `claude/j3-g1a-chemin-chaud` à `6a04047` (création), PR brouillon #286 : plan au § 1, **P624 à P626** (§ 4). `main` = `6a04047` (§ 7). Précédentes : rang 8 de la ligne 16 quinquies (P623), texte à `6a04047` ; tête condensée au rang 0 (P76, P570) : historique, partie O ; antérieures : parties O à A.
+
+#### 1. Branche de travail en cours (extrait : état au rang 0)
+
+**État** : 0 : point d'étape hors branche (22/12/2026, § 8), P624 à P626 rendues le jour même ; écriture du rang 0 (le présent texte). Rangs 1 à 8 : à faire.
+
+#### 3. Issues hors plan (extrait : en-tête du relevé du rang 0)
+
+*Relevé du 22/12/2026, point d'étape après la fusion de la PR #282* : **74 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100&page=N"`, hors PR, `architect-approfondi`) : les 79 du relevé précédent, moins #204, #205, #206, #253 et #277, fermées par la fusion de la PR #282 (06:03:44 à 06:03:46 UTC), et elles seules. Aucune PR ouverte au relevé. Relevés antérieurs et lignes des issues fermées : historique, partie O, complément du 22/12/2026, § 3, puis partie N. Remarques condensées ci-dessous.
+
+#### 4. Décisions du mainteneur (extrait : points ouverts du rang 0)
+
+**Points ouverts au 22/12/2026, rang 0 de la ligne 17** :
+- instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
+- réserves laissées en l'état sur avis de `macro` (historique, partie O), dont la notation de G_r, (1 + g)^{1/n_a}, dans la spécification et trois libellés d'`outils/` : issue éventuelle, à proposer par `macro` ;
+- #283 : deux lectures de la spécification, à trancher par le mainteneur au J4 ;
+- redécoupage de J3-g2b, au point d'étape qui la précède ;
+- reportés : « 2,63 % au tour 2 401 » (#273).
+
 ## Partie N : fiche de la ligne 16 quater à sa fusion et extraits de la tête, copiés le 21/12/2026 (point d'étape après la fusion de la PR #279, rang 0 de la ligne 16 quinquies), figés
 
 Texte copié sans modification depuis `git show e5cbb22:docs/feuille-de-route.md` (commit de fusion de la PR #279), pour ramener la tête sous son plafond de 60 ko (P76, P570) ; copie faite par `architect` au rang 0 de la ligne 16 quinquies, sur autorisation de la session (P609, P610). Les renvois « § 1 » à « § 8 », « ci-dessus » et « ci-dessous » de ces extraits se lisent dans la tête à `e5cbb22`. Les numéros M-n et P-n restent stables.
