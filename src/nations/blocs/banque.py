@@ -24,7 +24,8 @@ B1 à B7.
   ligne 20 du noyau ajoute ce flottant même à la position lue, d'où
   Res_{t+1} ≥ 0, L^CB_{t+1} ≥ 0 et Res_{t+1} L^CB_{t+1} = 0 exactement ;
 - B3 à B5 sur les **taux du tour au pas** : i_L et i_D d'ouverture, i_CB du tour
-  (phase 1), convertis par `par_pas` ; i_B ≡ i_res ≡ i_CB sont des identités de
+  (phase 1), convertis par `par_pas`, les deux premiers par le moteur (grandeurs
+  d'ouverture `i_L_pas` et `i_D_pas`, #161) ; i_B ≡ i_res ≡ i_CB sont des identités de
   notation (ADR 0011, P6 ; aucune variable `i_res` ni `i_B`) ;
 - **contrat de poussière** (critère 4 du 07/10/2026 ; ADR 0012, A8) : D_H et D_F,
   moyens de paiement soumis à la lecture nette du contrôle de caisse, sont lus en
@@ -41,7 +42,8 @@ B1 à B7.
 **Phases** (`tab:banque-phases` ; annotation du 14/11/2026, point 5) :
 
 - phase 6, avec les blocs 6 et 9 (aucune lecture mutuelle) : lit l'ouverture (L,
-  B_Bk, Res, L^CB, D_H, D_F, i_L, i_D), `i_CB` (phase 1) et le montant exécuté
+  B_Bk, Res, L^CB, D_H, D_F), les grandeurs du moteur `i_L_pas` et `i_D_pas`
+  (phase 0, #161), `i_CB` (phase 1) et le montant exécuté
   de la ligne 18 (phase 3) ; B3, B4, B5, B6 ; écrit la variable du pas `Pi_Bk`
   et propose les lignes 9, 10 et 15 ;
 - phase 8 (c) : lit la position de réserves `Res` au grand livre (après 8 (b),
@@ -142,8 +144,9 @@ class Banque:
     __slots__ = ()
     declaration = DeclarationDeBloc("banque", (
         Siege("6", ("Pi_Bk",),
-              _ouverture("L", "B_Bk", "Res", "L_CB", "D_H", "D_F", "i_L", "i_D")
-              + (Lecture("1", "i_CB"), Lecture(GRAND_LIVRE, "18")),
+              _ouverture("L", "B_Bk", "Res", "L_CB", "D_H", "D_F")
+              + (Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"), Lecture("1", "i_CB"),
+                 Lecture(GRAND_LIVRE, "18")),
               ("9", "10", "15"), (), ()),
         Siege("8c", (), (Lecture(GRAND_LIVRE, "Res"),) + _ouverture("L_CB")
               + (Lecture("1", "i_CB"),), ("21",), (), ("i_L", "i_D")),
@@ -156,8 +159,9 @@ class Banque:
         B_Bk = vue.ouverture.B_Bk
         Res = vue.ouverture.Res
         L_CB = vue.ouverture.L_CB
-        i_L_pas = par_pas(TauxDeFlux(vue.ouverture.i_L))
-        i_D_pas = par_pas(TauxDeFlux(vue.ouverture.i_D))
+        # i_L et i_D d'ouverture, déjà convertis au pas par le moteur (#161).
+        i_L_pas = vue.lire("i_L_pas")
+        i_D_pas = vue.lire("i_D_pas")
         # i_B ≡ i_res ≡ i_CB : un seul taux du tour, converti au pas.
         i_pas = par_pas(TauxDeFlux(vue.lire("i_CB")))
         # Contrat de poussière : D_H et D_F passés bruts à B4 et B5, qui les lisent en max(0 ; ·).

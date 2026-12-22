@@ -43,6 +43,13 @@ lues à l'ouverture) ; ses deux lecteurs sont du moteur, aucun bloc ne la décla
 et f n'est jamais reconstruit par 1 + `pi_etoile_pas`. Aucun bloc ne
 recalcule Γ^e : il le lit sous `Gamma_e` (contrôle statique,
 `tests/invariants/test_lectures_statiques.py`).
+
+Viennent enfin, depuis #161 (même annotation de l'ADR 0014, points 1 à 4 ; P625),
+`i_L_pas` = i_{L,t}/n_a et `i_D_pas` = i_{D,t}/n_a, convertis par `par_pas` sur les
+taux lus à l'ouverture et lus par la phase 6 de trois blocs (banque,
+investissement, finances publiques). Les produits sur encours restent calculés
+dans chaque bloc (M31, C41) ; aucun bloc ne refait la conversion (même contrôle
+statique). i_CB, écrit en phase 1, n'est pas une grandeur d'ouverture.
 """
 
 from __future__ import annotations
@@ -53,7 +60,7 @@ from dataclasses import dataclass
 from nations.etat.unites import UNITES
 from nations.moteur import calendrier
 from nations.moteur.conversions import facteur_par_pas, par_pas
-from nations.moteur.parametres import TauxDeCroissance
+from nations.moteur.parametres import TauxDeCroissance, TauxDeFlux
 
 # Préfixe d'un label d'équation (`CONVENTIONS.md` § 2.1).
 _PREFIXE_DE_LABEL = "eq:"
@@ -152,6 +159,20 @@ def _croissance_nominale_attendue_par_pas(etat: object, parametres: object,
     return grandeurs["Gamma_e"] - 1.0
 
 
+def _i_L_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
+    """i_{L,t}/n_a, converti par `par_pas`, i_L lu à l'ouverture : taux des crédits par pas
+    (renvoi : `eq:moteur-conversion-taux`), lu en phase 6 par la banque (B3, B5),
+    l'investissement (F3) et les finances publiques (E5) (#161)."""
+    return par_pas(TauxDeFlux(etat.i_L))
+
+
+def _i_D_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
+    """i_{D,t}/n_a, converti par `par_pas`, i_D lu à l'ouverture : taux des dépôts par pas
+    (renvoi : `eq:moteur-conversion-taux`), lu en phase 6 par la banque (B4, B5),
+    l'investissement (F3) et les finances publiques (E5) (#161)."""
+    return par_pas(TauxDeFlux(etat.i_D))
+
+
 GRANDEURS_OUVERTURE = (
     # Année et mois affichés : des rangs, non des durées (« années » reste l'unité
     # des durées et des horizons) ; leur type porte la nature (annotation du
@@ -185,4 +206,8 @@ GRANDEURS_OUVERTURE = (
                       "eq:moteur-croissance-nominale-attendue", "sans dimension"),
     GrandeurOuverture("gamma_e", _croissance_nominale_attendue_par_pas,
                       "eq:moteur-croissance-nominale-attendue", "sans dimension"),
+    # Taux des crédits et des dépôts par pas, sur i_L et i_D lus à l'ouverture, convertis une
+    # fois (#161 ; ADR 0014, annotation du 22/12/2026, points 1 à 3) ; labels de renvoi.
+    GrandeurOuverture("i_L_pas", _i_L_pas, "eq:moteur-conversion-taux", "sans dimension"),
+    GrandeurOuverture("i_D_pas", _i_D_pas, "eq:moteur-conversion-taux", "sans dimension"),
 )
