@@ -120,12 +120,22 @@ def test_parametre_refuse_hors_domaine_ou_vocabulaire(champ, valeur, motif):
     (PAS_PAR_AN, 0), (PAS_PAR_TOUR, 2), (PAS_PAR_TOUR, 0),
     (TOLERANCE_IDENTITE_PAS, 0.0), (TOLERANCE_IDENTITE_PAS, -1e-12),
     (TOLERANCE_IDENTITE_PAS, math.inf), (TOLERANCE_IDENTITE_PAS, math.nan),
+    # ε < 1 strict (ADR 0017, annotation du 22/12/2026, #229).
+    (TOLERANCE_IDENTITE_PAS, 1.0), (TOLERANCE_IDENTITE_PAS, 2.0),
+    (TOLERANCE_IDENTITE_PAS, 1e300),
 ])
 def test_domaines_du_cadre(parametre, valeur):
     """Les domaines déclarés du cadre refusent, jamais n'écrêtent."""
     with pytest.raises(DefautDeDeclaration, match="domaine"):
         Parametre(parametre.nom, parametre.symbole, valeur, parametre.unite, parametre.source,
                   parametre.etiquettes, parametre.domaine)
+
+
+@pytest.mark.parametrize("valeur", [math.nextafter(1.0, 0.0), 1e-6, 1e-12])
+def test_domaine_de_epsilon_admis(valeur):
+    """0 < ε < 1 (#229) : le plus grand flottant sous 1 et les tolérances en usage sont admis,
+    sans modification."""
+    assert dataclasses.replace(TOLERANCE_IDENTITE_PAS, valeur=valeur).valeur == valeur
 
 
 @pytest.mark.parametrize("unite", ["u.m. par personne et par pas",

@@ -113,9 +113,11 @@ def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi
     if arret is not None and theta_Tr == 0.4:
         # seul échec admis par la marque de θ_Tr = 0,4 : le refus attendu (`RefusDuMoteur`), au
         # pas de `PAS_D_ARRET_04` pour ce π*, phase 5, bloc investissement, ti ; tout autre arrêt
-        # fait échouer le test (AssertionError, hors marque)
-        assert (type(arret), arret.t, arret.etape, arret.bloc, arret.nom) == (
-            RefusDuMoteur, PAS_D_ARRET_04[pi], "5", "investissement", "ti"), repr(arret)
+        # fait échouer le test (AssertionError, hors marque) ; type établi avant la lecture des
+        # champs, qu'un arrêt d'un autre type (`DefautComptable`) ne porte pas tous (#250)
+        assert type(arret) is RefusDuMoteur, repr(arret)
+        assert (arret.t, arret.etape, arret.bloc, arret.nom) == (
+            PAS_D_ARRET_04[pi], "5", "investissement", "ti"), repr(arret)
         raise arret
     assert arret is None, repr(arret)  # « sans arrêt »
     assert len(releve.pas) == NB_PAS

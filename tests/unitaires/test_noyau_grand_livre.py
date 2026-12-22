@@ -13,6 +13,7 @@ import dataclasses
 import json
 import math
 import struct
+import sys
 from dataclasses import dataclass, make_dataclass
 from pathlib import Path
 
@@ -1336,11 +1337,35 @@ def test_etat_charge_non_flottant_refuse(valeur):
         ouvrir_pas(e, CADRE)
 
 
-@pytest.mark.parametrize("cadre", [CadreDouble(0.0), CadreDouble(-EPS), CadreDouble(1),
-                                   CadreDouble(math.nan), CadreDouble(math.inf)])
+@pytest.mark.parametrize("cadre", [CadreDouble(0.0), CadreDouble(-EPS), CadreDouble(1), CadreDouble(np.float64(0.5)),
+                                   CadreDouble(math.nan), CadreDouble(math.inf),
+                                   CadreDouble(1.0), CadreDouble(2.0), CadreDouble(1e300)])
 def test_tolerances_hors_domaine_refusees(cadre):
-    with pytest.raises(RefusDeProposition, match="tolérance"):
+    """0 < ε < 1, bornes exclues (ADR 0017, annotation du 22/12/2026, #229) : même type, même
+    message et même règle pour tous les refus."""
+    with pytest.raises(RefusDeProposition, match="tolérance") as erreur:
         ouvrir_pas(etat(), cadre)
+    assert f"tolérance ε hors domaine : {cadre.tolerance_identite_pas!r}" in str(erreur.value)
+    assert erreur.value.regle == idt.TOLERANCE_POSITIVE.nom
+
+
+@pytest.mark.parametrize("eps", [math.nextafter(1.0, 0.0), 1e-6, 1e-12])
+def test_tolerances_du_domaine_admises(eps):
+    """Le plus grand flottant sous 1 et les tolérances en usage ouvrent le pas (#229)."""
+    assert ouvrir_pas(etat(), CadreDouble(eps)).echelle("banque") > 0.0
+
+
+def test_domaine_de_epsilon_garde_le_seuil_du_premier_temps_fini():
+    """Motif de ε < 1 (#229) : au plus grand flottant sous 1 et à S maximale, ε × S reste fini,
+    et un résidu infini est refusé ; à ε = 2, hors du domaine, le seuil déborde et le premier
+    temps l'accepte."""
+    s = sys.float_info.max
+    objet = ("banque", None, None)
+    sous_un = math.nextafter(1.0, 0.0)
+    assert math.isfinite(sous_un * s)
+    for residu in (math.inf, -math.inf):
+        assert not idt.dans_la_tolerance(residu, s, sous_un, sans_flux, objet)
+        assert idt.dans_la_tolerance(residu, s, 2.0, sans_flux, objet)
 
 
 def test_aucun_poste_affecte_hors_d_une_ligne():

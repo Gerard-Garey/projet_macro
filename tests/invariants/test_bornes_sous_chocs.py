@@ -16,20 +16,22 @@ atteint, champs de l'arrêt et publications sur la partie déroulée publiés av
 
 Module commun aux trois issues de mesure de la ligne 14 bis (#87, puis #210 et #154), qui
 partagent ce banc et les aides de `bornes_sous_chocs.py` (fixture `bornes`) ;
-`test_socle_complet.py` (près de 2 600 lignes) n'en reçoit pas une section de plus. Ses outils
+`test_socle_complet.py` (plus de 3 000 lignes) n'en reçoit pas une section de plus. Ses outils
 (`derouler`, `ReleveParPhase`, `bloc_9_compose`, `_VueAvecParametres`, `choc_de_theta_G`,
-`postes_apres_chaque_phase`, `_positions`, `_actif`, et `ordo`, `PHASES`) sont lus dans ce
+`postes_apres_chaque_phase`, `_positions`, `_actif`, `FENETRE_DES_BORNES`) sont lus dans ce
 module, chargé par son chemin sous un autre nom (précédent de `test_i1_fiches_2_a_5_et_9.py`) :
 ses tests ne sont collectés qu'une fois, depuis leur propre fichier. Les critères ne se
 déplacent pas après observation.
 """
 
 import dataclasses
+import functools
 import importlib.util
 import math
 import sys
 import traceback
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -62,6 +64,7 @@ sc = _socle_complet()
 NB_PAS = sc.NB_PAS  # 720
 POINTS_PI = (0.0, 0.02, 0.10)
 PAS_DU_CHOC = range(12)  # pas 0 à 11, tours 1 à 12 ; retour à T1 au pas 12
+FENETRE_DES_BORNES = sc.FENETRE_DES_BORNES  # [0 ; 23], #210 (A) et #154 (A_E1, A_E6)
 SOURCE = ("critères de `macro`, historique de la feuille de route, complément du rang 2 de la "
           "ligne 14 bis ; P371")
 
@@ -90,13 +93,17 @@ def pas_publies(pas):
     return ", ".join(morceaux) + f" ({len(pas)} pas)"
 
 
-def test_pas_publies_sur_des_listes_synthetiques():
+def test_pas_publies_sur_des_listes_synthetiques(bornes):
     """Libellé des listes de pas sur des listes écrites à la main : vide, isolé, intervalle,
-    mélange."""
+    mélange ; de même pour `bornes.ensemble_publie` (un seul pas : jamais « a à a », #220)."""
     assert pas_publies([]) == "aucun"
     assert pas_publies([5]) == "5 (1 pas)"
     assert pas_publies([0, 1, 2]) == "0 à 2 (3 pas)"
     assert pas_publies([0, 1, 3, 7, 8, 9]) == "0 à 1, 3, 7 à 9 (6 pas)"
+    assert bornes.ensemble_publie([]) == "actif à aucun pas"
+    assert bornes.ensemble_publie([1]) == "actif au pas 1 (1 pas)"
+    assert bornes.ensemble_publie([0, 1, 2]) == "actif aux pas 0 à 2 (3 pas)"
+    assert bornes.ensemble_publie([0, 2]) == "actif aux pas [0, 2] (2 pas)"
 
 
 # ==========================================================================
@@ -127,7 +134,12 @@ def classer_l_arret(arret, s_cb):
     sur `eq:noyau-caisse-nette`, entreprises, D_F : « non tenu ») ; « famille de #195 »
     (`DefautComptable` sur une règle de `REGLES_DE_LA_FAMILLE_195`, échelle de l'arrêt égale au bit
     à `s_cb`, S^CB d'ouverture du pas de l'arrêt, secteur `banque_centrale`, ou aucun secteur et
-    une ligne de `LIGNES_DE_LA_BANQUE_CENTRALE`) ; « autre » sinon (« non mesurable »)."""
+    une ligne de `LIGNES_DE_LA_BANQUE_CENTRALE`) ; « autre » sinon (« non mesurable »).
+
+    Note du 22/12/2026 (P612, qui tranche P419) : aucun arrêt de la « famille de #195 » n'est
+    observé dans ces bancs depuis M35 (30/11/2026, ADR 0017 : identités du noyau jugées à
+    ε (S + F)). La classe est maintenue comme classe de garde : un tel arrêt, s'il revenait,
+    serait nommé."""
     if type(arret) is not DefautComptable:
         return "autre"
     if (arret.regle, arret.secteur, arret.moyen) == ("eq:noyau-caisse-nette", "entreprises",
@@ -244,8 +256,8 @@ def mesures_87(bornes, initial, releve):
             rendu["pas_9_invalides"].append(p["t"])
         # Échelle nulle : écart nul s'il est nul, infini sinon (reconstruction invalide).
         ecart = abs(d_f["4"] - (o.D_F + p["18"] - p["5"]))
-        rendu["ecart_4"] = max(rendu["ecart_4"], ecart / s_f if s_f > 0.0
-                               else (0.0 if ecart == 0.0 else math.inf))
+        rendu["ecart_4"] = max(rendu["ecart_4"],
+                               _rapport(ecart, s_f, 0.0 if ecart == 0.0 else math.inf))
         if o.D_F > 0.0:
             rendu["q1"].append(d_f["4"] / o.D_F)
         else:
@@ -256,7 +268,7 @@ def mesures_87(bornes, initial, releve):
         # reste sous zéro (rapport −∞), sans exception.
         rendu["m"].append(_rapport(d_f[phase_min], s_f))
         rendu["phase_min"].append(phase_min)
-        rendu["sous_zero"].extend((p["t"], phase, d_f[phase] / s_f if s_f > 0.0 else -math.inf)
+        rendu["sous_zero"].extend((p["t"], phase, _rapport(d_f[phase], s_f, -math.inf))
                                   for phase in cat.PHASES if d_f[phase] < 0.0)
     rendu["ligne_14_nulle"] = bornes.pas_actifs(releve.pas)["plancher de Div_F (ligne 14 = 0)"]
     rendu["E1_actif"] = [p["t"] for p in releve.pas if sc._actif(p)]
@@ -265,9 +277,12 @@ def mesures_87(bornes, initial, releve):
     return rendu
 
 
-def _rapport(x, echelle):
-    """x/échelle, ou None (« sans objet ») si l'échelle est nulle."""
-    return None if echelle == 0.0 else x / echelle
+def _rapport(x, echelle, a_echelle_nulle=None):
+    """x/échelle si l'échelle est strictement positive, `a_echelle_nulle` sinon (None, « sans
+    objet », par défaut) : garde commune des échelles nulles de `mesures_87` et `probance_210`
+    (une échelle de bilan est une somme de valeurs absolues ; NaN est exclu en amont, `EtatPays` le
+    refuse)."""
+    return x / echelle if echelle > 0.0 else a_echelle_nulle
 
 
 def _minimum(serie):
@@ -283,8 +298,44 @@ def test_rapport_a_echelle_nulle_sans_objet_et_ignore_par_le_minimum():
     entièrement sans objet n'a pas de minimum."""
     assert _rapport(1.0, 0.0) is None
     assert _rapport(-1.0, 4.0) == -0.25
+    assert (_rapport(-1.0, 0.0, -math.inf), _rapport(-1.0, 4.0, -math.inf)) == (-math.inf, -0.25)
     assert _minimum([_rapport(3.0, 4.0), _rapport(-5.0, 0.0), _rapport(1.0, 2.0)]) == (2, 0.5)
     assert _minimum([_rapport(1.0, 0.0)]) == (None, None)
+
+
+def _pas_a_echelle_nulle(ligne_5_relevee):
+    """(état d'ouverture aux postes tous nuls, relevé d'un pas) fabriqués : la ligne 5 exécutée en
+    phase 4 vaut 1 u.m. et met D_F à −1 de la phase 4 à la clôture ; `ligne_5_relevee` : montant
+    de la ligne 5 au relevé du pas (1 : reconstruction exacte ; autre : écart non nul)."""
+    ouverture = SimpleNamespace(**dict.fromkeys(cat.NOMS_POSTES, 0.0))
+    (terme,) = cat.LIGNE["5"].termes
+    clotures = [(phase, (("5", ((terme.nom, 1.0),)),) if phase == "4" else ())
+                for phase in cat.PHASES]
+    (_, cloture) = sc.postes_apres_chaque_phase(ouverture, clotures)[-1]
+    assert cloture["D_F"] == -1.0
+    pas = {"t": 0, "5": ligne_5_relevee, "14": 1.0, "18": 0.0, "etat": SimpleNamespace(**cloture),
+           "variables": {"G_plan": 1.0, "G_vise": 1.0}}
+    return ouverture, SimpleNamespace(pas=[pas], clotures=[clotures])
+
+
+def test_mesures_87_a_echelle_nulle_depots_negatifs_a_moins_l_infini(bornes):
+    """Branche −∞ de `mesures_87` (valeurs fabriquées) : S^F_t = 0 et D_F^(φ) < 0 de la phase 4 à
+    la phase 9 : rapport −∞ à chacune de ces phases, donc jugé négatif (ii), jamais poussière ;
+    m_t et q1_t sans objet ; écart de reconstruction nul, 0 à l'échelle nulle : pas valide."""
+    mes = mesures_87(bornes, *_pas_a_echelle_nulle(ligne_5_relevee=1.0))
+    phases = cat.PHASES[cat.PHASES.index("4"):]
+    assert mes["sous_zero"] == [(0, phase, -math.inf) for phase in phases]
+    assert all(x < -EPSILON_87 for *_, x in mes["sous_zero"])
+    assert (mes["m"], mes["q1"], mes["q1_sans_objet"]) == ([None], [None], [0])
+    assert (mes["ecart_4"], mes["valide"]) == (0.0, True)
+
+
+def test_mesures_87_a_echelle_nulle_ecart_de_reconstruction_infini(bornes):
+    """Branche +∞ de `mesures_87` (valeurs fabriquées) : S^F_t = 0 et D_F^(4) différent de D_F +
+    ligne 18 − ligne 5 : écart rapporté à l'échelle nulle infini, reconstruction invalide."""
+    mes = mesures_87(bornes, *_pas_a_echelle_nulle(ligne_5_relevee=0.5))
+    assert (mes["ecart_4"], mes["valide"]) == (math.inf, False)
+    assert not mes["pas_9_invalides"] and not mes["pas_phases_invalides"]
 
 
 @pytest.fixture(scope="module")
@@ -480,7 +531,6 @@ def test_87_depots_des_entreprises_par_phase_sous_chocs(socle, bornes, controles
 
 SOURCE_210 = ("critères de `macro`, historique de la feuille de route, complément du rang 2 de "
               "la ligne 14 bis ; P370")
-FENETRE_210 = range(24)  # A(k, f*, π*) ⊂ [0 ; 23] (délai de 12 tours après la fin du choc)
 SEUIL_D_INJECTION_210 = 1e-12  # τ_F : absolu (fraction) ; lv* et θ_G : relatif
 NB_PAS_DE_LA_COMPOSITION = 24  # contrôle au bit de la composition du bloc 6 (x = 0)
 CLE_DU_PLANCHER = "plancher de Div_F (ligne 14 = 0)"
@@ -499,17 +549,17 @@ def bloc_6_compose(modifier):
     déclaration (composition nouvelle dans `tests/`, jamais un drapeau dans `src/`, F1 ; patron
     de `bloc_9_compose`). Contrôlée au bit contre le contrôle apparié sur 24 pas sous le
     modificateur identité (`test_210_composition_du_bloc_6_au_bit_sous_l_identite`)."""
+    def sous_la_table_modifiee(self, methode_reelle, vue):
+        p = vue.parametres
+        table = modifier(vue.ouverture.t, p.investissement)
+        if table is not p.investissement:
+            vue = sc._VueAvecParametres(vue, dataclasses.replace(p, investissement=table))
+        methode_reelle(self, vue)
     espace = {"__slots__": ()}
     for siege in bloc_6.Investissement.declaration.sieges:
         nom = f"phase_{siege.etape}"
-
-        def methode(self, vue, _methode=getattr(bloc_6.Investissement, nom)):
-            p = vue.parametres
-            table = modifier(vue.ouverture.t, p.investissement)
-            if table is not p.investissement:
-                vue = sc._VueAvecParametres(vue, dataclasses.replace(p, investissement=table))
-            _methode(self, vue)
-        espace[nom] = methode
+        espace[nom] = functools.partialmethod(sous_la_table_modifiee,
+                                              getattr(bloc_6.Investissement, nom))
     return type("InvestissementCompose", (bloc_6.Investissement,), espace)()
 
 
@@ -531,30 +581,12 @@ def choc_de_tau_F(x):
     return modifier
 
 
-def derouler_par_phase_sous_bloc_6(socle, sentier, nb_pas, bloc_6_choque):
-    """Comme `derouler_par_phase`, le bloc 6 remplacé par `bloc_6_choque` (aucune entrée de
-    scénario : ς_L = ς_B = 0, comme `sc.derouler` sans scénario) : (relevé, arrêt ou None)."""
-    blocs = tuple(bloc_6_choque if b.declaration.radical == "investissement" else b
-                  for b in socle.blocs_du_socle_complet())
-    o = sc.ordo.assembler(sc.PHASES, blocs, socle.parametres_du_sentier(sentier),
-                          socle.ENTREES_DU_SOCLE)
-    releve, arret = sc.ReleveParPhase(), None
-    etat = socle.etat_initial(sentier)
-    try:
-        for _ in range(nb_pas):
-            etat = sc.ordo.executer_pas(etat, socle.entrees_du_tour(varsigma_L=0.0,
-                                                                    varsigma_B=0.0), o, releve)
-    except (ArretNoyau, ArretMoteur) as e:
-        arret = e
-    return releve, arret
-
-
 def derouler_210(socle, sentier, famille, x):
     """Trajectoire de la famille `famille` à la taille `x` (720 pas, choc aux pas 0 à 11) :
     (relevé par phase, arrêt ou None)."""
     if famille == "L":
-        return derouler_par_phase_sous_bloc_6(socle, sentier, NB_PAS,
-                                              bloc_6_compose(choc_de_lv_etoile(x)))
+        return derouler_par_phase(socle, sentier, NB_PAS,
+                                  bloc_6=bloc_6_compose(choc_de_lv_etoile(x)))
     modifier = choc_de_tau_F(x) if famille == "I" else sc.choc_de_theta_G(1.0 - x)
     return derouler_par_phase(socle, sentier, NB_PAS, bloc_9=sc.bloc_9_compose(modifier))
 
@@ -672,7 +704,7 @@ def juger_210(bornes, essais):
                              f"{f_star['nature']})"), False
     if not f_star["complet"]:
         return f_star["x"], "NON TENU (trajectoire incomplète sans arrêt à f*)", False
-    if not bornes.intervalle_dans_la_fenetre(f_star["A"], FENETRE_210):
+    if not bornes.intervalle_dans_la_fenetre(f_star["A"], FENETRE_DES_BORNES):
         return f_star["x"], ("NON TENU ((ii) faux : A(f*) n'est pas un intervalle d'entiers "
                              "consécutifs inclus dans [0 ; 23])"), False
     return f_star["x"], "tenu", True
@@ -804,9 +836,9 @@ def composition_du_bloc_6(socle, controles_87):
     de chaque clôture ; comparaison par `repr`, exacte au bit, −0,0 compris)."""
     rendus = {}
     for pi in POINTS_PI:
-        releve, arret = derouler_par_phase_sous_bloc_6(
+        releve, arret = derouler_par_phase(
             socle, socle.sentier(pi), NB_PAS_DE_LA_COMPOSITION,
-            bloc_6_compose(choc_de_lv_etoile(0.0)))
+            bloc_6=bloc_6_compose(choc_de_lv_etoile(0.0)))
         _, releve_c, _ = controles_87[pi]
         n = min(len(releve.pas), len(releve_c.pas), NB_PAS_DE_LA_COMPOSITION)
         differents = [t for t in range(n)
@@ -829,8 +861,8 @@ def test_210_composition_du_bloc_6_au_bit_sous_l_identite(socle, composition_du_
     sentier = socle.sentier(pi)
     t1 = socle.parametres_du_sentier(sentier).investissement
     copie = choc_de_lv_etoile(0.0)(0, t1)
-    releve_x, _ = derouler_par_phase_sous_bloc_6(socle, sentier, 1,
-                                                 bloc_6_compose(choc_de_lv_etoile(0.01)))
+    releve_x, _ = derouler_par_phase(socle, sentier, 1,
+                                     bloc_6=bloc_6_compose(choc_de_lv_etoile(0.01)))
     releve_c, _ = derouler_par_phase(socle, sentier, 1)
     sensible = (len(releve_x.pas) == 1 and releve_x.pas[0]["variables"]["Delta_L_d"]
                 != releve_c.pas[0]["variables"]["Delta_L_d"])
@@ -886,7 +918,7 @@ def test_210_plus_petit_choc_qui_active_le_plancher_de_div_f(socle, bornes, cont
     la composition du bloc 6 n'est pas fidèle au bit.
 
     Prédicats communs (P365) : `bornes.pas_actifs(...)["plancher de Div_F (ligne 14 = 0)"]` et
-    `bornes.intervalle_dans_la_fenetre(A, range(24))`. Contrôle d'injection (exigence de
+    `bornes.intervalle_dans_la_fenetre(A, FENETRE_DES_BORNES)`. Contrôle d'injection (exigence de
     `macro`, rang 4 ; `controle_d_injection_210`) à chaque pas, sur la valeur telle que le bloc
     la consomme. Famille L : composition du bloc 6 contrôlée au bit (fixture
     `composition_du_bloc_6`) ; une composition non fidèle rend la famille « non mesurable ».
@@ -962,7 +994,6 @@ SOURCE_154 = ("critères de `macro`, historique de la feuille de route, complém
               "la ligne 14 bis ; P364, P368, P372")
 NB_PAS_154 = 120  # fenêtre de 120 pas (au-delà, la dette explose sous θ_Tr permanent, M5)
 ETA_154 = 1e-6  # η, relatif (à G^visé pour E1, à Tr^lev pour E6), déclaré
-FENETRE_154 = range(24)  # A_E1, A_E6 ⊂ [0 ; 23] : levée au plus tard 12 tours après le choc
 SEUIL_D_INJECTION_154 = 1e-12  # |θ_Tr lu − θ_Tr déclaré| (absolu, fraction) ; ς_B au bit
 PAS_EN_REGARD_154 = (23, 59, 119)  # B/(n_a PIB) et y/y^c − 1 face au contrôle apparié
 PAS_DU_CHOC_RESSERRE_154 = range(1, 13)  # [1 ; 12], règle resserrée du témoin (29/11/2026)
@@ -1096,7 +1127,7 @@ def mesures_154(initial, releve):
     rendu["part_E6_max"] = _min_publie(
         (p["t"], None if x is None else -x)
         for p, x in zip(pas, (ratio(w["Tr_non_verses"], w["Tr_lev"]) for w in v)))
-    fen = [w for p, w in zip(pas, v) if p["t"] in FENETRE_154]
+    fen = [w for p, w in zip(pas, v) if p["t"] in FENETRE_DES_BORNES]
     rendu["somme_E1"] = ratio(sum(w["G_vise"] - w["G_plan"] for w in fen),
                               sum(w["G_vise"] for w in fen))
     rendu["somme_E6"] = ratio(sum(w["Tr_non_verses"] for w in fen), sum(w["Tr_lev"] for w in fen))
@@ -1126,7 +1157,7 @@ def effet_reel_154(mes, mes_c):
     sur les pas de [0 ; 23] déroulés dans l'essai et dans le contrôle : (pas communs,
     (t, min_t (y/y^c − 1)) ou None, Σ(y − y^c)/Σy^c ou None). Un pas où y^c = 0 est exclu du
     minimum (rapport non défini) ; aucune exception levée."""
-    communs = [t for t in FENETRE_154 if t in mes["y"] and t in mes_c["y"]]
+    communs = [t for t in FENETRE_DES_BORNES if t in mes["y"] and t in mes_c["y"]]
     ecarts = [(t, mes["y"][t] / mes_c["y"][t] - 1.0) for t in communs if mes_c["y"][t] != 0.0]
     somme_c = sum(mes_c["y"][t] for t in communs)
     return (communs, _min_publie(ecarts),
@@ -1205,13 +1236,13 @@ def juger_154(bornes, volet, essai, controle):
         return rendre(f"NON MESURABLE (contrôle apparié incomplet : {controle['nb_pas']} pas ; "
                       "garde du banc, hors des critères écrits)", False)
     for cle in ("E1", "E6"):
-        actifs_c = [t for t in controle[f"A_{cle}"] if t >= FENETRE_154[-1] + 1]
+        actifs_c = [t for t in controle[f"A_{cle}"] if t >= FENETRE_DES_BORNES[-1] + 1]
         if cle == "E6" and essai["E6_sans_objet"]:
             statuts[cle] = "sans objet"
         elif actifs_c:
             statuts[cle] = ("non jugé (v) : actif dans le contrôle apparié aux pas "
                             + pas_publies(actifs_c))
-        elif not bornes.intervalle_dans_la_fenetre(essai[f"A_{cle}"], FENETRE_154):
+        elif not bornes.intervalle_dans_la_fenetre(essai[f"A_{cle}"], FENETRE_DES_BORNES):
             statuts[cle] = "non tenu"
         else:
             statuts[cle] = (f"tenu (A_{cle} vide, non probant)" if not essai[f"A_{cle}"]
@@ -1492,7 +1523,7 @@ def test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate(
         "effet réel sur [0 ; 23] face au contrôle apparié (précision 4, 29/11/2026) : "
         "min_t (y/y^c − 1) = " + _min_ou_max_publie(ecart_y_min, format_="+.6e")
         + " ; Σ(y − y^c)/Σy^c = " + _publie(somme_y, "+.6e")
-        + ("" if len(communs) == len(FENETRE_154)
+        + ("" if len(communs) == len(FENETRE_DES_BORNES)
            else f" (sur les pas communs {pas_publies(communs)})")
         + " ; borne N ≤ N^pa (T4), sur tous les pas déroulés : active dans l'essai aux pas "
         + pas_publies(mes["borne_N_pa"]) + ", dans le contrôle aux pas "

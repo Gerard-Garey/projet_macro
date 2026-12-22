@@ -29,9 +29,12 @@ dont les méthodes d'étape lisent une table modifiée (`bloc_9_compose`), des e
 - **bornes (c)** de la fiche 6 sous le refus de la moitié du crédit aux tours 1 à 12 (#140,
   P150) : critère au docstring du test ;
 - **#131, point 2** (mesure, constat sans verdict du modèle ; protocole de `monnaie` écrit avant
-  l'essai, `17c26c2`) : terme de Jensen de BC2 sous les formes (L), bloc 8 réel depuis P415, et
-  (A), forme historique, par sous-classe du bloc 8 dans `tests/` ; seuls les contrôles de validité K1 à K4 sont
-  assertés, la classification (F), (C) ou (I) est publiée.
+  l'essai, `17c26c2`) : arrivée du taux neutre et du niveau des prix sous la forme (L) de BC2,
+  bloc 8 réel depuis P415 ; seuls les contrôles de validité K1 à K4 sont assertés, la
+  classification (F), (C) ou (I) est publiée. La forme arithmétique historique (A), composée par
+  sous-classe du bloc 8 (`bloc_8_compose`, fidélité soumise ici à K2), et son terme de Jensen sont
+  mesurés hors des batteries par `outils/forme_arithmetique_131.py` (#288), qui appelle les
+  fonctions de ce module.
 
 Réaffirmés avec le bloc 9 réel (P162) : « Délais » des fiches 5 et 6, signe et date exacts sur la
 chaîne E3, E6, E5 → H6, F3.
@@ -176,23 +179,25 @@ def bloc_9_compose(modifier):
     return type("FinancesPubliquesComposee", (FinancesPubliques,), espace)()
 
 
-def blocs(socle, bloc_9=None):
-    rendus = socle.blocs_du_socle_complet()
-    if bloc_9 is None:
-        return rendus
-    return tuple(bloc_9 if b.declaration.radical == "finances_publiques" else b for b in rendus)
+def blocs(socle, bloc_9=None, bloc_6=None):
+    """Blocs du socle complet, dans leur ordre ; `bloc_9` et `bloc_6`, s'ils sont donnés,
+    remplacent les blocs réels des finances publiques et de l'investissement."""
+    substituts = {"finances_publiques": bloc_9, "investissement": bloc_6}
+    substituts = {radical: b for radical, b in substituts.items() if b is not None}
+    return tuple(substituts.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
 
 
-def assembler(socle, sentier, bloc_9=None, parametres=None):
+def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None):
     tables = socle.parametres_du_sentier(sentier) if parametres is None else parametres
-    return ordo.assembler(PHASES, blocs(socle, bloc_9), tables, socle.ENTREES_DU_SOCLE)
+    return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6), tables, socle.ENTREES_DU_SOCLE)
 
 
-def derouler(socle, sentier, nb_pas, *, bloc_9=None, initial=None, parametres=None,
+def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
              varsigma_B=None, varsigma_L=None, observateur=None):
-    """`nb_pas` pas du socle complet ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
+    """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
+    (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
     t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon."""
-    o = assembler(socle, sentier, bloc_9, parametres)
+    o = assembler(socle, sentier, bloc_9, parametres, bloc_6)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
     for _ in range(nb_pas):
@@ -2378,7 +2383,11 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
 
 PART_REFUSEE = 0.5  # ς_L, part refusée de la hausse demandée (C31)
 PAS_DU_REFUS = range(12)  # pas 0 à 11, tours 1 à 12 (tour n = pas n − 1)
-FENETRE_DES_BORNES = range(24)  # A ⊂ [0 ; 23] (critère de #140, écrit avant l'essai)
+# Fenêtre A ⊂ [0 ; 23], pas : levée au plus tard 12 tours après la fin d'un choc aux pas 0 à 11.
+# Même fenêtre dans des critères écrits chacun avant son essai : #140 (ici) ; #210 (A(k, f*, π*),
+# P370) et #154 (A_E1 et A_E6, P364, P368, P372), `test_bornes_sous_chocs.py` ; I1-e2 de #114 (pas
+# actifs de N ≤ N^pa), `test_i1_fiches_2_a_5_et_9.py`.
+FENETRE_DES_BORNES = range(24)
 # |r̂*^choc − r̂*^c| de clôture, fraction par an : ε_R de #131 (`EPSILON_R`, point de % par an) / 100,
 # lu à l'exécution (`EPSILON_R` est défini plus bas dans le module).
 def _seuil_de_r_hat_revenu():
@@ -2526,11 +2535,13 @@ def test_bornes_c_sous_le_refus_de_la_moitie_du_credit(banc, refus_de_moitie, bo
 
 
 # --------------------------------------------------------------------------
-# #131, point 2 : terme de Jensen de BC2 sur le socle complet, formes (A) et (L) (mesure)
+# #131, point 2 : arrivée sous BC2 sur le socle complet, forme (L) (mesure ; (A) : #288)
 # --------------------------------------------------------------------------
 # Protocole de `monnaie`, écrit avant l'essai (feuille de route, historique, partie J,
 # complément du rang 1 de la ligne 14, `17c26c2`) ; constat sans verdict du modèle : seuls les
-# contrôles de validité K1 à K4 sont assertés (concluant / non concluant).
+# contrôles de validité K1 à K4 sont assertés (concluant / non concluant). La batterie ne déroule
+# que (L), forme du moteur ; `outils/forme_arithmetique_131.py` déroule (A), avec les mêmes
+# fonctions de contrôle et de publication (#288), auxquelles la forme et les horizons sont passés.
 
 PI_131 = 0.02
 LAMBDAS_131 = (0.1, 0.2, 0.4)
@@ -2550,7 +2561,8 @@ ARITHMETIQUE, LOG = "(A)", "(L)"
 def taux_neutre_suivant_arithmetique(r_hat, pi_prec, pi_etoile, a_I_pas):
     """BC2 arithmétique, forme (A) de #131, historique (exécutée par le moteur jusqu'à P415) :
     r̂*_{t+1} = r̂*_t + (a_I/n_a)(π_{t−1} − π*_t), par an ; même signature que
-    `bloc_8.taux_neutre_suivant`. Référence de la mesure dans `tests/`, sans balise d'équation
+    `bloc_8.taux_neutre_suivant`. Référence de la mesure d'`outils/forme_arithmetique_131.py` (#288),
+    sans balise d'équation
     (la forme exécutée par le moteur est BC2 en log, P415)."""
     return r_hat + a_I_pas * (pi_prec - pi_etoile)
 
@@ -2640,13 +2652,17 @@ def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131, choc_r_hat=0.0
                           socle.etat_initial(sentier).pi_etoile, arret, etat)
 
 
+def _trajectoires_131(socle, forme, nb_pas=H_131):
+    """(forme, λ_e, Δ) → `Trajectoire131` : neuf trajectoires de `nb_pas` pas (six essais, trois
+    contrôles Δ = 0), π* = 2 %, depuis l'état initial résolu aux tables du sentier à λ_e."""
+    return {(forme, lam, delta): _trajectoire_131(socle, forme, lam, delta, nb_pas)
+            for lam in LAMBDAS_131 for delta in (0.0, *CHOCS_131)}
+
+
 @pytest.fixture(scope="module")
 def mesure_131(socle):
-    """(forme, λ_e, Δ) → `Trajectoire131` : 18 trajectoires de H pas (12 essais, 6 contrôles
-    Δ = 0), π* = 2 %, depuis l'état initial résolu aux tables du sentier à λ_e."""
-    return {(forme, lam, delta): _trajectoire_131(socle, forme, lam, delta)
-            for forme in (ARITHMETIQUE, LOG) for lam in LAMBDAS_131
-            for delta in (0.0, *CHOCS_131)}
+    """`_trajectoires_131` sous (L), bloc 8 réel, à H pas."""
+    return _trajectoires_131(socle, LOG)
 
 
 # C11 (P427) : choc sur r̂*_0, bloc 8 réel (L) ; contrôle apparié : `mesure_131[LOG, λ_e, 0.0]`.
@@ -2708,10 +2724,22 @@ def _p_0(mesure_131, forme, lambda_e):
     return mesure_131[forme, lambda_e, 0.0].prix[13]
 
 
+def _arrets_131(mesure_131):
+    """K1 : (forme, λ_e, Δ) → (pas atteint, exception) des trajectoires arrêtées."""
+    return {cle: (len(t.prix) - 13, t.arret) for cle, t in mesure_131.items()
+            if t.arret is not None}
+
+
+def _publication_des_arrets_131(arrets):
+    """(titre, lignes) des arrêts captés (K1)."""
+    return ("#131, K1 : arrêts captés (non concluant)",
+            [f"{cle} : pas atteint {pas} ; {arret!r}" for cle, (pas, arret) in arrets.items()])
+
+
 def _exiger_k1(mesure_131):
-    """K3, K4 et la publication supposent les 18 trajectoires menées à H : sinon, non concluant
+    """K3, K4 et la publication supposent les trajectoires menées à H : sinon, non concluant
     (K1), sans lever d'`IndexError`."""
-    if any(t.arret is not None for t in mesure_131.values()):
+    if _arrets_131(mesure_131):
         pytest.skip("non concluant : K1")
 
 
@@ -2729,11 +2757,9 @@ def _au_bit(valeur):
     return valeur
 
 
-def test_131_k2_copie_du_bloc_8_au_bit(socle):
-    """K2 (#131) : `bloc_8_compose(bloc_8.taux_neutre_suivant)` reproduit au bit le bloc 8 réel,
-    λ_e = 0,2, Δ = +0,01, 720 pas : à chaque pas, états de fin de pas (tous les champs du
-    schéma), variables du pas, grandeurs d'ouverture et montants exécutés de chaque ligne (et
-    leurs termes) du relevé, flottants comparés par `float.hex`."""
+def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
+    """K2 : premier pas où `bloc_8_compose(bloc_8.taux_neutre_suivant)` s'écarte au bit du bloc 8
+    réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`)."""
     sentier = socle.sentier(PI_131, lambda_e=0.2)
     tables = socle.parametres_du_sentier(sentier)
     rendus = socle.blocs_du_socle_complet()
@@ -2746,39 +2772,61 @@ def test_131_k2_copie_du_bloc_8_au_bit(socle):
         o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = Releve()
-        for _ in range(NB_PAS_K2):
+        for _ in range(nb_pas):
             etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, releve)
         suites.append([_au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                 "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])
     reel, compose_ = suites
-    assert len(reel) == len(compose_) == NB_PAS_K2
-    for t, (a, b) in enumerate(zip(reel, compose_)):
-        assert a == b, f"pas {t}"
+    assert len(reel) == len(compose_) == nb_pas
+    return next((t for t, (a, b) in enumerate(zip(reel, compose_)) if a != b), None)
+
+
+def test_131_k2_copie_du_bloc_8_au_bit(socle):
+    """K2 (#131) : `bloc_8_compose(bloc_8.taux_neutre_suivant)` reproduit au bit le bloc 8 réel,
+    λ_e = 0,2, Δ = +0,01, 720 pas : à chaque pas, états de fin de pas (tous les champs du
+    schéma), variables du pas, grandeurs d'ouverture et montants exécutés de chaque ligne (et
+    leurs termes) du relevé, flottants comparés par `float.hex`. Garde de la forme (A) mesurée
+    par `outils/forme_arithmetique_131.py` : elle ne diffère du moteur que par BC2."""
+    ecart = _premier_ecart_k2(socle)
+    assert ecart is None, f"pas {ecart}"
 
 
 def test_131_k1_aucun_arret_ni_refus(mesure_131, publier):
-    """K1 (#131) : aucun arrêt du noyau ni refus du moteur sur les 18 trajectoires de H pas."""
-    arrets = {cle: (len(t.prix) - 13, t.arret) for cle, t in mesure_131.items()
-              if t.arret is not None}
+    """K1 (#131) : aucun arrêt du noyau ni refus du moteur sur les neuf trajectoires de H pas
+    sous (L)."""
+    arrets = _arrets_131(mesure_131)
     if arrets:
-        publier("#131, K1 : arrêts captés (non concluant)",
-                [f"{cle} : pas atteint {pas} ; {arret!r}" for cle, (pas, arret) in arrets.items()])
+        publier(*_publication_des_arrets_131(arrets))
     assert not arrets
 
 
-def test_131_k3_identites_telescopiques(mesure_131, publier):
-    """K3 (#131) : identités télescopiques à 1e−11 (absolu, fraction par an) sur les 18
-    trajectoires ; sous (L), r̂*_H − r̂*_0 = (a_I/n_a)[Σ_{k=H−13}^{H−2} ln(P_k/P*_k) −
-    Σ_{k=−13}^{−2} ln(P_k/P*_k)] ; sous (A), même écart plus le terme de Jensen J_H."""
-    _exiger_k1(mesure_131)
-    residus = {(forme, lam, delta): _residu_telescopique(t, forme, _p_0(mesure_131, forme, lam))
+def _k3_131(mesure_131, nb_pas=H_131):
+    """K3 : (titre, lignes, (forme, λ_e, Δ) → résidu de l'identité télescopique au pas
+    `nb_pas`)."""
+    residus = {(forme, lam, delta): _residu_telescopique(t, forme, _p_0(mesure_131, forme, lam),
+                                                         nb_pas)
                for (forme, lam, delta), t in mesure_131.items()}
-    publier(f"#131, K3 : résidus des identités télescopiques, H = {H_131} pas, seuil "
+    return (f"#131, K3 : résidus des identités télescopiques, H = {nb_pas} pas, seuil "
             f"{SEUIL_K3:g} (fraction par an ; {ETIQUETTE})",
             [f"{forme}, λ_e = {lam:g}, Δ = {_delta_131(delta)} : {r:+.3e}"
-             for (forme, lam, delta), r in residus.items()])
-    assert all(abs(r) <= SEUIL_K3 for r in residus.values()), residus
+             for (forme, lam, delta), r in residus.items()],
+            residus)
+
+
+def _k3_tenu(residus):
+    return all(abs(r) <= SEUIL_K3 for r in residus.values())
+
+
+def test_131_k3_identites_telescopiques(mesure_131, publier):
+    """K3 (#131) : identités télescopiques à 1e−11 (absolu, fraction par an) sur les neuf
+    trajectoires sous (L) : r̂*_H − r̂*_0 = (a_I/n_a)[Σ_{k=H−13}^{H−2} ln(P_k/P*_k) −
+    Σ_{k=−13}^{−2} ln(P_k/P*_k)]. Sous (A), même écart plus le terme de Jensen J_H
+    (`outils/forme_arithmetique_131.py`)."""
+    _exiger_k1(mesure_131)
+    titre, lignes, residus = _k3_131(mesure_131)
+    publier(titre, lignes)
+    assert _k3_tenu(residus), residus
 
 
 def test_131_c11_arrivee_du_niveau_des_prix_apres_un_choc_sur_r_hat(mesure_131, c11_131,
@@ -2846,25 +2894,35 @@ def test_131_c1_rattrapage_partiel_puis_changement_de_signe(mesure_131, c11_131,
 
 def _mesures_131(mesure_131, fin=H_131):
     """(forme, λ_e, Δ) → (R, L) à l'horizon `fin`, Δ ≠ 0."""
-    return {(forme, lam, delta): _r_et_l(mesure_131[forme, lam, delta],
-                                         mesure_131[forme, lam, 0.0], fin)
-            for forme in (ARITHMETIQUE, LOG) for lam in LAMBDAS_131 for delta in CHOCS_131}
+    return {(forme, lam, delta): _r_et_l(essai, mesure_131[forme, lam, 0.0], fin)
+            for (forme, lam, delta), essai in mesure_131.items() if delta != 0.0}
+
+
+def _k4_131(mesure_131, fin=H_131, fin_prime=H_PRIME_131):
+    """K4 : (titre, lignes, (forme, λ_e, Δ) → (R_H − R_H′, L_H − L_H′)), H = `fin`,
+    H′ = `fin_prime`."""
+    a_h, a_hp = _mesures_131(mesure_131, fin), _mesures_131(mesure_131, fin_prime)
+    ecarts = {cle: (a_h[cle][0] - a_hp[cle][0], a_h[cle][1] - a_hp[cle][1]) for cle in a_h}
+    return (f"#131, K4 : R_H − R_H′ (point) et L_H − L_H′, H = {fin}, H′ = {fin_prime} "
+            f"(seuils {SEUIL_K4_R:g} point, {SEUIL_K4_L:g} ; {ETIQUETTE})",
+            [f"{forme}, λ_e = {lam:g}, Δ = {delta:+g} : {dr:+.3e} point ; {dl:+.3e}"
+             for (forme, lam, delta), (dr, dl) in ecarts.items()],
+            ecarts)
+
+
+def _k4_tenu(ecarts):
+    return all(abs(dr) <= SEUIL_K4_R and abs(dl) <= SEUIL_K4_L for dr, dl in ecarts.values())
 
 
 def test_131_k4_arrivee_atteinte(mesure_131, publier):
     """K4 (#131) : |R_H − R_{H′}| ≤ 1e−7 point et |L_H − L_{H′}| ≤ 4e−9, H′ = 10 671, sur les
-    12 essais. Tenu à H (mesure du rang 4 de la ligne 14) : l'extension unique à 2H que prévoit
-    le protocole n'est pas codée ; un échec ici est « non concluant », et l'extension se déclare
-    alors par un commit (au-delà, rapport au mainteneur)."""
+    six essais sous (L). Tenu à H (mesure du rang 4 de la ligne 14) : l'extension unique à 2H que
+    prévoit le protocole n'est pas codée ; un échec ici est « non concluant », et l'extension se
+    déclare alors par un commit (au-delà, rapport au mainteneur)."""
     _exiger_k1(mesure_131)
-    a_h, a_hp = _mesures_131(mesure_131), _mesures_131(mesure_131, H_PRIME_131)
-    ecarts = {cle: (a_h[cle][0] - a_hp[cle][0], a_h[cle][1] - a_hp[cle][1]) for cle in a_h}
-    publier(f"#131, K4 : R_H − R_H′ (point) et L_H − L_H′, H = {H_131}, H′ = {H_PRIME_131} "
-            f"(seuils {SEUIL_K4_R:g} point, {SEUIL_K4_L:g} ; {ETIQUETTE})",
-            [f"{forme}, λ_e = {lam:g}, Δ = {delta:+g} : {dr:+.3e} point ; {dl:+.3e}"
-             for (forme, lam, delta), (dr, dl) in ecarts.items()])
-    assert all(abs(dr) <= SEUIL_K4_R and abs(dl) <= SEUIL_K4_L
-               for dr, dl in ecarts.values()), ecarts
+    titre, lignes, ecarts = _k4_131(mesure_131)
+    publier(titre, lignes)
+    assert _k4_tenu(ecarts), ecarts
 
 
 def classer_131(r_par_cle):
@@ -2934,75 +2992,78 @@ def _arrivee_a_l_echelle_nominale(etat, etat_c):
     return ln_p, max(reels), max(nominaux), nulles
 
 
-def test_131_mesure_du_terme_de_jensen_publiee(mesure_131, socle, publier):
-    """#131, point 2 (constat sans verdict du modèle, visa `monnaie`) : à π* = 2 %, par forme
-    ((L) bloc 8 réel, BC2 en log depuis P415 ; (A) forme arithmétique historique, composée),
-    λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes
-    sur [H − 12 ; H − 1], H = 14 228 pas : R = r̂*_t − r̂*_t,c (point de % par an), r̂*_t,c − r̄ ;
-    L = ln(P_t/P_t,c), ln(P_t/P*_t) avec P*_t = P_0 (1 + π*)^{t/n_a}, P_0 simulé du contrôle
-    apparié ; coefficient en Δ², R/Δ² (R et Δ en fraction), et L/Δ² (hors protocole) ; D_R =
-    max_λ R − min_λ R par signe ; sous (A), J_H − J_H,c ; contrôle de `monnaie` (rang 2)
-    r̂*_{∞,c} − [ϱ̄_L − ϖ_L/(1 + π*)], r̂*_{∞,c} moyenne du contrôle sur la même fenêtre.
-    Classification par forme (ε_R = 1e−6 point) et, sous (L), niveau des prix « ramené au
-    sentier » si max |L| ≤ ε_L = 4e−8. Sous (A), réserve R4 de `monnaie` (hors protocole, sans
-    seuil) : à l'état d'ouverture du pas H, par λ_e et par signe, écart maximal des grandeurs
-    réelles et sans dimension au contrôle apparié et des grandeurs nominales et positions à
-    ln(P/P_c) (`_arrivee_a_l_echelle_nominale`). Aucune assertion : la validité est jugée par
-    K1 à K4 (non concluant si K1 ne l'est pas)."""
-    _exiger_k1(mesure_131)
-    mesures = _mesures_131(mesure_131)
-    for forme in (ARITHMETIQUE, LOG):
-        lignes = []
-        for lam in LAMBDAS_131:
-            sentier = socle.sentier(PI_131, lambda_e=lam)
-            controle = mesure_131[forme, lam, 0.0]
-            p_0 = _p_0(mesure_131, forme, lam)
-            r_c = _moyenne_de_fenetre(controle.r_hat, H_131)
-            p_c = _moyenne_de_fenetre(
-                [_ln_p_sur_p_etoile(controle, p_0, t) for t in range(H_131)], H_131)
-            norme = sentier.s["rho_bar_L"] - sentier.par.varpi_L / (1.0 + PI_131)
+def _publication_131(mesure_131, socle, forme, fin=H_131):
+    """#131, point 2 : (titre, lignes) de la mesure publiée sous `forme`, à π* = 2 %,
+    λ_e ∈ {0,1 ; 0,2 ; 0,4} et Δ = ± 1 point sur π^e_0, moyennes sur [H − 12 ; H − 1], H = `fin` :
+    R = r̂*_t − r̂*_t,c (point de % par an), r̂*_t,c − r̄ ; L = ln(P_t/P_t,c), ln(P_t/P*_t) avec
+    P*_t = P_0 (1 + π*)^{t/n_a}, P_0 simulé du contrôle apparié ; coefficient en Δ², R/Δ² (R et Δ
+    en fraction), et L/Δ² (hors protocole) ; D_R = max_λ R − min_λ R par signe ; sous (A),
+    J_H − J_H,c ; contrôle de `monnaie` (rang 2) r̂*_{∞,c} − [ϱ̄_L − ϖ_L/(1 + π*)], r̂*_{∞,c}
+    moyenne du contrôle sur la même fenêtre. Classification de la forme (ε_R = 1e−6 point) et,
+    sous (L), niveau des prix « ramené au sentier » si max |L| ≤ ε_L = 4e−8. Sous (A), réserve R4
+    de `monnaie` (hors protocole, sans seuil) : à l'état d'ouverture du pas H, par λ_e et par
+    signe, écart maximal des grandeurs réelles et sans dimension au contrôle apparié et des
+    grandeurs nominales et positions à ln(P/P_c) (`_arrivee_a_l_echelle_nominale`)."""
+    mesures = _mesures_131(mesure_131, fin)
+    lignes = []
+    for lam in LAMBDAS_131:
+        sentier = socle.sentier(PI_131, lambda_e=lam)
+        controle = mesure_131[forme, lam, 0.0]
+        p_0 = _p_0(mesure_131, forme, lam)
+        r_c = _moyenne_de_fenetre(controle.r_hat, fin)
+        p_c = _moyenne_de_fenetre(
+            [_ln_p_sur_p_etoile(controle, p_0, t) for t in range(fin)], fin)
+        norme = sentier.s["rho_bar_L"] - sentier.par.varpi_L / (1.0 + PI_131)
+        lignes.append(
+            f"λ_e = {lam:g}, contrôle : r̂*_c − r̄ = {100 * (r_c - sentier.par.rbar):+.3e} "
+            f"point ; r̂*_∞,c − [ϱ̄_L − ϖ_L/(1 + π*)] = {100 * (r_c - norme):+.3e} point ; "
+            f"ln(P_c/P*) = {p_c:+.3e}")
+        for delta in CHOCS_131:
+            essai = mesure_131[forme, lam, delta]
+            r, ln_p = mesures[forme, lam, delta]
+            p_e = _moyenne_de_fenetre(
+                [_ln_p_sur_p_etoile(essai, p_0, t) for t in range(fin)], fin)
+            jensen = (f" ; J_H − J_H,c = {_jensen(essai, fin) - _jensen(controle, fin):+.3e}"
+                      if forme == ARITHMETIQUE else "")
             lignes.append(
-                f"λ_e = {lam:g}, contrôle : r̂*_c − r̄ = {100 * (r_c - sentier.par.rbar):+.3e} "
-                f"point ; r̂*_∞,c − [ϱ̄_L − ϖ_L/(1 + π*)] = {100 * (r_c - norme):+.3e} point ; "
-                f"ln(P_c/P*) = {p_c:+.3e}")
+                f"λ_e = {lam:g}, Δ = {delta:+g} : R = {r:+.4e} point ; "
+                f"R/Δ² (R et Δ en fraction) = {r / 100 / delta ** 2:+.3e} ; "
+                f"L = {ln_p:+.4e} ; L/Δ² = {ln_p / delta ** 2:+.4e} ; "
+                f"ln(P/P*) = {p_e:+.4e}" + jensen)
+    classe, d_r = classer_131({(lam, d): mesures[forme, lam, d][0]
+                               for lam in LAMBDAS_131 for d in CHOCS_131})
+    lignes.append("D_R (point) : " + " ; ".join(f"Δ = {d:+g} : {v:.4e}"
+                                                for d, v in d_r.items()))
+    max_l = max(abs(mesures[forme, lam, d][1]) for lam in LAMBDAS_131 for d in CHOCS_131)
+    d_l = {d: max(mesures[forme, lam, d][1] for lam in LAMBDAS_131)
+           - min(mesures[forme, lam, d][1] for lam in LAMBDAS_131) for d in CHOCS_131}
+    lignes.append(f"max |L| = {max_l:.4e} ; D_L : "
+                  + " ; ".join(f"Δ = {d:+g} : {v:.4e}" for d, v in d_l.items()))
+    lignes.append(f"classification : {classe}")
+    if forme == ARITHMETIQUE:
+        lignes.append("arrivée = état du contrôle remis à une autre échelle nominale (racine "
+                      "nominale) ; état d'ouverture du pas H, hors protocole, sans seuil :")
+        nulles = set()
+        for lam in LAMBDAS_131:
             for delta in CHOCS_131:
-                essai = mesure_131[forme, lam, delta]
-                r, ln_p = mesures[forme, lam, delta]
-                p_e = _moyenne_de_fenetre(
-                    [_ln_p_sur_p_etoile(essai, p_0, t) for t in range(H_131)], H_131)
-                jensen = (f" ; J_H − J_H,c = {_jensen(essai) - _jensen(controle):+.3e}"
-                          if forme == ARITHMETIQUE else "")
+                ln_p, (e_r, n_r), (e_n, n_n), zeros = _arrivee_a_l_echelle_nominale(
+                    mesure_131[forme, lam, delta].etat, mesure_131[forme, lam, 0.0].etat)
+                nulles.update(zeros)
                 lignes.append(
-                    f"λ_e = {lam:g}, Δ = {delta:+g} : R = {r:+.4e} point ; "
-                    f"R/Δ² (R et Δ en fraction) = {r / 100 / delta ** 2:+.3e} ; "
-                    f"L = {ln_p:+.4e} ; L/Δ² = {ln_p / delta ** 2:+.4e} ; "
-                    f"ln(P/P*) = {p_e:+.4e}" + jensen)
-        classe, d_r = classer_131({(lam, d): mesures[forme, lam, d][0]
-                                   for lam in LAMBDAS_131 for d in CHOCS_131})
-        lignes.append("D_R (point) : " + " ; ".join(f"Δ = {d:+g} : {v:.4e}"
-                                                    for d, v in d_r.items()))
-        max_l = max(abs(mesures[forme, lam, d][1]) for lam in LAMBDAS_131 for d in CHOCS_131)
-        d_l = {d: max(mesures[forme, lam, d][1] for lam in LAMBDAS_131)
-               - min(mesures[forme, lam, d][1] for lam in LAMBDAS_131) for d in CHOCS_131}
-        lignes.append(f"max |L| = {max_l:.4e} ; D_L : "
-                      + " ; ".join(f"Δ = {d:+g} : {v:.4e}" for d, v in d_l.items()))
-        lignes.append(f"classification : {classe}")
-        if forme == ARITHMETIQUE:
-            lignes.append("arrivée = état du contrôle remis à une autre échelle nominale (racine "
-                          "nominale) ; état d'ouverture du pas H, hors protocole, sans seuil :")
-            nulles = set()
-            for lam in LAMBDAS_131:
-                for delta in CHOCS_131:
-                    ln_p, (e_r, n_r), (e_n, n_n), zeros = _arrivee_a_l_echelle_nominale(
-                        mesure_131[forme, lam, delta].etat, mesure_131[forme, lam, 0.0].etat)
-                    nulles.update(zeros)
-                    lignes.append(
-                        f"λ_e = {lam:g}, Δ = {delta:+g} : ln(P/P_c) = {ln_p:+.4e} ; réelles et "
-                        f"sans dimension, max |x/x_c − 1| = {e_r:.2e} ({n_r}) ; nominales et "
-                        f"positions, max |ln(x/x_c) − ln(P/P_c)| = {e_n:.2e} ({n_n})")
-            lignes.append("nulles aux deux états, écartées : " + ", ".join(sorted(nulles)))
-        if forme == LOG:
-            lignes.append("niveau des prix : " + ("ramené au sentier" if max_l <= EPSILON_L
-                                                  else "non ramené au sentier (max |L| > ε_L)"))
-        publier(f"#131, point 2, forme {forme}, π* = 2 %, H = {H_131} pas, moyennes sur "
-                f"[H − 12 ; H − 1] ({ETIQUETTE} ; constat sans verdict du modèle)", lignes)
+                    f"λ_e = {lam:g}, Δ = {delta:+g} : ln(P/P_c) = {ln_p:+.4e} ; réelles et "
+                    f"sans dimension, max |x/x_c − 1| = {e_r:.2e} ({n_r}) ; nominales et "
+                    f"positions, max |ln(x/x_c) − ln(P/P_c)| = {e_n:.2e} ({n_n})")
+        lignes.append("nulles aux deux états, écartées : " + ", ".join(sorted(nulles)))
+    if forme == LOG:
+        lignes.append("niveau des prix : " + ("ramené au sentier" if max_l <= EPSILON_L
+                                              else "non ramené au sentier (max |L| > ε_L)"))
+    return (f"#131, point 2, forme {forme}, π* = 2 %, H = {fin} pas, moyennes sur "
+            f"[H − 12 ; H − 1] ({ETIQUETTE} ; constat sans verdict du modèle)", lignes)
+
+
+def test_131_mesure_de_l_arrivee_publiee(mesure_131, socle, publier):
+    """#131, point 2 (constat sans verdict du modèle, visa `monnaie`), forme (L), bloc 8 réel, BC2
+    en log depuis P415, H = 14 228 pas : grandeurs de `_publication_131`. Aucune assertion : la
+    validité est jugée par K1 à K4 (non concluant si K1 ne l'est pas)."""
+    _exiger_k1(mesure_131)
+    publier(*_publication_131(mesure_131, socle, LOG))

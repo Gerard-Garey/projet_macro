@@ -131,7 +131,7 @@ def test_i1_e1_depense_accrue_de_cinq_pour_cent_sur_douze_tours(socle, pi, publi
 
 FACTEURS_E2 = (1.05, 1.10, 1.15, 1.20)  # f, θ_G × f aux pas 0 à 11, dans l'ordre croissant
 PAS_DU_CHOC_E2 = range(12)  # pas 0 à 11, tours 1 à 12 (fenêtre du dimensionnement)
-FENETRE_E2 = range(24)  # pas actifs ⊂ [0 ; 23]
+FENETRE_DES_BORNES = sc.FENETRE_DES_BORNES  # pas actifs ⊂ [0 ; 23]
 
 
 def pas_ou_la_borne_N_est_active(socle, sentier, releve):
@@ -146,20 +146,20 @@ def pas_ou_la_borne_N_est_active(socle, sentier, releve):
     return actifs, rapports
 
 
-def _intervalle_dans_la_fenetre_e2(actifs):
-    """Critère de I1-e2 : pas actifs dans [0 ; 23], intervalle d'entiers consécutifs."""
-    return bool(actifs) and (actifs[0] >= FENETRE_E2[0] and actifs[-1] <= FENETRE_E2[-1]
-                             and actifs == list(range(actifs[0], actifs[-1] + 1)))
+def _intervalle_dans_la_fenetre_e2(bornes, actifs):
+    """Critère de I1-e2 : pas actifs dans [0 ; 23], intervalle d'entiers consécutifs (prédicat
+    commun `bornes.intervalle_dans_la_fenetre`, qui admet l'ensemble vide) ; vide refusé ici."""
+    return bool(actifs) and bornes.intervalle_dans_la_fenetre(actifs, FENETRE_DES_BORNES)
 
 
-def test_critere_de_i1_e2_sur_des_ensembles_synthetiques():
+def test_critere_de_i1_e2_sur_des_ensembles_synthetiques(bornes):
     """Prédicat de I1-e2 sur des ensembles écrits à la main : intervalles inclus dans [0 ; 23]
     admis ; trou (réactivation), débordement après 23 refusés ; vide refusé (sous f*, la borne est
     active par construction : un ensemble vide serait une erreur du banc)."""
     admis = ([0], [23], list(range(24)), list(range(3, 9)))
     refuses = ([], [0, 2], [5, 6, 8], [23, 24], [24], list(range(10, 30)))
-    assert all(_intervalle_dans_la_fenetre_e2(a) for a in admis)
-    assert not any(_intervalle_dans_la_fenetre_e2(a) for a in refuses)
+    assert all(_intervalle_dans_la_fenetre_e2(bornes, a) for a in admis)
+    assert not any(_intervalle_dans_la_fenetre_e2(bornes, a) for a in refuses)
 
 
 @pytest.fixture(scope="module")
@@ -226,7 +226,8 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
              "pas 0 à 11"), *lignes])
         return
     releve, arret, actifs, _ = par_f[f_etoile]
-    tenu = arret is None and len(releve.pas) == NB_PAS and _intervalle_dans_la_fenetre_e2(actifs)
+    tenu = (arret is None and len(releve.pas) == NB_PAS
+            and _intervalle_dans_la_fenetre_e2(bornes, actifs))
     publier(titre, [
         (("verdict : " + ("tenu" if tenu else "NON TENU")) if pi == 0.02
          else "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
@@ -236,7 +237,7 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
     if pi == 0.02:
         assert arret is None, arret
         assert len(releve.pas) == NB_PAS
-        assert _intervalle_dans_la_fenetre_e2(actifs), actifs
+        assert _intervalle_dans_la_fenetre_e2(bornes, actifs), actifs
 
 
 # ==========================================================================

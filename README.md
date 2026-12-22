@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -93,6 +93,14 @@ uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]
 
 Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
 
+Forme arithmétique historique (A) du taux neutre (BC2) sur le socle complet, que le moteur n'exécute plus depuis P415 : terme de Jensen, arrivée du taux neutre et du niveau des prix, contrôles de validité K1 à K4 (issues #131 et #288) ; neuf trajectoires de 14 228 pas, environ 1 min, hors des batteries (la forme en vigueur, en logarithme, y reste jugée) :
+
+```bash
+uv run python outils/forme_arithmetique_131.py [--court] [--strict]
+```
+
+La dernière ligne de la sortie porte l'empreinte SHA-256 des lignes précédentes, à comparer sur une même machine seulement. `--court` : essai de la chaîne sur 240 pas, sans verdict. Codes de sortie sous `--strict` : 0 contrôles tenus, 2 non concluant ou mesure interrompue ; sans `--strict`, 0. Les tests sont dans `tests/unitaires/test_forme_arithmetique_131.py`.
+
 Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 877 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
 
 ```bash
@@ -125,7 +133,7 @@ uv run python outils/mesures_publiees_241_252.py [--groupe a|b]
 
 Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé, ou exception non typée, trace sur la sortie d'erreur) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
 
-Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, commit, image, coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble et par image ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issue #105). Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
+Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, date, commit, image, processeur (« non journalisé » si le journal ne le porte pas), coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble, par image et par processeur (médiane d'une classe de processeur à partir de trois exécutions) ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issues #105 et #110. Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
 ```bash
 uv run python outils/releve_cout_ci.py <journaux…> [--commit SHA] [--json]

@@ -23,22 +23,32 @@ GitHub Actions, un par job). Les horodatages en tête de ligne
   désigne alors ce commit de fusion ;
 - `image` : ligne `ImageOS=<os> ImageVersion=<version>` de l'étape « Image de
   l'exécuteur » (publiée `<os> <version>`) ;
+- `processeur` : ligne `Model name: <modèle>` de `lscpu`, même étape (#110) ;
+  un journal sans modèle (antérieur à cette commande, par exemple) est publié
+  « non journalisé », de même qu'une ligne en retrait, qui n'est pas lue.
+  L'étape n'est pas vérifiée : sans sortie de `lscpu`, une ligne de même forme
+  écrite ailleurs en tête de ligne serait lue ;
+- `date` : premier horodatage du journal (début du job, UTC, à la seconde) ;
+  absente si le journal n'est pas horodaté ;
 - `C` et ses répétitions : ligne
   `C = <x> ms par pas (répétitions : <r1>, …)` publiée par
   `tests/invariants/test_budget.py::test_cout_du_noyau_seul` (ms par pas
   mensuel, pour un pays ; moyenne sur 720 pas, meilleure de 5 répétitions).
 
 **Refus** (code de sortie 2, message sur la sortie d'erreur) : aucun journal ;
-un journal sans C, sans image, ou avec plusieurs lignes C ou image ; C
-différent du minimum de ses répétitions ; un journal sans commit lisible
-quand `--commit` n'est pas donné ; des journaux à commits différents, ou un
+un journal sans C, sans image, ou avec plusieurs lignes C, image ou modèle de
+processeur ; C différent du minimum de ses répétitions ; un journal sans
+commit lisible quand `--commit` n'est pas donné ; des journaux à commits différents, ou un
 commit lu qui ne commence pas par `--commit` ; deux journaux au même run ; un
 même fichier donné deux fois (chemins comparés après `Path.resolve()`).
 
 **Sortie.** Un tableau par exécution (triées par run, les journaux sans run en
 dernier, par chemin), puis le minimum, la médiane et le maximum de C et le
-rapport max / min, sur l'ensemble et par image (images en ordre
-lexicographique). Le commit affiché est le commit lu dans les journaux,
+rapport max / min, sur l'ensemble, par image et par processeur (images et
+processeurs en ordre lexicographique ; « non journalisé » est une classe à
+part, en dernier). La médiane d'une classe de processeur n'est publiée qu'à
+partir de trois exécutions (« — » en texte, `null` en JSON) ; son effectif
+l'est toujours. Le commit affiché est le commit lu dans les journaux,
 complet ; `--commit` n'est affiché que si aucun journal ne porte de commit.
 `--json` remplace le texte par le même contenu en JSON.
 
@@ -56,8 +66,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 HORODATAGE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?")
+# Le journal téléchargé commence par une marque d'ordre des octets (U+FEFF).
+DATE_JOURNAL = re.compile(r"^\ufeff?(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?Z", re.MULTILINE)
 NOM_RUN = re.compile(r"run_(\d+)")
 LIGNE_IMAGE = re.compile(r"^ImageOS=(\S+) ImageVersion=(\S+)$")
+LIGNE_PROCESSEUR = re.compile(r"^Model name:(.*)$")
+NON_JOURNALISE = "non journalisé"
+EFFECTIF_MINIMAL_MEDIANE = 3  # exécutions par classe de processeur (#110)
 LIGNE_C = re.compile(
     r"^\s*C = (\d+(?:\.\d+)?) ms par pas \(répétitions : (\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)\)\s*$"
 )
@@ -80,6 +95,8 @@ class Releve:
     commit: str
     commit_source: str  # "journal" ou "--commit"
     image: str
+    processeur: str  # modèle lu, ou NON_JOURNALISE
+    date: str | None  # début du job, UTC (ISO 8601) ; None sans horodatage
     c_ms: float
     repetitions_ms: tuple[float, ...]
 
@@ -104,13 +121,20 @@ def commit_du_journal(lignes: list[str]) -> str | None:
 
 def lire_journal(chemin: Path, commit_declare: str | None = None) -> Releve:
     """Extrait le relevé d'un journal ; lève JournalRefuse s'il est incomplet."""
-    lignes = lignes_sans_horodatage(chemin.read_text(encoding="utf-8", errors="replace"))
+    contenu = chemin.read_text(encoding="utf-8", errors="replace")
+    lignes = lignes_sans_horodatage(contenu)
 
     images = [m for m in (LIGNE_IMAGE.match(l) for l in lignes) if m]
     if not images:
         raise JournalRefuse(f"{chemin} : aucune ligne « ImageOS=… ImageVersion=… »")
     if len(images) > 1:
         raise JournalRefuse(f"{chemin} : plusieurs images ({len(images)} lignes d'image), relevé ambigu")
+
+    modeles = [m.group(1).strip() for m in (LIGNE_PROCESSEUR.match(l) for l in lignes) if m]
+    if len(modeles) > 1:
+        raise JournalRefuse(
+            f"{chemin} : plusieurs modèles de processeur ({len(modeles)} lignes « Model name: »), relevé ambigu"
+        )
 
     lignes_c = [m for m in (LIGNE_C.match(l) for l in lignes) if m]
     if not lignes_c:
@@ -135,12 +159,15 @@ def lire_journal(chemin: Path, commit_declare: str | None = None) -> Releve:
         raise JournalRefuse(f"{chemin} : commit {commit} différent du commit déclaré {commit_declare}")
 
     trouve = NOM_RUN.search(chemin.name)
+    horodatage = DATE_JOURNAL.search(contenu)
     return Releve(
         chemin=str(chemin),
         run=int(trouve.group(1)) if trouve else None,
         commit=commit,
         commit_source=source,
         image=" ".join(images[0].groups()),
+        processeur=(modeles[0] if modeles else "") or NON_JOURNALISE,
+        date=horodatage.group(1) + "Z" if horodatage else None,
         c_ms=c_ms,
         repetitions_ms=repetitions,
     )
@@ -202,12 +229,21 @@ def statistiques(valeurs: list[float]) -> dict:
     }
 
 
+def statistiques_processeur(valeurs: list[float]) -> dict:
+    """Statistiques d'une classe de processeur ; médiane None sous l'effectif minimal."""
+    resultat = statistiques(valeurs)
+    if len(valeurs) < EFFECTIF_MINIMAL_MEDIANE:
+        resultat["mediane_ms"] = None
+    return resultat
+
+
 def synthese(releves: list[Releve]) -> dict:
     # Un commit lu commence par --commit (vérifié par relever) : le lu, complet,
     # tient lieu du préfixe déclaré.
     lus = {r.commit for r in releves if r.commit_source == "journal"}
     commits = sorted(lus or {r.commit for r in releves})
     images = sorted({r.image for r in releves})
+    processeurs = sorted({r.processeur for r in releves}, key=lambda p: (p == NON_JOURNALISE, p))
     return {
         "grandeur": (
             "C, coût du noyau seul (test_cout_du_noyau_seul) ; unité : ms par pas mensuel, "
@@ -218,6 +254,10 @@ def synthese(releves: list[Releve]) -> dict:
         "executions": [asdict(r) for r in releves],
         "ensemble": statistiques([r.c_ms for r in releves]),
         "par_image": {i: statistiques([r.c_ms for r in releves if r.image == i]) for i in images},
+        "par_processeur": {
+            p: statistiques_processeur([r.c_ms for r in releves if r.processeur == p])
+            for p in processeurs
+        },
     }
 
 
@@ -225,24 +265,33 @@ def format_rapport(rapport: float | None) -> str:
     return "—" if rapport is None else f"{rapport:.2f}"
 
 
+def format_ms(valeur: float | None) -> str:
+    return "—" if valeur is None else f"{valeur:.4f}"
+
+
 def texte(resultat: dict) -> str:
     sortie = [f"Grandeur : {resultat['grandeur']}", f"Commit : {resultat['commit']}", ""]
-    sortie.append("| Run | Commit | Image | C (ms par pas) | Répétitions (ms par pas) |")
-    sortie.append("|---|---|---|---|---|")
+    sortie.append("| Run | Date (UTC) | Commit | Image | Processeur | C (ms par pas) | Répétitions (ms par pas) |")
+    sortie.append("|---|---|---|---|---|---|---|")
     for r in resultat["executions"]:
         run = "—" if r["run"] is None else str(r["run"])
         commit = r["commit"][:7] + (" (--commit)" if r["commit_source"] == "--commit" else "")
         reps = ", ".join(f"{x:.4f}" for x in r["repetitions_ms"])
-        sortie.append(f"| {run} | {commit} | {r['image']} | {r['c_ms']:.4f} | {reps} |")
+        sortie.append(
+            f"| {run} | {r['date'] or '—'} | {commit} | {r['image']} | {r['processeur']} "
+            f"| {r['c_ms']:.4f} | {reps} |"
+        )
     sortie.append("")
     sortie.append("| Population | N | Minimum | Médiane | Maximum | Max / min |")
     sortie.append("|---|---|---|---|---|---|")
     lignes = [("ensemble", resultat["ensemble"])] + [
         (f"image {i}", s) for i, s in resultat["par_image"].items()
+    ] + [
+        (f"processeur {p}", s) for p, s in resultat["par_processeur"].items()
     ]
     for nom, s in lignes:
         sortie.append(
-            f"| {nom} | {s['n']} | {s['minimum_ms']:.4f} | {s['mediane_ms']:.4f} "
+            f"| {nom} | {s['n']} | {s['minimum_ms']:.4f} | {format_ms(s['mediane_ms'])} "
             f"| {s['maximum_ms']:.4f} | {format_rapport(s['rapport_max_min'])} |"
         )
     return "\n".join(sortie)
