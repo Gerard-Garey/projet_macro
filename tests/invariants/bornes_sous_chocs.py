@@ -26,10 +26,12 @@ def intervalle_dans_la_fenetre(actifs, fenetre):
 
 
 def ensemble_publie(a):
-    """« actif à aucun pas » ; « actif aux pas a à b (n pas) » si A est un intervalle d'entiers
-    consécutifs ; la liste exacte sinon."""
+    """« actif à aucun pas » ; « actif au pas a (1 pas) » si A est un seul pas ; « actif aux pas a
+    à b (n pas) » si A est un intervalle d'entiers consécutifs ; la liste exacte sinon."""
     if not a:
         return "actif à aucun pas"
+    if len(a) == 1:
+        return f"actif au pas {a[0]} (1 pas)"
     if a == list(range(a[0], a[-1] + 1)):
         return f"actif aux pas {a[0]} à {a[-1]} ({len(a)} pas)"
     return f"actif aux pas {a} ({len(a)} pas)"

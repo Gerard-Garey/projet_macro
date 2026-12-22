@@ -179,23 +179,25 @@ def bloc_9_compose(modifier):
     return type("FinancesPubliquesComposee", (FinancesPubliques,), espace)()
 
 
-def blocs(socle, bloc_9=None):
-    rendus = socle.blocs_du_socle_complet()
-    if bloc_9 is None:
-        return rendus
-    return tuple(bloc_9 if b.declaration.radical == "finances_publiques" else b for b in rendus)
+def blocs(socle, bloc_9=None, bloc_6=None):
+    """Blocs du socle complet, dans leur ordre ; `bloc_9` et `bloc_6`, s'ils sont donnés,
+    remplacent les blocs réels des finances publiques et de l'investissement."""
+    substituts = {"finances_publiques": bloc_9, "investissement": bloc_6}
+    substituts = {radical: b for radical, b in substituts.items() if b is not None}
+    return tuple(substituts.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
 
 
-def assembler(socle, sentier, bloc_9=None, parametres=None):
+def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None):
     tables = socle.parametres_du_sentier(sentier) if parametres is None else parametres
-    return ordo.assembler(PHASES, blocs(socle, bloc_9), tables, socle.ENTREES_DU_SOCLE)
+    return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6), tables, socle.ENTREES_DU_SOCLE)
 
 
-def derouler(socle, sentier, nb_pas, *, bloc_9=None, initial=None, parametres=None,
+def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
              varsigma_B=None, varsigma_L=None, observateur=None):
-    """`nb_pas` pas du socle complet ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
+    """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
+    (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
     t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon."""
-    o = assembler(socle, sentier, bloc_9, parametres)
+    o = assembler(socle, sentier, bloc_9, parametres, bloc_6)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
     for _ in range(nb_pas):
@@ -2381,7 +2383,11 @@ def test_endettement_depots_sous_varpi_L_releve_de_deux_points(endettement_sous_
 
 PART_REFUSEE = 0.5  # ς_L, part refusée de la hausse demandée (C31)
 PAS_DU_REFUS = range(12)  # pas 0 à 11, tours 1 à 12 (tour n = pas n − 1)
-FENETRE_DES_BORNES = range(24)  # A ⊂ [0 ; 23] (critère de #140, écrit avant l'essai)
+# Fenêtre A ⊂ [0 ; 23], pas : levée au plus tard 12 tours après la fin d'un choc aux pas 0 à 11.
+# Même fenêtre dans des critères écrits chacun avant son essai : #140 (ici) ; #210 (A(k, f*, π*),
+# P370) et #154 (A_E1 et A_E6, P364, P368, P372), `test_bornes_sous_chocs.py` ; I1-e2 de #114 (pas
+# actifs de N ≤ N^pa), `test_i1_fiches_2_a_5_et_9.py`.
+FENETRE_DES_BORNES = range(24)
 # |r̂*^choc − r̂*^c| de clôture, fraction par an : ε_R de #131 (`EPSILON_R`, point de % par an) / 100,
 # lu à l'exécution (`EPSILON_R` est défini plus bas dans le module).
 def _seuil_de_r_hat_revenu():
