@@ -2,11 +2,11 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à O et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 (`architect-approfondi`, point d'étape après la fusion de la PR #282), branche `claude/j3-g1a-chemin-chaud` à `6a04047` (création), PR brouillon (numéro à porter) : plan au § 1, **P624 à P626** (§ 4). `main` = `6a04047` (§ 7). Précédentes : rang 8 de la ligne 16 quinquies (P623), texte à `6a04047` ; tête condensée au rang 0 (P76, P570) : historique, partie O ; antérieures : parties O à A.
+**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 (`architect-approfondi`, point d'étape après la fusion de la PR #282), branche `claude/j3-g1a-chemin-chaud` à `6a04047` (création), PR brouillon #286 : plan au § 1, **P624 à P626** (§ 4). `main` = `6a04047` (§ 7). Précédentes : rang 8 de la ligne 16 quinquies (P623), texte à `6a04047` ; tête condensée au rang 0 (P76, P570) : historique, partie O ; antérieures : parties O à A.
 
 ## 1. Branche de travail en cours
 
-**Ligne 17, J3-g1a « chemin chaud : grandeurs d'ouverture et localité »** : `claude/j3-g1a-chemin-chaud`, créée le 22/12/2026 par la session depuis `main` = `6a04047` (fusion de la PR #282) ; PR brouillon (numéro à porter). Plan : point d'étape d'`architect-approfondi` du 22/12/2026, approuvé par le mainteneur (**P624 à P626**). J3-g1b suit (§ 2, ligne 17 bis). Ligne 16 quinquies, fusionnée : § 7 ; sa fiche à la fusion : historique, partie O.
+**Ligne 17, J3-g1a « chemin chaud : grandeurs d'ouverture et localité »** : `claude/j3-g1a-chemin-chaud`, créée le 22/12/2026 par la session depuis `main` = `6a04047` (fusion de la PR #282) ; PR brouillon #286. Plan : point d'étape d'`architect-approfondi` du 22/12/2026, approuvé par le mainteneur (**P624 à P626**). J3-g1b suit (§ 2, ligne 17 bis). Ligne 16 quinquies, fusionnée : § 7 ; sa fiche à la fusion : historique, partie O.
 
 **But** : une seule écriture de chaque conversion et de chaque lecture nette, trajectoires identiques au bit. Aucun gain de temps mesurable n'est attendu (P625).
 
