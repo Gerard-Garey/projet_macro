@@ -18,7 +18,8 @@ du rang 1a, P156 à P164 ; `sec:finances_publiques-conditions`), non déplacés 
   constante "M_G", "D_H" ou "D_F" des méthodes de la classe, de phase ou auxiliaires ; aucun
   alias de `vue.ouverture` ni de `vue.grand_livre` ; paramètre d'une lecture nette employé
   seulement dans max(0.0, ·)) ; étendu aux blocs 5 (H3, H4, H5) et 6 (F3) par le critère de
-  #142 (branche « forme du code », rang 3) ;
+  #142 (branche « forme du code », rang 3), puis au bloc 7 (B4, B5 ; E^Bk en lecture brute) par
+  celui de #156 ; éprouvé sur des sources fautives du bloc 7 ;
 - **couverture** (F6) : E4(i + 0,01) − E4(i) = φ par_pas(0,01) A à 1e−12 relatif ; φ = 0 ⇒
   T^cou = 0 exactement ;
 - **bornes** (critère 16) : B_CB + θ_CB Em ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0 sous rachat (Em < 0),
@@ -39,6 +40,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.blocs import banque as bloc_7
 from nations.blocs import finances_publiques as bloc
 from nations.blocs import investissement as bloc_6
 from nations.blocs import menages as bloc_5
@@ -217,13 +219,20 @@ LECTURES_BRUTES = {("couverture_des_interets", "M_G"), ("transferts", "M_G"),
                    ("besoin_d_emission", "M_G")}
 MOYENS_DE_PAIEMENT = {"M_G", "D_H", "D_F"}
 # Blocs soumis au contrôle de localité : (module, lectures nettes, lectures brutes, préfixe des
-# balises). Blocs 5 et 6 : critère de #142 (lecture nette de D_H dans H3, H4, H5 ; de D_F dans
-# F3), aucune lecture brute d'un moyen de paiement.
+# balises, mention exigée dans la docstring de chaque fonction à lecture brute). Blocs 5 et 6 :
+# critère de #142 (lecture nette de D_H dans H3, H4, H5 ; de D_F dans F3), aucune lecture brute
+# d'un moyen de paiement. Bloc 7 : critère de #156 (lecture nette de D_H et D_F dans B4 et B5),
+# seule lecture brute : E^Bk (P107).
 BLOCS_DE_LA_LOCALITE = {
-    "finances_publiques": (bloc, LECTURES_NETTES, LECTURES_BRUTES, "# eq:finances_publiques-"),
+    "finances_publiques": (bloc, LECTURES_NETTES, LECTURES_BRUTES, "# eq:finances_publiques-",
+                           "Lecture brute de M^G"),
     "menages": (bloc_5, {("richesse_visee", "D_H"), ("plan_de_la_regle", "D_H"),
-                         ("budget_de_consommation", "D_H")}, set(), "# eq:menages-"),
-    "investissement": (bloc_6, {("dividendes", "D_F")}, set(), "# eq:investissement-"),
+                         ("budget_de_consommation", "D_H")}, set(), "# eq:menages-", None),
+    "investissement": (bloc_6, {("dividendes", "D_F")}, set(), "# eq:investissement-", None),
+    "banque": (bloc_7, {("interets_sur_depots", "D_H"), ("interets_sur_depots", "D_F"),
+                        ("resultat", "D_H"), ("resultat", "D_F")},
+               {("fonds_propres", "D_H"), ("fonds_propres", "D_F")}, "# eq:banque-",
+               "Lecture brute de D_H et D_F"),
 }
 
 
@@ -302,23 +311,20 @@ def _corps_de_la_classe(classe):
     return corps
 
 
-@pytest.mark.parametrize("radical", sorted(BLOCS_DE_LA_LOCALITE))
-def test_lectures_brutes_liste_fermee_et_localite(radical):
-    """Engagement 2 et localité (critères de #132 ; blocs 5 et 6 : critère de #142, aucun
-    max(0 ; ·) dans les méthodes de phase, lecture nette dans H3, H4, H5 et F3, aucune lecture
-    brute d'un moyen de paiement) : dans toutes les méthodes de la classe du bloc
-    (de phase ou auxiliaires), toute lecture de D_H, D_F ou M^G (`vue.ouverture.<moyen>`,
-    `vue.grand_livre.position` ou `.ouverture` du moyen) est passée telle quelle à une fonction du
-    module, jamais transformée ni écrêtée sur place, et aucune constante "M_G", "D_H" ou "D_F"
-    n'y figure hors de ces accesseurs ; chaque (fonction, paramètre) qui la reçoit est dans la
-    liste des lectures nettes, dont la fonction n'emploie le paramètre qu'à l'intérieur de
-    max(0.0, <paramètre>), ou dans la liste fermée des lectures brutes ; aucune méthode n'appelle
+def _controler_la_localite(source, lectures_nettes, lectures_brutes, balise, mention):
+    """Contrôle de localité sur le texte `source` d'un module de bloc : dans toutes les méthodes de
+    la classe du bloc (de phase ou auxiliaires), toute lecture de D_H, D_F ou M^G
+    (`vue.ouverture.<moyen>`, `vue.grand_livre.position` ou `.ouverture` du moyen) est passée telle
+    quelle à une fonction du module, jamais transformée ni écrêtée sur place, et aucune constante
+    "M_G", "D_H" ou "D_F" n'y figure hors de ces accesseurs ; chaque (fonction, paramètre) qui la
+    reçoit est dans la liste des lectures nettes, dont la fonction n'emploie le paramètre qu'à
+    l'intérieur de max(0.0, <paramètre>), ou dans la liste fermée des lectures brutes, dont la
+    docstring porte la `mention` propre au bloc et son point d'ADR ; aucune méthode n'appelle
     `max`. Réserve M1 de la revue finale de J3-d2 : `vue.ouverture` et `vue.grand_livre` ne sont
     jamais liés à un nom ni passés tels quels (`_acces_detaches`), dans tout le module ; hors de
     la classe, aucune lecture d'un moyen de paiement ; le corps de la classe ne contient que ses
     méthodes, sa docstring, `__slots__` et `declaration` (`_corps_de_la_classe`)."""
-    module, lectures_nettes, lectures_brutes, balise = BLOCS_DE_LA_LOCALITE[radical]
-    arbre = ast.parse(inspect.getsource(module))
+    arbre = ast.parse(source)
     fonctions = {n.name: n for n in arbre.body if isinstance(n, ast.FunctionDef)}
     classe = next(n for n in arbre.body if isinstance(n, ast.ClassDef))
     methodes = _corps_de_la_classe(classe)
@@ -345,15 +351,64 @@ def test_lectures_brutes_liste_fermee_et_localite(radical):
                     relevees.add((appel.func.id, mot.arg))
                     lectures.remove(mot.value)
         assert not lectures, f"lecture d'un moyen de paiement hors d'un appel dans {methode.name}"
-    assert relevees == lectures_nettes | lectures_brutes
+    ecart = sorted(relevees ^ (lectures_nettes | lectures_brutes))
+    assert not ecart, f"lectures hors des listes, ou listées et absentes : {ecart}"
     for nom, parametre in lectures_nettes:
-        assert balise in inspect.getsource(getattr(module, nom))
+        assert balise in ast.get_source_segment(source, fonctions[nom]), (nom, balise)
         assert f"max(0.0, {parametre})" in ast.unparse(fonctions[nom]), (nom, parametre)
         hors = _hors_d_un_max_nul(fonctions[nom], parametre)
         assert not hors, (nom, parametre, hors)
     for nom, parametre in lectures_brutes:
-        source = inspect.getsource(getattr(module, nom))
-        assert "Lecture brute de M^G" in source and "point 4" in source, nom
+        # Blancs réduits : la mention peut être coupée par un retour à la ligne.
+        docstring = " ".join((ast.get_docstring(fonctions[nom]) or "").split())
+        assert mention in docstring and "point 4" in docstring, f"mention absente de {nom}"
+
+
+@pytest.mark.parametrize("radical", sorted(BLOCS_DE_LA_LOCALITE))
+def test_lectures_brutes_liste_fermee_et_localite(radical):
+    """Engagement 2 et localité (critères de #132 ; blocs 5 et 6 : critère de #142, aucun
+    max(0 ; ·) dans les méthodes de phase, lecture nette dans H3, H4, H5 et F3, aucune lecture
+    brute d'un moyen de paiement ; bloc 7 : critère de #156, lecture nette dans B4 et B5, E^Bk
+    seule lecture brute) : `_controler_la_localite` sur le module du bloc."""
+    module, *attendus = BLOCS_DE_LA_LOCALITE[radical]
+    _controler_la_localite(inspect.getsource(module), *attendus)
+
+
+# (texte du bloc 7, texte fautif, début du message d'échec attendu).
+FAUTES_DE_LOCALITE = {
+    "max dans la phase": (
+        "interets_sur_depots(i_D_pas, vue.ouverture.D_H, vue.ouverture.D_F)",
+        "interets_sur_depots(i_D_pas, max(0.0, vue.ouverture.D_H), vue.ouverture.D_F)",
+        "max dans phase_6"),
+    "dépôt lié à un nom dans la phase": (
+        "        L = vue.ouverture.L\n",
+        "        L = vue.ouverture.L\n        D = vue.ouverture.D_H\n",
+        "lecture d'un moyen de paiement hors d'un appel dans phase_6"),
+    "B4 en lecture brute de D_F": (
+        "i_D_pas * max(0.0, D_H), i_D_pas * max(0.0, D_F)",
+        "i_D_pas * max(0.0, D_H), i_D_pas * D_F", "('interets_sur_depots', 'D_F')"),
+    "B5 en lecture brute de D_H": (
+        "(max(0.0, D_H) + max(0.0, D_F))", "(D_H + max(0.0, D_F))", "('resultat', 'D_H')"),
+    "lecture brute non déclarée": (
+        "interets_sur_credits(i_L_pas, L)}", "interets_sur_credits(i_L_pas, vue.ouverture.D_H)}",
+        "lectures hors des listes, ou listées et absentes : [('interets_sur_credits', 'L')]"),
+    "mention de E^Bk retirée": (
+        "**Lecture brute de D_H et\n    D_F**", "**Lecture de D_H et\n    D_F**",
+        "mention absente de fonds_propres"),
+}
+
+
+@pytest.mark.parametrize("faute", FAUTES_DE_LOCALITE)
+def test_controle_de_localite_refuse_un_bloc_7_fautif(faute):
+    """#156 : le contrôle échoue sur chaque source fautive du bloc 7 (une seule faute à la fois),
+    pour la raison attendue ; la première remet un max(0 ; ·) dans la phase, comme avant #156."""
+    juste, fautif, message = FAUTES_DE_LOCALITE[faute]
+    module, *attendus = BLOCS_DE_LA_LOCALITE["banque"]
+    source = inspect.getsource(module)
+    assert source.count(juste) == 1
+    with pytest.raises(AssertionError) as refus:
+        _controler_la_localite(source.replace(juste, fautif), *attendus)
+    assert str(refus.value).startswith(message), str(refus.value)
 
 
 # --------------------------------------------------------------------------

@@ -10,7 +10,8 @@ l'égalité des formes de B1 à B7 du bloc et du script d'état stationnaire (P9
 n_a ∈ {4 ; 12 ; 52}, P77 : n_a ≠ 12 couvert par le script), E^Bk calculé sur les
 six positions comparé à `valeur_nette_stock` (ADR 0013, annotation du 14/11/2026,
 point 5) et le contrat de poussière (D_H et D_F lus en max(0 ; ·), critère 4 du
-07/10/2026), éprouvé sur la méthode de phase par une vue d'essai. Seuils écrits
+07/10/2026), éprouvé sur la méthode de phase par une vue d'essai et, depuis #156,
+par appel direct de B4 et B5, qui portent la lecture nette. Seuils écrits
 avant l'essai (fiche 7, § 9.6 ; `sec:banque-conditions`), non déplacés. Les
 tests de formes appellent les fonctions pures de `nations.blocs.banque`, sans le
 moteur.
@@ -48,6 +49,9 @@ SEUIL_I_D = 1e-15
 # B7 sur tirages (critère 1 du 07/10/2026) : graine déclarée, 10^6 tirages.
 GRAINE_B7 = 20261115
 NB_TIRAGES = 10**6
+# Lecture nette de B4 et B5 (#156) : graine déclarée, 10^4 tirages.
+GRAINE_LECTURE_NETTE = 20261222
+NB_TIRAGES_LECTURE_NETTE = 10**4
 
 
 def pas(taux):
@@ -431,7 +435,7 @@ def test_script_execute_b7_sous_la_forme_moins_min(stationnaire):
 
 
 # --------------------------------------------------------------------------
-# Contrat de poussière : la méthode de phase 6 lit D_H et D_F en max(0 ; ·)
+# Contrat de poussière : B4 et B5 lisent D_H et D_F en max(0 ; ·)
 # --------------------------------------------------------------------------
 
 
@@ -493,6 +497,60 @@ def test_contrat_de_poussiere_d_h_et_d_f_lus_en_max_zero(D_H, D_F):
     assert vue.pas["Pi_Bk"] == pi_bk
     e_bk = -D_H - D_F + 600.0 + 290.0 + 3.0 - 20.0
     assert vue.propose["15"] == {"Div_Bk": max(0.0, e_bk + pi_bk - TABLE.vartheta * 610.0)}
+
+
+def _ancienne_composition(i_L, L, i_B, B_Bk, i_res, Res, i_D, D_H, D_F, i_CB, L_CB):
+    """Composition d'avant #156 : max(0 ; ·) appliqué par la phase 6, puis B4 et B5 sur les dépôts
+    nets, dans l'ordre d'opérations d'alors. Rend les deux termes de la ligne 10 et Π^Bk."""
+    D_H, D_F = max(0.0, D_H), max(0.0, D_F)
+    return (i_D * D_H, i_D * D_F,
+            i_L * L + i_B * B_Bk + i_res * Res - i_D * (D_H + D_F) - i_CB * L_CB)
+
+
+def _ecarts_a_l_ancienne_composition(arguments):
+    """Grandeurs (nom, nouvelle, ancienne) de B4 et B5 qui diffèrent en `float.hex`."""
+    i_D, D_H, D_F = arguments[6:9]
+    nouvelles = (*bloc.interets_sur_depots(i_D, D_H, D_F), bloc.resultat(*arguments))
+    return [(nom, x.hex(), y.hex()) for nom, x, y in zip(
+        ("l10_H", "l10_F", "Pi_Bk"), nouvelles, _ancienne_composition(*arguments), strict=True)
+        if x.hex() != y.hex()]
+
+
+# Dépôts du test direct : poussières (−1 ulp, −0,5 ε × S), zéros signés, négatif franc, positifs.
+DEPOTS_DU_TEST_DIRECT = (MOINS_UN_ULP, -0.5 * EPSILON * S_DU_DETENTEUR, -0.25, -0.0, 0.0, 110.0,
+                         700.0)
+
+
+@pytest.mark.parametrize("D_F", DEPOTS_DU_TEST_DIRECT, ids=repr)
+@pytest.mark.parametrize("D_H", DEPOTS_DU_TEST_DIRECT, ids=repr)
+def test_b4_et_b5_lisent_les_depots_bruts_en_max_zero(D_H, D_F):
+    """#156 : B4 et B5 appelées sur les dépôts bruts égalent, en `float.hex` (signe du zéro
+    compris), l'ancienne composition ; les autres postes sont nuls ou ceux du cas à la main."""
+    for L, B_Bk, Res, L_CB in ((600.0, 290.0, 3.0, 20.0), (0.0, 0.0, 0.0, 0.0)):
+        for i_D in (0.02, 0.0, -0.01):
+            arguments = (pas(0.05), L, pas(0.04), B_Bk, pas(0.04), Res, pas(i_D), D_H, D_F,
+                         pas(0.04), L_CB)
+            assert not _ecarts_a_l_ancienne_composition(arguments), i_D
+
+
+def test_b4_et_b5_egales_a_l_ancienne_composition_sur_tirages():
+    """#156 : même égalité en `float.hex` sur 10^4 tirages (graine déclarée), taux et positions de
+    signe quelconque et d'échelles étalées. Le lot couvre les quatre combinaisons de signe des
+    dépôts et distingue i_D (D_H + D_F) de la somme des deux termes de B4 (regroupement
+    interdit)."""
+    rng = np.random.default_rng(GRAINE_LECTURE_NETTE)
+    signes, regroupement = set(), 0
+    for _ in range(NB_TIRAGES_LECTURE_NETTE):
+        i_L, i_CB, i_D = (rng.standard_normal(3) * 0.01).tolist()
+        L, B_Bk, Res, D_H, D_F, L_CB = (
+            rng.standard_normal(6) * np.exp(rng.uniform(-10, 10, 6))).tolist()
+        arguments = (i_L, L, i_CB, B_Bk, i_CB, Res, i_D, D_H, D_F, i_CB, L_CB)
+        assert not _ecarts_a_l_ancienne_composition(arguments), arguments
+        signes.add((D_H < 0.0, D_F < 0.0))
+        l10_H, l10_F = bloc.interets_sur_depots(i_D, D_H, D_F)
+        regroupement += l10_H + l10_F != i_D * (max(0.0, D_H) + max(0.0, D_F))
+    assert len(signes) == 4
+    assert regroupement > 0
 
 
 # --------------------------------------------------------------------------
