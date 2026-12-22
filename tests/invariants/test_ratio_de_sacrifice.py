@@ -91,8 +91,10 @@ def test_t2_prime_signe(outil, mesure, publier):
     assert mesure.sr_u > 0.0
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#163 : non tenu au critère du 01/12/2026 "
-                   "(2,6567 < 2,7068 à λ_e = 2,5 ; 2,5729 < 2,6213 à 2,7) : clause mal posée, le cumul oscille sous la paire dominante complexe ; correction prospective T2′")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ancien critère de T2 (01/12/2026, #163), "
+                   "non tenu (2,6567 < 2,7068 à λ_e = 2,5 ; 2,5729 < 2,6213 à 2,7), ancien verdict publié : clause mal "
+                   "posée, le cumul oscille sous la paire dominante complexe ; correction prospective du 02/12/2026, "
+                   "T2′ (P471) ; pas un défaut à corriger")
 def test_t2_profil_critere_du_1er_decembre(outil, mesure):
     """Ancienne clause de profil de T2 (critère du 01/12/2026), gardée comme trace : SR_U partiel à 720 tours
     > SR_U partiel à 120 tours."""
