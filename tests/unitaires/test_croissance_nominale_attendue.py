@@ -7,13 +7,21 @@ seule fois en phase 0, après g ; forme exécutée `facteur_g` · f(π*), π*_t 
 l'ouverture. Chaque test appelle directement les grandeurs d'ouverture ; l'appel unique
 par pas, en phase 0, est éprouvé avec l'ordonnanceur d'essai
 (`test_moteur_ordonnanceur.py`, `test_gamma_e_calcule_une_seule_fois_par_pas_en_phase_0`).
+S'y ajoute `facteur_pi_etoile` = f(π*_t), converti une fois par pas (#159 ; ADR 0014,
+annotation du 22/12/2026, points 1 et 2) : égalité au bit à l'ancienne composition et
+absence de lecteur parmi les blocs ; le décompte est dans `test_moteur_ordonnanceur.py`
+(`test_facteur_de_la_cible_converti_une_seule_fois_par_pas`).
 """
 
 import dataclasses
+import importlib
+import inspect
 import itertools
+import pkgutil
 
 import pytest
 
+from nations import blocs
 from nations.moteur.conversions import facteur_par_pas
 from nations.moteur.ouverture import GRANDEURS_OUVERTURE
 from nations.moteur.parametres import TauxDeCroissance, varier
@@ -61,13 +69,42 @@ def test_gamma_e_egal_a_la_forme_directe(g_pr, g_n, pi):
 
 
 def test_gamma_e_apres_g_et_facteur_g_dans_l_ordre_de_l_annotation():
-    """Point 7 : `facteur_g`, puis `pi_etoile_pas`, `Gamma_e`, `gamma_e`, chacun une seule fois
+    """Point 7 : `facteur_g`, puis `facteur_pi_etoile` (#159 ; ADR 0014, annotation du
+    22/12/2026, point 1), `pi_etoile_pas`, `Gamma_e`, `gamma_e`, chacun une seule fois
     dans `GRANDEURS_OUVERTURE` (grandeurs de la phase 0, C3) ; `facteur_g_pr` et `facteur_g_N`
     avant `facteur_g`, `delta_pas` après (#144, point 2) ; `g` retirée (#144, point 3)."""
     noms = [g.nom for g in GRANDEURS_OUVERTURE]
     assert noms[3:] == ["facteur_g_pr", "facteur_g_N", "facteur_g", "delta_pas",
-                        "pi_etoile_pas", "Gamma_e", "gamma_e"]
+                        "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e"]
     assert len(noms) == len(set(noms))
+
+
+@pytest.mark.parametrize("g_n", [0.0, 0.001, 0.005])
+@pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
+def test_grandeurs_de_la_cible_egales_au_bit_a_l_ancienne_composition(pi, g_n):
+    """#159 : `pi_etoile_pas`, `Gamma_e` et `gamma_e` égales en `float.hex` à la composition
+    d'avant #159, où chacune des deux premières convertissait π*_t pour elle-même."""
+    v = grandeurs(pi, g_n=g_n)
+    gamma_e = v["facteur_g"] * facteur_par_pas(TauxDeCroissance(pi))
+    ancienne = {"pi_etoile_pas": facteur_par_pas(TauxDeCroissance(pi)) - 1.0,
+                "Gamma_e": gamma_e, "gamma_e": gamma_e - 1.0}
+    assert {nom: v[nom].hex() for nom in ancienne} == {n: x.hex() for n, x in ancienne.items()}
+    assert v["facteur_pi_etoile"].hex() == facteur_par_pas(TauxDeCroissance(pi)).hex()
+
+
+def test_aucun_siege_de_bloc_ne_declare_le_facteur_de_la_cible():
+    """#159 (ADR 0014, annotation du 22/12/2026, point 2) : `facteur_pi_etoile` n'a de lecteurs
+    que dans le moteur ; aucun des huit blocs ne la déclare, à aucun siège."""
+    lus = {}
+    for module in pkgutil.iter_modules(blocs.__path__):
+        for _, classe in inspect.getmembers(importlib.import_module(
+                f"{blocs.__name__}.{module.name}"), inspect.isclass):
+            if hasattr(classe, "declaration"):
+                lus[classe.declaration.radical] = {
+                    lu.nom for siege in classe.declaration.sieges for lu in siege.lit}
+    assert len(lus) == 8
+    assert "pi_etoile_pas" in set().union(*lus.values())  # le relevé voit les lectures du moteur
+    assert not [radical for radical, noms in lus.items() if "facteur_pi_etoile" in noms]
 
 
 def test_gamma_e_lit_la_cible_en_vigueur_non_le_parametre():
