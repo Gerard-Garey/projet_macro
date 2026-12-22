@@ -63,12 +63,7 @@ def _entier_au_moins_un(x: object) -> bool:
     return type(x) is int and x >= 1
 
 
-def _flottant_fini_positif(x: object) -> bool:
-    return type(x) is float and math.isfinite(x) and x > 0.0
-
-
 ENTIER_STRICTEMENT_POSITIF = Domaine("entier ≥ 1", _entier_au_moins_un)
-FLOTTANT_STRICTEMENT_POSITIF = Domaine("float fini > 0", _flottant_fini_positif)
 
 
 def _flottant_fini(x: object) -> bool:

@@ -163,8 +163,8 @@ class EtatOuverture(Protocol):
 
 
 class ParametresCadre(Protocol):
-    """La tolérance ε du cadre, sans dimension (paramètres typés : #97), seule tolérance des
-    identités du noyau depuis la fusion de ε_V dans ε (ADR 0017, point 13)."""
+    """La tolérance ε du cadre, sans dimension, 0 < ε < 1 (paramètres typés : #97), seule
+    tolérance des identités du noyau depuis la fusion de ε_V dans ε (ADR 0017, point 13)."""
 
     tolerance_identite_pas: float
 
@@ -215,9 +215,14 @@ class ClotureDuPas:
 
 
 def _verifier_tolerance(nom: str, valeur: object) -> float:
-    """Une tolérance reçue est un `float` fini strictement positif ; refus sinon."""
+    """Une tolérance reçue est un `float` fini dans ]0 ; 1[, bornes exclues ; refus sinon.
+
+    Sous 1, ε × S ≤ S reste fini (S est finie à l'ouverture) : le premier temps
+    |r| ≤ ε × S et le contrôle de caisse nette ne comparent jamais à un seuil infini
+    (ADR 0017, annotation du 22/12/2026, #229).
+    """
     if type(valeur) is not float or not math.isfinite(valeur) or not idt.controle_de_signe(
-            valeur, idt.TOLERANCE_POSITIVE, 0.0, 0.0):
+            valeur, idt.TOLERANCE_POSITIVE, 0.0, 0.0) or not valeur < 1.0:
         raise RefusDeProposition(f"tolérance {nom} hors domaine : {valeur!r}",
                                  regle=idt.TOLERANCE_POSITIVE.nom)
     return valeur
