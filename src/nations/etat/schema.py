@@ -470,6 +470,27 @@ def etat_de_cloture(champs: dict[str, object]) -> EtatPays:
     variable et par pas). L'objet est construit sans passer par `EtatPays.__post_init__`,
     que rien ne module : l'état initial, `dataclasses.replace` et la reprise gardent le
     contrôle complet.
+
+    **Voie qui garantit chaque contrôle dans le pas** (#160 ; ADR 0014, annotation du
+    22/12/2026, point 5 ; P626). Tous sont maintenus : c'est la dernière garde avant
+    l'état t + 1. « Ouverture » : valeur recopiée sans calcul de l'état d'ouverture, gelé
+    et contrôlé à sa propre construction ; la voie suppose cet état valide, et la clôture
+    peut être le seul contrôle du pas si un état a été altéré malgré le gel.
+
+    - ensemble des champs : `executer_pas`, qui nomme l'identité, `t` et le registre,
+      reçoit du noyau toutes ses variables (`clore_pas`) et refuse une variable de bloc
+      non écrite ;
+    - `identifiant`, `graine`, type et domaine : ouverture ;
+    - `t`, type et borne basse : `ouvrir_pas` (entier) et `calendrier.date` (t ≥ 0), puis
+      t + 1 ; **borne haute, t + 1 < 2^63 : seul contrôle** ;
+    - `registre_prix`, type `tuple`, longueur et niveau P_t (float fini > 0) :
+      `registre.avancer` ; les douze niveaux antérieurs, type et domaine : ouverture ;
+    - positions et V^flux, type : `ouvrir_pas`, `GrandLivre.proposer` et
+      `declarer_montant_couvert` n'admettent que des `float` ; finitude, seul
+      domaine contrôlé ici : identités du noyau, qui refusent tout résidu non fini
+      (`eq:noyau-cloture-poste` à chaque phase qui a des lignes,
+      `eq:noyau-tolerance-cumulee` en phase 9) ;
+    - variables d'état des blocs, type : `Vue.ecrire_etat`.
     """
     if champs.keys() != set(CHAMPS):
         manquants = [nom for nom in CHAMPS if nom not in champs]
