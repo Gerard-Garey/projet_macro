@@ -900,7 +900,9 @@ def test_fin_de_pas_porte_variables_et_grandeurs():
                    ("delta_pas", par_pas(PARAMETRES_DE_REFERENCE.investissement.delta)))
     tendance = conversions + (
         ("facteur_pi_etoile", f_cible), ("pi_etoile_pas", f_cible - 1.0),
-        ("Gamma_e", gamma_e), ("gamma_e", gamma_e - 1.0))
+        ("Gamma_e", gamma_e), ("gamma_e", gamma_e - 1.0),
+        # i_L/n_a et i_D/n_a sur les taux d'ouverture (#161).
+        ("i_L_pas", e["i_L"] / N_A), ("i_D_pas", e["i_D"] / N_A))
     assert fins[0].grandeurs_ouverture == (("annee", 1), ("mois", 1),
                                            ("date_de_decision", True)) + tendance
     assert fins[13].grandeurs_ouverture == (("annee", 2), ("mois", 2),

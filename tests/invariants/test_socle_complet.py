@@ -50,6 +50,7 @@ Aucune mesure ici ne vaut résultat final (J3-e).
 
 import dataclasses
 import math
+import sys
 from typing import NamedTuple
 
 import numpy as np
@@ -75,7 +76,7 @@ from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
 from nations.noyau.diagnostics import ArretNoyau, DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase, FluxPropose, ouvrir_pas
-from nations.observation.observateur import FinDePas
+from nations.observation.observateur import FinDePas, ObservateurNul
 from nations.scenarios import initial as initial_du_scenario
 
 N_A = PAS_PAR_AN.valeur
@@ -521,6 +522,35 @@ def test_un_seul_calcul_du_besoin_d_emission_par_pas(socle, monkeypatch):
         assert p["19a-BC"] == theta * Em
         assert p["19a-banque"] == (1.0 - part) * (Em - theta * Em)
         assert p["19a-ménages"] == 0.0
+
+
+def test_une_seule_conversion_de_i_l_et_de_i_d_par_pas(socle, monkeypatch):
+    """#161 (ADR 0014, annotation du 22/12/2026, points 1 et 2) : sur le pas entier du socle
+    complet, blocs compris, `par_pas` convertit i_L et i_D d'ouverture une seule fois chacun.
+    `par_pas` est compté sous tous ses noms dans les modules chargés de `nations` ; i_L relevé et
+    i_D abaissé de 0,1 point au pas 0, pour les distinguer de tout autre taux converti."""
+    convertis = []
+
+    def compter(taux):
+        convertis.append(taux.valeur)
+        return par_pas(taux)
+    sentier = socle.sentier(0.02)
+    o = socle.ordonnanceur(sentier, reels=socle.blocs_du_socle_complet())
+    etat = socle.etat_initial(sentier)
+    etat = dataclasses.replace(etat, i_L=etat.i_L + 0.001, i_D=etat.i_D - 0.001)
+    lies = [(module, nom) for cle, module in sorted(sys.modules.items())
+            if cle.split(".")[0] == "nations"
+            for nom, valeur in vars(module).items() if valeur is par_pas]
+    # Le module des grandeurs et les trois blocs qui convertissaient ces taux avant #161.
+    assert {"nations.moteur.ouverture", "nations.blocs.banque", "nations.blocs.investissement",
+            "nations.blocs.finances_publiques"} <= {m.__name__ for m, _ in lies}
+    for module, nom in lies:
+        monkeypatch.setattr(module, nom, compter)
+    for t in range(3):
+        i_L, i_D = etat.i_L, etat.i_D
+        convertis.clear()
+        etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, ObservateurNul())
+        assert (convertis.count(i_L), convertis.count(i_D)) == (1, 1), (t, convertis)
 
 
 def test_un_seul_calcul_des_interets_sur_titres_par_pas(socle, monkeypatch):

@@ -34,13 +34,15 @@ SEUIL_DIRECT = 1e-15  # critère de #61, relatif
 
 def grandeurs(pi_etoile, g_pr=0.02, g_n=0.0):
     """Grandeurs d'ouverture calculées dans l'ordre de `GRANDEURS_OUVERTURE`, état d'ouverture
-    réduit à t et π*_t, tables de référence variées en g_pr et g_N."""
+    réduit à t, π*_t, i_L et i_D, tables de référence variées en g_pr et g_N."""
     p = PARAMETRES_DE_REFERENCE
     ensemble = dataclasses.replace(p, production=varier(p.production, g_pr=g_pr),
                                    travail=varier(p.travail, g_N=g_n))
 
     class Ouverture:
         t = 0
+        i_L = 0.05
+        i_D = 0.02
 
     Ouverture.pi_etoile = pi_etoile
     valeurs = {}
@@ -72,10 +74,12 @@ def test_gamma_e_apres_g_et_facteur_g_dans_l_ordre_de_l_annotation():
     """Point 7 : `facteur_g`, puis `facteur_pi_etoile` (#159 ; ADR 0014, annotation du
     22/12/2026, point 1), `pi_etoile_pas`, `Gamma_e`, `gamma_e`, chacun une seule fois
     dans `GRANDEURS_OUVERTURE` (grandeurs de la phase 0, C3) ; `facteur_g_pr` et `facteur_g_N`
-    avant `facteur_g`, `delta_pas` après (#144, point 2) ; `g` retirée (#144, point 3)."""
+    avant `facteur_g`, `delta_pas` après (#144, point 2) ; `g` retirée (#144, point 3) ;
+    `i_L_pas` et `i_D_pas`, étrangères à Γ^e, à la suite (#161)."""
     noms = [g.nom for g in GRANDEURS_OUVERTURE]
     assert noms[3:] == ["facteur_g_pr", "facteur_g_N", "facteur_g", "delta_pas",
-                        "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e"]
+                        "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e",
+                        "i_L_pas", "i_D_pas"]
     assert len(noms) == len(set(noms))
 
 

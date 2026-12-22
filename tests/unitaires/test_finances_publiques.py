@@ -539,7 +539,8 @@ def _lignes_executees(*lignes):
 # porte depuis le commit `docs:` 1dbc31b (rang 7 de la ligne 14 ter). Phase 6, « ses calculs de la
 # phase 2 » : T_H, Tr^lev, Tr et les
 # trois termes de E7 (ADR 0013, annotation du 16/11/2026, point 4 ; #150, point 1). Phase 6, δ :
-# lu en δ/n_a, grandeur du moteur `delta_pas` (même annotation, point 2 ; #144, point 2).
+# lu en δ/n_a, grandeur du moteur `delta_pas` (même annotation, point 2 ; #144, point 2) ; i_L et
+# i_D, en i_L/n_a et i_D/n_a, grandeurs `i_L_pas` et `i_D_pas` (#161).
 TABLEAU_DES_PHASES = {
     "2": (_ouvertures("M_G", "B_H", "B_Bk", "B_CB", "L_CB", "Res", "pr", "N_pa", "Y_HS_m1",
                       "pi_etoile")
@@ -547,10 +548,10 @@ TABLEAU_DES_PHASES = {
              Lecture("0", "pi_etoile_pas")},
           {"G_vise", "G_plan", "T_cou", "T_H", "Tr_lev", "Tr", "iB_BH", "iB_BBk", "iB_BCB"}),
     "5": ({Lecture("5", "p"), Lecture("5", "G_vol")}, set()),
-    "6": (_ouvertures("K", "L", "D_F", "i_L", "i_D")
+    "6": (_ouvertures("K", "L", "D_F")
           | {Lecture("2", "T_H"), Lecture("2", "Tr_lev"), Lecture("2", "Tr"),
              Lecture("2", "iB_BH"), Lecture("2", "iB_BBk"), Lecture("2", "iB_BCB"),
-             Lecture("0", "delta_pas")}
+             Lecture("0", "delta_pas"), Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas")}
           | _lignes_executees("1", "2", "3", "4", "5"),
           {"T_F", "Tr_non_verses"}),
     "7": (_ouvertures("M_G", "D_H")

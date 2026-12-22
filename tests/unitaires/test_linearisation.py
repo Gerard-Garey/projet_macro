@@ -105,6 +105,8 @@ def test_facteurs_de_tendance_egaux_au_bit_a_ceux_du_moteur(linearisation, g_n, 
     class Ouverture:
         t = 0
         pi_etoile = pi
+        i_L = 0.05
+        i_D = 0.02
 
     moteur = {}
     for g in GRANDEURS_OUVERTURE:

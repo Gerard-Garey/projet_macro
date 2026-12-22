@@ -440,20 +440,22 @@ def test_script_execute_b7_sous_la_forme_moins_min(stationnaire):
 
 
 class _VueDEssai:
-    """Vue d'essai de la phase 6 : l'ouverture, la table du bloc 7, i_CB du tour et la ligne 18
-    exécutée ; relève les propositions et les écritures. Elle n'est pas la vue du moteur (aucun
-    contrôle de droits) : elle isole le câblage de la méthode."""
+    """Vue d'essai de la phase 6 : l'ouverture, la table du bloc 7, i_L et i_D convertis au pas
+    (grandeurs du moteur, #161), i_CB du tour et la ligne 18 exécutée ; relève les
+    propositions et les écritures. Elle n'est pas la vue du moteur (aucun contrôle de droits) :
+    elle isole le câblage de la méthode."""
 
-    def __init__(self, ouverture, i_CB, delta_L):
+    def __init__(self, ouverture, i_L_pas, i_D_pas, i_CB, delta_L):
         self.ouverture = types.SimpleNamespace(**ouverture)
         self.parametres = PARAMETRES_DE_REFERENCE
-        self._i_CB, self._delta_L = i_CB, delta_L
+        self._lues = {"i_L_pas": i_L_pas, "i_D_pas": i_D_pas, "i_CB": i_CB}
+        self._delta_L = delta_L
         self.grand_livre = types.SimpleNamespace(
             montant_execute_ligne=lambda ligne: {"18": self._delta_L}[ligne])
         self.propose, self.pas = {}, {}
 
     def lire(self, nom):
-        return {"i_CB": self._i_CB}[nom]
+        return self._lues[nom]
 
     def ecrire_pas(self, nom, valeur):
         self.pas[nom] = valeur
@@ -485,9 +487,8 @@ def test_contrat_de_poussiere_d_h_et_d_f_lus_en_max_zero(D_H, D_F):
     phase 6 : terme de la ligne 10 nul, Π^Bk sans ce terme ; E^Bk, identité de bilan, porte la
     position telle quelle. Chaque valeur est comparée au bit à la forme recalculée par le test,
     sur la méthode `phase_6` du bloc appelée avec une vue d'essai."""
-    ouverture = {"L": 600.0, "B_Bk": 290.0, "Res": 3.0, "L_CB": 20.0, "D_H": D_H, "D_F": D_F,
-                 "i_L": 0.05, "i_D": 0.02}
-    vue = _VueDEssai(ouverture, 0.04, 10.0)
+    ouverture = {"L": 600.0, "B_Bk": 290.0, "Res": 3.0, "L_CB": 20.0, "D_H": D_H, "D_F": D_F}
+    vue = _VueDEssai(ouverture, pas(0.05), pas(0.02), 0.04, 10.0)
     bloc.Banque().phase_6(vue)
     iL, iD, i = 0.05 / N_A, 0.02 / N_A, 0.04 / N_A
     dh, df = max(0.0, D_H), max(0.0, D_F)
@@ -561,15 +562,17 @@ def test_b4_et_b5_egales_a_l_ancienne_composition_sur_tirages():
 def test_declaration_conforme_a_tab_banque_phases():
     """`tab:banque-phases` et ADR 0013, annotation du 14/11/2026, point 5 : sièges en phases 6 et
     8 (c) seulement (aucune écriture en phases 3 et 7) ; en phase 6, lectures de l'ouverture L,
-    B_Bk, Res, L^CB, D_H, D_F, i_L, i_D, de i_CB (phase 1) et de la ligne 18 exécutée (phase 3),
-    rien d'autre ; écriture Π^Bk ; lignes 9, 10, 15 ; en 8 (c), position Res au grand livre, L^CB
-    d'ouverture, i_CB ; ligne 21 ; états i_L, i_D ; aucune ligne 18 ni 19a, aucun montant
-    couvert ; aucune variable `i_res` ni `i_B` ; aucune lecture de valeur nette."""
+    B_Bk, Res, L^CB, D_H, D_F, des grandeurs du moteur i_L/n_a et i_D/n_a (phase 0, #161), de
+    i_CB (phase 1) et de la ligne 18 exécutée (phase 3), rien d'autre ; écriture Π^Bk ; lignes 9,
+    10, 15 ; en 8 (c), position Res au grand livre, L^CB d'ouverture, i_CB ; ligne 21 ; états i_L,
+    i_D ; aucune ligne 18 ni 19a, aucun montant couvert ; aucune variable `i_res` ni `i_B` ; aucune
+    lecture de valeur nette."""
     sieges = {s.etape: s for s in bloc.Banque.declaration.sieges}
     assert tuple(sieges) == ("6", "8c")
     assert set(sieges["6"].lit) == {Lecture(OUVERTURE, n) for n in (
-        "L", "B_Bk", "Res", "L_CB", "D_H", "D_F", "i_L", "i_D")} | {
-        Lecture("1", "i_CB"), Lecture(GRAND_LIVRE, "18")}
+        "L", "B_Bk", "Res", "L_CB", "D_H", "D_F")} | {
+        Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas"), Lecture("1", "i_CB"),
+        Lecture(GRAND_LIVRE, "18")}
     assert sieges["6"].ecrit == ("Pi_Bk",) and sieges["6"].etat == ()
     assert set(sieges["8c"].lit) == {Lecture(GRAND_LIVRE, "Res"), Lecture(OUVERTURE, "L_CB"),
                                      Lecture("1", "i_CB")}
