@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à P et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 22/12/2026, rang 0 de la ligne 17 bis (`architect-approfondi`, point d'étape après la fusion de la PR #286), branche `claude/j3-g1b-cout-ci-bancs-epsilon` à `5899168` (création), PR brouillon #289 : plan au § 1, **P630 et P631** (§ 4). `main` = `5899168` (§ 7). Précédentes : rang 8 de la ligne 17 (P627 à P629), texte à `5899168` ; tête condensée au rang 0 (P76, P570) : historique, partie P ; antérieures : parties P à A.
+**Dernière mise à jour** : 22/12/2026, rang 6 de la ligne 17 bis (`architect` ; branche à `36a45e6`) : état des rangs (§ 1), **P632** (§ 4), ADR 0017 annoté. Précédentes : rang 0 de la ligne 17 bis (`architect-approfondi`, point d'étape après la fusion de la PR #286), branche `claude/j3-g1b-cout-ci-bancs-epsilon` à `5899168` (création), PR brouillon #289 : plan au § 1, **P630 et P631** (§ 4). `main` = `5899168` (§ 7) ; rang 8 de la ligne 17 (P627 à P629), texte à `5899168` ; tête condensée au rang 0 (P76, P570) : historique, partie P ; antérieures : parties P à A.
 
 ## 1. Branche de travail en cours
 
@@ -38,9 +38,15 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 **Ordre** : la campagne tourne sur `main` pendant les autres rangs ; #110 donne l'outil qui la dépouille ; #288 rend de la marge avant que d'autres tests s'ajoutent ; #229 est le seul rang qui touche `src/`.
 
 **État** (22/12/2026) :
-- **0** : point d'étape hors branche (§ 8), P630 et P631, écriture du rang 0 (le présent texte).
-- **1** : campagne lancée, première exécution 51022639330 (09:29:51 UTC) ; mesures « avant » à `5899168` : banc d'empreintes, globale `21a618a2…` ; `outils/etat_stationnaire.py`, `966a6e45…` (code 0).
-- **2 à 9** : à faire.
+- **0** : fait. Point d'étape hors branche (§ 8), P630 et P631 ; `1f5c4c3`, `7b8ed6e`, `6df9701`.
+- **1** : campagne en cours (six exécutions terminées sur dix ; résultats au rang 9), première exécution 51022639330 (09:29:51 UTC) ; mesures « avant » à `5899168` : banc d'empreintes, globale `21a618a2…` ; `outils/etat_stationnaire.py`, `966a6e45…` (code 0).
+- **2**, #110 : fait. `3822829`, `1f4e37e`, `f503ff5`.
+- **3**, #288 : fait. `5e82992`, `74bf57b`, `4421999`, `773d34c`. Job « Tests » sur Xeon 8573C : 13 min 59 s (run 51022639330, `5899168`) → 12 min 44 s (run 51030977633, `773d34c`), une seule exécution de chaque côté.
+- **4**, #229 : fait. `ff026bc` (ADR 0017), `1f7ec6a`, `6a84e28`, `2b3d08c`. **Écart au critère 5** : « messages inchangés » n'est pas tenu à la lettre ; la parenthèse du message du paramètre typé cite le nouveau domaine, conséquence de P615 (avis de `macro`). Corps de #229 corrigé avec l'accord du mainteneur, sans numéro (« contrôle de caisse compris » → non concerné).
+- **5** : fait. #220 `0e598f5`, puis #250 `36a45e6`.
+- Rangs 2 à 5 : audits légers conformes, ou conformes avec réserves mineures prises. CI verte à `36a45e6` (run 51035585413).
+- **6**, #228 : contre-mesure et avis de `macro` faits, cache écarté (P632), annotation de l'ADR 0017 écrite dès ce rang ; reste le relevé de la campagne.
+- **7** : en cours. **8 et 9** : à faire.
 
 **Campagne de #228** (définie avant l'essai) :
 - dix `workflow_dispatch` sur `main` à `5899168`, l'un après l'autre : deux exécutions simultanées sur `main` s'annuleraient (`cancel-in-progress`), de même qu'une fusion dans `main` ; les pushes de la branche ne les annulent pas (groupes `ci-<ref>` distincts) ;
@@ -63,6 +69,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 Un journal de Xeon 8370C, sans mesure ; deux journaux sans modèle. Aucune mesure ne dépasse 0,5 ms. Commits différents : que le processeur explique l'essentiel de la dispersion reste à confirmer par la campagne.
 
 **Mise en cache de `_flux_des_postes`, critère** (écrit après la première mesure ci-dessous, avant la contre-mesure du rang 6) : la réaliser seulement si le pire pas d'un banc du dépôt dépasse 2,708 ms, ou si le second temps dépasse 10 % du coût moyen d'un banc ; sinon, piste écartée dans l'ADR 0017. Critère atteint : arrêt et rapport, le noyau étant un contrat partagé. Première mesure (`architect-approfondi`, deux passages, hors plateforme de référence), à reproduire : au banc de #195 (π\* = 2 %, θ_Tr = 0,35, 110 pas), un seul appel ; au volet 2 de #154 (π\* = 0, θ_Tr = 0,2, 24 pas), 80 appels, pire pas environ 0,66 ms ; toutes les instances forcées au second temps, environ 1,33 ms par pas, et 0,71 avec cache. Le « 0,9 ms » de #228 est le surcoût du cas forcé.
+*Complément du 22/12/2026 (rang 6)* : les 80 appels ne sont pas le maximum du volet 2, qui est de **106**, à π\* = 0 et θ_Tr = 0,3 (24 pas). Part du second temps : au plus 6,6 %. « Pire pas », non défini ci-dessus, a été précisé **après** la mesure (P632) : relevé brut jusqu'à 75 ms ; lecture retenue, 0,94 ms. **Critère non atteint dans cette lecture, piste écartée** : ADR 0017, seconde annotation du 22/12/2026.
 
 **À republier dans la spécification** (rang 7 ; lignes à `5899168`) :
 - l. 836 : plus haute valeur publiée, 0,4877 (marge 0,0123) → **0,4980 (marge 0,0020** ; run 50481332686, `d429fc6`, EPYC 7763), sauf si la campagne la dépasse ; cause de la dispersion ;
@@ -181,7 +188,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 | #223 | Bloc 8 : taux directeur négatif durable ; plancher (P181) | avant J4 (P398) | ↔ #88 (point 2), #81, #248 |
 | #224 | Bloc 9 : priorité de caisse effective | avant J6 (P399) | `macro` pilote ; restitution par #82 |
 | #226, #227 | Résolveur sous E8 RD ; identité cumulée sur son incrément | instruction hors branche, puis J4, « refus typés » (P418) | #226 : `monnaie` ; #227 : `macro`, option (i) ou (ii) |
-| #228, #229 | Coût du noyau seul en CI ; domaine de ε | **ligne 17 bis, `Closes`** (P418, P615, P624, P630) | #228 : dix exécutions à `5899168` (P631) ; #229 : option (ii-b), ADR 0017 annotée le 22/12/2026 |
+| #228, #229 | Coût du noyau seul en CI ; domaine de ε | **ligne 17 bis, `Closes`** (P418, P615, P624, P630) | #228 : dix exécutions à `5899168` (P631), cache écarté (P632) ; #229 : option (ii-b), ADR 0017 annotée le 22/12/2026 |
 | #238 | Fiches : lignes qui disent « maquette » sans la nommer | hors plan : relecture intégrale avant le J4 (P452) | créée contre la recommandation d'`architect` |
 | #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | avec #263 |
@@ -210,7 +217,7 @@ Issues à rédiger plus tard (`architect`, au point d'étape qui précède chaqu
 - **levées** par cette fusion : ligne 17 → ligne 17 bis ; annotation de l'ADR 0014 → #156, #159, #160, #161 ; #161 → #287 ;
 - **transformées** :
   - #159, #161 → #228 devient « #228 mesurée au commit `5899168` », qui les contient ;
-  - annotation de l'ADR 0017, rang 0 → code de #229 : l'annotation est écrite, reste son commit avant celui du code ;
+  - annotation de l'ADR 0017, rang 0 → code de #229 : levée (`1f5c4c3`, `ff026bc`, puis `1f7ec6a`) ;
 - **ajoutées** : #110 → #228 (le relevé de la campagne a besoin de la colonne) ; #228 → G1 (dispersion par processeur) ; #287 ↔ #284 (même pilote, tests d'oracles) ; #220 ↔ banc d'empreintes (`sc.derouler` le construit) ; #288 → rangs qui ajoutent des tests (marge du job « Tests ») ;
 - **maintenues** : #284 → premières références ; #285 → #179 ; #283 ↔ #120 ; #280 → J3-g2b, avec #189 (P611) ; #229 ↔ #283 ; #284 ↔ #280 ; #216 point 2 ↔ #179 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties P à K) qui ne sont ni levées ni transformées.
 
@@ -361,8 +368,13 @@ Source : **questionnaire de séance du 22/12/2026** (questions de la session, r�
 - **P630** : question « Approuvez-vous le plan de la branche J3-g1b (#110, #228, #229, #220, #250), et faut-il y ajouter une issue sur la durée de la CI ? Sur le processeur le plus lent, le job « Tests » a atteint 15 min 00 s ; au-delà de 15 min à deux mesures, la branche doit s'arrêter. Environ une minute (estimation) vient de la forme historique de #131, que le moteur n'exécute plus. » ; réponse « **Plan + issue durée (Recommandé)** » (description de l'option : créer l'issue et sortir ce calcul de la batterie vers `outils/`, où il reste reproductible ; six issues, soit une de plus que la règle de trois à cinq). Effet : plan du § 1 approuvé ; #288 créée le 22/12/2026 et jointe au périmètre.
 - **P631** : question « Le noyau comptable seul coûte jusqu'à 0,498 ms par pas sur le processeur de CI le plus lent, pour un seuil de test de 0,5 ms. Faut-il réduire ce coût dès maintenant ? » ; réponse « **Non, mesurer d'abord (Recommandé)** » (description de l'option : garder le seuil, mesurer sur dix exécutions de CI, et s'arrêter pour rendre compte au premier dépassement, sans relance qui l'efface). Effet : seuil inchangé ; campagne de #228 et condition d'arrêt du § 1.
 
-**Points ouverts au 22/12/2026, rang 0 de la ligne 17 bis** :
-- ligne 17 bis (PR #289) : rangs 1 à 9 (§ 1) ;
+### Décision P632 (rang 6 de la ligne 17 bis), 22/12/2026
+
+Source : **questionnaire de séance du 22/12/2026**, sur l'avis de `macro` (#228).
+- **P632** : question « Faut-il écarter la mise en cache d'un calcul du noyau (#228) ? Le critère écrit d'avance disait : la réaliser si le « pire pas » d'un banc dépasse 2,708 ms, ou si ce calcul pèse plus de 10 % du coût moyen d'un banc. La part est de 6,6 % au plus : non atteint. Mais « pire pas » n'était pas défini. En durée brute, quelques pas dépassent 2,708 ms (jusqu'à 75 ms), à cause des pauses de nettoyage mémoire de Python, sans lien avec ce calcul. Sans ces pauses, le pire pas vaut 0,94 ms. Au pire banc de 24 pas, le cache ferait gagner environ 2 %. » ; réponse « **Écarter le cache (Recommandé)** » (description de l'option : lire « pire pas » hors pauses de Python, comme la première mesure citée avec le critère (minimum de 9 répétitions) ; l'ADR 0017 publiera aussi le relevé brut, dira que la précision est postérieure à la mesure, et gardera une condition de réouverture). Effet : cache écarté ; ADR 0017 annoté. Précision d'`architect` : 0,94 ms est un minimum de trois passages ; sans les pauses mais en un seul passage, des pas isolés dépassent encore le seuil (jusqu'à 19 ms).
+
+**Points ouverts au 22/12/2026, rang 6 de la ligne 17 bis** :
+- ligne 17 bis (PR #289) : campagne de #228, rangs 7 à 9 (§ 1) ;
 - **CI sur l'AMD EPYC 7763** : un échec de la CI y reste possible, sur le coût (24 mesures de 0,4749 à 0,4980 ms, seuil 0,5) comme sur la durée ; suites fixées par P631 et par P360 ;
 - #177 : à sortir de la ligne 18 (proposition, § 2), et question du mainteneur avant tout travail ;
 - redécoupage de J3-g2b, au point d'étape qui la précède ;
