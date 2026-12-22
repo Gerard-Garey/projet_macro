@@ -25,8 +25,9 @@ GitHub Actions, un par job). Les horodatages en tête de ligne
   l'exécuteur » (publiée `<os> <version>`) ;
 - `processeur` : ligne `Model name: <modèle>` de `lscpu`, même étape (#110) ;
   un journal sans modèle (antérieur à cette commande, par exemple) est publié
-  « non journalisé », de même qu'une ligne en retrait, qui n'est pas lue. L'étape n'est pas vérifiée : sans sortie de `lscpu`, une
-  ligne de même forme écrite ailleurs en tête de ligne serait lue ;
+  « non journalisé », de même qu'une ligne en retrait, qui n'est pas lue.
+  L'étape n'est pas vérifiée : sans sortie de `lscpu`, une ligne de même forme
+  écrite ailleurs en tête de ligne serait lue ;
 - `date` : premier horodatage du journal (début du job, UTC, à la seconde) ;
   absente si le journal n'est pas horodaté ;
 - `C` et ses répétitions : ligne
