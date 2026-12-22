@@ -16,7 +16,7 @@ atteint, champs de l'arrêt et publications sur la partie déroulée publiés av
 
 Module commun aux trois issues de mesure de la ligne 14 bis (#87, puis #210 et #154), qui
 partagent ce banc et les aides de `bornes_sous_chocs.py` (fixture `bornes`) ;
-`test_socle_complet.py` (près de 2 600 lignes) n'en reçoit pas une section de plus. Ses outils
+`test_socle_complet.py` (plus de 3 000 lignes) n'en reçoit pas une section de plus. Ses outils
 (`derouler`, `ReleveParPhase`, `bloc_9_compose`, `_VueAvecParametres`, `choc_de_theta_G`,
 `postes_apres_chaque_phase`, `_positions`, `_actif`, `FENETRE_DES_BORNES`) sont lus dans ce
 module, chargé par son chemin sous un autre nom (précédent de `test_i1_fiches_2_a_5_et_9.py`) :
