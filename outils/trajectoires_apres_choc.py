@@ -81,9 +81,13 @@ de `mesures_longues` sur 600 pas ; (ii) K-T(−0,01 ; ∞ ; hors) et son contrô
 (sortie de `mesures_longues.py --strict` inchangée ; deux exécutions à empreinte normalisée
 identique, lecture du mainteneur du 19/12/2026, précédent de P531).
 
-**Pied** : commande, nombre de pas, durées, puis deux empreintes SHA-256 (P569, règle de P531) :
-brute, sur les lignes précédentes (UTF-8, fin de ligne « \\n ») ; normalisée, sur les mêmes
-lignes, chaque durée « <nombre> s » des lignes « Durée » remplacée par « <durée> s ».
+**Pied** : commande, nombre de pas, durées, puis deux empreintes SHA-256 (P569) : brute, sur les
+lignes précédentes (UTF-8, fin de ligne « \\n ») ; normalisée (règle R277-2, #277), sur les mêmes
+lignes, par `mesures_longues.empreinte_normalisee` et `normaliser` = `mesures_longues.
+normaliser_lapack` ∘ `normaliser_duree` : chaque durée « <nombre> s » des lignes « Durée » remplacée
+par « <durée> s » (règle de P531), puis les chiffres dépendants de LAPACK ramenés par la règle R271
+étendue (lignes de jugement : E/den et Δ_min à 2 chiffres significatifs, κ_b, κ_c et t½/κ à 3 ;
+lignes de racine lue : t½ et P à 3) ; l'outil n'a aucune règle propre.
 
 **Commande** : `uv run python outils/trajectoires_apres_choc.py [--court] [--strict]`. `--court` :
 essai de la chaîne sur des horizons fictifs (t½ = `mesures_longues.T_DEMI_COURT` déclarée, sans
@@ -259,18 +263,23 @@ def code_de_sortie(verdict: str, composition_tenue: bool) -> int:
 RE_DUREE = re.compile(r"[0-9]+\.[0-9]+ s\b")
 
 
-def normaliser(ligne: str) -> str:
-    """Ligne de l'empreinte normalisée (règle de P531) : dans une ligne « Durée », chaque
-    « <nombre> s » devient « <durée> s » ; toute autre ligne est inchangée."""
+def normaliser_duree(ligne: str) -> str:
+    """Règle de P531 : dans une ligne « Durée », chaque « <nombre> s » devient « <durée> s » ; toute
+    autre ligne est inchangée."""
     return RE_DUREE.sub("<durée> s", ligne) if ligne.startswith("Durée") else ligne
 
 
+def normaliser(ligne: str) -> str:
+    """Ligne de l'empreinte normalisée (règle R277-2, #277) : `normaliser_lapack` de `mesures_longues`
+    (règle R271 étendue, importée sans recopie) après `normaliser_duree`."""
+    return ml().normaliser_lapack(normaliser_duree(ligne))
+
+
 def empreintes(lignes) -> tuple[str, str]:
-    """(SHA-256 brute, SHA-256 normalisée) des lignes (UTF-8, fin de ligne « \\n »)."""
+    """(SHA-256 brute, SHA-256 normalisée par `normaliser`) des lignes (UTF-8, fin de ligne « \\n ») ;
+    la normalisée par `mesures_longues.empreinte_normalisee` (R277-1)."""
     brut = "".join(ligne + "\n" for ligne in lignes)
-    norme = "".join(normaliser(ligne) + "\n" for ligne in lignes)
-    return (hashlib.sha256(brut.encode("utf-8")).hexdigest(),
-            hashlib.sha256(norme.encode("utf-8")).hexdigest())
+    return hashlib.sha256(brut.encode("utf-8")).hexdigest(), ml().empreinte_normalisee(lignes, normaliser)
 
 
 def virgule(x: float) -> str:
@@ -1065,7 +1074,7 @@ def executer(argv) -> tuple[list[str], int]:
     brute, normalisee = empreintes(sortie)
     sortie.append(f"SHA-256 brute (lignes précédentes) : {brute}")
     sortie.append(f"SHA-256 normalisée (mêmes lignes, durées des lignes « Durée » remplacées par "
-                  f"« <durée> s ») : {normalisee}")
+                  f"« <durée> s », chiffres LAPACK par la règle R271 étendue ; règle R277-2, #277) : {normalisee}")
     return sortie, (code if args.strict else 0)
 
 

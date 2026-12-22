@@ -2050,6 +2050,35 @@ def test_alpha_r_alpha_varie_avec_zeta(stationnaire, base):
         assert abs(r[0] - r[1]) > 1e-6, pi
 
 
+@pytest.mark.parametrize("zeta", [0.0, -0.0, -5.0, math.nextafter(1000.0, math.inf), 1001.0, math.nan, math.inf,
+                                  -math.inf])
+def test_alpha_domaine_de_zeta_refuse(stationnaire, base, zeta):
+    """#204, option A de P602 : `mesure_alpha` refuse ζ hors de ]0 ; 1 000] (ζ ≤ 0, ζ > 1 000, NaN, ±inf) par
+    `HorsDomaine`, avant toute résolution ; `Calculs.r_alpha` hérite du refus (ζ = −5 rendait 1 %, #204)."""
+    with pytest.raises(stationnaire.HorsDomaine, match="#204"):
+        stationnaire.mesure_alpha(replace(base, zeta=zeta), 0.02, 12)
+    with pytest.raises(stationnaire.HorsDomaine, match="#204"):
+        stationnaire.Calculs(base).r_alpha(0.02, zeta)
+
+
+@pytest.mark.parametrize("zeta", [1000.0, 200.0, 68.0, 2.0])
+def test_alpha_domaine_de_zeta_accepte(stationnaire, base, zeta):
+    """#204, P602 : ζ = 1 000 (borne incluse) et les ζ des lignes publiées au-delà de 20 (68, borne haute 200 du
+    minimum) sont acceptés par `mesure_alpha`, avec r̄_α fini hors de π* = 2 %."""
+    assert stationnaire.ZETA_SENSIBILITE_MAX == 1000.0
+    for pi in (0.0, 0.10):
+        assert math.isfinite(stationnaire.mesure_alpha(replace(base, zeta=zeta), pi, 12)["r_alpha"]), (zeta, pi)
+
+
+def test_alpha_domaine_de_zeta_laisse_controler_domaine_inchange(stationnaire, base):
+    """#204, P602 : le domaine des mesures de sensibilité ne s'étend pas au paramètre ; `controler_domaine` garde
+    0 ≤ ζ ≤ 20 (P139), donc refuse ζ = 68 que `mesure_alpha` accepte, et accepte ζ = 0 que `mesure_alpha` refuse."""
+    with pytest.raises(stationnaire.HorsDomaine, match="0 ≤ zeta ≤ 20"):
+        stationnaire.controler_domaine(replace(base, zeta=68.0))
+    for zeta in (0.0, 20.0):
+        stationnaire.controler_domaine(replace(base, zeta=zeta))
+
+
 def test_alpha_eta_r_ne_touche_que_ti(stationnaire, base):
     """`macro` et `monnaie` : η_r sans effet bit à bit sur r̄_α ; parmi les allocations, seul ti change."""
     for pi in (0.0, 0.10):
@@ -2639,6 +2668,124 @@ def test_aucun_verdict_rendu_sur_une_mesure_non_finie(stationnaire, base, monkey
         assert l.endswith(": sans objet (valeur non finie)"), l
     for mot in ("tenu", "tenue", "non tenu (défaut connu, #80)", "NON TENUE"):
         assert not re.search(r"(?<![\w-])" + re.escape(mot) + r"(?![\w-])", section), mot
+
+
+def _allocations_non_finies_en(stationnaire, monkeypatch, cibles, valeur):
+    """#205 : remplace `mesure_alpha` par la vraie mesure dont l'allocation q vaut `valeur` (non finie) au seul
+    (ζ, π*) de chaque triplet (q, ζ, π*) de `cibles` ; r̄_α et les autres allocations restent ceux du script."""
+    vraie = stationnaire.mesure_alpha
+
+    def mesure(par, pi, n_a, lecture_ref="A"):
+        m = vraie(par, pi, n_a, lecture_ref)
+        visees = {q for q, z, p in cibles if (z, p) == (par.zeta, pi)}
+        if not visees:
+            return m
+        return {**m, "allocations": {q: valeur if q in visees else v for q, v in m["allocations"].items()}}
+
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
+
+
+@pytest.mark.parametrize("valeur", [math.nan, math.inf, -math.inf])
+def test_allocation_non_finie_en_zeta_publiee_a_part(stationnaire, base, resultat, monkeypatch, valeur):
+    """#205 : une allocation non finie (NaN, +inf ou −inf) en un seul (ζ, π*), hors de la référence ζ = 4 et hors de
+    tête, n'est classée ni dépendante ni indépendante de ζ (une comparaison à NaN est fausse : avant #205, C/PIB
+    passait « non dépendante » en silence ; un test `isnan` seul laisserait un infini classé « dépendante ») ; elle
+    est publiée à part, « sans objet (valeur non finie) ». Les autres allocations gardent le classement du script.
+    Sur la ligne de chaque ζ, l'étendue non finie se lit « sans objet », jamais « nan »."""
+    publie = resultat["superneutralite"]
+    assert publie["non_finies_en_zeta"] == [] and publie["dependantes_de_zeta"] == ["C/Y_o", "ti", "T^cou/PIB"]
+    _allocations_non_finies_en(stationnaire, monkeypatch, {("C/PIB", stationnaire.ZETA_ILLUSTRATION, 0.10),
+                                                           ("ti", base.zeta, 0.02)}, valeur)
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert sn["non_finies_en_zeta"] == ["C/PIB", "ti"]  # ordre de publication des allocations
+    assert sn["dependantes_de_zeta"] == ["C/Y_o", "T^cou/PIB"]
+    tampon = io.StringIO()
+    stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
+    texte = tampon.getvalue()
+    lignes = [l for l in texte.splitlines() if l.startswith("  - allocations ")]
+    assert lignes[0].endswith("mesuré) : C/Y_o, T^cou/PIB")
+    assert lignes[1] == ("  - allocations non classées, sans objet (valeur non finie) en un (ζ ; π*) au moins : "
+                         "C/PIB, ti")
+    assert len(lignes) == 2
+    [l2] = [l for l in texte.splitlines() if l.startswith("  - ζ = 2 (")]
+    [l8] = [l for l in texte.splitlines() if l.startswith("  - ζ = 8 (")]
+    assert "; C/PIB sans objet ;" in l2 and "; ti sans objet ;" in l8
+    assert "; ti sans objet ;" not in l2 and "; C/PIB sans objet ;" not in l8
+    for l in (l2, l8):
+        assert "nan" not in l and "inf" not in l, l
+    [l4] = [l for l in texte.splitlines() if l.startswith("  - ζ = 4 (")]
+    assert l4 in _lignes_du_rendu_t1(stationnaire, resultat)  # ligne de ζ = 4, non atteinte, identique au script
+
+
+def _lignes_du_rendu_t1(stationnaire, resultat):
+    """Rendu du script sur T1 (référence de la ligne non atteinte par l'injection)."""
+    tampon = io.StringIO()
+    stationnaire.afficher(resultat, tampon)
+    return tampon.getvalue().splitlines()
+
+
+def test_allocations_toutes_non_finies_aucune_classee(stationnaire, base, resultat, monkeypatch):
+    """#205 : toutes les allocations non finies à π* = 10 % (injection de #188, à chaque ζ) ; aucune n'est classée
+    dépendante de ζ, toutes sont publiées à part, et la ligne des dépendantes se lit « aucune ». Avant #205, la liste
+    restait ['C/Y_o', 'ti', 'T^cou/PIB'], la même que sans NaN (mesure de `monnaie`, 28/11/2026)."""
+    _mesure_alpha_non_finie(stationnaire, monkeypatch, {0.10}, allocations=True)
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert sn["dependantes_de_zeta"] == []
+    assert sn["non_finies_en_zeta"] == list(stationnaire.ALLOCATIONS_VERDICT + stationnaire.ALLOCATIONS_INVARIANTES
+                                            + stationnaire.ALLOCATIONS_MESUREES)
+    tampon = io.StringIO()
+    stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
+    lignes = tampon.getvalue().splitlines()
+    [ligne] = [l for l in lignes if l.startswith("  - allocations dépendantes de ζ")]
+    assert ligne.endswith("mesuré) : aucune"), ligne
+    lignes_zeta = [l for l in lignes if l.startswith("  - ζ = ")]
+    assert len(lignes_zeta) == 3
+    for l in lignes_zeta:  # r̄_α et allocations non finis à π* = 10 % : étendues « sans objet », jamais « nan »
+        assert ": Δr̄_α sans objet ; " in l and "nan" not in l, l
+
+
+_NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"
+_NON_FINIE = "sans objet (valeur non finie)"
+
+
+@pytest.mark.parametrize("injection, motif", [
+    ({0.02: 0.0}, _NULLE), ({0.02: -0.0}, _NULLE), ({0.0: 0.0, 0.02: 0.0, 0.10: 0.0}, _NULLE),
+    ({0.0: -0.0, 0.02: -0.0, 0.10: -0.0}, _NULLE), ({0.02: 5e-324}, _NON_FINIE), ({0.02: math.nan}, _NON_FINIE),
+    ({0.02: 0.0, 0.10: math.nan}, _NON_FINIE), ({0.02: 0.0, 0.10: math.inf}, _NON_FINIE)],
+    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2", "nan-a-2",
+         "zero-a-2-nan-a-10", "zero-a-2-inf-a-10"])
+def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, monkeypatch, injection, motif):
+    """#206 : une allocation invariante injectée à 0 (0,0 ou −0,0) à π* = 2 % (seule : étendue non nulle ; ou à
+    chaque π* du triplet : étendue nulle) donne une invariance relative « sans objet » (NaN), publiée « sans objet
+    (allocation de référence nulle à π* = 2 %) », jamais `ZeroDivisionError` (division brute avant #206). Une
+    référence sous-normale (rapport infini) ou non finie garde le motif « sans objet (valeur non finie) », de même
+    qu'une référence nulle à 2 % dont l'étendue n'est pas finie (NaN ou +inf à 10 % : étendue NaN, #188 ; constat
+    m1 de la revue finale : le motif de la référence nulle masquait la valeur non finie). Sur T1, ν_H > 0 rend le
+    cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
+    vraie = stationnaire.mesure_alpha
+
+    def mesure(par, pi, n_a, lecture_ref="A"):
+        m = vraie(par, pi, n_a, lecture_ref)
+        if pi not in injection:
+            return m
+        return {**m, "allocations": {**m["allocations"],
+                                     **{q: injection[pi] for q in stationnaire.ALLOCATIONS_INVARIANTES}}}
+
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
+    sn = stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU))
+    assert list(sn["invariance"]) == list(stationnaire.ALLOCATIONS_INVARIANTES)
+    for q, v in sn["invariance"].items():
+        assert not math.isfinite(v), q
+        assert math.isnan(v) == (injection[0.02] != 5e-324), q  # sous-normale : rapport infini, non NaN
+    tampon = io.StringIO()
+    stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
+    [ligne] = [l for l in tampon.getvalue().splitlines() if l.startswith("- invariance exacte")]
+    assert ligne.endswith(" : " + motif), ligne
+    assert "tenue" not in ligne
+    if motif == _NULLE:
+        assert ligne.endswith(" ".join(f"{q} sans objet" for q in stationnaire.ALLOCATIONS_INVARIANTES)
+                              + " : " + motif), ligne
+    assert stationnaire.SANS_OBJET_REFERENCE_NULLE == _NULLE
 
 
 def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):

@@ -3,7 +3,8 @@
 - Fonctions de jugement et de publication propres à l'outil, sur des valeurs construites : écart
   au plancher 0,01, domaine C51, pas au plafond sur [T′ ; T], gain de long terme, choix de
   l'ordonnanceur de K-T par le numéro du pas, écart d'une lecture de #111 (points ou %), code de
-  sortie sous `--strict`, empreintes brute et normalisée (règle de P531), comparaison au bit.
+  sortie sous `--strict`, empreintes brute et normalisée (règle R277-2 : durées de P531, puis
+  R271 étendue de `mesures_longues`), comparaison au bit.
 - Constantes déclarées (précisions de #88, § 6) : H et H′ des deux branches ζ contre les t½ lues
   avant l'essai, domaine de l'enveloppe non vide, pas de non-régression = H − 1 de S2.
 - Essai court (`--court`, horizons fictifs, aucun verdict) : chaîne complète, contrôles de
@@ -127,6 +128,75 @@ def test_empreinte_normalisee_insensible_aux_seules_durees(tac):
     assert na == nb and ba != bb and nc != na
     attendu = hashlib.sha256("x = 1.25 s\nDurée : totale : <durée> s\n".encode()).hexdigest()
     assert na == attendu
+
+
+# Lignes réelles de `uv run python outils/trajectoires_apres_choc.py --strict` (ζ = 8) : racine lue et
+# jugement de B2 sous K-Gp.
+RACINE_LUE = ("  racine : t½ = 232.7708 pas, lue à π̄ = 2 % ; P = 1742.45 ; ℓ = 233 ; D = 1164 ; W = 1743 ; "
+              "H = 5820 ; H′ = 4656 ; nature : 2 % : complexe (hausse), complexe (baisse) | 3 % : complexe "
+              "(hausse), complexe (baisse) ; robustesse non évaluée")
+JUGEMENT = ("  [#88] B2 contre la forme fermée (1e−6) : x_b = 0.627166221419 ; x_c = 0.62716622207 ; "
+            "den = 0.627166 ; d(T) = 1.036937e-09 ; d(T′) = 1.819994e-08 ; d(T)/d(T′) = 0.05697 ; "
+            "E_b/den = 3.861034e-09 (T), 1.483724e-07 (T′) ; κ_b = 1.0527 ; E_c/den = 0.000000e+00 (T), "
+            "0.000000e+00 (T′) ; κ_c = +inf ; Δ_min = -6.685131e-09 : tenu ; x_b(T′) = 0.627166210655 ; x_0 = 0.8")
+
+
+def _normalisee(tac, ligne):
+    return tac.empreintes([ligne])[1]
+
+
+def test_empreinte_normalisee_absorbe_les_derniers_chiffres_lapack(tac):
+    """R277-2, R277-7 (2) : le dernier chiffre publié de t½, P, κ_b, E_b/den ou Δ_min changé, sur
+    des lignes réelles, ne change pas l'empreinte normalisée (la brute change) ; un κ négatif
+    × (1 + 1e−12) qui bascule son 4e décimal est absorbé. Mutations tuées : `normaliser` réduit aux
+    durées ; κ ou t½, P à la précision brute ; enveloppes non normalisées."""
+    for ligne, avant, apres in ((RACINE_LUE, "232.7708", "232.7709"), (RACINE_LUE, "1742.45", "1742.46"),
+                                (JUGEMENT, "κ_b = 1.0527", "κ_b = 1.0528"),
+                                (JUGEMENT, "3.861034e-09 (T)", "3.861035e-09 (T)"),
+                                (JUGEMENT, "-6.685131e-09", "-6.685132e-09")):
+        voisine = ligne.replace(avant, apres)
+        assert voisine != ligne and tac.empreintes([voisine])[0] != tac.empreintes([ligne])[0]
+        assert _normalisee(tac, voisine) == _normalisee(tac, ligne), apres
+    ml = tac.ml()
+    kappa = -0.61235  # « .4f » : −0,6123 ; × (1 + 1e−12) : −0,6124
+    lignes = [ml.ligne_de_jugement("  [#88] r̂*", ml.Jugement(0.01, 0.01, 0.01, 2e-6, 1e-6, 1e-7, 2e-7, k,
+                                                               0.0, 0.0, math.inf, -1e-7, "tenu"), 232.77, None)
+              for k in (kappa, kappa * (1.0 + 1e-12))]
+    assert lignes[0] != lignes[1] and "κ_b = -6.12e-01" in tac.normaliser(lignes[0])
+    assert _normalisee(tac, lignes[0]) == _normalisee(tac, lignes[1])
+
+
+def test_empreinte_normalisee_sensible_aux_chiffres_publies(tac):
+    """R277-2, R277-7 (3) : l'empreinte normalisée change avec le 3e chiffre significatif de t½, P
+    ou κ_b, avec un entier (H = 5820 devenu 5821, ℓ), avec un niveau resté brut (x_b au dernier
+    chiffre) et avec un mot de verdict. Mutations tuées : t½, P ou κ à 2 chiffres ; entiers ou
+    niveaux normalisés ; ligne réécrite en entier."""
+    for ligne, avant, apres in ((RACINE_LUE, "232.7708", "233.7708"), (RACINE_LUE, "1742.45", "1752.45"),
+                                (RACINE_LUE, "H = 5820", "H = 5821"), (RACINE_LUE, "ℓ = 233", "ℓ = 234"),
+                                (JUGEMENT, "κ_b = 1.0527", "κ_b = 1.0627"),
+                                (JUGEMENT, "x_b = 0.627166221419", "x_b = 0.627166221418"),
+                                (JUGEMENT, " : tenu ;", " : non tenu ;")):
+        assert _normalisee(tac, ligne.replace(avant, apres)) != _normalisee(tac, ligne), apres
+
+
+def test_empreinte_normalisee_jetons_non_numeriques_intacts(tac):
+    """R277-4, R277-7 (4) : « +inf », « −inf », « nan » et « — » traversent `normaliser` intacts ;
+    les nombres voisins sont normalisés. Mutation tuée : motif de nombre qui lit « inf » ou « nan »."""
+    ml = tac.ml()
+    j = ml.Jugement(0.01, 0.01, 0.01, 2e-6, 1e-6, math.nan, 2e-7, -math.inf, 0.0, 0.0, math.nan, -1e-7, "tenu")
+    ligne = tac.normaliser(ml.ligne_de_jugement("  [#88] r̂*", j, 232.77, None))
+    assert "E_b/den = nan (T), 2.0e-07 (T′) ; κ_b = −inf ; E_c/den = 0.0e+00 (T), 0.0e+00 (T′) ; κ_c = nan" in ligne
+    racine = tac.normaliser(ml.ligne_de_racine(ml.Racine(232.7708, None, "réelle positive"), 5820, 0.02))
+    assert racine.startswith("t½ = 2.33e+02 pas, lue à π̄ = 2 % ; P = — ; ℓ = 233 ; ") and "H = 5820" in racine
+
+
+def test_deux_essais_courts_de_meme_empreinte_normalisee(tac, court):
+    """R277-7 (1) : deux exécutions de l'essai court ont la même empreinte normalisée, et les mêmes
+    lignes hors des durées. Mutation tuée : durées hors de la normalisation."""
+    lignes, _ = tac.executer(["--court", "--strict"])
+    assert lignes[-1] == court[0][-1]
+    assert ([x for x in lignes[:-2] if not x.startswith("Durée")]
+            == [x for x in court[0][:-2] if not x.startswith("Durée")])
 
 
 def test_comparaison_au_bit(tac):

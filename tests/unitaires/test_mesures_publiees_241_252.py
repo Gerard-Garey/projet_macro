@@ -327,7 +327,7 @@ def test_enonce_des_elasticites_a_lambda_e_2_7(groupe_b):
 def test_sortie_empreintes_et_code(mp, monkeypatch):
     """Dernières lignes : SHA-256 brute des lignes précédentes, puis normalisée (chiffres LAPACK à
     l'arrondi publié) ; code 1 si un chiffre n'est pas reproduit ; l'empreinte normalisée par défaut
-    de `mesures_longues` est celle de la règle de #271 (mutations : empreinte sur la sortie entière,
+    de `mesures_longues` est celle de la règle R271 étendue (mutations : empreinte sur la sortie entière,
     normalisation ignorée, code 0 malgré un échec)."""
     ml = mp._ml()
     chiffres = [mp.chiffre_decimal("l", "0,66", 0.656362, lapack=True),

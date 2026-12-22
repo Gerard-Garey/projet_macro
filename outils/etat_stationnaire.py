@@ -331,6 +331,10 @@ LARGEUR_BISSECTION = 1e-14  # fraction par an
 ITERATIONS_MAX = 200
 ZETA_MINIMUM_BORNES = (2.0, 200.0)  # intervalle de recherche du minimum de Δr̄_α en ζ (#173, P273)
 TOL_ZETA_MINIMUM = 1e-3  # largeur finale de la bissection en ζ (#173, P273)
+# Borne haute de ζ des mesures de sensibilité de la forme fermée (`mesure_alpha`, #204, option A de P602) : domaine
+# ]0 ; 1 000], plus large que le domaine 0 ≤ ζ ≤ 20 du paramètre (`controler_domaine`, P139, inchangé) ; ζ > 20 n'a
+# aucune trajectoire du moteur.
+ZETA_SENSIBILITE_MAX = 1000.0
 SEUIL_SUPERNEUTRALITE = 0.001  # 0,1 point (critère 13 de la fiche 8) ; liste L2 du J3, après `mesure_alpha`
 
 POINTS_PI = (0.0, 0.02, 0.10)
@@ -548,6 +552,15 @@ def rho_IN(n: int, sigma: float, g_pr: float, g_N: float, pi: float) -> float:
 def rho_K(n: int, delta: float, g_pr: float, g_N: float, pi: float) -> float:
     """ρ̄_K, valeur comptable du capital rapportée au prix courant (`resolveur.rho_K`)."""
     return resolveur.rho_K(n, delta, g_pr, g_N, pi)
+
+
+def hausse_salaire_pas(n: int, g_pr: float, pi: float) -> float:
+    """Hausse du salaire nominal par pas à l'état stationnaire, (1 + g_pr)^{1/n} (1 + π)^{1/n} − 1.
+
+    Facteur de l'unité « salaire », composé comme T3 du moteur (P88, #253) : produit des facteurs par pas,
+    jamais [(1 + g_pr)(1 + π)]^{1/n}, égale en arithmétique exacte.
+    """
+    return (1 + g_pr) ** (1 / n) * (1 + pi) ** (1 / n) - 1
 
 
 def facteur_restitue(n: int, x: float) -> float:
@@ -1061,7 +1074,7 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
     pi = par.pi_cible
     o = ouverture(e, par)  # registre et salaire d'ouverture, en formes fermées (aucune règle évaluée ici)
     caisse = _caisse(e, par)
-    hausse_W = ((1 + par.g_pr) * (1 + pi)) ** (1 / n) - 1
+    hausse_W = hausse_salaire_pas(n, par.g_pr, pi)
     roe = _rapport(n * e["Pi_Bk"], e["E_Bk"])
     actif_Bk = e["L"] + e["B_Bk"] + e["Res"]
     D_c = e["D_c"] / A
@@ -1149,7 +1162,8 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
 
 GRANDEURS: tuple[Grandeur, ...] = (
     # Cadre
-    Grandeur("Gamma", "Γ̄ = [(1 + g)(1 + π̄)]^{1/n_a}", "sans dimension", "—", "pas", "sec:cadre-calendrier"),
+    Grandeur("Gamma", "Γ̄ = G_r · (1 + π̄)^{1/n_a}, G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a}", "sans dimension",
+             "—", "pas", "sec:cadre-calendrier"),
     Grandeur("gamma_pas", "γ̄ = Γ̄ − 1, croissance nominale par pas", "% par pas", "—", "pas", "sec:cadre-calendrier"),
     Grandeur("pi_pas", "π^pas = (1 + π*)^{1/n_a} − 1", "% par pas", "—", "pas", "sec:cadre-calendrier"),
     Grandeur("glissement", "π̄ = P_t/P_{t−n_a} − 1, glissement sur le registre stationnaire", "% par an", "—",
@@ -1201,7 +1215,8 @@ GRANDEURS: tuple[Grandeur, ...] = (
     Grandeur("U", "chômage Ū = U^eq (marge de N ≤ N^pa)", "fraction de la population active", "N^pa", "pas",
              "sec:travail-stationnaire"),
     Grandeur("omega", "salaire relatif W/(p pr) = ω̄", "sans dimension", "p pr", "pas", "sec:travail-stationnaire"),
-    Grandeur("hausse_salaire_pas", "hausse du salaire nominal [(1 + g_pr)(1 + π̄)]^{1/n_a} − 1 (T3 : résidu en P2)",
+    Grandeur("hausse_salaire_pas",
+             "hausse du salaire nominal (1 + g_pr)^{1/n_a} (1 + π̄)^{1/n_a} − 1 (T3 : résidu en P2)",
              "% par pas", "W_{t−1}", "pas", "sec:travail-stationnaire"),
     Grandeur("hausse_salaire_an", "glissement annuel du salaire (1 + x)^{n_a} − 1", "% par an", "W_{t−n_a}",
              "n_a tours", "sec:travail-stationnaire"),
@@ -1529,7 +1544,14 @@ def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -
     lecture B (i^ref suit r̄_α) n'est pas dans le script : elle se mesure une
     fois, hors du script, si A ne reproduit pas les valeurs publiées
     (décision du 05/10/2026, point 5).
+
+    Domaine de ζ (#204, option A de P602) : ]0 ; `ZETA_SENSIBILITE_MAX`], déclaré pour les seules mesures de
+    sensibilité de la forme fermée ; ζ ≤ 0, ζ > 1 000, NaN et ±inf sont refusés (`HorsDomaine`) avant toute
+    résolution. `controler_domaine` garde 0 ≤ ζ ≤ 20 pour le paramètre.
     """
+    if not 0 < par.zeta <= ZETA_SENSIBILITE_MAX:
+        raise HorsDomaine(f"zeta = {par.zeta!r} : 0 < ζ ≤ {ZETA_SENSIBILITE_MAX:g} attendu pour les mesures de "
+                          "sensibilité de la forme fermée (#204, P602 ; ζ > 20 sans trajectoire du moteur)")
     if lecture_ref != "A":
         raise HorsDomaine("seule la lecture A de i^ref est mise en œuvre (décision du 05/10/2026, point 5)")
     base = replace(par, pi_cible=0.02, n_a=n_a, rbar=0.01)
@@ -1660,13 +1682,18 @@ def superneutralite(par: Parametres) -> dict[str, object]:
     toutes = ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES + ALLOCATIONS_MESUREES
     par_zeta = {z: {pi: mesure_alpha(replace(par, zeta=z), pi, 12) for pi in POINTS_PI}
                 for z in (ZETA_ILLUSTRATION,) + ZETA_PLAGE}
-    dependantes = [q for q in toutes if any(
+    # Une allocation non finie en un (ζ, π*) n'est classée ni dépendante ni indépendante de ζ : toute comparaison à
+    # NaN est fausse et la classerait « non dépendante » en silence (#205, suite de #188). Elle est publiée à part.
+    non_finies = [q for q in toutes if not all(
+        math.isfinite(par_zeta[z][pi]["allocations"][q]) for z in par_zeta for pi in POINTS_PI)]
+    dependantes = [q for q in toutes if q not in non_finies and any(
         abs(par_zeta[z][pi]["allocations"][q] - par_zeta[ZETA_PLAGE[0]][pi]["allocations"][q])
         > TOL_INVARIANCE * abs(par_zeta[ZETA_PLAGE[0]][pi]["allocations"][q]) for z in par_zeta for pi in POINTS_PI)]
     return {
         "zeta": {z: {"r_alpha": {pi: d[pi]["r_alpha"] for pi in POINTS_PI}, "delta_r_alpha": ecart(d),
                      "allocations": {q: ecart(d, q) for q in toutes}} for z, d in par_zeta.items()},
         "dependantes_de_zeta": dependantes,
+        "non_finies_en_zeta": non_finies,
         "alpha": grille,
         "delta_r_alpha": ecart(grille),
         "delta_r_alpha_n_a": {n: ecart(autres[n]) for n in (4, 52)},
@@ -1676,7 +1703,10 @@ def superneutralite(par: Parametres) -> dict[str, object]:
         "marche_2_3": grille[0.03]["r_alpha"] - grille[0.02]["r_alpha"],
         "allocations": {q: ecart(grille, q) for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES
                         + ALLOCATIONS_MESUREES},
-        "invariance": {q: ecart(grille, q) / abs(grille[0.02]["allocations"][q]) for q in ALLOCATIONS_INVARIANTES},
+        # Dénominateur gardé (#206) : une allocation de référence nulle à π* = 2 % rend NaN (motif publié par
+        # `afficher`), jamais `ZeroDivisionError` ; non finie, l'étendue est déjà NaN (#188).
+        "invariance": {q: _rapport(ecart(grille, q), abs(grille[0.02]["allocations"][q]))
+                       for q in ALLOCATIONS_INVARIANTES},
         "C_PIB_relatif_2": {pi: grille[pi]["allocations"]["C/PIB"] - grille[0.02]["allocations"]["C/PIB"]
                             for pi in (0.0, 0.10)},
         "beta_theta_G": _etendue(theta_beta),
@@ -3029,6 +3059,13 @@ def _titre_nu(nu: float) -> str:
 
 
 SANS_OBJET_NON_FINI = "sans objet (valeur non finie)"  # verdict du rendu sur une mesure non finie (#188)
+SANS_OBJET_REFERENCE_NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"  # invariance (#206)
+
+
+def _point_ou_sans_objet(x: float) -> str:
+    """Étendue publiée en point à six décimales ; « sans objet » si elle n'est pas finie (#205 : `_etendue` rend NaN
+    dès qu'une valeur ne l'est pas, #188). Sur une valeur finie, identique à `f"{100 * x:.6f}"`."""
+    return f"{100 * x:.6f}" if math.isfinite(x) else "sans objet"
 
 
 def _verdict_seuil(valeurs, seuil: float, tenu: str = "tenu", non_tenu: str = "non tenu (défaut connu, #80)") -> str:
@@ -3176,6 +3213,12 @@ def afficher(r: dict[str, object], sortie=None) -> None:
             + ALLOCATIONS_MESUREES))
     verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
     invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
+    sans_objet = [q for q, v in sn["invariance"].items() if not math.isfinite(v)]
+    if sans_objet and all(sn["alpha"][0.02]["allocations"][q] == 0 and math.isfinite(sn["allocations"][q])
+                          for q in sans_objet):
+        # Motif propre (#206), si l'étendue est finie : elle est NaN dès qu'une valeur du triplet ne l'est pas (#188),
+        # et garde alors « valeur non finie ». Sous-normale : rapport infini, non finie.
+        invariance = SANS_OBJET_REFERENCE_NULLE
     p("- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
@@ -3191,10 +3234,14 @@ def afficher(r: dict[str, object], sortie=None) -> None:
       + " ; ".join(_f(z) for z in ZETA_PLAGE) + "} (calibration indicative ; table T1) et à ζ = "
       + f"{_f(ZETA_ILLUSTRATION)} en illustration, sans verdict")
     for z, d in sn["zeta"].items():
-        p(f"  - ζ = {_f(z)} ({statut_zeta(z)}) : Δr̄_α {100 * d['delta_r_alpha']:.6f} ; " + " ; ".join(
-            f"{q} {100 * v:.6f}" for q, v in d["allocations"].items()))
+        p(f"  - ζ = {_f(z)} ({statut_zeta(z)}) : Δr̄_α {_point_ou_sans_objet(d['delta_r_alpha'])} ; " + " ; ".join(
+            f"{q} {_point_ou_sans_objet(v)}" for q, v in d["allocations"].items()))
     p("  - allocations dépendantes de ζ (par r̄_α ; écart relatif > " + f"{TOL_INVARIANCE:g} entre ζ ∈ "
-      "{" + " ; ".join(_f(z) for z in sn["zeta"]) + "}, mesuré) : " + ", ".join(sn["dependantes_de_zeta"]))
+      "{" + " ; ".join(_f(z) for z in sn["zeta"]) + "}, mesuré) : "
+      + (", ".join(sn["dependantes_de_zeta"]) or "aucune"))
+    if sn["non_finies_en_zeta"]:  # publiées à part, jamais classées (#205) ; aucune sur T1, ligne absente
+        p("  - allocations non classées, " + SANS_OBJET_NON_FINI + " en un (ζ ; π*) au moins : "
+          + ", ".join(sn["non_finies_en_zeta"]))
     p()
     p("## Configuration de contrôle C-F (ϖ_L = ϖ_D = 0), non admissible : "
       "condition d'existence du dividende de la banque")

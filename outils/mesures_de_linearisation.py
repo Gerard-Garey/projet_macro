@@ -81,9 +81,14 @@ complet comparé à celui de J_C à `SEUIL_PAS` au pas de l'outil, marge publié
 hors des racines déclarées (nominale, E^CB), lu comme ρ_c de S1 », avec sa nature, sa demi-vie et sa
 période, aux trois π̄ et dans les deux régimes, ρ_c à côté ; un contrôle en défaut : « non publié ».
 
-**Pied** : commande, durées, puis deux empreintes SHA-256 (P569, règle de P531) : brute, sur les
-lignes précédentes (UTF-8, fin de ligne « \\n ») ; normalisée, sur les mêmes lignes, chaque durée
-« <nombre> s » des lignes « Durée » remplacée par « <durée> s ».
+**Pied** : commande, durées, puis deux empreintes SHA-256 (P569) : brute, sur les lignes précédentes
+(UTF-8, fin de ligne « \\n ») ; normalisée (règle R277-3, #277), sur les mêmes lignes, par
+`mesures_longues.empreinte_normalisee` et `normaliser` = `residus` ∘ `normaliser_duree` ∘
+`mesures_longues.normaliser_lapack` : règle R271 étendue (sans effet sur cette sortie), chaque durée
+« <nombre> s » des lignes « Durée » remplacée par « <durée> s » (règle de P531), puis les seuls
+résidus lus sur LAPACK remplacés par « <résidu> » (`residus`) ; les lectures (valeurs propres,
+périodes, modules, t½, ρ), les seuils, les mots de verdict et la distance de hausse |λ − (1 − λ_N/n_a)|
+(fait du modèle) restent bruts.
 
 **Commande** : `uv run python outils/mesures_de_linearisation.py [--strict]`. Codes de sortie sous
 `--strict` (`code_de_sortie`) : 0 si les clauses jugées sont tenues et ρ_b publié, 1 si une clause est
@@ -197,6 +202,11 @@ def _charger(nom: str, chemin: Path):
 def rs():
     """`outils/ratio_de_sacrifice.py` (construction des branches du socle complet)."""
     return _charger("ratio_de_sacrifice", OUTILS / "ratio_de_sacrifice.py")
+
+
+def ml():
+    """`outils/mesures_longues.py` (`normaliser_lapack`, `empreinte_normalisee` ; R277-1)."""
+    return _charger("mesures_longues", OUTILS / "mesures_longues.py")
 
 
 def modules():
@@ -842,18 +852,56 @@ def rho_b_publie(r: RhoB) -> tuple[bool, str]:
 RE_DUREE = re.compile(r"[0-9]+\.[0-9]+ s\b")
 
 
-def normaliser(ligne: str) -> str:
-    """Ligne de l'empreinte normalisée (règle de P531) : dans une ligne « Durée », chaque
-    « <nombre> s » devient « <durée> s » ; toute autre ligne est inchangée."""
+def normaliser_duree(ligne: str) -> str:
+    """Règle de P531 : dans une ligne « Durée », chaque « <nombre> s » devient « <durée> s » ; toute
+    autre ligne est inchangée."""
     return RE_DUREE.sub("<durée> s", ligne) if ligne.startswith("Durée") else ligne
 
 
+# Règle R277-3 (#277, visée le 21/12/2026, P619) : résidus lus sur LAPACK, remplacés par un jeton, le
+# seul nombre qui suit chaque libellé (« nan », « inf » et « infinie » ne sont pas des nombres et restent
+# intacts).
+JETON_RESIDU = "<résidu>"
+NOMBRE = r"[-+]?[0-9.]+(?:e[-+][0-9]+)?"  # celui de `mesures_longues` (R277-4 ; contrôlé par un test)
+RE_RESIDU_W = re.compile(r"(\|λ − \(1 − λ_w/n_a\)\| )" + NOMBRE)  # (a) deux régimes ; (c) P-4a
+RE_RESIDU_N = re.compile(r"(\|λ − \(1 − λ_N/n_a\)\| )" + NOMBRE)  # (a) régime de baisse seul
+RE_RESIDU_DIAGNOSTIC = re.compile(r"(pas " + NOMBRE + " : )" + NOMBRE)  # (b) le pas h reste intact
+RE_RESIDU_ECART = re.compile(r"(\(écart )" + NOMBRE + r"(\))")  # (c)
+RE_RESIDU_CONTRE_EPREUVE = re.compile(r"(écart des spectres |marge ×|écarts de ρ | et de λ\* )" + NOMBRE)  # (d)
+
+
+def residus(ligne: str) -> str:
+    """Règle R277-3 : remplace par « <résidu> » le nombre qui suit (a) « |λ − (1 − λ_w/n_a)| » dans une
+    ligne d'un régime (« hausse : », « baisse : »), et « |λ − (1 − λ_N/n_a)| » dans une ligne du seul
+    régime de baisse (la distance de hausse, fait du modèle, reste brute) ; (b) chaque « pas <h> : »
+    d'une ligne « diagnostic (P-4b » ; (c) « (écart » et « |λ − (1 − λ_w/n_a)| » d'une ligne qui
+    contient `ControlePrixFige` ; (d) « écart des spectres », « marge × », « écarts de ρ » et « et de
+    λ* » d'une ligne « contre-épreuve de C ». Toute autre ligne est inchangée."""
+    def jeton(m):
+        return m.group(1) + JETON_RESIDU + "".join(m.groups()[1:])
+    if ligne.startswith(("      hausse : ", "      baisse : ")):
+        ligne = RE_RESIDU_W.sub(jeton, ligne)
+        return RE_RESIDU_N.sub(jeton, ligne) if ligne.startswith("      baisse : ") else ligne
+    if ligne.startswith("    diagnostic (P-4b"):
+        return RE_RESIDU_DIAGNOSTIC.sub(jeton, ligne)
+    if "ControlePrixFige" in ligne:
+        return RE_RESIDU_W.sub(jeton, RE_RESIDU_ECART.sub(jeton, ligne))
+    if ligne.startswith("    contre-épreuve de C"):
+        return RE_RESIDU_CONTRE_EPREUVE.sub(jeton, ligne)
+    return ligne
+
+
+def normaliser(ligne: str) -> str:
+    """Ligne de l'empreinte normalisée (règle R277-3, #277) : `residus` ∘ `normaliser_duree` ∘
+    `normaliser_lapack` de `mesures_longues` (règle R271 étendue, importée sans recopie)."""
+    return residus(normaliser_duree(ml().normaliser_lapack(ligne)))
+
+
 def empreintes(lignes) -> tuple[str, str]:
-    """(SHA-256 brute, SHA-256 normalisée) des lignes (UTF-8, fin de ligne « \\n »)."""
+    """(SHA-256 brute, SHA-256 normalisée par `normaliser`) des lignes (UTF-8, fin de ligne « \\n ») ;
+    la normalisée par `mesures_longues.empreinte_normalisee` (R277-1)."""
     brut = "".join(ligne + "\n" for ligne in lignes)
-    norme = "".join(normaliser(ligne) + "\n" for ligne in lignes)
-    return (hashlib.sha256(brut.encode("utf-8")).hexdigest(),
-            hashlib.sha256(norme.encode("utf-8")).hexdigest())
+    return hashlib.sha256(brut.encode("utf-8")).hexdigest(), ml().empreinte_normalisee(lignes, normaliser)
 
 
 def _z(z: complex) -> str:
@@ -1052,7 +1100,7 @@ def executer(argv) -> tuple[list[str], int]:
     brute, normalisee = empreintes(sortie)
     sortie.append(f"SHA-256 brute (lignes précédentes) : {brute}")
     sortie.append(f"SHA-256 normalisée (mêmes lignes, durées des lignes « Durée » remplacées par "
-                  f"« <durée> s ») : {normalisee}")
+                  f"« <durée> s », résidus lus sur LAPACK par « <résidu> » ; règle R277-3, #277) : {normalisee}")
     return sortie, (code if args.strict else 0)
 
 
