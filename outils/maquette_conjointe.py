@@ -1351,7 +1351,8 @@ def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
     augmentée (π̄ = 2 %), mesures complémentaires, table φ et φ* (π̄ = 2 et 10 %), φ = 0 à ζ = 2 et 20 (π̄ = 2 et
     10 %), à ζ_c, ζ = 2 et ζ de la table (π̄ = 0 ; C62 et annotations des fiches, #116), marge conjointe (frontière
     des deux régimes, frontière du régime de hausse, ×2, ×2 avec a_I ×0,001 et ×0,01), grille G augmentée à
-    π̄ = 0 et 10 %, variantes de F. Ordre fixe ; un cas présent dans deux familles est contrôlé deux fois.
+    π̄ = 0 et 10 %, variantes de F, seuils de l'instabilité 18 (`cas_seuils_18`). Ordre fixe ; un cas présent dans deux
+    familles est contrôlé deux fois.
     """
     cas = []
     regimes = ("hausse", "baisse")
@@ -1388,7 +1389,7 @@ def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
                     for financement in FINANCEMENTS:
                         cas += [(f"variante {config} λ_ti = {par.lambda_ti:g} {taux} B6 {B6} {financement}", par, r,
                                  taux, financement, B6) for r in regimes]
-    return tuple(cas)
+    return tuple(cas) + cas_seuils_18()
 
 
 def tenus_et_nominales() -> tuple[int, list[str], float]:
@@ -2016,6 +2017,46 @@ def releve() -> list[Chiffre]:
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes (deux décimales)",
             lambda: zeta_critique(0.0), ou=socle_fp)
 
+    # Instabilité 18 et variantes écartées de F (#280 ; P617 amendée par P636) : calculs de `calculs_18`. Une borne de
+    # plage se cherche par la plage entière, telle qu'écrite : ses deux bornes ne se lisent que l'une avec l'autre.
+    tab18, fiche6, c18 = ("tab:instabilites",), ("docs/blocs/investissement.md",), calculs_18()
+    levier = "levier sur p K^vol, quatre écritures, λ_ti de base et ×2, deux régimes"
+    depots = "dépôts sur les ventes du pas, seuls ou avec le levier, λ_ti de base et ×2, deux régimes, trois taux"
+    seuil = "où la lecture (c) du levier p̂ K^vol d'ouverture passe 1 au socle, λ_ti de base et ×2, deux régimes"
+    memes = "« fiche », taux exogène, régime de hausse, λ_ti ×2, B6 versé"
+    for ident, pubs, nature, hypothese in (
+            ("levier.fiche.exogene", ("1,0034", "1,0049"), "rayon", f"{levier}, « fiche », taux exogène"),
+            ("levier.fiche.exogene.periode", ("212", "220"), "période", f"{levier}, « fiche », taux exogène, en pas"),
+            ("levier.fiche.ancre", ("0,9969", "0,9992"), "rayon", f"{levier}, « fiche », π^e tenue à la cible"),
+            ("levier.fiche.regle", ("0,9993", "1,0004"), "rayon", f"{levier}, « fiche », règle de taux"),
+            ("levier.socle", ("0,9968", "0,9980"), "rayon", f"{levier}, socle, trois taux"),
+            ("depots", ("1,38", "1,58"), "rayon", f"{depots}, « fiche » et socle"),
+            ("seuil.lambda_w", ("0,62", "0,82"), "frontière", f"λ_w {seuil}, règle et taux exogène"),
+            ("seuil.lambda_H", ("0,22", "0,23"), "frontière", f"λ_H {seuil}, taux exogène")):
+        for quel, pub in zip(("min", "max"), pubs):
+            ajouter(f"instabilite18.{ident}.{quel}", pub, nature, "socle", hypothese, c18[f"{ident}.{quel}"],
+                    motif=" à ".join(pubs), ou=tab18 + ecartees + fiche6)
+    # Trois chiffres de la fiche, § 3.N, à sa calibration indicative, non reproduits : valeurs d'origine (#168), citées
+    # par la spécification à côté de leur remesure dans les mêmes conditions.
+    for ident, pub, motif, pub_origine, motif_origine, quoi in (
+            ("levier.min", "1,003630", "1,003630 à 1,003761", "1,0528", "1,0528 à 1,0538", "levier sur p K^vol"),
+            ("levier.max", "1,003761", "1,003630 à 1,003761", "1,0538", "1,0528 à 1,0538", "levier sur p K^vol"),
+            ("depots", "1,435294", None, "1,4991", None, "dépôts sur les ventes du pas"),
+            ("combinaison", "1,388115", None, "1,4925", None, "levier p̂ K^vol d'ouverture et dépôts sur les ventes")):
+        en_vigueur, calcul = f"instabilite18.memes_conditions.{ident}", c18[f"memes_conditions.{ident}"]
+        ajouter(en_vigueur, pub, "rayon", "socle", f"{quoi}, {memes}", calcul, motif=motif, ou=ecartees + fiche6)
+        ajouter(f"{en_vigueur}.origine", pub_origine, "rayon", "socle",
+                f"{quoi}, {memes} (valeur de la fiche, calibration indicative)", calcul, motif=motif_origine,
+                ou=ecartees, origine=("valeur de la fiche « investissement », calibration indicative", en_vigueur))
+    for config, pub, B6 in (("fiche", "0,997904", ", B6 versé"), ("socle", "0,997961", "")):
+        ajouter(f"instabilite18.F.{config}", pub, "rayon", "socle",
+                f"F retenue, « {config} », taux exogène, régime de hausse, λ_ti de base{B6}", c18[f"F.{config}"],
+                ou=ecartees + fiche6)
+    ajouter("instabilite18.depots.fiche.max", "1,44", "rayon", "socle", f"{depots}, « fiche »",
+            c18["depots.fiche.max"], motif="1,38 à 1,44", ou=ecartees)
+    ajouter("instabilite18.depots.socle.min", "1,53", "rayon", "socle", f"{depots}, socle",
+            c18["depots.socle.min"], motif="1,53 à 1,58", ou=ecartees)
+
     # Annotations des fiches (#116) : chiffres de la maquette que seules les fiches citent. Fiche « ménages »
     # (§ 3.C-10, point 3, annotation du 27/11/2026) : lecture (a) à la table T1, six décimales, périodes à θ_H = 1,
     # échantillon en ν_H, n_a = 4 ; constat de #168 (fiche de calibration, § 7.8) : entretien seul, quatre décimales ;
@@ -2090,8 +2131,10 @@ PARAGRAPHES = (
     ("sec:finances_publiques-conditions", r"\item \emph{Pays joué (condition C62), ligne (b)}"),
     ("tab:calibration", r"$\lambda_{\mathit{ti}}$ &"),
     ("tab:instabilites", "17 & "),
+    ("tab:instabilites", "18 & "),
     ("sec:changements-v3x", "11 & Ménages (décision M27)"),
     ("sec:finances_publiques-impots", r"\emph{Pays joué}"),
+    ("sec:ecartees", r"\textbf{Levier visé sur le capital au prix courant}"),
     ("sec:ecartees", r"\textbf{Couverture des intérêts en curseur continu}"),
 )
 
@@ -2100,9 +2143,9 @@ PARAGRAPHES = (
 # point 2), lignes « Stabilité » et « Pays joué » de sa table J3 (valeurs d'avant T1 barrées, republiées sous (L) le
 # 06/12/2026, #237), et annotations en vigueur qui citent la maquette (#116) : remesure sous la forme (L) de BC2
 # (fiche de calibration, § 7.7 ; fiche 9, même point 2), constat de #168 (fiche de calibration, § 7.8) et lecture
-# (a) à la table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190). Une
-# ligne de fiche qui cite la maquette (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé
-# (`FICHES_HORS_RELEVE`).
+# (a) à la table T1 (fiche « ménages », § 3.C-10, point 3, et § 8, dont l'annotation du 02/12/2026 de #190), variantes
+# écartées de F à la table T1 (fiche « investissement », § 3.N, #280). Une ligne de fiche qui cite la maquette
+# (`lignes_citant_la_maquette`) est relevée ici ou déclarée hors relevé (`FICHES_HORS_RELEVE`).
 LIGNES_FICHES = (
     ("docs/blocs/finances_publiques.md", "     | π̄ = 2 % : rayon |"),
     ("docs/blocs/finances_publiques.md", "     | π̄ = 10 % : rayon |"),
@@ -2117,6 +2160,7 @@ LIGNES_FICHES = (
     ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P269 ;"),
     ("docs/blocs/menages.md", "  *Annotation du 27/11/2026 (#168, P268, P276, P269 ;"),
     ("docs/blocs/menages.md", "  *Annotation du 02/12/2026 (#190, P458 ; motif tenu"),
+    ("docs/blocs/investissement.md", "  *Annotation du 23/12/2026 (#280, P617, P636 ;"),
 )
 
 # Une ligne de fiche cite la maquette si elle la nomme : l'outil, son issue (#65) ou « maquette conjointe » (#116,
@@ -2255,7 +2299,7 @@ FICHES_HORS_RELEVE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {
          "`finances.phi_star.pi*`)",
          ("0,997118", "0,998732", "0,174", "0,650")),
     ("docs/blocs/investissement.md", "  *Annotation du 15/10/2026 (#66, #65 ; "):
-        (_HISTORIQUE_65 + " ; variantes de F en vigueur publiées par la maquette (`variantes_F`)",
+        (_HISTORIQUE_65 + " (en vigueur : annotation du 23/12/2026, relevée ; `instabilite18.*`)",
          ("2,6", "0,04", "0,997100", "0,9971", "1,0511", "1,0522", "1,0530", "1,0528", "1,0538", "1,494670", "1,4991",
           "1,492882", "1,4925", "3,8", "0,997896", "0,9980", "0,997975", "1,0032", "1,0041", "0,9971", "0,9980",
           "1,07", "1,16")),
@@ -2334,6 +2378,10 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("tab:calibration", "0,7"): _ENTREE_M,
     ("tab:calibration", "0,8"): _ENTREE_M,
     ("tab:instabilites", "0,4"): "entrée : λ_H",
+    ("sec:ecartees", "0,02"): "entrée : λ_ti de la table",
+    ("sec:ecartees", "0,04"): "entrée : λ_ti ×2",
+    ("sec:ecartees", "3,4"): "plus grand écart entre les deux écritures des variantes de F (3,4e−9), non une valeur "
+                             "propre ; mesuré par `tests/unitaires/test_concordance_maquettes.py`",
     ("sec:finances_publiques-impots", "0,2810607"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 8, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-impots", "0,5621213"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-impots", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
@@ -2407,6 +2455,11 @@ EXCLUS: dict[tuple[str, str], str] = {
                                         "objet au relevé : `instabilite17.frontiere_nu_H`)",
     ("docs/blocs/menages.md", "0,604"): "frontière en h de la calibration indicative, citée comme disparue (sans objet "
                                         "au relevé : `instabilite17.frontiere_h`)",
+    ("docs/blocs/investissement.md", "0,754"): "borne du domaine en ν_H (dette publique brute nulle, P636), non une "
+                                               "frontière de stabilité ; contrôlée par les tests",
+    ("docs/blocs/investissement.md", "1,1"): "entrée : ν_H de la table T1",
+    ("docs/blocs/investissement.md", "0,99887"): "majorant du rayon du levier sur ν_H ∈ [0,754 ; 1,1], arrondi par "
+                                                 "excès ; contrôlé par les tests",
 }
 
 # Nombres exclus sur une seule ligne de fiche, quand la clé (fichier, nombre) d'`EXCLUS` ne suffit pas : le même nombre
@@ -2803,7 +2856,7 @@ def afficher(r: dict[str, object], sortie=None, numeros: bool = False) -> None:
       f"variantes de F {c['coude_variantes']:.1e} (≤ {TOL_COUDE:g})")
     p(f"Stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)}, multiplicité {len(TENUS_ATTENDUS)}) et racine nominale "
       f"de la variété, contrôlés sur {c['cas_controles']} cartes (socle, grille, compléments, φ, φ = 0 à ζ = 2, 20, "
-      f"ζ_c et ζ de la table, marge, variantes de F) : {len(c['tenus_hors_attendus'])} hors attendu")
+      f"ζ_c et ζ de la table, marge, variantes de F, seuils de l'instabilité 18) : {len(c['tenus_hors_attendus'])} hors attendu")
     p("")
     p(f"{'chiffre':58} {'publié':>9} {'remesuré':>12} {'écart':>12}  verdict   lignes")
     for x in r["releve"]:
