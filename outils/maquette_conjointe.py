@@ -5,8 +5,10 @@ une seule maquette conjointe, linéarisée autour de l'état stationnaire de
 `outils/etat_stationnaire.py`). Pour chaque rayon spectral, période, demi-vie
 et frontière de stabilité que la spécification
 (`docs/specification/nations_et_marches.tex`) cite pour une boucle conjointe,
-le script rend la valeur publiée, la valeur remesurée, l'écart et les lignes
-de la spécification où le chiffre est écrit. Verdicts : « reproduit » ou
+le script rend la valeur publiée, la valeur remesurée, l'écart et les repères
+des lignes de la spécification et des fiches où le chiffre est écrit (label
+de section, début de ligne de fiche ; `--lignes` rend leurs numéros, qui
+changent à chaque ligne ajoutée au-dessus, #189). Verdicts : « reproduit » ou
 « écart » à la dernière décimale publiée ; « sans objet » si la remesure
 n'existe pas (racine réelle, frontière disparue), avec sa cause mesurée à
 l'appel (`Chiffre.cause`) ; « origine » pour une valeur historique citée à
@@ -90,7 +92,7 @@ valeur barrée (`\\barre`) n'est plus un chiffre publié (`sans_barres`) :
   jacobienne égale à e_i/Γ̄), déclarées avec leur multiplicité et leur
   cause ; le rayon brut et celui de la variété sont publiés à côté
   (`lectures`). La grille du socle est la grille G de
-  `docs/blocs/banque_centrale.md` (l. 340-345), écart déclaré en
+  `docs/blocs/banque_centrale.md` (« Grille G »), écart déclaré en
   `ABSENTS_GRILLE`, augmentée de ζ ×0,5 et ×2 (`AJOUTS_GRILLE`, verdicts
   publiés sur les deux grilles) ; la marge conjointe de β, a_π et η_r
   (facteur commun à la frontière) et la couverture φ de E4 (φ*, table φ)
@@ -996,7 +998,7 @@ def nature_racine(z: complex) -> tuple[str, float | None]:
     return ("réelle négative", 2.0) if z.real < 0 else ("réelle positive", None)
 
 
-# Grille G de la fiche du bloc banque centrale (docs/blocs/banque_centrale.md, l. 340-345) : calibration
+# Grille G de la fiche du bloc banque centrale (docs/blocs/banque_centrale.md, « Grille G ») : calibration
 # indicative ; chaque vitesse ×0,5 et ×2 ; chaque gain ×0,5 et ×2 ; toutes les vitesses ×0,5, puis ×2 (les
 # gains n'y entrent pas) ; deux régimes de l'emploi. k_I de la fiche est `a_I` (BC2).
 VITESSES_GRILLE = ("lambda_v", "lambda_IN", "lambda_w", "lambda_N", "lambda_mu", "lambda_H", "lambda_ti",
@@ -1027,7 +1029,7 @@ BORNES_MARGE = (1.0, 2.9)
 
 
 def branches_grille() -> tuple[tuple[str, tuple[tuple[str, float], ...]], ...]:
-    """Branches de la grille G (banque_centrale.md, l. 340-345), sans a_U (absent du socle)."""
+    """Branches de la grille G (banque_centrale.md, « Grille G »), sans a_U (absent du socle)."""
     branches: list[tuple[str, tuple[tuple[str, float], ...]]] = [("calibration", ())]
     for nom in VITESSES_GRILLE + GAINS_GRILLE:
         for f in (0.5, 2.0):
@@ -1720,8 +1722,8 @@ def releve() -> list[Chiffre]:
             "O1 (hs_glissement_pas) sur le domaine de C26 : θ_H ∈ {0,8 ; 1}, deux régimes, vitesses ×0,5, ×1, ×2 "
             "(#190)", _extremes(rayon_m27, table_m27((OPTIONS_MOTIF_1[0][1],)), "max"))
     # 1,0415 : valeur de la fiche « ménages » (§ 3.C-10, point 3), à la calibration indicative, non reproduite
-    # (1,09, publié barré dans tab:changements-v3x, l. 115, non remesuré ici ; cause non établie selon la même
-    # ligne), citée comme telle ; la même ligne publie
+    # (1,09, publié barré dans sec:changements-v3x, ligne 11 du tableau, non remesuré ici ; cause non établie
+    # selon la même ligne), citée comme telle ; la même ligne publie
     # 0,95 à la table T1 (M34), chiffre en vigueur relevé à la ligne suivante (#168).
     ajouter("instabilite17.a.n_a4.hausse", "1,0415", "rayon", "menages",
             "lecture (a), θ_H = 0,8, régime de hausse, n_a = 4 (valeur de la fiche, calibration indicative)",
@@ -1792,7 +1794,7 @@ def releve() -> list[Chiffre]:
                 f"1/Γ̄ à π̄ = {pi:.0%}, racine double des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)})",
                 lambda pi=pi: lectures_socle(pi, "hausse").inv_gamma, ou=socle_bc)
     ajouter("socle.grille.pire", "0,997940", "rayon", "socle",
-            f"pire branche de la grille G (banque_centrale.md, l. 340-345 : {len(VITESSES_GRILLE)} vitesses et "
+            f"pire branche de la grille G (banque_centrale.md, « Grille G » : {len(VITESSES_GRILLE)} vitesses et "
             f"{len(GAINS_GRILLE)} gains ×0,5 et ×2, toutes les vitesses ×0,5 et ×2 ; {len(branches_grille())} "
             f"branches, sans {', '.join(ABSENTS_GRILLE)} ; deux régimes ; lecture (c))",
             lambda: verdicts_grille()["G"]["pire"], ou=courant[0] + fiche9)
@@ -1999,7 +2001,7 @@ PARAGRAPHES = (
     ("sec:finances_publiques-conditions", r"\item \emph{Pays joué (condition C62), ligne (b)}"),
     ("tab:calibration", r"$\lambda_{\mathit{ti}}$ &"),
     ("tab:instabilites", "17 & "),
-    ("sec:changements-v3x", "1,0415"),
+    ("sec:changements-v3x", "11 & Ménages (décision M27)"),
     ("sec:finances_publiques-impots", r"\emph{Pays joué}"),
     ("sec:ecartees", r"\textbf{Couverture des intérêts en curseur continu}"),
 )
@@ -2364,8 +2366,11 @@ def bornes_section(lignes: list[str], label: str) -> tuple[int, int]:
 
     Un tableau long va de son label (dans sa légende, en tête) à sa fin ; une section, de son titre à la
     section suivante de même niveau ou de niveau supérieur.
+    Un label absent est une erreur.
     """
-    debut = next(i for i, l in enumerate(lignes) if f"\\label{{{label}}}" in l)
+    debut = next((i for i, l in enumerate(lignes) if f"\\label{{{label}}}" in l), None)
+    if debut is None:
+        raise LookupError(f"label introuvable : {label}")
     if label.startswith("tab:"):
         fin = next(i for i in range(debut, len(lignes)) if "\\end{longtable}" in lignes[i])
         return debut, fin + 1
@@ -2377,15 +2382,16 @@ def bornes_section(lignes: list[str], label: str) -> tuple[int, int]:
 
 
 def lignes_paragraphes(lignes: list[str]) -> list[tuple[str, int]]:
-    """(section, numéro de ligne, base 1) de chaque paragraphe de `PARAGRAPHES`."""
+    """(section, numéro de ligne, base 1) de chaque paragraphe de `PARAGRAPHES`, trouvé une seule fois."""
     sortie = []
     for label, entete in PARAGRAPHES:
         debut, fin = bornes_section(lignes, label)
         trouve = [i for i in range(debut, fin) if entete in lignes[i]]
         if label.startswith("tab:instabilites"):
             trouve = [i for i in trouve if lignes[i].startswith(entete)]
-        if not trouve:
-            raise LookupError(f"paragraphe introuvable : {label}, {entete!r}")
+        if len(trouve) != 1:
+            raise LookupError(f"paragraphe introuvable ou non unique : {label}, {entete!r} "
+                              f"({[i + 1 for i in trouve]})")
         sortie.append((label, trouve[0] + 1))
     return sortie
 
@@ -2452,8 +2458,15 @@ def recenser_fiches(fiches: dict[str, list[str]]) -> list[tuple[str, int, str]]:
 def lignes_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[str]:
     """« fichier:ligne » des lignes de `LIGNES_FICHES` des fichiers de `ou` où le motif est écrit (même règle
     que `lignes_du_motif`), hors nombres exclus sur leur ligne (`sans_exclus_localises`)."""
+    return [f"{Path(f).name}:{num}" for f, num in _places_du_motif_fiches(fiches, motif, ou)]
+
+
+def _places_du_motif_fiches(fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[tuple[str, int]]:
+    """(fichier, numéro de ligne, base 1) des lignes que rend `lignes_du_motif_fiches`."""
+    if not any(f in ou for f, _ in LIGNES_FICHES):
+        return []
     expression = re.compile(r"(?<![\d,])" + re.escape(motif.replace("{,}", ",")) + r"(?!\d)")
-    return [f"{Path(f).name}:{num}" for f, num in lignes_fiches(fiches)
+    return [(f, num) for f, num in lignes_fiches(fiches)
             if f in ou and expression.search(sans_exclus_localises(f, fiches[f][num - 1]))]
 
 
@@ -2515,11 +2528,34 @@ def _paragraphes(lignes: tuple[str, ...]) -> tuple[tuple[str, int], ...]:
     return tuple(lignes_paragraphes(list(lignes)))
 
 
+def reperes_paragraphes() -> list[str]:
+    """Repère de chaque paragraphe de `PARAGRAPHES`, dans leur ordre : le label, suivi de son rang entre crochets
+    (base 1, ordre de déclaration) quand le label porte plusieurs paragraphes. Aucun numéro de ligne (#189)."""
+    labels = [label for label, _ in PARAGRAPHES]
+    return [label if labels.count(label) == 1 else f"{label}[{labels[:i].count(label) + 1}]"
+            for i, label in enumerate(labels)]
+
+
+def reperes_fiches() -> list[str]:
+    """Repère de chaque ligne de `LIGNES_FICHES`, dans leur ordre : le fichier et le début déclaré de la ligne, sans ses
+    espaces de tête. Aucun numéro de ligne (#189)."""
+    return [f"{Path(f).name} « {debut.strip()} »" for f, debut in LIGNES_FICHES]
+
+
+def reperes_du_motif(lignes: list[str], fiches: dict[str, list[str]], motif: str, ou: tuple[str, ...]) -> list[str]:
+    """Repères des lignes que rendent `lignes_du_motif` et `lignes_du_motif_fiches`, dans l'ordre de déclaration de
+    `PARAGRAPHES` puis de `LIGNES_FICHES`."""
+    spec, md = set(lignes_du_motif(lignes, motif, ou)), set(_places_du_motif_fiches(fiches, motif, ou))
+    return ([repere for repere, place in zip(reperes_paragraphes(), _paragraphes(tuple(lignes))) if place in spec]
+            + ([repere for repere, place in zip(reperes_fiches(), lignes_fiches(fiches)) if place in md] if md else []))
+
+
 # --- Calcul et affichage ----------------------------------------------------------------------
 
 
 def evaluer(c: Chiffre, lignes: list[str], fiches: dict[str, list[str]] | None = None) -> dict[str, object]:
     """Remesure d'un chiffre ; une remesure sans objet (None : racine réelle, rayon ≥ 1) est publiée telle quelle."""
+    fiches = lire_fiches() if fiches is None else fiches
     valeur, justification = c.calcul(), None
     if valeur is None:
         ecart, verdict = None, "sans objet"
@@ -2544,7 +2580,8 @@ def evaluer(c: Chiffre, lignes: list[str], fiches: dict[str, list[str]] | None =
         "reproduit": verdict == "reproduit", "justification": justification,
         "en_vigueur": None if c.origine is None else c.origine[1],
         "lignes": sorted({num for _, num in lignes_du_motif(lignes, c.motif, c.ou)}),
-        "lignes_fiches": lignes_du_motif_fiches(lire_fiches() if fiches is None else fiches, c.motif, c.ou),
+        "lignes_fiches": lignes_du_motif_fiches(fiches, c.motif, c.ou),
+        "reperes": reperes_du_motif(lignes, fiches, c.motif, c.ou),
     }
 
 
@@ -2659,7 +2696,9 @@ def _z(z) -> str:
     return f"{_f(z[0])} {'+' if z[1] >= 0 else '−'} {_f(abs(z[1]))} i"
 
 
-def afficher(r: dict[str, object], sortie=None) -> None:
+def afficher(r: dict[str, object], sortie=None, numeros: bool = False) -> None:
+    """Sortie texte ; la colonne « lignes » porte des repères stables (`reperes_du_motif`), ou les numéros de ligne si
+    `numeros` (option `--lignes`, #189)."""
     sortie = sortie or sys.stdout
     p = lambda *a: print(*a, file=sortie)  # noqa: E731
     p("Maquette linéarisée de la boucle conjointe (issue #65)")
@@ -2680,7 +2719,7 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     p(f"{'chiffre':58} {'publié':>9} {'remesuré':>12} {'écart':>12}  verdict   lignes")
     for x in r["releve"]:
         verdict = {"reproduit": "reproduit", "écart": "ÉCART"}.get(x["verdict"], x["verdict"])
-        lignes = ", ".join([str(n) for n in x["lignes"]] + x["lignes_fiches"]) or "—"
+        lignes = ", ".join([str(n) for n in x["lignes"]] + x["lignes_fiches"] if numeros else x["reperes"]) or "—"
         remesure = "sans objet" if x["remesure"] is None else _f(x["remesure"])
         ecart = "—" if x["verdict"] == "origine" else _f(x["ecart"])  # écart à une valeur d'une autre calibration
         justification = "" if x["justification"] is None else f"  justification : {x['justification']}"
@@ -2704,7 +2743,7 @@ def afficher(r: dict[str, object], sortie=None) -> None:
               f"{_f(s['rayon_variete'])}, {s['multiplicite_variete']} en 1/Γ̄, stocks tenus en niveau "
               f"{', '.join(s['tenus_en_niveau']) or 'aucun'} | (c) : {_f(s['rayon_c'])}, racine {_z(s['suivante'])} "
               f"| |gJ − g/Γ̄| {s['residu_gauche']:.1e}, |g·x0| {s['residu_identites']:.1e}, coude {s['coude']:.1e}")
-    p(f"Grille du socle à π̄ = 2 % (banque_centrale.md, l. 340-345 ; lecture (c), pire des deux régimes ; absents "
+    p(f"Grille du socle à π̄ = 2 % (banque_centrale.md, « Grille G » ; lecture (c), pire des deux régimes ; absents "
       f"du socle : {', '.join(r['absents_grille'])} ; ajoutés : {', '.join(r['ajouts_grille'])} ×0,5 et ×2) :")
     for nom, rayon in r["grille_socle"]:
         p(f"  {nom:24} {_f(rayon)}")
@@ -3016,6 +3055,9 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur.add_argument("--json", default=None, help="écrit aussi les résultats en JSON dans ce fichier")
     analyseur.add_argument("--motifs-m27", action="store_true",
                            help="mesure seulement le critère de #190 (motifs de M27 à la table T1, P458)")
+    analyseur.add_argument("--lignes", action="store_true",
+                           help="colonne « lignes » en numéros de ligne de la spécification et des fiches, au lieu des "
+                                "repères stables (sans effet avec --motifs-m27)")
     args = analyseur.parse_args(arguments)
     if args.motifs_m27:
         r = releve_motifs_m27()
@@ -3029,7 +3071,7 @@ def main(arguments: list[str] | None = None) -> int:
             print(echec, file=sys.stderr)
         return 2 if echecs else 0
     r = calculer()
-    afficher(r)
+    afficher(r, numeros=args.lignes)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=1, sort_keys=True, default=str)
