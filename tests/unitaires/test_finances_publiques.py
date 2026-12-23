@@ -24,6 +24,8 @@ du rang 1a, P156 à P164 ; `sec:finances_publiques-conditions`), non déplacés 
   T^cou = 0 exactement ;
 - **bornes** (critère 16) : B_CB + θ_CB Em ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0 sous rachat (Em < 0),
   ς_B sous la même forme (P159) ;
+- **câblage de E5** (#287 ; critères de `macro` écrits avant l'essai) : `phase_6` appelée sur une
+  vue d'essai à τ_F > 0, comparée à un littéral calculé à la main, à 1e−12 relatif ;
 - **phases et empreinte** (critères 2 et 19) : déclaration conforme à
   `tab:finances_publiques-phases`, une variable d'état, aucun tirage, aucun attribut d'instance.
 
@@ -36,6 +38,7 @@ import dataclasses
 import inspect
 import math
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -56,6 +59,7 @@ NU_G = 1.15
 # Seuils écrits avant l'essai (critères de #132, § 1 de la feuille de route).
 SEUIL_ETAT_STATIONNAIRE = 1e-10  # relatif
 SEUIL_COUVERTURE = 1e-12  # relatif
+SEUIL_CABLAGE_E5 = 1e-12  # relatif (#287)
 POINTS_PI = (0.0, 0.02, 0.10)
 POINTS_N_A = (4, 12, 52)
 SPECIFICATION = (Path(__file__).resolve().parents[2] / "docs" / "specification"
@@ -149,6 +153,58 @@ def test_impot_des_entreprises_sous_tau_F_positif(stationnaire):
                                      par.delta / N_A * o["K"], o["i_L"] / N_A * o["L"],
                                      o["i_D"] / N_A, o["D_F"])
     assert ecart(T_F, 0.1 * e["Pi_av"]) <= SEUIL_ETAT_STATIONNAIRE
+
+
+# --------------------------------------------------------------------------
+# Câblage de E5 en phase 6, sous τ_F > 0 (#287)
+# --------------------------------------------------------------------------
+
+
+class _VueDEssai:
+    """Vue d'essai de la phase 6, stricte : une lecture non prévue (variable, poste, ligne ou
+    paramètre) lève une erreur, comme toute écriture d'état. Elle n'est pas la vue du moteur
+    (aucun contrôle de droits) : elle isole le câblage de la méthode."""
+
+    def __init__(self, table, ouverture, lues, montants):
+        self.parametres = types.SimpleNamespace(finances_publiques=types.SimpleNamespace(**table))
+        self.ouverture = types.SimpleNamespace(**ouverture)
+        self.grand_livre = types.SimpleNamespace(montant_execute_ligne=montants.__getitem__)
+        self.lire = lues.__getitem__
+        self.pas, self.lignes = {}, {}
+
+    def ecrire_pas(self, nom, valeur):
+        assert nom not in self.pas
+        self.pas[nom] = valeur
+
+    def proposer(self, ligne, montants):
+        assert ligne not in self.lignes
+        self.lignes[ligne] = dict(montants)
+
+
+def test_cablage_de_e5_en_phase_6_sous_tau_F_positif():
+    """#287 : au socle, τ_F = 0 masque les arguments de E5. Vue d'essai à τ_F = 0,2, entrées
+    toutes distinctes (flux en u.m. par pas ; K, L et D_F en u.m. ; taux par pas ; τ_H, leurre) ;
+    T_F comparé à un littéral calculé à la main, sans fonction du bloc ni conversion du moteur.
+    Permutations sans effet sur E5, donc non détectables : entre C, G, I et ΔIN (même signe),
+    entre les deux facteurs d'un même produit (δ et K, i_L et L, i_D et D_F), et entre les
+    produits δK/n_a et i_L L/n_a (même signe)."""
+    vue = _VueDEssai(
+        table={"tau_F": 0.2, "tau_H": 0.25},
+        ouverture={"K": 1700.0, "L": 640.0, "D_F": 210.0},
+        lues={"delta_pas": 0.0042, "i_L_pas": 0.0036, "i_D_pas": 0.0011, "T_H": 19.0,
+              "Tr_lev": 5.0, "Tr": 4.0, "iB_BH": 0.31, "iB_BBk": 2.3, "iB_BCB": 0.47},
+        montants={"1": 83.0, "2": 22.0, "3": 17.0, "4": 1.5, "5": 62.0})
+    bloc.FinancesPubliques().phase_6(vue)
+    # C + G + I + ΔIN = 83 + 22 + 17 + 1,5 = 123,5 ; − WB : 123,5 − 62 = 61,5 ;
+    # − δK/n_a : 0,0042 × 1 700 = 7,14, reste 54,36 ; − i_L L/n_a : 0,0036 × 640 = 2,304, reste
+    # 52,056 ; + i_D D_F/n_a : 0,0011 × 210 = 0,231, soit Π^av = 52,287 ;
+    # T_F = 0,2 × 52,287 = 10,4574.
+    T_F = vue.pas["T_F"]
+    assert ecart(T_F, 10.4574) <= SEUIL_CABLAGE_E5
+    assert vue.pas == {"T_F": T_F, "Tr_non_verses": 1.0}  # Tr^lev − Tr = 5 − 4
+    assert vue.lignes == {"6": {"Tr": 4.0}, "7": {"T_H": 19.0, "T_F": T_F},
+                          "11a": {"iB_BH": 0.31}, "11b": {"iB_BBk": 2.3},
+                          "11c": {"iB_BCB": 0.47}}
 
 
 # --------------------------------------------------------------------------
