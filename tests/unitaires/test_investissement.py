@@ -51,14 +51,16 @@ def ecart(x, reference):
 
 
 def facteurs(pi, n_a, g_pr=0.02, g_N=0.0):
-    """(1 + g)^{1/n_a}, π^{∗,pas} et Γ^e : à n_a = 12 par les conversions du moteur (forme de
-    `facteur_g` et de Γ^e, `nations.moteur.ouverture`), ailleurs par la forme du script."""
+    """G_r = f(g_pr) · f(g_N), π^{∗,pas} = f(π*) − 1 et Γ^e = G_r · f(π*), f(x) = (1 + x)^{1/n_a}
+    (P88) : à n_a = 12 par les conversions du moteur (forme de `facteur_g` et de Γ^e,
+    `nations.moteur.ouverture`), ailleurs par la forme du script (`resolveur.facteurs`)."""
     if n_a == N_A:
         f_g = facteur_par_pas(TauxDeCroissance(g_pr)) * facteur_par_pas(TauxDeCroissance(g_N))
         f_pi = facteur_par_pas(TauxDeCroissance(pi))
         return f_g, f_pi - 1.0, f_g * f_pi
-    g = (1 + g_pr) * (1 + g_N) - 1
-    return (1 + g) ** (1 / n_a), (1 + pi) ** (1 / n_a) - 1, ((1 + g) * (1 + pi)) ** (1 / n_a)
+    f_g = (1 + g_pr) ** (1 / n_a) * (1 + g_N) ** (1 / n_a)
+    f_pi = (1 + pi) ** (1 / n_a)
+    return f_g, f_pi - 1, f_g * f_pi
 
 
 # --------------------------------------------------------------------------

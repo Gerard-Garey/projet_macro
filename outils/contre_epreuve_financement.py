@@ -31,7 +31,11 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
    sur p K^vol » (publié 1,0528 à 1,0538 selon l'écriture, 1,0530 en tête du
    tableau de la fiche) et « cible de dépôts sur les ventes du pas » (publié
    1,49 ; 1,4991 avec le levier comptable, 1,4925 avec le levier sur p K^vol),
-   avec F retenue pour référence (0,9971 à λ_ti × 2, 0,9980 à la base) ;
+   avec F retenue pour référence (0,9971 à λ_ti × 2, 0,9980 à la base).
+   Ces valeurs sont celles de la fiche, à sa calibration indicative : la
+   colonne « Publié » ne les compare qu'à la configuration `fiche`. Les
+   lignes `socle` sont des mesures sans valeur de la fiche, donc sans écart ni
+   verdict (« — » ; décision P618, #280) ;
 2. les rayons cités par `sec:investissement-conditions` : boucle propre
    (0,99793, 0,99923, 0,9971, approximation 0,99709), boucle réduite
    investissement – demande (neuf rayons, cinq seuils de λ_ti, domaine A),
@@ -702,6 +706,7 @@ def calculer(par: Parametres | None = None) -> dict[str, object]:
     ]
     for nom_conf, p_conf in (("socle", par), ("fiche", config_fiche(par))):
         for vitesse, p_v in (("x1", p_conf), ("x2", replace(p_conf, lambda_ti=2 * p_conf.lambda_ti))):
+            # Valeurs de la fiche : comparées à sa seule configuration (P618).
             for libelle, cr, dep, publies in cas:
                 for reg in ("hausse", "baisse"):
                     for taux in ("exogene", "regle"):
@@ -723,31 +728,36 @@ def calculer(par: Parametres | None = None) -> dict[str, object]:
                             "periode_pas": sp.periode, "demi_vie_pas": sp.demi_vie,
                             "theta_G": res["theta_G"], "iterations_newton": res["newton"],
                             "planchers_actifs": res["planchers_actifs"], "L/K": res["L/K"],
-                            "L/(p K^vol)": res["L/(P K^vol)"], "publie": publies.get(vitesse),
+                            "L/(p K^vol)": res["L/(P K^vol)"], "publie": publies.get(vitesse) if nom_conf == "fiche" else None,
                         })
 
     def r_conj(conf, vit, cr, dep, reg, taux="exogene"):
         return next(c["rayon"] for c in conjoint if (c["configuration"], c["vitesse"], c["credit"], c["depots"],
                                                        c["regime"], c["taux"]) == (conf, vit, cr, dep, reg, taux))
 
-    for conf in ("fiche", "socle"):
+    # Colonne « Publié » (P618, #280) : valeurs de la fiche pour sa seule configuration, aucune pour le socle.
+    for conf, source in (("fiche", "fiche § 3.N, calibration indicative"),
+                         ("socle", "aucune valeur de la fiche pour le socle")):
         for reg in ("hausse", "baisse"):
             src = f"conjointe, config. {conf}, régime de {reg}, taux exogène"
-            lignes.append(ligne(f"F retenue, λ_ti × 2 [{src}]", "0,9971",
-                                r_conj(conf, "x2", "comptable", "ve", reg), "fiche § 3.N"))
-            lignes.append(ligne(f"F retenue, λ_ti de base [{src}]", "0,9980",
-                                r_conj(conf, "x1", "comptable", "ve", reg), "fiche § 3.N (précision)"))
-            vals = [r_conj(conf, "x2", cr, "ve", reg) for cr in CREDITS if cr != "comptable"]
-            lignes.append(ligne(f"levier sur p K^vol, min des 4 écritures, λ_ti × 2 [{src}]", "1,0528", min(vals),
-                                "fiche § 3.N ; sec:ecartees"))
-            lignes.append(ligne(f"levier sur p K^vol, max des 4 écritures, λ_ti × 2 [{src}]", "1,0538", max(vals),
-                                "fiche § 3.N ; sec:ecartees"))
-            lignes.append(ligne(f"dépôts sur les ventes du pas, levier comptable, λ_ti × 2 [{src}]", "1,49",
-                                r_conj(conf, "x2", "comptable", "ventes_du_pas", reg), "sec:ecartees ; fiche § 3.N"))
-            lignes.append(ligne(f"dépôts sur les ventes du pas, levier comptable, λ_ti × 2 [{src}]", "1,4991",
-                                r_conj(conf, "x2", "comptable", "ventes_du_pas", reg), "fiche § 3.N"))
-            lignes.append(ligne(f"dépôts sur les ventes du pas et levier sur p K^vol, λ_ti × 2 [{src}]", "1,4925",
-                                r_conj(conf, "x2", "pK_phat_ouv", "ventes_du_pas", reg), "fiche § 3.N"))
+            leviers = [r_conj(conf, "x2", cr, "ve", reg) for cr in CREDITS if cr != "comptable"]
+            depots = r_conj(conf, "x2", "comptable", "ventes_du_pas", reg)
+            mesures = [
+                ("F retenue, λ_ti × 2", "0,9971", r_conj(conf, "x2", "comptable", "ve", reg)),
+                ("F retenue, λ_ti de base", "0,9980", r_conj(conf, "x1", "comptable", "ve", reg)),
+                ("levier sur p K^vol, min des 4 écritures, λ_ti × 2", "1,0528", min(leviers)),
+                ("levier sur p K^vol, max des 4 écritures, λ_ti × 2", "1,0538", max(leviers)),
+                ("dépôts sur les ventes du pas, levier comptable, λ_ti × 2", "1,49", depots),
+                ("dépôts sur les ventes du pas, levier comptable, λ_ti × 2", "1,4991", depots),
+                ("dépôts sur les ventes du pas et levier sur p K^vol, λ_ti × 2", "1,4925",
+                 r_conj(conf, "x2", "pK_phat_ouv", "ventes_du_pas", reg)),
+            ]
+            for objet, publie, mesure in mesures:
+                if conf == "socle":
+                    if publie == "1,49":
+                        continue  # même mesure que la ligne suivante : 1,49 et 1,4991 sont deux valeurs de la fiche
+                    publie = None
+                lignes.append(ligne(f"{objet} [{src}]", publie, mesure, source))
 
     # 2. Boucle propre.
     for lib, p_, pub in (("base", par, "0,99793"), ("λ_ti / 2", demi, "0,99923"), ("λ_ti × 2", deux, "0,9971")):
@@ -837,7 +847,7 @@ def afficher(r: dict[str, object], sortie=None) -> None:
     for lig in r["lignes"]:
         ec = lig.get("ecart")
         conc = {True: "oui", False: "non", None: "—"}[lig.get("concorde")]
-        print(f"| {lig['objet']} | {lig['publie']} | {_f(lig['remesure'])} | "
+        print(f"| {lig['objet']} | {'—' if lig['publie'] is None else lig['publie']} | {_f(lig['remesure'])} | "
               f"{'—' if ec is None else f'{ec:+.6f}'} | {conc} | {lig['source']} |", file=sortie)
     print(file=sortie)
     print("Boucle conjointe, détail (rayon hors racine nominale ; période et demi-vie en pas) :", file=sortie)

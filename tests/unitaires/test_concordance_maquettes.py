@@ -21,12 +21,13 @@ que #66 ne mesure pas.
 
 import importlib.util
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
-TOL_MODULE = 1e-7  # |écart| admis sur le module de la racine retenue ; mesuré ≤ 2,6e-9, 84 paires (pas rel. 1e-6)
+TOL_MODULE = 1e-7  # |écart| admis sur le module de la racine retenue ; mesuré ≤ 3,5e-9, 84 paires (pas rel. 1e-6)
 
 # Financement de #65 pour (crédit, dépôts) de #66.
 CREDIT_66 = {"pK_phat_ouv": "levier_pK.p_hat.ouverture", "pK_phat_apres": "levier_pK.p_hat.apres",
@@ -76,12 +77,12 @@ def paires():
             sortie.append((k, lignes_65[k], x))
         else:
             sans_homologue.append(k)
-    return maquette, lignes_65, sortie, sans_homologue
+    return maquette, lignes_65, sortie, sans_homologue, contre
 
 
 def test_chaque_ligne_a_son_homologue(paires):
     """Bijection : chaque ligne de #66 a son homologue dans #65 et chaque ligne non exclue de #65 est appariée."""
-    maquette, lignes_65, sortie, sans_homologue = paires
+    maquette, lignes_65, sortie, sans_homologue, _ = paires
     assert sans_homologue == []
     assert sorted(k for k, _, _ in sortie) == sorted(lignes_65)
     # Chaque variante de #65 et chaque configuration sont comparées, la combinaison comprise.
@@ -93,6 +94,31 @@ def test_chaque_ligne_a_son_homologue(paires):
 
 
 def test_modules_concordent(paires):
-    _, _, sortie, _ = paires
+    _, _, sortie, _, _ = paires
     ecarts = [(k, v["rayon"], x["rayon"]) for k, v, x in sortie if not abs(v["rayon"] - x["rayon"]) < TOL_MODULE]
     assert ecarts == []
+
+
+TOL_SEUIL = 4.1e-6  # |rayon − 1| de #66 à un seuil de #65 arrondi à 4 décimales (critère 5 de `macro`, #280)
+
+
+def test_seuils_de_l_instabilite_18_concordent(paires):
+    """#280 : à chaque seuil en λ_w (règle et taux exogène) et λ_H (taux exogène) du levier sur p̂ K^vol d'ouverture,
+    mesuré par #65 et arrondi à 4 décimales, le rayon de #66 vaut 1 à `TOL_SEUIL` près et égale celui de #65 à
+    `TOL_MODULE` près."""
+    maquette, _, _, _, contre = paires
+    ecarts = []
+    for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
+        for taux in regles:
+            for f_ti in maquette.LAMBDA_TI_F:
+                for regime in ("hausse", "baisse"):
+                    seuil = round(maquette.seuil_18(nom, taux, f_ti, regime, maquette.ITERATIONS_BISSECTION), 4)
+                    r65 = maquette.lectures(maquette.parametres_18(nom, seuil, f_ti), regime, taux,
+                                            maquette.LEVIER_18).rayon_c
+                    base = contre.Parametres()
+                    par = replace(base, **{"lambda_ti": base.lambda_ti * f_ti, nom: seuil})
+                    r66 = contre.rayon_conjoint(par, contre.Config(credit="pK_phat_ouv", depots="ve", regime=regime,
+                                                                   taux=taux))["spectre"].rayon
+                    ecarts.append((nom, taux, f_ti, regime, seuil, r66 - 1, r66 - r65))
+    assert len(ecarts) == 12
+    assert [x for x in ecarts if not (abs(x[5]) <= TOL_SEUIL and abs(x[6]) < TOL_MODULE)] == []

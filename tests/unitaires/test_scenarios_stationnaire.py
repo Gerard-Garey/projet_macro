@@ -415,6 +415,8 @@ def test_facteurs_forme_produit_a_n_a_quelconque(n_a, pi, g_N):
     f = resolveur.facteurs(n_a, 0.02, g_N, pi)
     assert f.Gam.hex() == (f.Gr * f.Pp).hex()
     assert f.gam.hex() == (f.Gam - 1).hex()
+    # Oracle indépendant (#284) : la forme directe est l'objet de la comparaison ; écart mesuré ≤ 1 ulp,
+    # seuil 1 ulp.
     assert abs(f.Gam - ((1 + f.g) * (1 + pi)) ** (1 / n_a)) <= math.ulp(f.Gam)
 
 

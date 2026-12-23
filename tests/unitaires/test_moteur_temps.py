@@ -397,6 +397,8 @@ def test_facteur_g_produit_des_deux_facteurs(g_n):
     assert valeurs["facteur_g_N"].hex() == facteur_par_pas(TauxDeCroissance(g_n)).hex()
     assert valeurs["facteur_g"].hex() == (valeurs["facteur_g_pr"]
                                           * valeurs["facteur_g_N"]).hex()
+    # Oracle indépendant (#284) : la forme de J3-b, sur g composée, est l'objet de la comparaison ; écart
+    # mesuré ≤ 1 ulp, seuil 1 ulp.
     g = (1.0 + PRODUCTION.g_pr.valeur) * (1.0 + g_n) - 1.0
     ancienne = facteur_par_pas(TauxDeCroissance(g))
     assert abs(valeurs["facteur_g"] - ancienne) <= math.ulp(ancienne)

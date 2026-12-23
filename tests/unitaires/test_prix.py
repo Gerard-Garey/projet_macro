@@ -67,6 +67,9 @@ def un_pas_des_regles_sn_et_m(es, pi, n_a):
     mu0 = bloc.marge(o["mu_tilde_m1"], xi0, lam_mu, par.mu_bar, par.psi_xi)
     p0 = bloc.prix_du_pas(UC0, mu0)
     # Pas 1 : W croît du facteur du sentier si et seulement si U_0 = U*.
+    # Oracle indépendant (#284) : forme directe du critère d'état stationnaire (fiche 3, § 9.6), non le
+    # produit f(g_pr) · f(π) de T3, avec lequel l'écart mesuré est nul (moins probant) ; |U*/U^eq − 1|
+    # mesuré ≤ 6,5e−13, seuil 1e−10.
     facteur_W = ((1.0 + par.g_pr) * (1.0 + pi)) ** (1.0 / n_a)
 
     def h(U):
@@ -87,6 +90,8 @@ def test_t2_a_regles_sn_et_m(stationnaire, pi, n_a):
     W0, p0, mu0, xi0, U_etoile, par, o = un_pas_des_regles_sn_et_m(stationnaire, pi, n_a)
     assert abs(xi0) <= SEUIL_T2
     assert abs(mu0 / math.log(1.0 + par.mu_bar) - 1.0) <= SEUIL_T2
+    # Oracle indépendant (#284) : même forme directe que dans `un_pas_des_regles_sn_et_m` ;
+    # écart relatif de W mesuré ≤ 2,3e−16, seuil 1e−10.
     facteur_W = ((1.0 + par.g_pr) * (1.0 + pi)) ** (1.0 / n_a)
     assert abs(W0 / (o["W_m1"] * facteur_W) - 1.0) <= SEUIL_T2
     assert abs(p0 / (o["registre"][0] * (1.0 + pi) ** (1.0 / n_a)) - 1.0) <= SEUIL_T2

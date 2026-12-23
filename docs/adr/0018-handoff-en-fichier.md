@@ -89,3 +89,5 @@ Rédigée par `architect` à la consignation de la ligne 15 ter. Le texte d'orig
 3. **Le handoff clôt la session (point 3, « le dernier de la session »)** : après son commit, plus aucun agent, commande ni commit, même si un résultat arrive ou si un hook le demande ; la session répond et s'arrête ; une reprise par le mainteneur dans la même session périme le handoff, à réécrire en entier (`06e84ce` ; `3e20896`, étape 7).
 
 Aucun effet sur les résultats ; le script `controle_handoff.sh` est inchangé.
+
+**Annotation du 2026-12-22** (ADR 0020, revue de version, reprise du modèle) : le point 7 est complété. L'événement `ready_for_review` ajouté à la CI la relance à la sortie du brouillon ; la session attend ce second passage vert avant de rendre la main, pour toute branche de travail (`docs/agents/handoff.md`, « Sortir du brouillon », étape 5).

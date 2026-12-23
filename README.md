@@ -16,11 +16,12 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
-| `docs/exigences.md`, `docs/feuille-de-route.md` | Cahier des charges ; jalons et décisions du mainteneur |
+| `docs/exigences.md`, `docs/feuille-de-route.md` | Cahier des charges ; jalons, décisions du mainteneur et versions du projet |
 | `CONTEXT.md` | Glossaire du domaine et de l'organisation |
 | `archive/` | Pièces de la première tentative, en lecture seule, jamais importées (dossier temporaire) |
 | `CLAUDE.md`, `.claude/` | Règles de travail, sous-agents, workflows, hooks et skills de Claude Code ; `.claude/outils/controle_handoff.sh` contrôle le handoff à jour avant la sortie du brouillon |
 | `docs/handoff.md`, `docs/agents/handoff.md` | Handoff de la branche de travail (passation entre sessions, ADR 0018) ; ses étapes et sa trame |
+| `docs/agents/revue-de-version.md` | Revue de version : étapes, rapports des relecteurs, trames (ADR 0020) |
 | `.github/` | CI, modèles d'issue et de PR, ruleset de `main`, Dependabot |
 
 ## Commandes
@@ -63,11 +64,11 @@ Codes de sortie : 0 si tout se résout et que le plus grand résidu des contrôl
 Maquette linéarisée de la boucle conjointe des blocs 2 à 9, écrite depuis les équations de la spécification, sans import de `src/` ni d'`archive/` (seul `outils/etat_stationnaire.py` est chargé) : rayons spectraux hors de la racine nominale, dans les deux régimes de l'emploi, lecture (c) du socle, grilles de vitesses et de gains, marge conjointe, couverture des intérêts, variantes écartées du financement des entreprises ; relevé des chiffres de stabilité cités par la spécification et les fiches, comparés à leur valeur publiée ; issue #65) :
 
 ```bash
-uv run python outils/maquette_conjointe.py [--json FICHIER]
+uv run python outils/maquette_conjointe.py [--lignes] [--json FICHIER]
 uv run python outils/maquette_conjointe.py --motifs-m27 [--json FICHIER]
 ```
 
-Codes de sortie : 0 si chaque carte tient son point fixe, trouve sa racine nominale, garde la variété des identités invariante, ne franchit aucun coude et n'a, en 1/Γ̄, que les racines déclarées des stocks tenus en niveau, quels que soient les écarts aux valeurs publiées (ils sont publiés) ; 2 sinon ; sortie identique à l'octet d'une exécution à l'autre ; les tests sont dans `tests/unitaires/test_maquette_conjointe.py`. Une marge conjointe sans passage de 1 sur l'intervalle de bissection est publiée « ≥ 2,9 (domaine de a_π) », sans échec. `--motifs-m27` ne mesure que le critère de l'issue #190 (motifs de la décision M27 à la table T1, décision P458) : code 0 si les contrôles de ce critère sont tenus, 2 sinon ; les conditions d'arrêt constatées sont publiées sans changer le code de sortie.
+Codes de sortie : 0 si chaque carte tient son point fixe, trouve sa racine nominale, garde la variété des identités invariante, ne franchit aucun coude et n'a, en 1/Γ̄, que les racines déclarées des stocks tenus en niveau, quels que soient les écarts aux valeurs publiées (ils sont publiés) ; 2 sinon ; sortie identique à l'octet d'une exécution à l'autre ; les tests sont dans `tests/unitaires/test_maquette_conjointe.py`. Une marge conjointe sans passage de 1 sur l'intervalle de bissection est publiée « ≥ 2,9 (domaine de a_π) », sans échec. La colonne « lignes » du relevé donne des repères stables (label de section, début de ligne de fiche), insensibles au décalage des lignes ; `--lignes` y met les numéros de ligne de la spécification et des fiches (issue #189 ; sans effet avec `--motifs-m27`). `--motifs-m27` ne mesure que le critère de l'issue #190 (motifs de la décision M27 à la table T1, décision P458) : code 0 si les contrôles de ce critère sont tenus, 2 sinon ; les conditions d'arrêt constatées sont publiées sans changer le code de sortie.
 
 Ratio de sacrifice d'une désinflation sur le socle complet et calibration de λ_e (issue #163 ; source : L. Ball, 1994, chapitre 5 de *Monetary Policy*, tableau 5.3, p. 170, borne de 2,92 % d'une année de production par point) : SR_U, SR_Y, SR_Y^Ball et k_O à π̄₀ = 2 % (avec verdicts) et 10 % (sans verdict), forme linéaire, sensibilité à a_π et a_I, mode identifié D5, SR_Y^Ball sous la lecture D (lettre de Ball, sans verdict ; valeurs à λ_e = 2,3, 2,4 et 2,5 comparées à la spécification ; #261) ; contrôle du plateau sur les glissements du registre des prix (pas −12 à −1) de chaque trajectoire choquée (refus typé de la mesure s'il échoue) ; `--grille` applique la règle de choix sur la grille G′ = {0,20 ; 0,30 ; … ; 4,00}, contrôlée en monotonie sur {5 ; 6 ; … ; 12}, et publie aussi le point retenu sous la lecture D (plusieurs minutes) :
 
@@ -77,7 +78,7 @@ uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]
 
 Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1, sauf le refus de la mesure d'une valeur de la lecture D, publié sur sa ligne (« non concluant », valeur non reproduite) sans effet sur le code ni sur les verdicts) ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
 
-Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre ; issue #66) :
+Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre cité par la fiche ou par la spécification ; lignes « socle » des variantes mesurées sans valeur de la fiche, « — » en publié, écart et concordance ; issues #66 et #280) :
 
 ```bash
 uv run python outils/contre_epreuve_financement.py [--json FICHIER] [--chrono]
@@ -164,12 +165,15 @@ Le projet est mené avec Claude Code : sous-agents spécialisés (pilotage, expe
 - **une branche de travail à la fois**, au périmètre fermé d'issues, PR brouillon dès sa création ; fusion par le mainteneur, par commit de fusion, CI verte ;
 - **ceux qui écrivent ne vérifient pas, ceux qui vérifient n'écrivent pas** ;
 - **toute affirmation sur le code s'adosse à une mesure** exécutée ; tout changement de résultat a son tableau avant / après et son visa ;
+- **revue de version** : dans un projet mené par versions, chaque version achevée est relue en entier sur une branche réservée, avant le cadrage de la suivante : inventaire des décisions structurantes, quel qu'en soit l'auteur, relecture du fond, puis audit du code ; chaque constat de version est soumis au mainteneur par sa propre question ;
 - **handoff en fichier** : la passation entre sessions est `docs/handoff.md`, rédigé sur demande du mainteneur et d'office en fin de branche de travail ; la PR ne sort du brouillon qu'avec le handoff en dernier commit ;
 - l'origine de chaque bloc (v1.5, v2.0 ou nouvelle) est **décidée par le mainteneur** sur fiche comparative.
 
 ## Routage du modèle et de l'effort
 
 `architect`, `macro`, `monnaie` et `jeu` tournent sur Opus par défaut : effort `medium` pour la routine et `high` pour le jugement, Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0006). Politique issue du modèle `Modele_vibe_code`, adaptée à ce projet ; ses critères se réévaluent à mesure que le projet évolue (après les dix premières consultations, puis à chaque point d'étape d'`architect`).
+
+La revue de version a ses réglages propres (`docs/agents/revue-de-version.md`, ADR 0020) : relecture de fond par `macro-approfondi`, `monnaie-approfondi`, `jeu-approfondi` et `architect-approfondi` en effort `xhigh`, sur Opus, Fable étant proposé au mainteneur à chaque revue ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable.
 
 - **Où** : critères (matrice, contrats partagés, seuil « macro », plafonds) dans `docs/agents/routage.md` ; effort et plafond de tours de routine dans le frontmatter des fiches de base ; rôles dédoublés, effort et plafond de jugement dans `.claude/outils/fiches_jumelles.sh` (`ROLES`, `EFFORT_APPROFONDI`, `TOURS_APPROFONDI`), puis `bash .claude/outils/fiches_jumelles.sh` pour régénérer les fiches `-approfondi`.
 - **Articulation** : les règles de `CLAUDE.md` priment (visa, décisions réservées au mainteneur, deux lectures d'une source).

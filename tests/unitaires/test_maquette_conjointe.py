@@ -22,6 +22,7 @@ pilote.
 """
 
 import ast
+import contextlib
 import dataclasses
 import fnmatch
 import importlib.util
@@ -225,7 +226,11 @@ def test_points_fixes_et_racine_nominale(maquette):
 # de BC2) en 8,48 dans la ligne (b) de C62 (rang 9 de la ligne 15, #131).
 ECARTS_MOTIFS = {}
 ECARTS_ATTENDUS = frozenset(ECARTS_MOTIFS)
-ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hausse.contre_epreuve"}
+# De même pour les trois chiffres de la fiche 6 non reproduits (1,0528 à 1,0538 ; 1,4991 ; 1,4925, soit quatre valeurs,
+# calibration indicative), cités par `sec:ecartees` à côté de leur remesure dans les mêmes conditions (#280).
+ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hausse.contre_epreuve"} | {
+    f"instabilite18.memes_conditions.{x}.origine": f"instabilite18.memes_conditions.{x}"
+    for x in ("levier.min", "levier.max", "depots", "combinaison")}
 #
 # Calibration du socle (M34) : la spécification republiée au rang 9 (`docwriter`, commits 9cb6ab9 à 1f86f0a) écrit
 # en vigueur les chiffres de la table T1 (#92, #55, #130, #62, #45), tous reproduits. Six chiffres sont sans objet à
@@ -285,13 +290,79 @@ def releve_affiche(maquette):
     return r, sortie.getvalue()
 
 
+def test_sortie_sans_numero_de_ligne(maquette, releve_affiche, monkeypatch, tmp_path):
+    """#189 : une ligne ajoutée en tête d'une copie de la spécification et de chaque fiche relevée ne change pas la
+    sortie par défaut ; `--lignes` rend les numéros, tous décalés d'une ligne (témoin que la copie est lue)."""
+    r, texte = releve_affiche
+    source = maquette.SPEC
+    for chemin in [source] + [RACINE / f for f in maquette.lire_fiches()]:
+        copie = tmp_path / chemin.relative_to(RACINE)
+        copie.parent.mkdir(parents=True, exist_ok=True)
+        copie.write_text("\n" + chemin.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(maquette, "SPEC", tmp_path / source.relative_to(RACINE))
+    monkeypatch.setattr(maquette, "RACINE", tmp_path)
+    decale = maquette.calculer()
+    sortie = io.StringIO()
+    maquette.afficher(decale, sortie)
+    assert sortie.getvalue() == texte
+    plus_un = lambda x: [n + 1 for n in x["lignes"]] + [  # noqa: E731
+        f"{f}:{int(n) + 1}" for f, n in (y.rsplit(":", 1) for y in x["lignes_fiches"])]
+    assert [x["lignes"] + x["lignes_fiches"] for x in decale["releve"]] == [plus_un(x) for x in r["releve"]]
+    numeros = io.StringIO()
+    maquette.afficher(decale, numeros, numeros=True)
+    lignes = {l.split()[0]: l for l in numeros.getvalue().splitlines() if l.strip()}
+    for x in r["releve"]:
+        assert ", ".join(map(str, plus_un(x))) in lignes[x["ident"]], x["ident"]
+
+
+def test_option_lignes_de_la_ligne_de_commande(maquette, releve_affiche, monkeypatch, capsys):
+    """#189 : `main` rend les repères sans option et les numéros de ligne avec `--lignes`."""
+    r, texte = releve_affiche
+    monkeypatch.setattr(maquette, "calculer", lambda: r)
+    numeros = io.StringIO()
+    maquette.afficher(r, numeros, numeros=True)
+    assert numeros.getvalue() != texte
+    for arguments, attendu in (([], texte), (["--lignes"], numeros.getvalue())):
+        assert maquette.main(arguments) == 0
+        assert capsys.readouterr().out == attendu, arguments
+
+
+def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
+    """#189 : chaque ligne relevée a un repère propre, le rang d'un label suivant l'ordre du texte ; un label, un
+    paragraphe ou une ligne de fiche introuvable, ou un paragraphe trouvé deux fois, est une erreur, jamais un repère
+    vide ou ambigu."""
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    reperes = maquette.reperes_paragraphes() + maquette.reperes_fiches()
+    assert len(set(reperes)) == len(reperes) == len(maquette.PARAGRAPHES) + len(maquette.LIGNES_FICHES)
+    assert {"sec:prix-conditions[1]", "sec:prix-conditions[2]", "sec:menages-conditions"} <= set(reperes)
+    places = {}
+    for label, num in maquette.lignes_paragraphes(lignes):
+        places.setdefault(label, []).append(num)
+    assert all(nums == sorted(set(nums)) for nums in places.values())
+    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.02"]
+    x = maquette.evaluer(c, lignes, fiches)
+    assert len(x["reperes"]) == len(x["lignes"]) + len(x["lignes_fiches"]) > 0
+    for num in (n for nums in places.values() for n in nums):
+        with pytest.raises(LookupError, match="paragraphe introuvable"):
+            maquette.evaluer(c, lignes[:num - 1] + [""] + lignes[num:], fiches)
+        with pytest.raises(LookupError, match="non unique"):
+            maquette.evaluer(c, lignes[:num] + [lignes[num - 1]] + lignes[num:], fiches)
+    for label in places:
+        sans = [l.replace(f"\\label{{{label}}}", "") for l in lignes]
+        with pytest.raises(LookupError, match=re.escape(f"label introuvable : {label}")):
+            maquette.evaluer(c, sans, fiches)
+    for f, num in maquette.lignes_fiches(fiches):
+        with pytest.raises(LookupError, match="ligne de fiche introuvable"):
+            maquette.evaluer(c, lignes, fiches | {f: fiches[f][:num - 1] + [""] + fiches[f][num:]})
+
+
 @pytest.mark.parametrize("famille", ["reste"] + [
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
 def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
-    """Liste exacte : 9 chiffres non reproduits sur 187, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    """Liste exacte : 13 chiffres non reproduits sur 215, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
     `ECARTS_MOTIFS`), 8 sans objet à la table
-    T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 1 valeur d'origine
+    T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 5 valeurs d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
     table T1, sont reproduits. Vérifié par famille : chaque famille de `ECARTS_EN_ATTENTE` sur ses seuls chiffres,
     « reste » sur tous les autres et sur les contrôles d'ensemble."""
@@ -318,7 +389,7 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
     if famille != "reste":
         return
-    assert len(r["releve"]) == 187
+    assert len(r["releve"]) == 215
     assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
     par_ident = {x["ident"]: x for x in r["releve"]}
@@ -330,7 +401,8 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
         assert par_ident[ident]["justification"].endswith(f"en vigueur : {en_vigueur}")
         assert par_ident[en_vigueur]["verdict"] == "reproduit"
         assert par_ident[en_vigueur]["remesure"] == par_ident[ident]["remesure"]  # même grandeur remesurée
-    assert "1 valeurs d'origine : instabilite17.a.n_a4.hausse" in bilan
+    assert len(NON_REPRODUITS_ATTENDUS) == 13
+    assert bilan.endswith(f"5 valeurs d'origine : {', '.join(ORIGINES_ATTENDUES)}")
     assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
 
@@ -404,7 +476,7 @@ def test_valeur_d_origine_sans_objet_garde_sa_cause(maquette):
 # `lectures`) ou ne lisent pas la table (`_paragraphes`) ; `test_caches_lisant_la_table_recenses` tient la liste.
 CACHES_LISANT_BASE = ("carte_offre", "carte_investissement", "carte_menages", "grille_socle", "complements_socle",
                       "marge_conjointe", "frontiere_marge", "phi_star", "zeta_critique", "zeta_bascule_c62",
-                      "variantes_F")
+                      "variantes_F", "seuils_18")
 CACHES_INDEXES_PAR_LES_PARAMETRES = ("etat_socle", "carte_socle", "lectures", "_paragraphes")
 
 
@@ -595,6 +667,13 @@ def test_jacobienne_redonne_la_boucle_propre_de_la_production(maquette):
 def test_frontiere_refuse_un_intervalle_non_encadrant(maquette):
     with pytest.raises(ValueError):
         maquette.frontiere(lambda x: 0.5, 0.0, 1.0)
+
+
+@pytest.mark.parametrize("rayon", [math.nan, math.inf])
+def test_frontiere_refuse_un_rayon_non_fini_en_cours_de_bissection(maquette, rayon):
+    """Un rayon non fini à un point de la bissection est refusé, jamais compté du côté instable (#280)."""
+    with pytest.raises(ValueError, match="non fini au point 0.5 "):
+        maquette.frontiere(lambda x: rayon if x == 0.5 else 0.5 + x, 0.0, 1.0)
 
 
 def test_remesure_sans_objet_publiee(maquette, capsys):
@@ -834,7 +913,8 @@ def test_code_de_sortie_depend_des_controles(maquette, monkeypatch, capsys):
 
 def test_stocks_tenus_et_racine_nominale_sur_chaque_carte_publiee(maquette, monkeypatch):
     """Les contrôles des stocks tenus en niveau et de la racine nominale portent sur chaque carte du socle dont
-    une lecture (c) est publiée : six cas, grille augmentée, compléments, table φ et φ*, marge, variantes de F."""
+    une lecture (c) est publiée : six cas, grille augmentée, compléments, table φ et φ*, marge, variantes de F, seuils de
+    l'instabilité 18 (#280)."""
     cas = maquette.cas_controles()
     branches = maquette.branches_grille() + maquette.branches_ajoutees() + maquette.branches_complementaires()
     grille = maquette.branches_grille() + maquette.branches_ajoutees()
@@ -844,8 +924,9 @@ def test_stocks_tenus_et_racine_nominale_sur_chaque_carte_publiee(maquette, monk
     # ζ_c, ζ = 2 et ζ de la table (π̄ = 0), cités par la fiche de calibration et par C62 (#116).
     frontieres = sum(f is not None for f in (maquette.marge_conjointe()["facteur"], maquette.frontiere_marge("hausse")))
     attendu = (6 + 2 * len(branches) + 2 * 2 * (len(maquette.PHI_TABLE) + 1) + 2 * (3 + frontieres) + 2 * 7
-               + 2 * 2 * len(grille) + len(maquette.variantes_F()))
+               + 2 * 2 * len(grille) + len(maquette.variantes_F()) + len(maquette.SEUILS_18))
     assert len(cas) == attendu
+    assert cas[-len(maquette.SEUILS_18):] == maquette.cas_seuils_18()
     variantes = {(v["configuration"], v["lambda_ti"], v["taux"], v["B6"], v["financement"], v["regime"])
                  for v in maquette.variantes_F()}
     assert variantes <= {(e.split()[1], par.lambda_ti, t, B6, f, r) for e, par, r, t, f, B6 in cas
@@ -1364,6 +1445,213 @@ def test_variantes_de_F_publiees(maquette):
     assert maquette.nature_racine(complex(0.5, 0.0)) == ("réelle positive", None)
 
 
+# Instabilité 18 (#280 ; P617 amendée par P636) : liste fermée des critères de `macro` du 23/12/2026 (parties A et B),
+# relevée depuis `calculs_18` ; valeurs publiées et verdicts : `test_ensemble_des_ecarts_fige`.
+PARAGRAPHES_18 = (("tab:instabilites", "18 & "), ("sec:ecartees", r"\textbf{Levier visé sur le capital au prix courant}"))
+ANNOTATION_18 = ("docs/blocs/investissement.md", "  *Annotation du 23/12/2026 (#280, P617, P636 ;")
+
+
+def _chiffres_18(maquette):
+    """Chiffres en vigueur de l'instabilité 18 au relevé, sans les valeurs d'origine."""
+    return [c for c in maquette.releve() if c.ident.startswith("instabilite18.") and c.origine is None]
+
+
+def _places_18(maquette, lignes, fiches):
+    """Numéro (base 1) des deux paragraphes de l'instabilité 18 et de l'annotation de la fiche, par label ou fichier."""
+    places = dict(zip(maquette.PARAGRAPHES, maquette.lignes_paragraphes(lignes)))
+    places |= dict(zip(maquette.LIGNES_FICHES, maquette.lignes_fiches(fiches)))
+    return dict(places[cle] for cle in PARAGRAPHES_18 + (ANNOTATION_18,))
+
+
+def test_instabilite_18_relevee_en_entier(maquette):
+    """Les 24 calculs de `calculs_18` sont tous au relevé, chacun sous son identifiant et avec sa valeur ; chaque nombre
+    recensé de la ligne 18, du paragraphe du levier et de l'annotation de la fiche est couvert par un chiffre de
+    l'instabilité 18 ou exclu, jamais par un chiffre d'un autre paragraphe du même label (ligne 17, couverture)."""
+    calculs, chiffres = maquette.calculs_18(), _chiffres_18(maquette)
+    assert len(calculs) == 24
+    assert {c.ident: c.calcul() for c in chiffres} == {f"instabilite18.{i}": f() for i, f in calculs.items()}
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    couverts = {(label, c.publie) for c in maquette.releve() if c.ident.startswith("instabilite18.") for label in c.ou}
+    places = set(_places_18(maquette, lignes, fiches).items())
+    nombres = {(label, n) for label, num, n in maquette.recenser(lignes) + maquette.recenser_fiches(fiches)
+               if (label, num) in places}
+    assert {label for label, _ in nombres} == {label for label, _ in places}
+    assert nombres - couverts - set(maquette.EXCLUS) == set()
+
+
+def test_instabilite_18_chiffre_altere_dans_le_texte_detecte(maquette):
+    """Sur une copie en mémoire, chaque chiffre de l'instabilité 18 altéré d'une unité de sa dernière décimale dans un
+    des textes qui le citent n'y est plus trouvé, même si le nombre altéré est un autre chiffre publié (0,9992 en 0,9993) :
+    `test_chaque_chiffre_releve_a_sa_ligne` échouerait.
+
+    Limites du relevé, qui cherche un nombre ou une plage dans un paragraphe sans lire la phrase qui l'entoure : ne sont
+    pas détectés (i) l'échange de deux plages publiées dans un même paragraphe (0,9969 à 0,9992 et 0,9993 à 1,0004),
+    chacune y restant écrite ; (ii) une valeur barrée remise en vigueur si elle égale un chiffre publié du paragraphe :
+    « 0,9980 publié dans la fiche », barré dans `sec:ecartees`, égal à la borne haute du levier au socle."""
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    places = _places_18(maquette, lignes, fiches)
+    essais = 0
+    for c in _chiffres_18(maquette):
+        entier = str(int(c.publie.replace(",", "")) + 1).zfill(len(c.publie.replace(",", "")))
+        altere = entier[0] + "," + entier[1:] if "," in c.publie else entier
+        for ou in c.ou:
+            spec, md = list(lignes), {f: list(l) for f, l in fiches.items()}
+            texte = md[ou] if ou in md else spec
+            ligne = texte[places[ou] - 1]
+            texte[places[ou] - 1] = re.sub(r"(?<![\d,])" + re.escape(c.publie) + r"(?!\d)", altere, ligne)
+            assert texte[places[ou] - 1] != ligne, (c.ident, ou)
+            if ou in md:
+                assert maquette.lignes_du_motif_fiches(fiches, c.motif, (ou,))  # témoin
+                assert maquette.lignes_du_motif_fiches(md, c.motif, (ou,)) == [], (c.ident, ou)
+            else:
+                assert maquette.lignes_du_motif(lignes, c.motif, (ou,))  # témoin
+                assert maquette.lignes_du_motif(spec, c.motif, (ou,)) == [], (c.ident, ou)
+            essais += 1
+    assert essais == sum(len(c.ou) for c in _chiffres_18(maquette)) > 24
+
+
+def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
+    """Affirmations sans décimale du texte (critère 3 de `macro`) : écart du levier à F au socle, passage de 1 sous la
+    règle de taux dans la fiche, dépôts oscillants, F stable sur les plages des seuils ; levier au socle : racine
+    dominante de même nature que celle de F à taux exogène, stable jusqu'à λ_w = 1 si π^e est tenue à la cible."""
+    v, leviers = maquette.variantes_F(), set(maquette.LEVIERS_PK)
+    cle = lambda x: (x["lambda_ti"], x["taux"], x["regime"])  # noqa: E731
+    F = {cle(x): x["rayon"] for x in v if x["configuration"] == "socle" and x["financement"] == "F"}
+    ecarts = [x["rayon"] - F[cle(x)] for x in v if x["configuration"] == "socle" and x["financement"] in leviers]
+    assert len(ecarts) == 48 and max(map(abs, ecarts)) < 6e-4
+    explosifs = {(x["regime"], x["lambda_ti"]) for x in v if x["configuration"] == "fiche" and x["taux"] == "regle"
+                 and x["financement"] in leviers and x["rayon"] > 1}
+    assert explosifs == {("baisse", 2 * maquette.BASE.lambda_ti)}
+    assert {x["nature"] for x in v if "depots_ventes" in x["financement"]} == {"réelle négative"}
+    exogene = [x for x in v if x["configuration"] == "socle" and x["taux"] == "exogene"]
+    natures_F = {cle(x): x["nature"] for x in exogene if x["financement"] == "F"}
+    natures = [(cle(x), x["nature"]) for x in exogene if x["financement"] in leviers]
+    assert len(natures) == 16 and all(nature == natures_F[k] for k, nature in natures)
+    for lambda_w in (0.6, 1.0):
+        for f_ti in maquette.LAMBDA_TI_F:
+            par = maquette.parametres_18("lambda_w", lambda_w, f_ti)
+            for levier in leviers:
+                for regime in ("hausse", "baisse"):
+                    assert maquette.lectures(par, regime, "exogene_ancre", levier).rayon_c < 1, (lambda_w, f_ti, levier)
+    for nom, (bas, haut) in maquette.INTERVALLES_18.items():
+        for x in [bas] + maquette._points_interieurs(bas, haut) + [haut]:
+            for f_ti in maquette.LAMBDA_TI_F:
+                par = maquette.parametres_18(nom, x, f_ti)
+                for taux in maquette.TAUX_SOCLE:
+                    for regime in ("hausse", "baisse"):
+                        assert maquette.lectures(par, regime, taux).rayon_c < 1, (nom, x, f_ti, taux, regime)
+
+
+def test_instabilite_18_chacune_des_deux_fuites_suffit(maquette):
+    """Critère 4 de `macro` : au socle, sans impôt des ménages (τ_H = 0) ni fonds propres retenus (ϑ = 0), le levier est
+    explosif à taux exogène et sous la règle ; l'une des deux fuites rétablie, il est stable ; si π^e est
+    tenue à la cible, il l'est sans aucune des deux (table T1). ϑ = 0 est hors du domaine
+    de la spécification : exploration assumée, comme `parametres_fiche`, B6 hors de son coude (contrôlé)."""
+    socle = maquette.parametres_socle(0.02)
+
+    def pire(taux, **fuites):
+        rayons = []
+        for f_ti in maquette.LAMBDA_TI_F:
+            par = dataclasses.replace(socle, lambda_ti=socle.lambda_ti * f_ti, **fuites)
+            for levier in maquette.LEVIERS_PK:
+                for regime in ("hausse", "baisse"):
+                    carte = maquette.carte_socle(par, regime, taux, levier)
+                    assert maquette.residu_point_fixe(carte) <= maquette.TOL_POINT_FIXE
+                    assert maquette.ecart_avant_arriere(carte) <= maquette.TOL_COUDE
+                    rayons.append(maquette.lectures(par, regime, taux, levier).rayon_c)
+        return max(rayons)
+    for taux in ("exogene", "regle"):
+        assert pire(taux, tau_H=0.0, vartheta=0.0) > 1, taux
+        assert pire(taux, vartheta=0.0) < 1, taux  # τ_H seul
+        assert pire(taux, tau_H=0.0) < 1, taux  # ϑ seul
+    assert pire("exogene_ancre", tau_H=0.0, vartheta=0.0) < 1
+
+
+def test_instabilite_18_hors_domaine_refuse(maquette):
+    """`parametres_18` refuse un paramètre hors domaine (`controler_domaine`). P636 : à ν_H = 0,6 an, chaque paramètre
+    est admis, mais l'état stationnaire du levier a une dette publique brute négative ; il est refusé à sa résolution.
+    Chiffres de l'annotation de la fiche (`EXCLUS`) : la dette change de signe sous 0,754 an (refus à 0,753), et le
+    rayon reste au plus 0,99887 aux 11 points de [0,754 ; 1,1], λ_ti de base et ×2, trois taux, deux régimes."""
+    for nom in maquette.INTERVALLES_18:
+        with pytest.raises(maquette.es.HorsDomaine, match=nom):
+            maquette.parametres_18(nom, 0.0, 1.0)
+    rayon = lambda nu_H: maquette.lectures(  # noqa: E731
+        maquette.parametres_18("nu_H", nu_H, 1.0), "hausse", "exogene", maquette.LEVIER_18).rayon_c
+    with pytest.raises(maquette.es.HorsDomaine, match="dette brute"):
+        rayon(0.6)
+    with pytest.raises(maquette.es.HorsDomaine, match="dette brute"):
+        rayon(0.753)
+    assert maquette.BASE.nu_H == 1.1
+    for nu_H in [0.754] + maquette._points_interieurs(0.754, 1.1) + [1.1]:  # dans le domaine : le levier y est stable
+        for f_ti in maquette.LAMBDA_TI_F:
+            par = maquette.parametres_18("nu_H", nu_H, f_ti)
+            for taux in maquette.TAUX_SOCLE:
+                for regime in ("hausse", "baisse"):
+                    assert maquette.lectures(par, regime, taux, maquette.LEVIER_18).rayon_c <= 0.99887, (nu_H, taux)
+
+
+def test_instabilite_18_seuils(maquette):
+    """Les configurations de `SEUILS_18` atteignent les bornes des plages : λ_w sous la règle et à taux exogène, λ_H à
+    taux exogène seul, λ_ti de base et ×2, deux régimes. Chaque passage de 1 est unique sur l'intervalle
+    (`frontiere_ou_aucune`), du côté annoncé (explosif au-dessus en λ_w, au-dessous en λ_H), et les cartes aux seuils
+    tiennent les contrôles de `cas_controles`. Sous la règle de taux, chaque seuil en λ_H est sous le plus petit seuil
+    à taux exogène."""
+    for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
+        bas, haut = maquette.INTERVALLES_18[nom]
+        seuils = {}
+        for taux in regles:
+            for f_ti in maquette.LAMBDA_TI_F:
+                for regime in ("hausse", "baisse"):
+                    rayon = lambda x: maquette.lectures(  # noqa: E731
+                        maquette.parametres_18(nom, x, f_ti), regime, taux, maquette.LEVIER_18).rayon_c
+                    assert (rayon(bas) < 1 < rayon(haut)) if nom == "lambda_w" else (rayon(bas) > 1 > rayon(haut))
+                    seuils[nom, taux, f_ti, regime] = maquette.frontiere_ou_aucune(rayon, bas, haut)
+        for quel, extreme in (("min", min), ("max", max)):
+            ident = f"seuil.{nom}.{quel}"
+            assert extreme(seuils, key=seuils.get) == maquette.SEUILS_18[ident]
+            # Bissection courte du script contre bissection complète : au plus son demi-intervalle final.
+            assert abs(maquette.seuils_18()[ident] - extreme(seuils.values())) <= \
+                0.5 * (haut - bas) / 2 ** maquette.ITERATIONS_SEUIL_18 + 1e-9
+    assert max(maquette.seuil_18("lambda_H", "regle", f_ti, regime) for f_ti in maquette.LAMBDA_TI_F
+               for regime in ("hausse", "baisse")) < maquette.seuils_18()["seuil.lambda_H.min"]
+    cas = maquette.cas_seuils_18()
+    assert len(cas) == len(maquette.SEUILS_18)
+    for etiquette, par, regime, taux, financement, B6 in cas:
+        x, carte = (f(par, regime, taux, financement, B6) for f in (maquette.lectures, maquette.carte_socle))
+        assert x.tenus_en_niveau == maquette.TENUS_ATTENDUS, etiquette
+        assert x.multiplicite_variete == len(maquette.TENUS_ATTENDUS), etiquette
+        assert x.ecart_nominal <= maquette.TOL_RACINE_NOMINALE and x.residu_gauche <= maquette.TOL_GAUCHE, etiquette
+        assert maquette.residu_point_fixe(carte) <= maquette.TOL_POINT_FIXE, etiquette
+        assert maquette.ecart_avant_arriere(carte) <= maquette.TOL_COUDE, etiquette
+
+
+@pytest.mark.parametrize("champs, absents, cote", [
+    ({"lambda_e": 1.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
+    ({"lambda_w": 1.0}, {"seuil.lambda_H.min", "seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points"),
+    ({"lambda_w": 0.64}, {"seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points")])
+def test_instabilite_18_seuil_disparu_sans_objet(maquette, monkeypatch, champs, absents, cote):
+    """Une recalibration qui fait disparaître un seuil, stable ou instable sur tout l'intervalle, n'interrompt pas la
+    maquette : le seul chiffre concerné est « sans objet », avec sa cause mesurée, et sa carte sort de `cas_seuils_18`.
+    À λ_w = 0,64, une seule borne de la plage en λ_H disparaît : l'autre garde sa mesure."""
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    with contextlib.contextmanager(_base_remplacee)(maquette, monkeypatch, **champs):
+        chiffres = {c.ident.removeprefix("instabilite18."): c for c in maquette.releve()}
+        for ident in maquette.SEUILS_18:
+            x = maquette.evaluer(chiffres[ident], lignes, fiches)
+            assert (x["verdict"] == "sans objet") == (x["remesure"] is None) == (ident in absents), (ident, x)
+            assert ident not in absents or cote in x["justification"], x["justification"]
+        assert [e for e, *_ in maquette.cas_seuils_18()] == [
+            f"instabilité 18, {i}" for i in maquette.SEUILS_18 if i not in absents]
+
+
+def test_instabilite_18_seuil_passage_double_refuse(maquette, monkeypatch):
+    """Deux bornes du même côté de 1 avec un passage à l'intérieur : erreur explicite, jamais « sans objet »."""
+    for signe in (1, -1):
+        monkeypatch.setattr(maquette, "rayon_18", lambda *a, signe=signe: lambda x: 1 + signe * (abs(x - 0.6) - 0.1))
+        with pytest.raises(ValueError, match="non encadrant"):
+            maquette.seuil_18("lambda_w", "regle", 1.0, "hausse")
+
+
 def test_juger_origines(maquette):
     """`juger_origines` (#168) : une valeur d'origine garde son verdict si le chiffre en vigueur nommé est relevé,
     reproduit, de même nature et de même remesure ; sinon elle passe en « écart », justification à l'appui. L'écart
@@ -1371,7 +1659,7 @@ def test_juger_origines(maquette):
     def x(ident, verdict, remesure=0.95, nature="rayon", en_vigueur=None):
         return {"ident": ident, "verdict": verdict, "remesure": remesure, "nature": nature, "ecart": -0.09,
                 "reproduit": verdict == "reproduit", "en_vigueur": en_vigueur, "justification": "valeur d'origine",
-                "publie": "1,0415", "lignes": [], "lignes_fiches": []}
+                "publie": "1,0415", "lignes": [], "lignes_fiches": [], "reperes": []}
     origine = x("o", "origine", en_vigueur="v")
     assert maquette.juger_origines([origine, x("v", "reproduit")])[0]["verdict"] == "origine"
     for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart : valeur d'origine)"),

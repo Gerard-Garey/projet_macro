@@ -57,6 +57,13 @@ Termine par ta préférence motivée, en la distinguant de celle de l'expert pil
 - Pour chaque élément, rends : **lisible**, **à clarifier** (quoi) ou **à revoir** (pourquoi).
 - Appuie chaque verdict sur un scénario exécuté, avec sa commande et ce qu'il montre, quand le simulateur existe.
 
+## Quand on te demande une revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+
 ## Retour
 
 Termine chaque consultation par un bloc **Retour** (`docs/agents/routage.md`, § 6) :

@@ -10,7 +10,7 @@ Closes #
 
 ## Escalades, relances et arrêts
 
-<!-- « Aucune », ou une ligne par escalade, relance ciblée ou arrêt (docs/agents/routage.md, § 7) : fiche / modèle / critère déclenché / statut obtenu / suite. -->
+<!-- « Aucune », ou une ligne par escalade, relance ciblée ou arrêt (docs/agents/routage.md, § 7) : fiche / modèle / critère déclenché / statut obtenu / suite. En revue de version : la réponse du mainteneur sur Fable (docs/agents/revue-de-version.md, étape 3). -->
 
 ## Contrôles
 
@@ -22,4 +22,5 @@ Closes #
 - [ ] Choix d'approche d'un bloc : fiche comparative et décision du mainteneur (M-n) citées
 - [ ] Changement d'un résultat final ou d'un verdict : visé par le mainteneur
 - [ ] Handoff à jour (branche de travail ; sans objet pour un correctif rapide) : `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 sur le dernier commit poussé, sortie citée ici
+- [ ] Revue de version (branche de revue de version ; sans objet ailleurs) : chaque constat de version porte la décision du mainteneur, `docs/revue-de-version.md` retiré avant le handoff
 - [ ] Aucun secret ni donnée confidentielle (le dépôt peut être public)

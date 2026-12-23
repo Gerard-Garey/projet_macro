@@ -11,6 +11,7 @@ deux tests séparés, en échec attendu strict, avec renvoi à #80.
 """
 
 import ast
+import functools
 import inspect
 import io
 import math
@@ -2554,19 +2555,20 @@ def test_delta_r_alpha_non_fini_publie_nan(stationnaire):
     assert len(ligne) == 1 and ligne[0]["verdict"] == "écart" and math.isnan(ligne[0]["script"])
 
 
-def _mesure_alpha_non_finie(stationnaire, monkeypatch, points, allocations=False):
-    """#188 : remplace `mesure_alpha` par la vraie mesure dont r̄_α (et, si `allocations`, chaque allocation) vaut NaN
-    aux π* de `points` ; tout le chemin de `superneutralite` en aval de `mesure_alpha` reste celui du script."""
+def _mesure_alpha_non_finie(stationnaire, monkeypatch, points, allocations=False, valeur=math.nan):
+    """#188 : remplace `mesure_alpha` par la vraie mesure dont r̄_α (et, si `allocations`, chaque allocation) vaut
+    `valeur` (NaN par défaut) aux π* de `points` ; tout le chemin de `superneutralite` en aval de `mesure_alpha` reste
+    celui du script."""
     vraie = stationnaire.mesure_alpha
 
     def mesure(par, pi, n_a, lecture_ref="A"):
         m = vraie(par, pi, n_a, lecture_ref)
         if pi not in points:
             return m
-        nan = {"r_alpha": math.nan}
+        non_finis = {"r_alpha": valeur}
         if allocations:
-            nan["allocations"] = {q: math.nan for q in m["allocations"]}
-        return {**m, **nan}
+            non_finis["allocations"] = {q: valeur for q in m["allocations"]}
+        return {**m, **non_finis}
 
     monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
 
@@ -2746,22 +2748,25 @@ def test_allocations_toutes_non_finies_aucune_classee(stationnaire, base, result
 
 _NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"
 _NON_FINIE = "sans objet (valeur non finie)"
+_DEBORDEMENT = "sans objet (débordement du rapport, étendue et référence finies)"
 
 
 @pytest.mark.parametrize("injection, motif", [
     ({0.02: 0.0}, _NULLE), ({0.02: -0.0}, _NULLE), ({0.0: 0.0, 0.02: 0.0, 0.10: 0.0}, _NULLE),
-    ({0.0: -0.0, 0.02: -0.0, 0.10: -0.0}, _NULLE), ({0.02: 5e-324}, _NON_FINIE), ({0.02: math.nan}, _NON_FINIE),
-    ({0.02: 0.0, 0.10: math.nan}, _NON_FINIE), ({0.02: 0.0, 0.10: math.inf}, _NON_FINIE)],
-    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2", "nan-a-2",
-         "zero-a-2-nan-a-10", "zero-a-2-inf-a-10"])
+    ({0.0: -0.0, 0.02: -0.0, 0.10: -0.0}, _NULLE), ({0.02: 5e-324}, _DEBORDEMENT),
+    ({0.02: -5e-324}, _DEBORDEMENT), ({0.02: math.nan}, _NON_FINIE), ({0.02: 0.0, 0.10: math.nan}, _NON_FINIE),
+    ({0.02: 0.0, 0.10: math.inf}, _NON_FINIE), ({0.02: 5e-324, 0.10: math.nan}, _NON_FINIE)],
+    ids=["zero-a-2", "moins-zero-a-2", "zero-partout", "moins-zero-partout", "sous-normale-a-2",
+         "moins-sous-normale-a-2", "nan-a-2", "zero-a-2-nan-a-10", "zero-a-2-inf-a-10", "sous-normale-a-2-nan-a-10"])
 def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, monkeypatch, injection, motif):
     """#206 : une allocation invariante injectée à 0 (0,0 ou −0,0) à π* = 2 % (seule : étendue non nulle ; ou à
     chaque π* du triplet : étendue nulle) donne une invariance relative « sans objet » (NaN), publiée « sans objet
     (allocation de référence nulle à π* = 2 %) », jamais `ZeroDivisionError` (division brute avant #206). Une
-    référence sous-normale (rapport infini) ou non finie garde le motif « sans objet (valeur non finie) », de même
-    qu'une référence nulle à 2 % dont l'étendue n'est pas finie (NaN ou +inf à 10 % : étendue NaN, #188 ; constat
-    m1 de la revue finale : le motif de la référence nulle masquait la valeur non finie). Sur T1, ν_H > 0 rend le
-    cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
+    référence sous-normale (rapport infini, étendue et référence finies) a son motif propre, « sans objet (débordement
+    du rapport, étendue et référence finies) » (#285). Une référence non finie garde le motif « sans objet (valeur non
+    finie) », de même qu'une référence nulle ou sous-normale à 2 % dont l'étendue n'est pas finie (NaN ou +inf à 10 % :
+    étendue NaN, #188 ; constat m1 de la revue finale : le motif de la référence nulle masquait la valeur non finie).
+    Sur T1, ν_H > 0 rend le cas inatteignable : le test passe par l'injection dans `mesure_alpha`."""
     vraie = stationnaire.mesure_alpha
 
     def mesure(par, pi, n_a, lecture_ref="A"):
@@ -2776,7 +2781,7 @@ def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, m
     assert list(sn["invariance"]) == list(stationnaire.ALLOCATIONS_INVARIANTES)
     for q, v in sn["invariance"].items():
         assert not math.isfinite(v), q
-        assert math.isnan(v) == (injection[0.02] != 5e-324), q  # sous-normale : rapport infini, non NaN
+        assert math.isnan(v) == (motif != _DEBORDEMENT), q  # sous-normale, étendue finie : rapport infini, non NaN
     tampon = io.StringIO()
     stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
     [ligne] = [l for l in tampon.getvalue().splitlines() if l.startswith("- invariance exacte")]
@@ -2786,6 +2791,257 @@ def test_invariance_a_reference_nulle_sans_objet(stationnaire, base, resultat, m
         assert ligne.endswith(" ".join(f"{q} sans objet" for q in stationnaire.ALLOCATIONS_INVARIANTES)
                               + " : " + motif), ligne
     assert stationnaire.SANS_OBJET_REFERENCE_NULLE == _NULLE
+
+
+# --- Section superneutralité sans « nan » ni « inf » (#285 ; critères écrits par `monnaie` avant l'essai) ---------
+
+# Mots entiers : la sous-chaîne « nan » se lit dans « finances_publiques », sans défaut.
+_MOT_NON_FINI = re.compile(r"\b(?:nan|inf)\b", re.IGNORECASE)
+_Q = "V_H/(n_a YD^HS)"
+
+
+def _lignes_fautives(lignes):
+    return [l for l in lignes if _MOT_NON_FINI.search(l)]
+
+
+@pytest.fixture(scope="module")
+def mesure_alpha_memorisee(stationnaire):
+    """`mesure_alpha` du script, mémorisée : les injections de #285 en refont les mêmes appels à chaque cas."""
+    return functools.cache(stationnaire.mesure_alpha)
+
+
+@pytest.fixture
+def section_superneutralite(stationnaire, base, resultat, mesure_alpha_memorisee, monkeypatch):
+    """Rend les lignes de la section « ## Superneutralité », recalculée sous les injections posées par le test."""
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure_alpha_memorisee)
+
+    def section(retouche=lambda sn: sn):
+        sn = retouche(stationnaire.superneutralite(replace(base, nu_G=stationnaire.NU_G_RETENU)))
+        tampon = io.StringIO()
+        stationnaire.afficher({**resultat, "superneutralite": sn}, tampon)
+        texte = tampon.getvalue()
+        debut = texte.index("## Superneutralité")
+        return texte[debut:texte.index("\n## ", debut)].splitlines()
+
+    return section
+
+
+def _injecter(stationnaire, monkeypatch, points, champs=None, allocations=None, zetas=None):
+    """Remplace `mesure_alpha` : aux π* de `points` (et aux seuls ζ de `zetas`), `champs` et `allocations` prennent
+    les valeurs données ; le reste est celui du script."""
+    vraie = stationnaire.mesure_alpha
+
+    def mesure(par, pi, n_a, lecture_ref="A"):
+        m = vraie(par, pi, n_a, lecture_ref)
+        if pi not in points or (zetas is not None and par.zeta not in zetas):
+            return m
+        return {**m, **(champs or {}), "allocations": {**m["allocations"], **(allocations or {})}}
+
+    monkeypatch.setattr(stationnaire, "mesure_alpha", mesure)
+
+
+def _ligne(lignes, debut):
+    [ligne] = [l for l in lignes if l.startswith(debut)]
+    return ligne
+
+
+def test_mot_non_fini_par_mots_entiers(section_superneutralite):
+    """Détecteur : « nan » et « inf » en mots entiers, signe ou ponctuation admis ; sur T1, aucune ligne, alors que la
+    sous-chaîne « nan » s'y lit (« finances_publiques »)."""
+    for texte in ("nan", "+nan", "-inf", "[nan, inf]", "nan %"):
+        assert _MOT_NON_FINI.search(texte), texte
+    for texte in ("finances_publiques", "infini", "non finie"):
+        assert not _MOT_NON_FINI.search(texte), texte
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    assert any("nan" in l for l in lignes)
+
+
+_MESUREES_SANS_OBJET = (
+    "C/Y_o sans objet ; ti sans objet ; K^vol/(n_a y) sans objet ; G/PIB sans objet ; I/PIB sans objet ; "
+    "ΔIN/PIB sans objet ; ΔIN/PIB volume sans objet ; ΔIN/PIB prix sans objet ; C/(p v) sans objet ; "
+    "G/(p v) sans objet ; I/(p v) sans objet ; ΔIN/(p v) sans objet ; T^cou/PIB sans objet")
+_TOUTES_SANS_OBJET = ("C/PIB sans objet ; I^vol/y sans objet ; tu sans objet ; V_H/(n_a YD^HS) sans objet ; "
+                      + _MESUREES_SANS_OBJET)
+_F_PUBLIE = re.compile(r"F\(r̄_α\) = ([+-]\d\.\d{3}e[+-]\d+) ;")
+_SECTION_SANS_OBJET_A_10 = [  # injection A : lignes suivantes qui diffèrent de T1, dans l'ordre de la section
+    "- n_a = 4 : r̄_α = 1.283757 % | 1.000000 % | sans objet ; Δr̄_α = sans objet",
+    "- n_a = 52 : r̄_α = 1.264661 % | 1.000000 % | sans objet ; Δr̄_α = sans objet",
+    "- verdict : Δr̄_α = max − min sur {0 ; 2 ; 10 %}, n_a = 12, ν_G = 1.15 (identique bit à bit à ν_G = 1, C59) : "
+    "sans objet ; seuil 0.1 point : sans objet (valeur non finie)",
+    "- écart entre les bornes r̄_α(10 %) − r̄_α(0) : sans objet ; écart maximal sur le profil : sans objet ; "
+    "marche de 2 à 3 % : -0.067954 point",
+    "- allocations (α) à π* = 10 % : " + _TOUTES_SANS_OBJET,
+    "- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : C/PIB sans objet ; "
+    "I^vol/y sans objet ; tu sans objet ; seuil 0.1 point : sans objet (valeur non finie)",
+    "- invariance exacte (écart relatif max − min, seuil 1e-12) : V_H/(n_a YD^HS) sans objet : "
+    "sans objet (valeur non finie)",
+    "- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : " + _MESUREES_SANS_OBJET,
+    "  - ζ = 2 (illustration, sans verdict) : Δr̄_α sans objet ; " + _TOUTES_SANS_OBJET,
+    "  - ζ = 4 (calibration indicative) : Δr̄_α sans objet ; " + _TOUTES_SANS_OBJET,
+    "  - ζ = 8 (table T1) : Δr̄_α sans objet ; " + _TOUTES_SANS_OBJET,
+    "  - allocations dépendantes de ζ (par r̄_α ; écart relatif > 1e-12 entre ζ ∈ {2 ; 4 ; 8}, mesuré) : aucune",
+    "  - allocations non classées, sans objet (valeur non finie) en un (ζ ; π*) au moins : C/PIB, I^vol/y, tu, "
+    "V_H/(n_a YD^HS), C/Y_o, ti, K^vol/(n_a y), G/PIB, I/PIB, ΔIN/PIB, ΔIN/PIB volume, ΔIN/PIB prix, C/(p v), "
+    "G/(p v), I/(p v), ΔIN/(p v), T^cou/PIB",
+]
+
+
+@pytest.mark.parametrize("valeur", [math.nan, math.inf, -math.inf])
+def test_section_sans_objet_sous_valeurs_non_finies_a_10(stationnaire, section_superneutralite, monkeypatch, valeur):
+    """#285, injection A : r̄_α et allocations non finis à π* = 10 % ; chaque nombre non fini se lit « sans objet »,
+    sans signe ni unité, et les lignes non atteintes restent celles de T1. F(r̄_α), résidu d'arrondi que l'injection
+    n'atteint pas, est lu sur T1 (décision de `monnaie`)."""
+    t1 = section_superneutralite()
+    [f_t1] = _F_PUBLIE.findall(_ligne(t1, "- π* = 10 %,"))
+    _mesure_alpha_non_finie(stationnaire, monkeypatch, {0.10}, allocations=True, valeur=valeur)
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    assert [l for l in lignes if l not in t1] == [
+        f"- π* = 10 %, n_a = 12 : r̄_α = sans objet ; F(r̄_α) = {f_t1} ; 37 itérations ; racines [1.277898] % ; "
+        "pôles [] % ; Δϱ = +0.135296 point"] + _SECTION_SANS_OBJET_A_10
+
+
+def test_lecture_beta_sans_objet(stationnaire, section_superneutralite, monkeypatch):
+    """#285, A bis : états (β) non finis à π* = 10 % (injection de
+    `test_lecture_beta_non_finie_hors_de_tete_propage_nan`) ; seule la ligne (β) change."""
+    t1 = section_superneutralite()
+    vrai = stationnaire.etat_stationnaire
+
+    def etat(par, *args, **kwargs):
+        e = vrai(par, *args, **kwargs)
+        if args or kwargs or par.pi_cible != 0.10:  # (α) passe r_neutre et ϱ̄_L ; seule (β) à 10 % est visée
+            return e
+        return {k: math.nan if isinstance(v, float) else v for k, v in e.items()}
+
+    monkeypatch.setattr(stationnaire, "etat_stationnaire", etat)
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    assert [l for l in lignes if l not in t1] == [
+        "- lecture (β) (r̄ = 1 % à chaque π*, mesure sans verdict) : écart de θ_G sans objet ; " + _TOUTES_SANS_OBJET]
+
+
+def test_champs_de_la_grille_sans_objet(stationnaire, section_superneutralite, monkeypatch):
+    """#285, A ter : F, Δϱ, racines et pôles non finis à π* = 10 % ; les listes sont remplacées élément par élément,
+    sans guillemets, et gardent leur « % »."""
+    t1 = section_superneutralite()
+    _injecter(stationnaire, monkeypatch, {0.10}, champs={
+        "F": math.nan, "d_rho": -math.inf, "racines": [math.nan, math.inf], "poles": [-math.inf]})
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    assert [l for l in lignes if l not in t1] == [
+        "- π* = 10 %, n_a = 12 : r̄_α = 1.277898 % ; F(r̄_α) = sans objet ; 37 itérations ; "
+        "racines [sans objet, sans objet] % ; pôles [sans objet] % ; Δϱ = sans objet"]
+
+
+def test_invariance_a_reference_sous_normale_motif_debordement(stationnaire, section_superneutralite, monkeypatch):
+    """#285, injection B : V_H/(n_a YD^HS) = 5e-324 à π* = 2 % ; étendue et référence finies, seul le rapport déborde :
+    motif propre. La référence et les étendues, finies, restent publiées."""
+    _injecter(stationnaire, monkeypatch, {0.02}, allocations={_Q: 5e-324})
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    assert _ligne(lignes, "- invariance exacte") == (
+        "- invariance exacte (écart relatif max − min, seuil 1e-12) : V_H/(n_a YD^HS) sans objet : "
+        "sans objet (débordement du rapport, étendue et référence finies)")
+    assert stationnaire.SANS_OBJET_RAPPORT_DEBORDE == _DEBORDEMENT
+    assert "; V_H/(n_a YD^HS) 4.94065646e-324 ;" in _ligne(lignes, "- allocations (α) à π* = 2 % :")
+    lignes_zeta = [l for l in lignes if l.startswith("  - ζ = ")]
+    assert len(lignes_zeta) == 3 and all("; V_H/(n_a YD^HS) 110.000000 ;" in l for l in lignes_zeta)
+
+
+def _q(valeur):
+    return {"allocations": {_Q: valeur}}
+
+
+_INVARIANCE = "- invariance exacte"
+_INVARIANCE_SANS_OBJET = ": V_H/(n_a YD^HS) sans objet : "
+
+
+# Cas C et signes « + » : injections successives (points, valeurs injectées), puis (début de ligne, fin ou fragment
+# attendu).
+@pytest.mark.parametrize("injections, attendus", [
+    pytest.param([({0.0, 0.10}, {"champs": {"r_alpha": math.inf},
+                                 "allocations": dict.fromkeys(("C/PIB", "I^vol/y", "tu", _Q, "G/PIB"), math.inf)})],
+                 [("- π* = 0 %", " : r̄_α = sans objet ; "),
+                  ("- n_a = 4 ", " : r̄_α = sans objet | 1.000000 % | sans objet ; Δr̄_α = sans objet"),
+                  ("- verdict : ", " : sans objet ; seuil 0.1 point : " + _NON_FINIE),
+                  ("- écart entre les bornes", " : sans objet ; écart maximal sur le profil : sans objet ; "),
+                  (_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="inf-a-0-et-10"),
+    pytest.param([({0.03}, {"champs": {"r_alpha": math.nan}})],
+                 [("- π* = 3 %", " : r̄_α = sans objet ; "),
+                  ("- écart entre les bornes", " : +0.007950 point ; écart maximal sur le profil : sans objet ; "
+                                               "marche de 2 à 3 % : sans objet"),
+                  ("- verdict : ", " : 0.277898 point ; seuil 0.1 point : non tenu (défaut connu, #80)")],
+                 id="r_alpha-nan-a-3"),
+    pytest.param([({0.10}, {"allocations": {"C/PIB": math.nan}, "zetas": {8.0}})],
+                 [("- verdict des allocations", " : C/PIB sans objet ; I^vol/y 0.341132 ; tu 2.003318 ; "
+                                                "seuil 0.1 point : " + _NON_FINIE),
+                  ("  - ζ = 4 (", "; C/PIB 0.624231 ;"), ("  - ζ = 8 (", "; C/PIB sans objet ;")],
+                 id="C_PIB-nan-a-zeta-8-et-10"),
+    pytest.param([({0.02}, _q(0.0))], [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NULLE)], id="Q-zero-a-2"),
+    pytest.param([({0.02}, _q(-0.0))], [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NULLE)], id="Q-moins-zero-a-2"),
+    pytest.param([({0.02}, _q(-5e-324))], [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _DEBORDEMENT)],
+                 id="Q-moins-sous-normale-a-2"),
+    pytest.param([({0.0, 0.02, 0.10}, _q(5e-324))], [(_INVARIANCE, " : V_H/(n_a YD^HS) 0 : tenue")],
+                 id="Q-sous-normale-partout"),
+    pytest.param([({0.02}, _q(0.0)), ({0.10}, _q(math.nan))],
+                 [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="Q-zero-a-2-nan-a-10"),
+    pytest.param([({0.02}, _q(5e-324)), ({0.10}, _q(math.nan))],
+                 [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="Q-sous-normale-a-2-nan-a-10"),
+    pytest.param([({0.02}, _q(5e-324)), ({0.10}, _q(math.inf))],
+                 [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="Q-sous-normale-a-2-inf-a-10"),
+    pytest.param([({0.02}, _q(math.nan))], [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="Q-nan-a-2"),
+    pytest.param([({0.0}, _q(-1.7e308)), ({0.10}, _q(1.7e308))],
+                 [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _NON_FINIE)], id="Q-etendue-infinie"),
+    pytest.param([({0.10}, {"allocations": {"C/PIB": 1e307}})],  # 100 x déborde, x fini : verdict jugé sur x
+                 [("- verdict des allocations", " : C/PIB sans objet ; I^vol/y 0.341132 ; tu 2.003318 ; "
+                                                "seuil 0.1 point : non tenu (défaut connu, #80)"),
+                  ("  - ζ = 2 (", "; C/PIB sans objet ;"), ("  - ζ = 8 (", "; C/PIB sans objet ;")],
+                 id="C_PIB-1e307-a-10"),
+    # Étendue non finie d'une allocation hors de l'invariance : sans effet sur le motif de celle-ci.
+    pytest.param([({0.02}, _q(5e-324)), ({0.10}, {"allocations": {"C/PIB": math.nan}})],
+                 [(_INVARIANCE, _INVARIANCE_SANS_OBJET + _DEBORDEMENT),
+                  ("- verdict des allocations", " : " + _NON_FINIE)], id="Q-sous-normale-a-2-C_PIB-nan-a-10"),
+    pytest.param([({0.02}, {"champs": {"r_alpha": 0.01}}), ({0.03}, {"champs": {"r_alpha": 0.0125}})],
+                 [("- écart entre les bornes", " ; marche de 2 à 3 % : +0.250000 point")], id="marche-positive"),
+    pytest.param([({0.02}, {"champs": {"F": 0.0}}), ({0.10}, {"champs": {"F": 2.5e-10}})],
+                 [("- π* = 2 %", " ; F(r̄_α) = +0.000e+00 ; "), ("- π* = 10 %", " ; F(r̄_α) = +2.500e-10 ; ")],
+                 id="F-nul-et-positif"),
+    pytest.param([({0.0}, {"champs": {"r_alpha": -0.0}})], [("- π* = 0 %", " : r̄_α = -0.000000 % ; ")],
+                 id="r_alpha-moins-zero-a-0"),
+])
+def test_section_sans_nan_ni_inf(stationnaire, section_superneutralite, monkeypatch, injections, attendus):
+    """#285, cas C : aucune ligne de la section ne porte « nan » ni « inf », et chaque motif ou verdict est l'attendu.
+    Un motif « sans objet (…) » ou un verdict clôt sa ligne."""
+    for points, valeurs in injections:
+        _injecter(stationnaire, monkeypatch, points, **valeurs)
+    lignes = section_superneutralite()
+    assert _lignes_fautives(lignes) == []
+    for debut, attendu in attendus:
+        ligne = _ligne(lignes, debut)
+        assert attendu in ligne if attendu.endswith(("; ", " ;")) else ligne.endswith(attendu), ligne
+
+
+@pytest.mark.parametrize("references, etendues, motif", [
+    ((0.0, 5e-324), (1.0, math.nan), _NON_FINIE), ((0.0, 5e-324), (1.0, 1.0), _NULLE),
+    ((5e-324, 0.0), (1.0, 1.0), _NULLE), ((5e-324, -5e-324), (1.0, 1.0), _DEBORDEMENT)],
+    ids=["une-etendue-non-finie", "nulle-puis-sous-normale", "sous-normale-puis-nulle", "sous-normales"])
+def test_priorite_entre_motifs_d_invariance(stationnaire, section_superneutralite, references, etendues, motif):
+    """#285 : priorité entre motifs quand plusieurs allocations invariantes ont un rapport non fini : une étendue non
+    finie, puis une référence nulle, puis le débordement. Le script n'a qu'une allocation invariante : la seconde
+    (G/PIB) est ajoutée aux données publiées."""
+    quantites = (_Q, "G/PIB")
+
+    def retouche(sn):
+        a2 = sn["alpha"][0.02]
+        return {**sn, "allocations": {**sn["allocations"], **dict(zip(quantites, etendues))},
+                "alpha": {**sn["alpha"], 0.02: {**a2, "allocations": {**a2["allocations"],
+                                                                      **dict(zip(quantites, references))}}},
+                "invariance": {q: stationnaire._rapport(e, abs(ref))
+                               for q, e, ref in zip(quantites, etendues, references)}}
+
+    ligne = _ligne(section_superneutralite(retouche), _INVARIANCE)
+    assert ligne.endswith(" : V_H/(n_a YD^HS) sans objet ; G/PIB sans objet : " + motif), ligne
 
 
 def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):

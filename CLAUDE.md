@@ -142,7 +142,7 @@ Huit sous-agents de projet (`.claude/agents/` ; douze fiches : `architect`, `mac
 
 **Routage du modèle et de l'effort** (`docs/agents/routage.md`, ADR 0006) :
 - `architect`, `macro`, `monnaie` et `jeu` ont deux fiches au même corps : base (Opus, `medium`, routine) et `-approfondi` (Opus, `high`, jugement), générée par `bash .claude/outils/fiches_jumelles.sh` et contrôlée par la CI — ne jamais modifier une fiche `-approfondi` à la main ; la session choisit selon la matrice du § 3 ;
-- `model: "fable"` seulement dans les cas du § 4.1 (échec documenté d'Opus `high`, désaccord entre agents, rédaction d'un ADR d'architecture) ou sur accord du mainteneur ;
+- `model: "fable"` seulement dans les cas du § 4.1 (échec documenté d'Opus `high`, désaccord entre agents, sauf entre relecteurs d'une revue de version, rédaction d'un ADR d'architecture) ou sur accord du mainteneur ;
 - plafonds (§ 5.2) : par question, au plus une relance ciblée, une hausse d'effort et une consultation Fable ; trois consultations Fable par branche, ADR compris, sans nouvel accord ; au-delà, arrêt et compte rendu au mainteneur ; un modèle indisponible arrête le circuit (aucun remplacement silencieux) ;
 - les agents signalent les critères rencontrés dans leur bloc « Retour » sans décider de leur escalade ; la session note chaque escalade, relance ou arrêt d'une ligne dans la PR (hors branche : `docs/feuille-de-route.md`, « Escalades, relances et arrêts hors branche »).
 
@@ -169,7 +169,7 @@ Un constat bloquant ou majeur d'un vérificateur renvoie à l'étape de réalisa
 
 **Règle 9 — un seul passage de `docwriter` par branche** : `docwriter` intervient une fois, en fin de branche, sur l'état final du code, avec **un commit `docs:` par issue** ; `coder` ne modifie pas la spécification et liste dans chaque commit proposé la **surface d'impact documentaire** (sections, tableaux, décomptes, fonctions citées), dont `docwriter` part ; l'expert pilote valide le diff de la spécification une fois, en fin de branche. Exceptions : commit `docs:` préparatoire qui protège la suite, branche où le document porte la décision et précède le code (spécification d'un bloc au jalon J1), écart de concordance qui ferait échouer la CI (commit `docs:` minimal, aussitôt).
 
-**Règle 10 — audit léger en cours, revue finale complète avant la sortie du brouillon** : pendant l'implémentation, `audit` (et `app-review`) se limitent au diff et aux fonctions touchées avec leurs appelants et appelés ; avant la sortie du brouillon, revue finale complète du `git diff main...HEAD` entier (fonctions touchées avec appelants et appelés, batteries complètes, scénarios adverses, cohérence code ↔ tests ↔ documentation) par les vérificateurs que désignent les déclencheurs, plus `/code-review` ; toute correction postérieure est revue à son tour, sur son diff ; le handoff de fin de branche vient ensuite, en dernier commit (« Git et GitHub »). La relecture intégrale hors diff est réservée aux jalons de livraison.
+**Règle 10 — audit léger en cours, revue finale complète avant la sortie du brouillon** : pendant l'implémentation, `audit` (et `app-review`) se limitent au diff et aux fonctions touchées avec leurs appelants et appelés ; avant la sortie du brouillon, revue finale complète du `git diff main...HEAD` entier (fonctions touchées avec appelants et appelés, batteries complètes, scénarios adverses, cohérence code ↔ tests ↔ documentation) par les vérificateurs que désignent les déclencheurs, plus `/code-review` ; toute correction postérieure est revue à son tour, sur son diff ; le handoff de fin de branche vient ensuite, en dernier commit (« Git et GitHub »). La relecture intégrale hors diff est réservée aux jalons de livraison. Sur une branche de revue de version, la revue finale complète porte sur ce qui suit l'audit de version (`docs/agents/revue-de-version.md`, étape 9).
 
 **Revues périodiques**, hors de tout changement :
 - `architect` : point d'étape et feuille de route, après chaque série de PR fusionnées ;
@@ -177,12 +177,20 @@ Un constat bloquant ou majeur d'un vérificateur renvoie à l'étape de réalisa
 - `jeu` : revue de jouabilité avant chaque démonstration ;
 - `app-review` et `docwriter` : relecture intégrale avant démonstration ou livraison.
 
+Pour une version relue, la revue de version tient lieu de la revue de fond de `macro` et `monnaie` et de la relecture intégrale d'`app-review`.
+
+**Revue de version** (ADR 0020, repris du dépôt modèle) — dans un projet qui déclare des versions (`docs/feuille-de-route.md`, « Versions »), la branche de travail qui suit la dernière branche d'une version est sa **revue de version**, ouverte sur commande du mainteneur ; la version suivante ne se cadre qu'après sa clôture. Son périmètre est fait des corrections que le mainteneur retient en séance. Avant d'ouvrir, de mener ou de clore une revue de version, suivre `docs/agents/revue-de-version.md`.
+- **Déroulé** : inventaire des décisions structurantes de la version, quel qu'en soit l'auteur (`coder` en effort `high`, et `macro-approfondi`, `monnaie-approfondi`, `jeu-approfondi`) ; relecture de fond par ces trois experts et `architect-approfondi` en effort `xhigh`, sur Opus, **Fable étant proposé au mainteneur à chaque revue** (une réponse pour toute la relecture de fond, hors plafond) ; première séance, puis corrections de fond ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable, et `app-review` si le projet a une interface ; seconde séance, puis corrections.
+- **Chaque constat de version — défaut, ou décision à reconfirmer — est soumis au mainteneur par sa propre question**, expliquée simplement, avec ses solutions et une recommandation.
+- Si les défauts, ou les corrections retenues, dépassent les seuils fixés par ce document, la session propose un plan de correction, suivi d'une nouvelle revue de version.
+- Ce document est celui du modèle : les correspondances avec les agents d'ici (`expert-approfondi`, `coder-approfondi`, § 10 du routage) sont en tête de l'ADR 0020.
+
 ## Décisions et vocabulaire
 
 - **ADR** (`docs/adr/NNNN-titre-court.md`, gabarit `docs/adr/0000-gabarit.md`) : toute décision d'architecture ou d'organisation, et toute piste rejetée pour une raison qu'un futur relecteur devrait connaître. Rédigés par `architect` ; une décision du mainteneur y est datée. Une proposition qui contredit un ADR le signale explicitement et dit pourquoi le rouvrir.
 - **Fiches comparatives** (`docs/blocs/`) : une par bloc de la spécification ; options, mesures, avis, puis décision du mainteneur. Elles restent la trace de l'origine de chaque équation.
 - **`CONTEXT.md`** : glossaire du domaine et de l'organisation.
-- **`docs/feuille-de-route.md`** : périmètre de la branche de travail en cours et des suivantes, jalons, décisions du mainteneur numérotées (M1, M2…).
+- **`docs/feuille-de-route.md`** : périmètre de la branche de travail en cours et des suivantes, jalons, décisions du mainteneur numérotées (M1, M2…), versions du projet quand il en déclare.
 
 ## Agent skills
 

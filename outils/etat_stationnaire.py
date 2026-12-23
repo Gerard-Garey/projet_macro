@@ -3060,12 +3060,26 @@ def _titre_nu(nu: float) -> str:
 
 SANS_OBJET_NON_FINI = "sans objet (valeur non finie)"  # verdict du rendu sur une mesure non finie (#188)
 SANS_OBJET_REFERENCE_NULLE = "sans objet (allocation de référence nulle à π* = 2 %)"  # invariance (#206)
+SANS_OBJET_RAPPORT_DEBORDE = "sans objet (débordement du rapport, étendue et référence finies)"  # invariance (#285)
 
 
-def _point_ou_sans_objet(x: float) -> str:
-    """Étendue publiée en point à six décimales ; « sans objet » si elle n'est pas finie (#205 : `_etendue` rend NaN
-    dès qu'une valeur ne l'est pas, #188). Sur une valeur finie, identique à `f"{100 * x:.6f}"`."""
-    return f"{100 * x:.6f}" if math.isfinite(x) else "sans objet"
+def _fini_ou_sans_objet(x: float, forme: str, unite: str = "") -> str:
+    """Nombre au format `forme`, suivi de son unité ; « sans objet », sans signe ni unité, s'il n'est pas fini (#285).
+    `x` est le nombre imprimé, facteur d'échelle compris : 100 x peut déborder quand x est fini."""
+    return f"{x:{forme}}{unite}" if math.isfinite(x) else "sans objet"
+
+
+def _point_ou_sans_objet(x: float, unite: str = "", signe: str = "") -> str:
+    """Fraction publiée en point (ou en %) à six décimales, `signe` valant « + » pour un écart signé ; « sans objet »
+    si 100 x n'est pas fini (#205, #285 : `_etendue` rend NaN dès qu'une valeur ne l'est pas, #188). Sinon, identique à
+    `f"{100 * x:.6f}"`, suivi de l'unité."""
+    return _fini_ou_sans_objet(100 * x, f"{signe}.6f", unite)
+
+
+def _liste_en_pourcent(valeurs) -> str:
+    """Liste de fractions publiée en %, arrondie à six décimales comme `str` d'une liste ; chaque élément non fini se
+    lit « sans objet », sans guillemets (#285)."""
+    return "[" + ", ".join(_fini_ou_sans_objet(round(100 * x, 6), "") for x in valeurs) + "]"
 
 
 def _verdict_seuil(valeurs, seuil: float, tenu: str = "tenu", non_tenu: str = "non tenu (défaut connu, #80)") -> str:
@@ -3193,42 +3207,46 @@ def afficher(r: dict[str, object], sortie=None) -> None:
         p(f"- {gr.ident} — {gr.definition} [{gr.unite} ; dénominateur : {gr.denominateur} ; fenêtre : "
           f"{gr.fenetre} ; {gr.source}]")
     for pi, a in sn["alpha"].items():
-        p(f"- π* = {_f(100 * pi)} %, n_a = 12 : r̄_α = {100 * a['r_alpha']:.6f} % ; F(r̄_α) = {a['F']:+.3e} ; "
-          f"{a['iterations']} itérations ; racines {[round(100 * x, 6) for x in a['racines']]} % ; "
-          f"pôles {[round(100 * x, 6) for x in a['poles']]} % ; Δϱ = {100 * a['d_rho']:+.6f} point")
+        p(f"- π* = {_f(100 * pi)} %, n_a = 12 : r̄_α = {_point_ou_sans_objet(a['r_alpha'], ' %')} ; "
+          f"F(r̄_α) = {_fini_ou_sans_objet(a['F'], '+.3e')} ; "
+          f"{a['iterations']} itérations ; racines {_liste_en_pourcent(a['racines'])} % ; "
+          f"pôles {_liste_en_pourcent(a['poles'])} % ; Δϱ = {_point_ou_sans_objet(a['d_rho'], ' point', '+')}")
     for n, d in sn["alpha_n_a"].items():
-        p(f"- n_a = {n} : r̄_α = " + " | ".join(f"{100 * d[pi]['r_alpha']:.6f} %" for pi in POINTS_PI)
-          + f" ; Δr̄_α = {100 * sn['delta_r_alpha_n_a'][n]:.6f} point")
+        p(f"- n_a = {n} : r̄_α = " + " | ".join(_point_ou_sans_objet(d[pi]["r_alpha"], " %") for pi in POINTS_PI)
+          + f" ; Δr̄_α = {_point_ou_sans_objet(sn['delta_r_alpha_n_a'][n], ' point')}")
     p(f"- verdict : Δr̄_α = max − min sur {{0 ; 2 ; 10 %}}, n_a = 12, ν_G = {_f(nu_mesure)} (identique bit à bit à "
       "ν_G = 1, C59) : "
-      f"{100 * sn['delta_r_alpha']:.6f} point ; "
+      f"{_point_ou_sans_objet(sn['delta_r_alpha'], ' point')} ; "
       f"seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : "
       f"{_verdict_seuil([sn['delta_r_alpha']], SEUIL_SUPERNEUTRALITE)}")
-    p(f"- écart entre les bornes r̄_α(10 %) − r̄_α(0) : {100 * sn['ecart_bornes']:+.6f} point ; écart maximal sur le "
-      f"profil : {100 * sn['ecart_profil']:.6f} point ; marche de 2 à 3 % : {100 * sn['marche_2_3']:+.6f} point")
+    p(f"- écart entre les bornes r̄_α(10 %) − r̄_α(0) : {_point_ou_sans_objet(sn['ecart_bornes'], ' point', '+')} ; "
+      f"écart maximal sur le profil : {_point_ou_sans_objet(sn['ecart_profil'], ' point')} ; "
+      f"marche de 2 à 3 % : {_point_ou_sans_objet(sn['marche_2_3'], ' point', '+')}")
     al = sn["allocations"]
     for pi, a in sn["alpha"].items():
         p(f"- allocations (α) à π* = {_f(100 * pi)} % : " + " ; ".join(
-            f"{q} {_f(a['allocations'][q], 9)}" for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES
-            + ALLOCATIONS_MESUREES))
+            f"{q} {_fini_ou_sans_objet(a['allocations'][q], '.9g')}"
+            for q in ALLOCATIONS_VERDICT + ALLOCATIONS_INVARIANTES + ALLOCATIONS_MESUREES))
     verdict = _verdict_seuil((al[q] for q in ALLOCATIONS_VERDICT), SEUIL_SUPERNEUTRALITE)
     invariance = _verdict_seuil(sn["invariance"].values(), TOL_INVARIANCE, "tenue", "NON TENUE")
     sans_objet = [q for q, v in sn["invariance"].items() if not math.isfinite(v)]
-    if sans_objet and all(sn["alpha"][0.02]["allocations"][q] == 0 and math.isfinite(sn["allocations"][q])
-                          for q in sans_objet):
-        # Motif propre (#206), si l'étendue est finie : elle est NaN dès qu'une valeur du triplet ne l'est pas (#188),
-        # et garde alors « valeur non finie ». Sous-normale : rapport infini, non finie.
-        invariance = SANS_OBJET_REFERENCE_NULLE
+    if sans_objet:  # priorité entre motifs : valeur non finie (#188), référence nulle (#206), débordement (#285)
+        if not all(math.isfinite(al[q]) for q in sans_objet):
+            invariance = SANS_OBJET_NON_FINI
+        elif any(sn["alpha"][0.02]["allocations"][q] == 0 for q in sans_objet):
+            invariance = SANS_OBJET_REFERENCE_NULLE
+        else:  # étendue finie, référence finie non nulle : seul le rapport déborde
+            invariance = SANS_OBJET_RAPPORT_DEBORDE
     p("- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
-        f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_VERDICT)
+        f"{q} {_point_ou_sans_objet(al[q])}" for q in ALLOCATIONS_VERDICT)
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
     p("- invariance exacte (écart relatif max − min, seuil " + f"{TOL_INVARIANCE:g}) : " + " ; ".join(
-        f"{q} {_f(v, 3)}" for q, v in sn["invariance"].items()) + f" : {invariance}")
+        f"{q} {_fini_ou_sans_objet(v, '.3g')}" for q, v in sn["invariance"].items()) + f" : {invariance}")
     p("- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
-        f"{q} {100 * al[q]:.6f}" for q in ALLOCATIONS_MESUREES))
+        f"{q} {_point_ou_sans_objet(al[q])}" for q in ALLOCATIONS_MESUREES))
     p("- lecture (β) (r̄ = 1 % à chaque π*, mesure sans verdict) : "
-      f"écart de θ_G {100 * sn['beta_theta_G']:.6f} point ; "
-      + " ; ".join(f"{q} {100 * v:.6f}" for q, v in sn["beta_allocations"].items()))
+      f"écart de θ_G {_point_ou_sans_objet(sn['beta_theta_G'], ' point')} ; "
+      + " ; ".join(f"{q} {_point_ou_sans_objet(v)}" for q, v in sn["beta_allocations"].items()))
     p(f"- sensibilité à ζ (mesure, décision de `macro`) : verdict jugé à ζ = {_f(base.zeta)} ; étendue max − min sur "
       "{0 ; 2 ; 10 %}, n_a = 12, ν_G = " + _f(nu_mesure) + ", en point, sur ζ ∈ {"
       + " ; ".join(_f(z) for z in ZETA_PLAGE) + "} (calibration indicative ; table T1) et à ζ = "
