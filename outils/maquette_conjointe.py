@@ -1283,22 +1283,41 @@ def parametres_18(nom: str, valeur: float, f_ti: float):
     return par
 
 
-def seuil_18(nom: str, taux: str, f_ti: float, regime: str, iterations: int = ITERATIONS_SEUIL_18) -> float:
-    """Valeur de `nom` où la lecture (c) du levier (`LEVIER_18`) passe 1 sur `INTERVALLES_18`, par `frontiere`."""
-    return frontiere(lambda x: lectures(parametres_18(nom, x, f_ti), regime, taux, LEVIER_18).rayon_c,
-                     *INTERVALLES_18[nom], iterations)
+def rayon_18(nom: str, taux: str, f_ti: float, regime: str) -> Callable[[float], float]:
+    """Lecture (c) du levier (`LEVIER_18`) au socle, en fonction de la valeur de `nom`."""
+    return lambda x: lectures(parametres_18(nom, x, f_ti), regime, taux, LEVIER_18).rayon_c
+
+
+def seuil_18(nom: str, taux: str, f_ti: float, regime: str, iterations: int = ITERATIONS_SEUIL_18) -> float | None:
+    """Valeur de `nom` où `rayon_18` passe 1 sur `INTERVALLES_18`, par `frontiere`.
+
+    Sans objet (None) si le rayon, fini, reste d'un seul côté de 1, stable ou instable, aux deux bornes et aux points
+    intérieurs de `_points_interieurs` : une recalibration a fait disparaître le seuil. À la différence de
+    `frontiere_ou_aucune`, instable partout n'est pas une erreur : le verdict (stable ou explosif) est lu dans les
+    plages de rayons, et la cause le dit. Deux bornes du même côté avec un passage à l'intérieur restent refusées par
+    `frontiere`. Les bornes, évaluées d'abord, suffisent quand elles encadrent 1 : aucun point intérieur n'est calculé."""
+    rayon, (bas, haut) = rayon_18(nom, taux, f_ti, regime), INTERVALLES_18[nom]
+    points = [bas, haut] + _points_interieurs(bas, haut)
+    if all(rayon(x) < 1 for x in points) or all(1 < rayon(x) < math.inf for x in points):
+        return None
+    return frontiere(rayon, bas, haut, iterations)
 
 
 @lru_cache(maxsize=None)
-def seuils_18() -> dict[str, float]:
-    """Seuils de `SEUILS_18`, par identifiant."""
+def seuils_18() -> dict[str, float | None]:
+    """Seuils de `SEUILS_18`, par identifiant ; None si le seuil a disparu (`seuil_18`).
+
+    Chaque borne d'une plage est jugée seule, dans sa configuration : si une seule disparaît, elle est « sans objet » et
+    l'autre garde sa mesure et son verdict. Aucune autre configuration ne la remplace : la plage publiée est alors à
+    réexaminer, ce que signale le chiffre sans objet."""
     return {ident: seuil_18(*configuration) for ident, configuration in SEUILS_18.items()}
 
 
 def cas_seuils_18() -> tuple[tuple[str, object, str, str, str, str], ...]:
-    """Cartes aux seuils de `seuils_18`, au format de `cas_controles`."""
-    return tuple((f"instabilité 18, {ident}", parametres_18(nom, seuils_18()[ident], f_ti), regime, taux, LEVIER_18,
-                  "regle") for ident, (nom, taux, f_ti, regime) in SEUILS_18.items())
+    """Cartes aux seuils de `seuils_18`, au format de `cas_controles` ; aucune carte pour un seuil disparu (None)."""
+    seuils = seuils_18()
+    return tuple((f"instabilité 18, {ident}", parametres_18(nom, seuils[ident], f_ti), regime, taux, LEVIER_18,
+                  "regle") for ident, (nom, taux, f_ti, regime) in SEUILS_18.items() if seuils[ident] is not None)
 
 
 def calculs_18() -> dict[str, Callable[[], float | None]]:
@@ -1560,14 +1579,19 @@ def _virgule(x: float) -> str:
 
 
 def _cause_sans_frontiere(configuration: str, rayon_de, bas: float, haut: float):
-    """Cause mesurée d'une frontière sans objet (`frontiere_ou_aucune`) dans la configuration balayée : rayon sous 1
-    aux deux bornes et aux points intérieurs de l'échantillon ; None si un point de l'échantillon ne l'est pas."""
+    """Cause mesurée d'une frontière sans objet (`frontiere_ou_aucune`, `seuil_18`) dans la configuration balayée : rayon
+    sous 1, ou fini et au-dessus de 1 (`seuil_18` seul), aux deux bornes et aux points intérieurs de l'échantillon ;
+    None si l'échantillon n'est pas d'un seul côté de 1."""
     def cause():
         rayons = [rayon_de(x) for x in [bas] + _points_interieurs(bas, haut) + [haut]]
-        if not max(rayons) < 1:
+        if all(r < 1 for r in rayons):
+            cote, extreme = "sous 1", f"au plus {_f(max(rayons))}"
+        elif all(1 < r < math.inf for r in rayons):
+            cote, extreme = "au-dessus de 1", f"au moins {_f(min(rayons))}"
+        else:
             return None
-        return (f"{configuration} : rayon sous 1 aux {len(rayons)} points de [{_virgule(bas)} ; {_virgule(haut)}] "
-                f"(au plus {_f(max(rayons))}), frontière disparue ; un passage double entre deux points voisins "
+        return (f"{configuration} : rayon {cote} aux {len(rayons)} points de [{_virgule(bas)} ; {_virgule(haut)}] "
+                f"({extreme}), frontière disparue ; un passage double entre deux points voisins "
                 "reste hors de portée de la grille (#172, point 5)")
     return cause
 
@@ -2034,8 +2058,14 @@ def releve() -> list[Chiffre]:
             ("seuil.lambda_w", ("0,62", "0,82"), "frontière", f"λ_w {seuil}, règle et taux exogène"),
             ("seuil.lambda_H", ("0,22", "0,23"), "frontière", f"λ_H {seuil}, taux exogène")):
         for quel, pub in zip(("min", "max"), pubs):
+            cause = None
+            if f"{ident}.{quel}" in SEUILS_18:
+                nom, taux, f_ti, regime = SEUILS_18[f"{ident}.{quel}"]
+                cause = _cause_sans_frontiere(f"{nom.replace('lambda', 'λ')}, levier p̂ K^vol d'ouverture au socle, "
+                                              f"taux {taux}, λ_ti ×{f_ti:g}, régime de {regime}",
+                                              rayon_18(nom, taux, f_ti, regime), *INTERVALLES_18[nom])
             ajouter(f"instabilite18.{ident}.{quel}", pub, nature, "socle", hypothese, c18[f"{ident}.{quel}"],
-                    motif=" à ".join(pubs), ou=tab18 + ecartees + fiche6)
+                    motif=" à ".join(pubs), ou=tab18 + ecartees + fiche6, cause=cause)
     # Trois chiffres de la fiche, § 3.N, à sa calibration indicative, non reproduits : valeurs d'origine (#168), citées
     # par la spécification à côté de leur remesure dans les mêmes conditions.
     for ident, pub, motif, pub_origine, motif_origine, quoi in (
@@ -2381,7 +2411,7 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:ecartees", "0,02"): "entrée : λ_ti de la table",
     ("sec:ecartees", "0,04"): "entrée : λ_ti ×2",
     ("sec:ecartees", "3,4"): "plus grand écart entre les deux écritures des variantes de F (3,4e−9), non une valeur "
-                             "propre ; mesuré par `tests/unitaires/test_concordance_maquettes.py`",
+                             "propre ; borné par `tests/unitaires/test_concordance_maquettes.py`",
     ("sec:finances_publiques-impots", "0,2810607"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 8, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-impots", "0,5621213"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-impots", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
