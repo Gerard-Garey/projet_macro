@@ -78,7 +78,7 @@ uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]
 
 Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1, sauf le refus de la mesure d'une valeur de la lecture D, publié sur sa ligne (« non concluant », valeur non reproduite) sans effet sur le code ni sur les verdicts) ; sans `--strict`, toujours 0. Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
 
-Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre ; issue #66) :
+Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre cité par la fiche ou par la spécification ; lignes « socle » des variantes mesurées sans valeur de la fiche, « — » en publié, écart et concordance ; issues #66 et #280) :
 
 ```bash
 uv run python outils/contre_epreuve_financement.py [--json FICHIER] [--chrono]
