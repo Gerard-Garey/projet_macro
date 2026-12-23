@@ -51,7 +51,6 @@ Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te
 - **clôture** (étape 9) : tu reportes les décisions des séances dans la feuille de route (M-n), tu consignes par un ADR ou une décision M-n les décisions structurantes confirmées que l'inventaire donnait écrites « nulle part », tu annotes ou remplaces les ADR des décisions renversées, et tu notes l'état de la version ;
 - **plan de correction** : une issue par correction retenue, des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et une nouvelle revue de version en dernier.
 
-
 ## Architecture
 
 Raisonne avec le vocabulaire de `codebase-design` (skill du plugin `mattpocock-skills`, installé par le hook `SessionStart` ; tu n'as pas l'outil `Skill`, mais `Glob` sur `**/codebase-design/SKILL.md` en donne le chemin) : module, interface, implémentation, profondeur, seam, adapter, levier, localité ; applique le test de suppression. Les invariants de `CLAUDE.md`, « Architecture », ne se discutent pas sans ADR.
