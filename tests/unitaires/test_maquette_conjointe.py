@@ -285,6 +285,72 @@ def releve_affiche(maquette):
     return r, sortie.getvalue()
 
 
+def test_sortie_sans_numero_de_ligne(maquette, releve_affiche, monkeypatch, tmp_path):
+    """#189 : une ligne ajoutée en tête d'une copie de la spécification et de chaque fiche relevée ne change pas la
+    sortie par défaut ; `--lignes` rend les numéros, tous décalés d'une ligne (témoin que la copie est lue)."""
+    r, texte = releve_affiche
+    source = maquette.SPEC
+    for chemin in [source] + [RACINE / f for f in maquette.lire_fiches()]:
+        copie = tmp_path / chemin.relative_to(RACINE)
+        copie.parent.mkdir(parents=True, exist_ok=True)
+        copie.write_text("\n" + chemin.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(maquette, "SPEC", tmp_path / source.relative_to(RACINE))
+    monkeypatch.setattr(maquette, "RACINE", tmp_path)
+    decale = maquette.calculer()
+    sortie = io.StringIO()
+    maquette.afficher(decale, sortie)
+    assert sortie.getvalue() == texte
+    plus_un = lambda x: [n + 1 for n in x["lignes"]] + [  # noqa: E731
+        f"{f}:{int(n) + 1}" for f, n in (y.rsplit(":", 1) for y in x["lignes_fiches"])]
+    assert [x["lignes"] + x["lignes_fiches"] for x in decale["releve"]] == [plus_un(x) for x in r["releve"]]
+    numeros = io.StringIO()
+    maquette.afficher(decale, numeros, numeros=True)
+    lignes = {l.split()[0]: l for l in numeros.getvalue().splitlines() if l.strip()}
+    for x in r["releve"]:
+        assert ", ".join(map(str, plus_un(x))) in lignes[x["ident"]], x["ident"]
+
+
+def test_option_lignes_de_la_ligne_de_commande(maquette, releve_affiche, monkeypatch, capsys):
+    """#189 : `main` rend les repères sans option et les numéros de ligne avec `--lignes`."""
+    r, texte = releve_affiche
+    monkeypatch.setattr(maquette, "calculer", lambda: r)
+    numeros = io.StringIO()
+    maquette.afficher(r, numeros, numeros=True)
+    assert numeros.getvalue() != texte
+    for arguments, attendu in (([], texte), (["--lignes"], numeros.getvalue())):
+        assert maquette.main(arguments) == 0
+        assert capsys.readouterr().out == attendu, arguments
+
+
+def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
+    """#189 : chaque ligne relevée a un repère propre, le rang d'un label suivant l'ordre du texte ; un label, un
+    paragraphe ou une ligne de fiche introuvable, ou un paragraphe trouvé deux fois, est une erreur, jamais un repère
+    vide ou ambigu."""
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    reperes = maquette.reperes_paragraphes() + maquette.reperes_fiches()
+    assert len(set(reperes)) == len(reperes) == len(maquette.PARAGRAPHES) + len(maquette.LIGNES_FICHES)
+    assert {"sec:prix-conditions[1]", "sec:prix-conditions[2]", "sec:menages-conditions"} <= set(reperes)
+    places = {}
+    for label, num in maquette.lignes_paragraphes(lignes):
+        places.setdefault(label, []).append(num)
+    assert all(nums == sorted(set(nums)) for nums in places.values())
+    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.02"]
+    x = maquette.evaluer(c, lignes, fiches)
+    assert len(x["reperes"]) == len(x["lignes"]) + len(x["lignes_fiches"]) > 0
+    for num in (n for nums in places.values() for n in nums):
+        with pytest.raises(LookupError, match="paragraphe introuvable"):
+            maquette.evaluer(c, lignes[:num - 1] + [""] + lignes[num:], fiches)
+        with pytest.raises(LookupError, match="non unique"):
+            maquette.evaluer(c, lignes[:num] + [lignes[num - 1]] + lignes[num:], fiches)
+    for label in places:
+        sans = [l.replace(f"\\label{{{label}}}", "") for l in lignes]
+        with pytest.raises(LookupError, match=re.escape(f"label introuvable : {label}")):
+            maquette.evaluer(c, sans, fiches)
+    for f, num in maquette.lignes_fiches(fiches):
+        with pytest.raises(LookupError, match="ligne de fiche introuvable"):
+            maquette.evaluer(c, lignes, fiches | {f: fiches[f][:num - 1] + [""] + fiches[f][num:]})
+
+
 @pytest.mark.parametrize("famille", ["reste"] + [
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
@@ -1371,7 +1437,7 @@ def test_juger_origines(maquette):
     def x(ident, verdict, remesure=0.95, nature="rayon", en_vigueur=None):
         return {"ident": ident, "verdict": verdict, "remesure": remesure, "nature": nature, "ecart": -0.09,
                 "reproduit": verdict == "reproduit", "en_vigueur": en_vigueur, "justification": "valeur d'origine",
-                "publie": "1,0415", "lignes": [], "lignes_fiches": []}
+                "publie": "1,0415", "lignes": [], "lignes_fiches": [], "reperes": []}
     origine = x("o", "origine", en_vigueur="v")
     assert maquette.juger_origines([origine, x("v", "reproduit")])[0]["verdict"] == "origine"
     for jumeaux, defaut in (([], "absent du relevé"), ([x("v", "écart")], "non reproduit (écart : valeur d'origine)"),
