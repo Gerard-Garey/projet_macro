@@ -244,15 +244,18 @@ def spectre(carte: Carte) -> Spectre:
     return Spectre(rayon, lam, periode, demi_vie, ecart_nominal, residu_point_fixe(carte))
 
 
-def frontiere(rayon_de, bas: float, haut: float) -> float:
+def frontiere(rayon_de, bas: float, haut: float, iterations: int = ITERATIONS_BISSECTION) -> float:
     """Valeur du paramètre où le rayon passe 1, par bissection sur [bas ; haut] encadrant (contrôlé)."""
     r_bas, r_haut = rayon_de(bas), rayon_de(haut)
     if not (r_bas - 1) * (r_haut - 1) < 0:
         raise ValueError(f"intervalle non encadrant : rayon {r_bas!r} et {r_haut!r} aux bornes {bas} et {haut}")
     stable_en_bas = r_bas < 1
-    for _ in range(ITERATIONS_BISSECTION):
+    for _ in range(iterations):
         milieu = 0.5 * (bas + haut)
-        if (rayon_de(milieu) < 1) == stable_en_bas:
+        r_milieu = rayon_de(milieu)
+        if not math.isfinite(r_milieu):
+            raise ValueError(f"rayon {r_milieu!r} non fini au point {milieu} de la bissection")
+        if (r_milieu < 1) == stable_en_bas:
             bas = milieu
         else:
             haut = milieu
@@ -1253,6 +1256,92 @@ def variantes_F() -> tuple[dict[str, object], ...]:
                                     carte_socle(par, regime, taux, financement, "regle"))
                             sortie.append(ligne)
     return tuple(sortie)
+
+
+# Instabilité 18 (`tab:instabilites` ; `sec:ecartees`) : mesures des chiffres republiés (#280 ; P617 amendée par P636).
+# Seuils en λ_w et λ_H (par an) où la lecture (c) du levier sur p K^vol passe 1 au socle, dans la seule écriture
+# L^cible = lv*·p̂·K^vol d'ouverture, celle de la fiche. Aucun seuil en ν_H : l'état stationnaire y a une dette
+# publique brute négative, hors domaine (P636). Chaque borne de la plage est mesurée dans la configuration qui
+# l'atteint, (paramètre, taux, facteur de λ_ti, régime) ; un test la compare à toutes les autres, et vérifie que le
+# passage de 1 est unique sur l'intervalle (deux contrôles trop longs pour chaque exécution).
+LEVIER_18 = "levier_pK.p_hat.ouverture"
+INTERVALLES_18 = {"lambda_w": (0.18, 1.0), "lambda_H": (0.1, 0.4)}
+SEUILS_18 = {
+    "seuil.lambda_w.min": ("lambda_w", "exogene", 2.0, "baisse"),
+    "seuil.lambda_w.max": ("lambda_w", "regle", 1.0, "hausse"),
+    "seuil.lambda_H.min": ("lambda_H", "exogene", 1.0, "hausse"),
+    "seuil.lambda_H.max": ("lambda_H", "exogene", 2.0, "baisse"),
+}
+ITERATIONS_SEUIL_18 = 12  # demi-intervalle final : 1,0e−4 sur λ_w, 3,7e−5 sur λ_H ; seuils publiés à deux décimales
+
+
+def parametres_18(nom: str, valeur: float, f_ti: float):
+    """Socle à π̄ = 2 %, λ_ti × `f_ti`, paramètre `nom` à `valeur` ; hors domaine refusé (`es.controler_domaine`)."""
+    par = parametres_socle(0.02)
+    par = replace(par, **{"lambda_ti": par.lambda_ti * f_ti, nom: valeur})
+    es.controler_domaine(par)
+    return par
+
+
+def seuil_18(nom: str, taux: str, f_ti: float, regime: str, iterations: int = ITERATIONS_SEUIL_18) -> float:
+    """Valeur de `nom` où la lecture (c) du levier (`LEVIER_18`) passe 1 sur `INTERVALLES_18`, par `frontiere`."""
+    return frontiere(lambda x: lectures(parametres_18(nom, x, f_ti), regime, taux, LEVIER_18).rayon_c,
+                     *INTERVALLES_18[nom], iterations)
+
+
+@lru_cache(maxsize=None)
+def seuils_18() -> dict[str, float]:
+    """Seuils de `SEUILS_18`, par identifiant."""
+    return {ident: seuil_18(*configuration) for ident, configuration in SEUILS_18.items()}
+
+
+def cas_seuils_18() -> tuple[tuple[str, object, str, str, str, str], ...]:
+    """Cartes aux seuils de `seuils_18`, au format de `cas_controles`."""
+    return tuple((f"instabilité 18, {ident}", parametres_18(nom, seuils_18()[ident], f_ti), regime, taux, LEVIER_18,
+                  "regle") for ident, (nom, taux, f_ti, regime) in SEUILS_18.items())
+
+
+def calculs_18() -> dict[str, Callable[[], float | None]]:
+    """Calcul de chaque chiffre de l'instabilité 18, par identifiant (sans le préfixe `instabilite18.`), sur
+    `variantes_F` et `seuils_18`.
+
+    Plages : λ_ti de base et ×2, deux régimes, les quatre écritures du levier (`LEVIERS_PK`), les deux branches de B6
+    dans « fiche ». « Mêmes conditions » : « fiche », taux exogène, régime de hausse, λ_ti × 2, branche « verse » de B6
+    (dividende bancaire égal à l'argument de B6), celle que mesure la contre-épreuve de #66. `F.fiche` et `F.socle` :
+    mêmes conditions à λ_ti de base ; sur la branche « plancher », F de la fiche vaut 0,999197 et non 0,997904.
+    """
+    leviers, depots = tuple(LEVIERS_PK), ("depots_ventes", LEVIER_PK_DEPOTS_VENTES)
+
+    def choisir(**filtre) -> list[dict[str, object]]:
+        return [x for x in variantes_F() if all(x[cle] in admis for cle, admis in filtre.items())]
+
+    def plage(ident: str, cle: str = "rayon", **filtre) -> dict[str, Callable[[], float | None]]:
+        return {f"{ident}.{quel}": lambda quel=quel: _extremes(lambda x: x[cle], choisir(**filtre), quel)()
+                for quel in ("min", "max")}
+
+    def valeur(f_ti: float, financement: str, configuration: str = "fiche") -> float:
+        (x,) = choisir(configuration=(configuration,), taux=("exogene",), regime=("hausse",),
+                       lambda_ti=(parametres_socle(0.02).lambda_ti * f_ti,), financement=(financement,),
+                       B6=(B6_CONFIGURATION[configuration][0],))
+        return x["rayon"]
+
+    fiche = {"configuration": ("fiche",), "financement": leviers}
+    calculs = plage("levier.fiche.exogene", taux=("exogene",), **fiche)
+    calculs |= plage("levier.fiche.exogene.periode", "periode", taux=("exogene",), **fiche)
+    calculs |= plage("levier.fiche.ancre", taux=("exogene_ancre",), **fiche)
+    calculs |= plage("levier.fiche.regle", taux=("regle",), **fiche)
+    calculs |= plage("levier.socle", configuration=("socle",), financement=leviers)
+    calculs |= plage("depots", financement=depots)
+    calculs |= {ident: lambda ident=ident: seuils_18()[ident] for ident in SEUILS_18}
+    calculs |= {f"memes_conditions.levier.{quel}": lambda quel=quel: _extremes(lambda f: valeur(2.0, f), leviers, quel)()
+                for quel in ("min", "max")}
+    calculs["memes_conditions.depots"] = lambda: valeur(2.0, "depots_ventes")
+    calculs["memes_conditions.combinaison"] = lambda: valeur(2.0, LEVIER_PK_DEPOTS_VENTES)
+    calculs["F.fiche"] = lambda: valeur(1.0, "F")
+    calculs["F.socle"] = lambda: valeur(1.0, "F", "socle")
+    calculs["depots.fiche.max"] = plage("", configuration=("fiche",), financement=depots)[".max"]
+    calculs["depots.socle.min"] = plage("", configuration=("socle",), financement=depots)[".min"]
+    return calculs
 
 
 def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
