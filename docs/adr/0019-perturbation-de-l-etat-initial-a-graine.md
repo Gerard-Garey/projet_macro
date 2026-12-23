@@ -124,6 +124,8 @@ Le critère F2 (J3) de `tab:criteres-j3` (attraction ; issue #235) demande dix t
 
 29. **Deux appels identiques rendent deux états identiques au bit**, quels que soient le processus, `PYTHONHASHSEED`, l'ordre des appels et les autres pays (mesuré dans un même processus ; le test du point 33 l'étend à deux processus).
 30. **Aucun résultat existant ne change.** La fonction n'est appelée par aucun chemin existant : empreintes des bancs, sortie d'`outils/etat_stationnaire.py`, verdicts du test zéro et de F1 identiques.
+
+    *Annotation du 23/12/2026 (P641 ; issue #293 ; ADR 0019 précisé, non remplacé).* `outils/regenerer_references.py`, créé par `6c53870`, est le seul script d'`outils/` admis à importer `scenarios.perturbation` : il calcule la partie « état perturbé » des références de non-régression (annotation du point 28.2). L'exemption est nommée dans `test_aucun_module_existant_n_appelle_la_perturbation` (`3b43379`) ; tout autre module de `src/` ou d'`outils/` qui l'importerait fait encore échouer ce test. Aucun résultat existant ne change.
 31. **Reprise.** Un état perturbé est un `EtatPays` ordinaire : `VERSION_SCHEMA` reste à 5, aucune marque ne s'ajoute au schéma, et la sauvegarde puis la reprise le rendent à l'identique. Aucun état de générateur n'est à sauvegarder.
 32. **Budget.** La perturbation a lieu une fois par scénario, hors d'`executer_pas`. Coût du prototype : 26,8 µs par appel, dont 0,65 µs par tirage (20 000 appels, conteneur de la session ; mesure indicative, hors plateforme de référence).
 

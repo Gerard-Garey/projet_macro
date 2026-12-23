@@ -2,11 +2,11 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à R et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 23/12/2026, rang 0 de la ligne 18 bis (`architect-approfondi`, point d'étape après la fusion de la PR #290 ; branche à `8941bd3`, sans commit propre avant celui-ci) : plan (§ 1), **P639 à P642** (§ 4), #292 et #293. `main` = `8941bd3` (§ 7). Précédente : rang 9 de la ligne 18, texte à `66292fc`. Extraits sortis : historique, partie R ; antérieurs : parties Q à A.
+**Dernière mise à jour** : 23/12/2026, avant la campagne de la ligne 18 bis (`architect`, branche à `3b43379`) : rangs 1 à 4 faits, consignes de la campagne (§ 1), **P643 à P646** (§ 4). `main` = `8941bd3` (§ 7). Précédente : rang 0 de la ligne 18 bis, texte à `1228a98`. Extraits sortis : historique, partie R ; antérieurs : parties Q à A.
 
 ## 1. Branche de travail en cours
 
-**Ligne 18 bis, J3-g2b2 « budget et références »** : `claude/j3-g2b2-budget-references`, créée le 23/12/2026 par la session depuis `main` = `8941bd3` (fusion de la PR #290) ; PR brouillon ouverte après ce commit, numéro à consigner. Plan : point d'étape d'`architect-approfondi` du 23/12/2026, approuvé par le mainteneur (**P639 à P642**). Dernière branche de la version 1 (M39). Ligne 18, fusionnée : § 7 ; sa fiche à la fusion : historique, partie R.
+**Ligne 18 bis, J3-g2b2 « budget et références »** : `claude/j3-g2b2-budget-references`, créée le 23/12/2026 par la session depuis `main` = `8941bd3` (fusion de la PR #290) ; PR brouillon **#294**. Plan : point d'étape d'`architect-approfondi` du 23/12/2026, approuvé par le mainteneur (**P639 à P642**). Dernière branche de la version 1 (M39). Ligne 18, fusionnée : § 7 ; sa fiche à la fusion : historique, partie R.
 
 **But** : rendre le verdict du budget (critère G1), figer les premières références de non-régression (critère H1), contrôler en CI l'identité de la sortie du script d'état stationnaire et les mots-clés de fermeture, donner son statut au tableau des critères de J3. Aucune trajectoire du moteur ne change.
 
@@ -43,6 +43,13 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 4. la **référence** est celle de la première exécution ; les neuf autres mesurent l'écart ;
 5. publiés par exécution : numéro, image, processeur, coût du socle complet et du noyau seul, empreinte du script, plus grand écart relatif à la référence.
 
+**Consignes d'exécution** (23/12/2026, avant le premier lancement) :
+- **lancement** dès que la CI du dernier commit est verte (P646) ; ni push ni second lancement avant la fin du précédent : la CI annule l'exécution en cours sur la même branche ;
+- **avant de remplacer une exécution**, vérifier sur GitHub la cause de l'arrêt : annulation, délai dépassé ou machine perdue seulement ; la cause est citée ;
+- **vérifier que l'empreinte du script n'est pas celle d'un texte vide** (SHA-256 `e3b0c442…b855`) : dix sorties vides seraient identiques sans rien prouver ;
+- **job « Tests » au-delà de 15 min** : la série va à son terme, puis compte rendu des dépassements (P645) ;
+- **précisions de `macro`, plus strictes que P640** (commentaire 8004243129 ; information, non soumises au mainteneur) : un calcul de H1 en échec est une mesure, l'exécution compte et H1 est non tenu ; un code de sortie non nul du script est défavorable à #179, même avec une seule empreinte ; une référence refusée par une garde rend H1 non tenu ; les mesures publiées par une exécution remplacée restent acquises.
+
 **Articulation de H1 et de #179** : deux contrôles. H1 demande si un résultat a changé de façon mesurable : états et moyennes, 10⁻¹⁰ relatif, sur toute machine. #179 demande si le calcul a été réordonné, même sans effet mesurable : texte affiché par le script, à l'octet, en CI seulement (ADR 0003). Règle de #179, écrite avant la mesure :
 - **une seule empreinte sur les dix exécutions** : contrôle bloquant, contre un texte de référence versionné en entier ;
 - **plusieurs** : aucun contrôle bloquant contre une référence versionnée ; arrêt et compte rendu. Repli recommandé : comparer, dans la même exécution, la sortie de la base de la PR et celle de sa tête.
@@ -51,21 +58,33 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **Références et état perturbé** (P641) : les états de référence et les moyennes de la graine 0 partent de l'état résolu ; les moyennes des dix graines de F2 (J3) forment une partie distincte, étiquetée « état perturbé ». **Surface pour le rang 7** : spécification, `sec:calibration`, « État initial perturbé du critère F2 (J3) » (l. 4125 à `8941bd3`), seule phrase à dire que les références partent de l'état résolu ; ligne H1 du tableau (l. 4119), à préciser.
 
+**Surface du rang 7, complément** (messages des commits des rangs 2 à 4) :
+- **#292** : spécification, « Budget de calcul » (seuil du test au jalon J3), `tab:criteres-j3`, ligne G1 (nom du test, état initial compris), et `sec:cadre-identites`, « Coût du noyau seul par processeur » (« le socle complet, que ce script ne relève pas ») ; `README.md`, relevé du coût ;
+- **#293** : ligne H1 : liste, classes, échelles, gardes ; `README.md`, commandes ;
+- **#216** : `README.md`, répertoires et commandes ; rien dans la spécification ;
+- **au rang 9, `architect`** : ADR 0003 (étapes du job « Tests », tolérance, référence écrite depuis un journal de CI) ; `CONTEXT.md`, « Pays-semaine ».
+
 **Critères d'acceptation** (écrits avant l'essai) :
 1. **Commun** : quatre batteries vertes ; 3 échecs attendus unitaires et 5 d'invariants ; aucun fichier de `src/` modifié ; labels et balises d'équation inchangés ; empreintes `11481a9f…` et `966a6e45…` inchangées sur la machine de session ; au plus 20 s de tests ajoutées pour toute la branche ; tests sautés recomptés et expliqués.
 2. **#216** : le script signale la phrase de `17c26c2` et aucun autre message de `c93ddd8..2c8919a` ; il refuse les neuf mots-clés, en majuscules, avec deux-points, et la forme `propriétaire/dépôt#N`, dans les messages et dans le titre de la PR ; il accepte « sans fermeture de #N ». Ce n'est pas une batterie.
 3. **#292** : max_k CT_k × 1,60 ≤ 52/12 = 4,3333 ms sur les dix exécutions (m_CT = 0,60, P639) ; rapport max / min publié, constat s'il dépasse 1,60 ; en CI continue, CT ≤ 4,3333 ms, sans marge.
-4. **#293** : écart relatif à la référence ≤ 10⁻¹⁰ sur les neuf autres exécutions, pour toutes les grandeurs de la liste ; plateforme, image, processeur, commit et graine dans le fichier ; une altération relative de 10⁻⁹ d'une valeur fait échouer le test.
+4. **#293** : écart relatif à la référence ≤ 10⁻¹⁰ sur les neuf autres exécutions, pour toutes les grandeurs de la liste ; plateforme, image, processeur, commit et graine dans le fichier ; une altération relative de 10⁻⁹ d'une valeur fait échouer le test. *Précisé avant l'essai (P643, P644)* : **4 665 valeurs** en trois classes, 3 675 ordinaires (relatif), 576 zéros par règle (nullité exacte), 414 écarts (10⁻¹⁰ × max(|x_réf| ; E), altération à la même échelle).
 5. **#179** : règle ci-dessus appliquée telle quelle ; l'inversion `delta * K / n` → `delta / n * K`, rejouée sur copie, est détectée.
 6. **#254** : l'encadré ne dit plus « proposée, non exécutée » ; il est daté, nomme les lignes non tenues, E1 (#80) et la ligne 4 de I1 (#272), et ne dit pas que J3 est passé ; aucun seuil ne change ; l'ancien texte reste lisible.
 
-**Conditions d'arrêt** (rapport au mainteneur avant tout commit) : celles du tableau ; G1 ou H1 non tenu ; plusieurs empreintes du script ; noyau seul au-dessus de 0,5 ms (P631) ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3.
+**Conditions d'arrêt** (rapport au mainteneur avant tout commit) : celles du tableau ; G1 ou H1 non tenu ; plusieurs empreintes du script ; noyau seul au-dessus de 0,5 ms (P631) ; job « Tests » au-delà de 15 min à deux mesures (P360, P391 ; pendant la campagne, P645) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3.
 
 **Visas** : mainteneur, la règle des valeurs nulles de H1, le statut de #254, puis les verdicts de G1 et H1 et les premières références ; `macro`, critères du rang 1, instruments, diff de la spécification ; `monnaie`, relecture de #293.
 
 **Vigilance** : l'AMD EPYC 7763 est proche de deux seuils (§ 4, points ouverts) ; le coût du socle complet est publié à chaque passage de CI, donc G1 n'est pas un essai à l'aveugle, et le compte rendu le dira ; mots-clés de fermeture dans le seul corps de PR.
 
-**État** (23/12/2026) : rang 0, le présent texte ; rangs 1 à 9 à faire.
+**État** (23/12/2026, branche à `3b43379`) :
+- rang 0 : `5492a5b`, `1228a98` ;
+- rang 1 : critères publiés dans la PR #294 avant tout code, `macro` (commentaire 8003384654) et `monnaie` (8003385235) ; précisions de `macro` avant la campagne (8004243129) ;
+- rang 2, #216 : `aadf453` (code), `9a7dbfc` (tests), `0f9e6d7` (CI) ;
+- rang 3, #292 : `17f06f7` (code), `cffb660` (tests) ;
+- rang 4, #293 et #179 : `6c53870` (code), `19f8977` (CI), `3b43379` (tests) ;
+- **rang 5, campagne : à lancer** (P646) ; rangs 6 à 9 à faire.
 
 **Après la fusion** : contrôle des fermetures (les cinq issues, et aucune autre) ; point d'étape ; version 1 notée « achevée, revue à faire » (§ 9) ; revue de version 1 sur commande du mainteneur.
 
@@ -77,7 +96,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 18 bis | J3-g2b2 « budget et références », `claude/j3-g2b2-budget-references`, **en cours depuis le 23/12/2026** (rang 0, § 1 ; P639 à P642) | #292 (G1), #293 (H1), #179, #216 (point 2), #254 (chacune `Closes`) | Une campagne de dix exécutions pour les deux derniers critères de J3 sans verdict ; premières références. **Dernière branche de la version 1** (M39). Pas de revue de fond séparée : la revue de version 1 en tient lieu. |
+| 18 bis | J3-g2b2 « budget et références », `claude/j3-g2b2-budget-references`, **en cours depuis le 23/12/2026** (§ 1 ; P639 à P646) | #292 (G1), #293 (H1), #179, #216 (point 2), #254 (chacune `Closes`) | Une campagne de dix exécutions pour les deux derniers critères de J3 sans verdict ; premières références. **Dernière branche de la version 1** (M39). Pas de revue de fond séparée : la revue de version 1 en tient lieu. |
 | 19 | Revue de version 1 « socle », `claude/revue-version-1` (M39 ; ADR 0020) | corrections retenues en séance | Après la ligne 18 bis, sur commande du mainteneur (`docs/agents/revue-de-version.md`) ; #264 avant elle. Tient lieu des revues de fond de `macro` et de `monnaie` ; **J3 prononcé à sa clôture**. |
 
 **Version 2, simulateur (J4), indicative** : rien n'est cadré avant la clôture de la version 1 (M39, § 9). **J4, ligne « refus typés hors du sentier »** (P316), indicative : #194, #197, #199, #201, #202 et Q-a ; #226 et #227 après leur instruction hors branche (P418) ; #120 avec #283. **J4, première branche qui ajoute des équations `eq:observation-…`** : #177 (P633), après la question du mainteneur. **J4, au passage** : #291 (P637). **J4, scénarios appariés** : #269 (partie J4 de #88, P564) avec #56 et #89 ; #273 (mémoire du taux neutre, P575, P580).
@@ -139,7 +158,7 @@ Issues à rédiger plus tard : aucune au 23/12/2026 (G1 et H1 créées : #292, #
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #292 | Critère G1 : budget du socle complet, dix exécutions de CI | **ligne 18 bis, `Closes`** (P639, P640, P642) | `macro` pilote ; m_CT = 0,60 gardée |
-| #293 | Critère H1 : premières références, `outils/regenerer_references.py` | **ligne 18 bis, `Closes`** (P640 à P642) | `macro` pilote, `monnaie` ; règle des valeurs nulles à approuver avant la campagne |
+| #293 | Critère H1 : premières références, `outils/regenerer_references.py` | **ligne 18 bis, `Closes`** (P640 à P644) | `macro` pilote, `monnaie` ; règle des valeurs nulles approuvée (P643) |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
@@ -316,10 +335,19 @@ Source : questionnaire de séance du 23/12/2026, rapporté par la session, sur l
 - **P641** (critère H1 ; ADR 0019, point 28.2) : question sur l'inclusion, dans les références, des dix simulations parties d'un état perturbé, le critère d'octobre et l'ADR 0019 se contredisant ; réponse « **Les inclure à part (Recommandé)** ». Effet : ADR 0019 annoté, `CONTEXT.md` corrigé ; spécification au rang 7 ; critère H1 inchangé.
 - **P642** : création des issues du budget et des références ; réponse « **Les créer (Recommandé)** ». Effet : #292 (G1) et #293 (H1).
 
-**Points ouverts au 23/12/2026, rang 0 de la ligne 18 bis** :
-- **règle des valeurs nulles ou presque de H1** (un écart relatif n'y a pas de sens) : proposée par `macro` et `monnaie` au rang 1, au mainteneur avant la campagne ;
+### Décisions P643 à P646 (rangs 1 à 5 de la ligne 18 bis, avant la campagne), 23/12/2026
+
+Source : outil de questions de la session, réponses rapportées par elle. Toutes précèdent le premier lancement.
+- **P643** (critère H1, valeurs nulles) : question « Comment comparer à sa référence une grandeur qui vaut zéro, ou presque ? » ; réponse « **Séparer les deux sortes (Recommandé)** ». Effet : un zéro imposé par une règle du modèle reste exactement nul ; une différence se compare à 10⁻¹⁰ à l'échelle de ses termes, altération à détecter comprise. Seuil de 10⁻¹⁰ inchangé. Classes et échelles : commentaire 8003384654, § 2.3. La question comptait 555 zéros et 397 différences ; la liste finale en compte 576 et 414, par l'ajout des états de P644 et le reclassement de π^e et de i_D (décompte au même endroit).
+- **P644** (critère H1, états aux pas 120 et 720) : question « À quelles cibles d'inflation enregistrer l'état complet de l'économie en cours de simulation (après 10 ans et après 60 ans) ? » ; réponse « **Les trois cibles (Recommandé)** », soit 0, 2 et 10 %. `macro` lisait 2 % seulement ; `monnaie` recommandait les trois.
+- **P645** : question « Si le job « Tests » de la CI dépasse 15 min pendant la série de dix exécutions, que faire ? » ; réponse « **Finir la série (Recommandé)** ». Effet : les dix exécutions vont à leur terme, puis compte rendu des dépassements. **Précise P360 et P391 pour cette campagne seule**.
+- **P646** : question « Puis-je lancer la série de dix exécutions manuelles de la CI […] dès que la CI du dernier commit est verte ? » ; réponse « **Lancer (Recommandé)** ». La question énonçait le changement de classe de π^e au pas 0 à cible nulle, postérieur à la réponse P643 : tolérance de 10⁻¹² par an au lieu de la nullité exacte ; **ce point est donc approuvé**.
+
+Sans numéro : la session surveille la PR #294 (réponse « Oui, surveiller »).
+
+**Points ouverts au 23/12/2026, avant la campagne de la ligne 18 bis** :
 - **statut de l'encadré des critères de J3** (#254) : au mainteneur avant le rang 7. Recommandation d'`architect` : en vigueur en fin de branche, une fois G1 et H1 jugés ; autre option, à la clôture de la revue de version 1 ;
-- **AMD EPYC 7763, proche de deux seuils** : le 23/12, noyau seul 0,4928 ms (run 51378087685) et 0,4909 ms (run 51391775373) pour 0,5 ; job « Tests » 14 min 06 s et 14 min 07 s pour 15 min. Plus hautes valeurs connues : 0,4980 ms ; 14 min 49 s à `5899168`. Suites : P631 et P360 ;
+- **AMD EPYC 7763, proche de deux seuils** : le 23/12, noyau seul 0,4928 ms (run 51378087685) et 0,4909 ms (run 51391775373) pour 0,5 ; job « Tests » 14 min 06 s et 14 min 07 s pour 15 min. Plus hautes valeurs connues : 0,4980 ms ; 14 min 49 s à `5899168`. Suites : P631 et P360, précisées par P640 et P645 pour la campagne ;
 - **`outils/empreintes_des_bancs_0ce870e.json` est ancien** (29 écarts à `81b9eac`, code 1 ; détail : partie R) : fichier à jour au rang 6 de la ligne 18 bis ;
 - **avant la revue de version 1** :
   - D4, sans réponse : fournir, hors du dépôt public, les deux textes de L. Ball (NBER 4306, 1993 ; *Monetary Policy*, chapitre 5, 1994) que #264 doit relire ; à défaut, clore la version 1 avec la réserve publiée « citations non relues » ;
