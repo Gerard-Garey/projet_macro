@@ -203,7 +203,7 @@ def sentier(pi: float, **variations: float) -> Sentier:
     facteurs = {
         VOLUME: f["Gr"], PRODUCTIVITE: (1 + par.g_pr) ** (1 / n),
         PERSONNES: (1 + par.g_N) ** (1 / n), PRIX: f["Pp"],
-        SALAIRE: ((1 + par.g_pr) * (1 + pi)) ** (1 / n), NOMINAL: f["Gam"], CONSTANTE: 1.0,
+        SALAIRE: (1 + par.g_pr) ** (1 / n) * f["Pp"], NOMINAL: f["Gam"], CONSTANTE: 1.0,
     }
     return Sentier(pi, par, e, o, s, facteurs)
 
