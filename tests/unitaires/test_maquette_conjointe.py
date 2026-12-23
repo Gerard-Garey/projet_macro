@@ -22,6 +22,7 @@ pilote.
 """
 
 import ast
+import contextlib
 import dataclasses
 import fnmatch
 import importlib.util
@@ -1481,7 +1482,12 @@ def test_instabilite_18_relevee_en_entier(maquette):
 def test_instabilite_18_chiffre_altere_dans_le_texte_detecte(maquette):
     """Sur une copie en mémoire, chaque chiffre de l'instabilité 18 altéré d'une unité de sa dernière décimale dans un
     des textes qui le citent n'y est plus trouvé, même si le nombre altéré est un autre chiffre publié (0,9992 en 0,9993) :
-    `test_chaque_chiffre_releve_a_sa_ligne` échouerait."""
+    `test_chaque_chiffre_releve_a_sa_ligne` échouerait.
+
+    Limites du relevé, qui cherche un nombre ou une plage dans un paragraphe sans lire la phrase qui l'entoure : ne sont
+    pas détectés (i) l'échange de deux plages publiées dans un même paragraphe (0,9969 à 0,9992 et 0,9993 à 1,0004),
+    chacune y restant écrite ; (ii) une valeur barrée remise en vigueur si elle égale un chiffre publié du paragraphe :
+    « 0,9980 publié dans la fiche », barré dans `sec:ecartees`, égal à la borne haute du levier au socle."""
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     places = _places_18(maquette, lignes, fiches)
     essais = 0
@@ -1506,7 +1512,8 @@ def test_instabilite_18_chiffre_altere_dans_le_texte_detecte(maquette):
 
 def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
     """Affirmations sans décimale du texte (critère 3 de `macro`) : écart du levier à F au socle, passage de 1 sous la
-    règle de taux dans la fiche, dépôts oscillants, F stable sur les plages des seuils."""
+    règle de taux dans la fiche, dépôts oscillants, F stable sur les plages des seuils ; levier au socle : racine
+    dominante de même nature que celle de F à taux exogène, stable jusqu'à λ_w = 1 si π^e est tenue à la cible."""
     v, leviers = maquette.variantes_F(), set(maquette.LEVIERS_PK)
     cle = lambda x: (x["lambda_ti"], x["taux"], x["regime"])  # noqa: E731
     F = {cle(x): x["rayon"] for x in v if x["configuration"] == "socle" and x["financement"] == "F"}
@@ -1516,6 +1523,16 @@ def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
                  and x["financement"] in leviers and x["rayon"] > 1}
     assert explosifs == {("baisse", 2 * maquette.BASE.lambda_ti)}
     assert {x["nature"] for x in v if "depots_ventes" in x["financement"]} == {"réelle négative"}
+    exogene = [x for x in v if x["configuration"] == "socle" and x["taux"] == "exogene"]
+    natures_F = {cle(x): x["nature"] for x in exogene if x["financement"] == "F"}
+    natures = [(cle(x), x["nature"]) for x in exogene if x["financement"] in leviers]
+    assert len(natures) == 16 and all(nature == natures_F[k] for k, nature in natures)
+    for lambda_w in (0.6, 1.0):
+        for f_ti in maquette.LAMBDA_TI_F:
+            par = maquette.parametres_18("lambda_w", lambda_w, f_ti)
+            for levier in leviers:
+                for regime in ("hausse", "baisse"):
+                    assert maquette.lectures(par, regime, "exogene_ancre", levier).rayon_c < 1, (lambda_w, f_ti, levier)
     for nom, (bas, haut) in maquette.INTERVALLES_18.items():
         for x in [bas] + maquette._points_interieurs(bas, haut) + [haut]:
             for f_ti in maquette.LAMBDA_TI_F:
@@ -1527,7 +1544,8 @@ def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
 
 def test_instabilite_18_chacune_des_deux_fuites_suffit(maquette):
     """Critère 4 de `macro` : au socle, sans impôt des ménages (τ_H = 0) ni fonds propres retenus (ϑ = 0), le levier est
-    explosif à taux exogène et sous la règle ; l'une des deux fuites rétablie, il est stable. ϑ = 0 est hors du domaine
+    explosif à taux exogène et sous la règle ; l'une des deux fuites rétablie, il est stable ; si π^e est
+    tenue à la cible, il l'est sans aucune des deux (table T1). ϑ = 0 est hors du domaine
     de la spécification : exploration assumée, comme `parametres_fiche`, B6 hors de son coude (contrôlé)."""
     socle = maquette.parametres_socle(0.02)
 
@@ -1546,6 +1564,7 @@ def test_instabilite_18_chacune_des_deux_fuites_suffit(maquette):
         assert pire(taux, tau_H=0.0, vartheta=0.0) > 1, taux
         assert pire(taux, vartheta=0.0) < 1, taux  # τ_H seul
         assert pire(taux, tau_H=0.0) < 1, taux  # ϑ seul
+    assert pire("exogene_ancre", tau_H=0.0, vartheta=0.0) < 1
 
 
 def test_instabilite_18_hors_domaine_refuse(maquette):
@@ -1575,7 +1594,8 @@ def test_instabilite_18_seuils(maquette):
     """Les configurations de `SEUILS_18` atteignent les bornes des plages : λ_w sous la règle et à taux exogène, λ_H à
     taux exogène seul, λ_ti de base et ×2, deux régimes. Chaque passage de 1 est unique sur l'intervalle
     (`frontiere_ou_aucune`), du côté annoncé (explosif au-dessus en λ_w, au-dessous en λ_H), et les cartes aux seuils
-    tiennent les contrôles de `cas_controles`."""
+    tiennent les contrôles de `cas_controles`. Sous la règle de taux, chaque seuil en λ_H est sous le plus petit seuil
+    à taux exogène."""
     for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
         bas, haut = maquette.INTERVALLES_18[nom]
         seuils = {}
@@ -1592,6 +1612,8 @@ def test_instabilite_18_seuils(maquette):
             # Bissection courte du script contre bissection complète : au plus son demi-intervalle final.
             assert abs(maquette.seuils_18()[ident] - extreme(seuils.values())) <= \
                 0.5 * (haut - bas) / 2 ** maquette.ITERATIONS_SEUIL_18 + 1e-9
+    assert max(maquette.seuil_18("lambda_H", "regle", f_ti, regime) for f_ti in maquette.LAMBDA_TI_F
+               for regime in ("hausse", "baisse")) < maquette.seuils_18()["seuil.lambda_H.min"]
     cas = maquette.cas_seuils_18()
     assert len(cas) == len(maquette.SEUILS_18)
     for etiquette, par, regime, taux, financement, B6 in cas:
@@ -1601,6 +1623,33 @@ def test_instabilite_18_seuils(maquette):
         assert x.ecart_nominal <= maquette.TOL_RACINE_NOMINALE and x.residu_gauche <= maquette.TOL_GAUCHE, etiquette
         assert maquette.residu_point_fixe(carte) <= maquette.TOL_POINT_FIXE, etiquette
         assert maquette.ecart_avant_arriere(carte) <= maquette.TOL_COUDE, etiquette
+
+
+@pytest.mark.parametrize("champs, absents, cote", [
+    ({"lambda_e": 1.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
+    ({"lambda_w": 1.0}, {"seuil.lambda_H.min", "seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points"),
+    ({"lambda_w": 0.64}, {"seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points")])
+def test_instabilite_18_seuil_disparu_sans_objet(maquette, monkeypatch, champs, absents, cote):
+    """Une recalibration qui fait disparaître un seuil, stable ou instable sur tout l'intervalle, n'interrompt pas la
+    maquette : le seul chiffre concerné est « sans objet », avec sa cause mesurée, et sa carte sort de `cas_seuils_18`.
+    À λ_w = 0,64, une seule borne de la plage en λ_H disparaît : l'autre garde sa mesure."""
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    with contextlib.contextmanager(_base_remplacee)(maquette, monkeypatch, **champs):
+        chiffres = {c.ident.removeprefix("instabilite18."): c for c in maquette.releve()}
+        for ident in maquette.SEUILS_18:
+            x = maquette.evaluer(chiffres[ident], lignes, fiches)
+            assert (x["verdict"] == "sans objet") == (x["remesure"] is None) == (ident in absents), (ident, x)
+            assert ident not in absents or cote in x["justification"], x["justification"]
+        assert [e for e, *_ in maquette.cas_seuils_18()] == [
+            f"instabilité 18, {i}" for i in maquette.SEUILS_18 if i not in absents]
+
+
+def test_instabilite_18_seuil_passage_double_refuse(maquette, monkeypatch):
+    """Deux bornes du même côté de 1 avec un passage à l'intérieur : erreur explicite, jamais « sans objet »."""
+    for signe in (1, -1):
+        monkeypatch.setattr(maquette, "rayon_18", lambda *a, signe=signe: lambda x: 1 + signe * (abs(x - 0.6) - 0.1))
+        with pytest.raises(ValueError, match="non encadrant"):
+            maquette.seuil_18("lambda_w", "regle", 1.0, "hausse")
 
 
 def test_juger_origines(maquette):
