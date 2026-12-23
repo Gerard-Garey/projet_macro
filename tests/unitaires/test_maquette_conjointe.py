@@ -470,7 +470,7 @@ def test_valeur_d_origine_sans_objet_garde_sa_cause(maquette):
 # `lectures`) ou ne lisent pas la table (`_paragraphes`) ; `test_caches_lisant_la_table_recenses` tient la liste.
 CACHES_LISANT_BASE = ("carte_offre", "carte_investissement", "carte_menages", "grille_socle", "complements_socle",
                       "marge_conjointe", "frontiere_marge", "phi_star", "zeta_critique", "zeta_bascule_c62",
-                      "variantes_F")
+                      "variantes_F", "seuils_18")
 CACHES_INDEXES_PAR_LES_PARAMETRES = ("etat_socle", "carte_socle", "lectures", "_paragraphes")
 
 
@@ -661,6 +661,13 @@ def test_jacobienne_redonne_la_boucle_propre_de_la_production(maquette):
 def test_frontiere_refuse_un_intervalle_non_encadrant(maquette):
     with pytest.raises(ValueError):
         maquette.frontiere(lambda x: 0.5, 0.0, 1.0)
+
+
+@pytest.mark.parametrize("rayon", [math.nan, math.inf])
+def test_frontiere_refuse_un_rayon_non_fini_en_cours_de_bissection(maquette, rayon):
+    """Un rayon non fini à un point de la bissection est refusé, jamais compté du côté instable (#280)."""
+    with pytest.raises(ValueError, match="non fini au point 0.5 "):
+        maquette.frontiere(lambda x: rayon if x == 0.5 else 0.5 + x, 0.0, 1.0)
 
 
 def test_remesure_sans_objet_publiee(maquette, capsys):
@@ -1428,6 +1435,120 @@ def test_variantes_de_F_publiees(maquette):
         assert (x["nature"], x["periode"]) == maquette.nature_racine(z)
     assert maquette.nature_racine(complex(-1.5, 0.0)) == ("réelle négative", 2.0)
     assert maquette.nature_racine(complex(0.5, 0.0)) == ("réelle positive", None)
+
+
+# Instabilité 18 (#280 ; P617 amendée par P636) : valeurs à publier, liste fermée des critères de `macro` du 23/12/2026
+# (parties A et B). Elles ne sont pas encore dans la spécification, donc pas dans le relevé.
+PUBLIES_18 = {
+    "levier.fiche.exogene.min": "1,0034", "levier.fiche.exogene.max": "1,0049",
+    "levier.fiche.exogene.periode.min": "212", "levier.fiche.exogene.periode.max": "220",
+    "levier.fiche.ancre.min": "0,9969", "levier.fiche.ancre.max": "0,9992",
+    "levier.fiche.regle.min": "0,9993", "levier.fiche.regle.max": "1,0004",
+    "levier.socle.min": "0,9968", "levier.socle.max": "0,9980",
+    "depots.min": "1,38", "depots.max": "1,58",
+    "seuil.lambda_w.min": "0,62", "seuil.lambda_w.max": "0,82",
+    "seuil.lambda_H.min": "0,22", "seuil.lambda_H.max": "0,23",
+    "memes_conditions.levier.min": "1,003630", "memes_conditions.levier.max": "1,003761",
+    "memes_conditions.depots": "1,435294", "memes_conditions.combinaison": "1,388115",
+    "F.fiche": "0,997904", "F.socle": "0,997961", "depots.fiche.max": "1,44", "depots.socle.min": "1,53",
+}
+
+
+def test_instabilite_18_chiffres_reproduits(maquette):
+    """Chaque chiffre à publier est reproduit à sa dernière décimale (`es.comparer`, règle du relevé)."""
+    calculs = maquette.calculs_18()
+    assert set(calculs) == set(PUBLIES_18) and len(calculs) == 24
+    mesures = {ident: calcul() for ident, calcul in calculs.items()}
+    assert [(i, v, PUBLIES_18[i]) for i, v in mesures.items() if not maquette.es.comparer(PUBLIES_18[i], v)[2]] == []
+
+
+def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
+    """Affirmations sans décimale du texte (critère 3 de `macro`) : écart du levier à F au socle, passage de 1 sous la
+    règle de taux dans la fiche, dépôts oscillants, F stable sur les plages des seuils."""
+    v, leviers = maquette.variantes_F(), set(maquette.LEVIERS_PK)
+    cle = lambda x: (x["lambda_ti"], x["taux"], x["regime"])  # noqa: E731
+    F = {cle(x): x["rayon"] for x in v if x["configuration"] == "socle" and x["financement"] == "F"}
+    ecarts = [x["rayon"] - F[cle(x)] for x in v if x["configuration"] == "socle" and x["financement"] in leviers]
+    assert len(ecarts) == 48 and max(map(abs, ecarts)) < 6e-4
+    explosifs = {(x["regime"], x["lambda_ti"]) for x in v if x["configuration"] == "fiche" and x["taux"] == "regle"
+                 and x["financement"] in leviers and x["rayon"] > 1}
+    assert explosifs == {("baisse", 2 * maquette.BASE.lambda_ti)}
+    assert {x["nature"] for x in v if "depots_ventes" in x["financement"]} == {"réelle négative"}
+    for nom, (bas, haut) in maquette.INTERVALLES_18.items():
+        for x in [bas] + maquette._points_interieurs(bas, haut) + [haut]:
+            for f_ti in maquette.LAMBDA_TI_F:
+                par = maquette.parametres_18(nom, x, f_ti)
+                for taux in maquette.TAUX_SOCLE:
+                    for regime in ("hausse", "baisse"):
+                        assert maquette.lectures(par, regime, taux).rayon_c < 1, (nom, x, f_ti, taux, regime)
+
+
+def test_instabilite_18_chacune_des_deux_fuites_suffit(maquette):
+    """Critère 4 de `macro` : au socle, sans impôt des ménages (τ_H = 0) ni fonds propres retenus (ϑ = 0), le levier est
+    explosif à taux exogène et sous la règle ; l'une des deux fuites rétablie, il est stable. ϑ = 0 est hors du domaine
+    de la spécification : exploration assumée, comme `parametres_fiche`, B6 hors de son coude (contrôlé)."""
+    socle = maquette.parametres_socle(0.02)
+
+    def pire(taux, **fuites):
+        rayons = []
+        for f_ti in maquette.LAMBDA_TI_F:
+            par = dataclasses.replace(socle, lambda_ti=socle.lambda_ti * f_ti, **fuites)
+            for levier in maquette.LEVIERS_PK:
+                for regime in ("hausse", "baisse"):
+                    carte = maquette.carte_socle(par, regime, taux, levier)
+                    assert maquette.residu_point_fixe(carte) <= maquette.TOL_POINT_FIXE
+                    assert maquette.ecart_avant_arriere(carte) <= maquette.TOL_COUDE
+                    rayons.append(maquette.lectures(par, regime, taux, levier).rayon_c)
+        return max(rayons)
+    for taux in ("exogene", "regle"):
+        assert pire(taux, tau_H=0.0, vartheta=0.0) > 1, taux
+        assert pire(taux, vartheta=0.0) < 1, taux  # τ_H seul
+        assert pire(taux, tau_H=0.0) < 1, taux  # ϑ seul
+
+
+def test_instabilite_18_hors_domaine_refuse(maquette):
+    """`parametres_18` refuse un paramètre hors domaine (`controler_domaine`). P636 : à ν_H = 0,6 an, chaque paramètre
+    est admis, mais l'état stationnaire du levier a une dette publique brute négative ; il est refusé à sa résolution."""
+    for nom in maquette.INTERVALLES_18:
+        with pytest.raises(maquette.es.HorsDomaine, match=nom):
+            maquette.parametres_18(nom, 0.0, 1.0)
+    rayon = lambda nu_H: maquette.lectures(  # noqa: E731
+        maquette.parametres_18("nu_H", nu_H, 1.0), "hausse", "exogene", maquette.LEVIER_18).rayon_c
+    with pytest.raises(maquette.es.HorsDomaine, match="dette brute"):
+        rayon(0.6)
+    assert rayon(0.76) < 1  # témoin, dans le domaine : le levier y est stable
+
+
+def test_instabilite_18_seuils(maquette):
+    """Les configurations de `SEUILS_18` atteignent les bornes des plages : λ_w sous la règle et à taux exogène, λ_H à
+    taux exogène seul, λ_ti de base et ×2, deux régimes. Chaque passage de 1 est unique sur l'intervalle
+    (`frontiere_ou_aucune`), du côté annoncé (explosif au-dessus en λ_w, au-dessous en λ_H), et les cartes aux seuils
+    tiennent les contrôles de `cas_controles`."""
+    for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
+        bas, haut = maquette.INTERVALLES_18[nom]
+        seuils = {}
+        for taux in regles:
+            for f_ti in maquette.LAMBDA_TI_F:
+                for regime in ("hausse", "baisse"):
+                    rayon = lambda x: maquette.lectures(  # noqa: E731
+                        maquette.parametres_18(nom, x, f_ti), regime, taux, maquette.LEVIER_18).rayon_c
+                    assert (rayon(bas) < 1 < rayon(haut)) if nom == "lambda_w" else (rayon(bas) > 1 > rayon(haut))
+                    seuils[nom, taux, f_ti, regime] = maquette.frontiere_ou_aucune(rayon, bas, haut)
+        for quel, extreme in (("min", min), ("max", max)):
+            ident = f"seuil.{nom}.{quel}"
+            assert extreme(seuils, key=seuils.get) == maquette.SEUILS_18[ident]
+            # Bissection courte du script contre bissection complète : au plus son demi-intervalle final.
+            assert abs(maquette.seuils_18()[ident] - extreme(seuils.values())) <= \
+                0.5 * (haut - bas) / 2 ** maquette.ITERATIONS_SEUIL_18 + 1e-9
+    cas = maquette.cas_seuils_18()
+    assert len(cas) == len(maquette.SEUILS_18)
+    for etiquette, par, regime, taux, financement, B6 in cas:
+        x, carte = (f(par, regime, taux, financement, B6) for f in (maquette.lectures, maquette.carte_socle))
+        assert x.tenus_en_niveau == maquette.TENUS_ATTENDUS, etiquette
+        assert x.multiplicite_variete == len(maquette.TENUS_ATTENDUS), etiquette
+        assert x.ecart_nominal <= maquette.TOL_RACINE_NOMINALE and x.residu_gauche <= maquette.TOL_GAUCHE, etiquette
+        assert maquette.residu_point_fixe(carte) <= maquette.TOL_POINT_FIXE, etiquette
+        assert maquette.ecart_avant_arriere(carte) <= maquette.TOL_COUDE, etiquette
 
 
 def test_juger_origines(maquette):

@@ -11,6 +11,7 @@ attendent la validation de `macro` (#66).
 
 import ast
 import importlib.util
+import io
 import json
 import math
 import sys
@@ -176,6 +177,32 @@ def test_levier_vise_tenu_par_la_variante(ce):
     phat = o["P0"] * (1 + par.pi_cible) ** (1 / par.n_a)
     # L de clôture (= L d'ouverture × Γ̄) égale la cible posée sur l'ouverture.
     assert o["L"] * f["L"] == pytest.approx(par.lv * phat * o["K_vol"], rel=1e-12)
+
+
+def test_colonne_publie_pour_la_seule_configuration_fiche(ce):
+    """P618 (#280) : les valeurs de la fiche ne sont comparées qu'à sa configuration ; les lignes « socle » n'ont ni
+    valeur publiée, ni écart, ni verdict, dans le tableau comme dans le détail, et s'affichent « — »."""
+    r = ce.calculer()
+    lignes = [x for x in r["lignes"] if "[conjointe" in x["objet"]]
+    fiche = [x for x in lignes if "config. fiche" in x["objet"]]
+    socle = [x for x in lignes if "config. socle" in x["objet"]]
+    assert len(fiche) + len(socle) == len(lignes)
+    valeurs = ["0,9971", "0,9980", "1,0528", "1,0538", "1,49", "1,4991", "1,4925"]
+    assert [x["publie"] for x in fiche] == valeurs * 2  # deux régimes
+    assert {x["source"] for x in fiche} == {"fiche § 3.N, calibration indicative"}
+    assert len(socle) == 12 and len({x["objet"] for x in socle}) == 12  # doublon 1,49 et 1,4991 fusionné
+    assert all(x["publie"] is None and "ecart" not in x and "concorde" not in x and x["remesure"] > 0 for x in socle)
+    assert {x["source"] for x in socle} == {"aucune valeur de la fiche pour le socle"}
+    assert not any("sec:ecartees" in x["source"] for x in r["lignes"])
+    assert {x["publie"] for x in r["conjoint"] if x["configuration"] == "socle"} == {None}
+    assert {x["publie"] for x in r["conjoint"] if x["configuration"] == "fiche"} == {
+        None, "0,9971", "0,9980", "1,0530", "1,4991", "1,4925"}
+    sortie = io.StringIO()
+    ce.afficher(r, sortie)
+    texte = sortie.getvalue()
+    assert "None" not in texte
+    affichees = [l.split(" | ") for l in texte.splitlines() if "config. socle" in l]
+    assert len(affichees) == 12 and all((l[1], l[3], l[4]) == ("—", "—", "—") for l in affichees)
 
 
 def test_deterministe_et_court(ce, tmp_path):
