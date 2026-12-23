@@ -482,11 +482,13 @@ def test_vitesses_convergence_p130(vitesses, pi):
 
 
 def _facteurs(pi, g=0.02, pi_cible=None):
-    """Γ (réalisé, π), Γ^e, γ^e et π^{∗,pas} (cible π*, par défaut π) ; n_a = 12."""
+    """Γ = f(g) · f(π) (réalisé), Γ^e = f(g) · f(π*), γ^e et π^{∗,pas} (cible π*, par défaut π),
+    f(x) = (1 + x)^{1/n_a}, produit des facteurs comme le moteur (P88) ; n_a = 12."""
     pi_cible = pi if pi_cible is None else pi_cible
-    realise = ((1 + g) * (1 + pi)) ** (1 / N_A)
-    attendu = ((1 + g) * (1 + pi_cible)) ** (1 / N_A)
-    return realise, attendu, attendu - 1.0, (1 + pi_cible) ** (1 / N_A) - 1.0
+    f_g, f_cible = (1 + g) ** (1 / N_A), (1 + pi_cible) ** (1 / N_A)
+    realise = f_g * (1 + pi) ** (1 / N_A)
+    attendu = f_g * f_cible
+    return realise, attendu, attendu - 1.0, f_cible - 1.0
 
 
 def _pas_du_bloc_seul(V, YD_m1, Y_o, i_D, Gamma_e, gamma_e, pis, nu, lam):
@@ -545,8 +547,8 @@ def test_boucle_propre_module_inferieur_a_un(publier):
 
 
 def _ratio_converge(pi_bar, pi_cible, lam, i_D, nb=3000):
-    """Bloc seul, revenus hors intérêts croissant au facteur [(1 + g)(1 + π̄)]^{1/n_a}, cible
-    π* ; V/(n_a YD) après `nb` pas (ramené au sentier, Y_o = 1). Pire cas de convergence :
+    """Bloc seul, revenus hors intérêts croissant au facteur Γ = f(g) · f(π̄) (`_facteurs`),
+    cible π* ; V/(n_a YD) après `nb` pas (ramené au sentier, Y_o = 1). Pire cas de convergence :
     |λ| = 0,98352 (λ_H = 0,2) ; 3 000 pas donnent 0,98352^3000 ≈ 2e−22."""
     G, G_e, g_e, pis = _facteurs(pi_bar, pi_cible=pi_cible)
     nu = TABLE.nu_H
@@ -559,7 +561,7 @@ def _ratio_converge(pi_bar, pi_cible, lam, i_D, nb=3000):
 
 def test_continuum_hors_c2_sur_la_forme_fermee(publier):
     """Fiche 5, § 9.6, « Continuum hors C2 » (réserve 2 ; déclaré) : bloc 5 seul, revenus hors
-    intérêts croissant au facteur [(1 + g)(1 + π̄)]^{1/n_a}, π̄ = 3 % et 10 %, π* = 2 % ; après
+    intérêts croissant au facteur Γ = f(g) · f(π̄) (`_facteurs`), π̄ = 3 % et 10 %, π* = 2 % ; après
     convergence, V/(n_a YD) égal à [1 − α_Y Γ^e/Γ]/[n_a(Γ − Γ^e) + λ_H(1 + n_a ν_H π^{∗,pas})] à
     1e−8 relatif ; écarts à la lecture exacte ν_H/(1 + ν_H n_a π^pas), π^pas = (1 + π̄)^{1/n_a} − 1
     (fiche 5, § 9.6, définie à ν_H près ; P233), publiés pour λ_H = 0,2 / 0,4 / 0,8 à ν_H = 1,1

@@ -207,6 +207,8 @@ def test_cible_en_vigueur_constante_et_gamma_e_de_la_phase_0(trajectoires, pi, p
     g_tendancielle = (1 + tr.sentier.par.g_pr) * (1 + tr.sentier.par.g_N) - 1
     for t, p in enumerate(tr.releve.pas):
         g = p["grandeurs"]
+        # Oracle indépendant (#284) : forme directe écrite au critère de #61 ; écart relatif mesuré
+        # ≤ 2,3e−16, seuil 1e−15.
         direct = ((1.0 + g_tendancielle) * (1.0 + ouvertures[t].pi_etoile)) ** (1.0 / N_A)
         pire_direct = max(pire_direct, abs(g["Gamma_e"] / direct - 1.0))
         pire_script = max(pire_script, abs(g["Gamma_e"] / tr.sentier.facteurs["nominal"] - 1.0))
@@ -326,6 +328,8 @@ def test_cible_en_vigueur_hors_du_sentier_reconduite_au_bit(socle, pi_0, publier
     assert all(p["etat"].pi_etoile == pi_0 for p in releve.pas)
     # g recalculée : elle n'est plus publiée (#144, point 3).
     g = (1 + sentier.par.g_pr) * (1 + sentier.par.g_N) - 1
+    # Oracle indépendant (#284) : forme directe écrite au critère de #61 ; écart relatif mesuré
+    # ≤ 2,3e−16, seuil 1e−15.
     pire = max(abs(p["grandeurs"]["Gamma_e"] / ((1.0 + g) * (1.0 + pi_0)) ** (1.0 / N_A) - 1.0)
                for p in releve.pas)
     assert pire <= 1e-15

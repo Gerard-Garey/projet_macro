@@ -60,6 +60,9 @@ def chomage_stationnaire(es, pi, n_a, decalage_de_mu=0.0):
     o = es.ouverture(es.etat_stationnaire(par), par)
     facteur_pr = (1.0 + par.g_pr) ** (1.0 / n_a)
     facteur_pi = (1.0 + o["pi_e"]) ** (1.0 / n_a)
+    # Oracle indépendant (#284) : forme directe du critère d'état stationnaire (fiche 3, § 9.6), non le
+    # produit `facteur_pr * facteur_pi` de T3, avec lequel l'écart mesuré est nul (moins probant) ;
+    # |U*/U^eq − 1| mesuré ≤ 6,5e−13, seuil 1e−10.
     cible = math.log(((1.0 + par.g_pr) * (1.0 + pi)) ** (1.0 / n_a))
     omega = bloc.salaire_relatif(o["mu_tilde_m1"] - decalage_de_mu)
 

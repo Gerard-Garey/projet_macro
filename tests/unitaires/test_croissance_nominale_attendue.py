@@ -62,6 +62,8 @@ def test_gamma_e_egal_a_la_forme_directe(g_pr, g_n, pi):
     bit."""
     v = grandeurs(pi, g_pr, g_n)
     g = (1.0 + g_pr) * (1.0 + g_n) - 1.0  # g n'est plus publiée (#144, point 3)
+    # Oracle indépendant (#284) : forme directe écrite au critère de #61 ; écart relatif mesuré
+    # ≤ 4,5e−16, seuil 1e−15.
     direct = ((1.0 + g) * (1.0 + pi)) ** (1.0 / N_A)
     assert abs(v["Gamma_e"] / direct - 1.0) <= SEUIL_DIRECT
     f_cible = facteur_par_pas(TauxDeCroissance(pi))

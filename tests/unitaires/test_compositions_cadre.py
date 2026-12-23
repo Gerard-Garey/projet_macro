@@ -76,6 +76,8 @@ def par(es):
     return replace(es.Parametres(), g_pr=G_PR, g_N=G_N, pi_cible=PI)
 
 
+# Oracles indépendants (#284) : l'ancienne forme, écrite ici et dans les gardes de discriminance ci-dessous,
+# doit différer de la forme du moteur au point de contrôle ; comparaisons exactes (`!=`), sans tolérance.
 def _ancien_Gr(n, g_pr, g_N):
     return ((1 + g_pr) * (1 + g_N)) ** (1 / n)
 
@@ -86,6 +88,7 @@ def _ancien_Gam(n, g_pr, g_N, pi):
 
 def test_garde_l_ancienne_forme_differe_au_point_de_controle():
     f = facteurs(N_A, G_PR, G_N, PI)
+    # Oracle indépendant (#284) : garde de discriminance, l'ancienne forme doit différer (`!=`, sans tolérance).
     g = (1 + G_PR) * (1 + G_N) - 1
     assert (1 + g) ** (1 / N_A) != f.Gr
     assert _ancien_Gr(N_A, G_PR, G_N) != f.Gr
@@ -119,13 +122,15 @@ def test_hausse_du_salaire_egale_au_bit_au_produit_des_facteurs_du_moteur(es):
     """Site D : facteur de l'unité « salaire », T3 du moteur (`facteur_par_pas` à n_a = 12)."""
     attendu = facteur_par_pas(TauxDeCroissance(G_PR)) * facteur_par_pas(TauxDeCroissance(PI_SALAIRE)) - 1
     assert es.hausse_salaire_pas(N_A, G_PR, PI_SALAIRE) == attendu
-    assert ((1 + G_PR) * (1 + PI_SALAIRE)) ** (1 / N_A) - 1 != attendu  # garde de discriminance
+    # Oracle indépendant (#284) : garde de discriminance, l'ancienne forme doit différer (`!=`, sans tolérance).
+    assert ((1 + G_PR) * (1 + PI_SALAIRE)) ** (1 / N_A) - 1 != attendu
 
 
 def test_valeurs_publie_la_hausse_du_salaire_de_hausse_salaire_pas(es):
     par = replace(es.Parametres(), pi_cible=PI_SALAIRE)
     v = es.valeurs(es.etat_stationnaire(par), par)
     h = es.hausse_salaire_pas(par.n_a, par.g_pr, PI_SALAIRE)
+    # Oracle indépendant (#284) : garde de discriminance, l'ancienne forme doit différer (`!=`, sans tolérance).
     ancien = ((1 + par.g_pr) * (1 + PI_SALAIRE)) ** (1 / par.n_a) - 1
     assert v["hausse_salaire_pas"] == 100 * h != 100 * ancien
     assert v["hausse_salaire_an"] == 100 * ((1 + h) ** par.n_a - 1)

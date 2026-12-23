@@ -22,13 +22,14 @@ import pytest
 from nations.blocs import production as bloc
 from nations.etat import schema
 from nations.moteur.conversions import facteur_par_pas, par_pas
-from nations.moteur.parametres import TauxDeCroissance, varier
+from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 
 TABLE = PARAMETRES_DE_REFERENCE.production
 N_A = PARAMETRES_DE_REFERENCE.cadre.pas_par_an
-G = ((1.0 + TABLE.g_pr.valeur) * (1.0 + PARAMETRES_DE_REFERENCE.travail.g_N.valeur) - 1.0)
-FACTEUR_G = facteur_par_pas(TauxDeCroissance(G))
+# G_r = f(g_pr) · f(g_N), produit des facteurs par pas comme `facteur_g` du moteur (P88).
+FACTEUR_G = (facteur_par_pas(TABLE.g_pr)
+             * facteur_par_pas(PARAMETRES_DE_REFERENCE.travail.g_N))
 GAMMA = FACTEUR_G - 1.0
 
 
@@ -38,7 +39,7 @@ GAMMA = FACTEUR_G - 1.0
 
 
 def carte_n1_n7(table, d_barre=1.0, pr=1.0):
-    """Carte d'un pas (v^e, IN^vol) ↦ (v^e, IN^vol)_{t+1}, ramenée au sentier (÷ (1 + g)^{1/n_a}),
+    """Carte d'un pas (v^e, IN^vol) ↦ (v^e, IN^vol)_{t+1}, ramenée au sentier (÷ G_r, `FACTEUR_G`),
     composée des fonctions pures N1 à N7 : demande en volume d = d̄ exogène sur sa tendance,
     emploi égal à la demande de travail (N = N*), demande servie."""
     lam_v, lam_in = par_pas(table.lambda_v), par_pas(table.lambda_IN)

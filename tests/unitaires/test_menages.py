@@ -47,15 +47,17 @@ POINTS_N_A = (4, 12, 52)
 
 
 def gamma_e_et_cible(pi, n_a, g_pr=0.02, g_N=0.0):
-    """Γ^e, γ^e et π^{∗,pas} sur la cible π*, à n_a pas par an ; à n_a = 12, par les conversions
-    du moteur (forme de Γ^e, `nations.moteur.ouverture`), ailleurs par la forme du script."""
+    """Γ^e = f(g_pr) · f(g_N) · f(π*), γ^e et π^{∗,pas} sur la cible π*, f(x) = (1 + x)^{1/n_a}
+    (P88), à n_a pas par an ; à n_a = 12, par les conversions du moteur (forme de Γ^e,
+    `nations.moteur.ouverture`), ailleurs par la forme du script (`resolveur.facteurs`)."""
     if n_a == N_A:
         f = facteur_par_pas(TauxDeCroissance(pi))
         gamma = (facteur_par_pas(TauxDeCroissance(g_pr))
                  * facteur_par_pas(TauxDeCroissance(g_N)) * f)
         return gamma, gamma - 1.0, f - 1.0
-    gamma = ((1 + g_pr) * (1 + g_N) * (1 + pi)) ** (1 / n_a)
-    return gamma, gamma - 1.0, (1 + pi) ** (1 / n_a) - 1.0
+    f = (1 + pi) ** (1 / n_a)
+    gamma = (1 + g_pr) ** (1 / n_a) * (1 + g_N) ** (1 / n_a) * f
+    return gamma, gamma - 1.0, f - 1.0
 
 
 def plan(D_H, B_H, YD_m1, pi, n_a=N_A, nu_H=TABLE.nu_H, lambda_H=TABLE.lambda_H.valeur):
