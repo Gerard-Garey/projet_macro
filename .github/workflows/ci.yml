@@ -131,6 +131,13 @@ jobs:
         run: uv run --locked pytest -q tests/unitaires
       - name: Tests d'invariants
         run: uv run --locked pytest -q tests/invariants
+      - name: Valeurs du critère H1 et sortie du script d'état stationnaire
+        # Campagne de références (#293, #179), au lancement manuel seulement :
+        # publie au journal les documents, relus par `outils/regenerer_references.py
+        # --journaux`. Même travail que la mesure de coût, donc même processeur ;
+        # s'exécute aussi quand un test a échoué.
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        run: uv run --locked python outils/regenerer_references.py --publier
 
   concordance:
     name: Concordance spécification-moteur
