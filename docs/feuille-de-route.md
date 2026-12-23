@@ -414,3 +414,19 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 | 22/12/2026 | Point d'étape après la fusion de la PR #286 et plan de la ligne 17 bis / `architect-approfondi` / Opus, effort `high` / plan de branche, contrat partagé (`routage.md` § 4.2 : tolérance du noyau, paramètre typé, ADR 0017 annoté) ; seuil du § 4.3 jugé non atteint (seule la ligne 18, indicative, est revue) / `revue requise`, P630 et P631 rendues le jour même (questionnaire de séance) / Fable 0. |
 
 Compteur Fable : ligne 17 à sa fusion, **0 sur 3** (handoff `00b7060`) ; ligne 17 bis, au rang 9 : 0 sur 3.
+
+## 9. Versions
+
+**Sans objet** à ce jour (à confirmer par le mainteneur) : le projet avance par jalons (§ 6), et rien n'établit qu'ils soient des versions. Tant que cette section porte « sans objet », la revue de version ne s'applique pas (`docs/agents/revue-de-version.md`, ADR 0020).
+
+| Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
+|---|---|---|---|---|
+
+- **SHA de départ** : commit de fusion qui clôt la version précédente ; pour la première version, premier commit du projet, inclus. Il reste le même pour une nouvelle revue de la version.
+- **État**, dans l'ordre (`en correction` seulement s'il y a un plan de correction) :
+  - `en cours` ;
+  - `achevée, revue à faire` : dernière branche de la version fusionnée ; la revue de version est la branche suivante (§ 2) ;
+  - `en revue (PR #n)` ;
+  - `en correction (revue : PR #n)` : plan de correction approuvé, ses branches au § 2, une nouvelle revue de version en dernier ; l'état revient ensuite à `achevée, revue à faire` ;
+  - `revue faite (PR #n), close à la fusion` : écrit sur la branche de revue, avant sa fusion ;
+  - `close (PR #n, <SHA de fusion>)` : SHA ajouté au point d'étape qui suit la fusion ; la version suivante peut être cadrée.

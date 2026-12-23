@@ -16,11 +16,12 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
-| `docs/exigences.md`, `docs/feuille-de-route.md` | Cahier des charges ; jalons et décisions du mainteneur |
+| `docs/exigences.md`, `docs/feuille-de-route.md` | Cahier des charges ; jalons, décisions du mainteneur et versions du projet |
 | `CONTEXT.md` | Glossaire du domaine et de l'organisation |
 | `archive/` | Pièces de la première tentative, en lecture seule, jamais importées (dossier temporaire) |
 | `CLAUDE.md`, `.claude/` | Règles de travail, sous-agents, workflows, hooks et skills de Claude Code ; `.claude/outils/controle_handoff.sh` contrôle le handoff à jour avant la sortie du brouillon |
 | `docs/handoff.md`, `docs/agents/handoff.md` | Handoff de la branche de travail (passation entre sessions, ADR 0018) ; ses étapes et sa trame |
+| `docs/agents/revue-de-version.md` | Revue de version : étapes, rapports des relecteurs, trames (ADR 0020) |
 | `.github/` | CI, modèles d'issue et de PR, ruleset de `main`, Dependabot |
 
 ## Commandes
@@ -164,12 +165,15 @@ Le projet est mené avec Claude Code : sous-agents spécialisés (pilotage, expe
 - **une branche de travail à la fois**, au périmètre fermé d'issues, PR brouillon dès sa création ; fusion par le mainteneur, par commit de fusion, CI verte ;
 - **ceux qui écrivent ne vérifient pas, ceux qui vérifient n'écrivent pas** ;
 - **toute affirmation sur le code s'adosse à une mesure** exécutée ; tout changement de résultat a son tableau avant / après et son visa ;
+- **revue de version** : dans un projet mené par versions, chaque version achevée est relue en entier sur une branche réservée, avant le cadrage de la suivante : inventaire des décisions structurantes, quel qu'en soit l'auteur, relecture du fond, puis audit du code ; chaque constat de version est soumis au mainteneur par sa propre question ;
 - **handoff en fichier** : la passation entre sessions est `docs/handoff.md`, rédigé sur demande du mainteneur et d'office en fin de branche de travail ; la PR ne sort du brouillon qu'avec le handoff en dernier commit ;
 - l'origine de chaque bloc (v1.5, v2.0 ou nouvelle) est **décidée par le mainteneur** sur fiche comparative.
 
 ## Routage du modèle et de l'effort
 
 `architect`, `macro`, `monnaie` et `jeu` tournent sur Opus par défaut : effort `medium` pour la routine et `high` pour le jugement, Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0006). Politique issue du modèle `Modele_vibe_code`, adaptée à ce projet ; ses critères se réévaluent à mesure que le projet évolue (après les dix premières consultations, puis à chaque point d'étape d'`architect`).
+
+La revue de version a ses réglages propres (`docs/agents/revue-de-version.md`, ADR 0020) : relecture de fond par `macro-approfondi`, `monnaie-approfondi`, `jeu-approfondi` et `architect-approfondi` en effort `xhigh`, sur Opus, Fable étant proposé au mainteneur à chaque revue ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable.
 
 - **Où** : critères (matrice, contrats partagés, seuil « macro », plafonds) dans `docs/agents/routage.md` ; effort et plafond de tours de routine dans le frontmatter des fiches de base ; rôles dédoublés, effort et plafond de jugement dans `.claude/outils/fiches_jumelles.sh` (`ROLES`, `EFFORT_APPROFONDI`, `TOURS_APPROFONDI`), puis `bash .claude/outils/fiches_jumelles.sh` pour régénérer les fiches `-approfondi`.
 - **Articulation** : les règles de `CLAUDE.md` priment (visa, décisions réservées au mainteneur, deux lectures d'une source).
