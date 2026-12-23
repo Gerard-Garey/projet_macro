@@ -11,7 +11,8 @@ date: 2026-12-22
 > - `expert`, `expert-approfondi` : `macro`, `monnaie` et `jeu`, et leurs fiches `-approfondi` ;
 > - `coder-approfondi` en effort `high` : `coder` (Opus), appelé avec `effort: "high"`, la fiche `coder-approfondi` n'existant pas ici ;
 > - documentation de fond : la spécification (`docs/specification/`) ;
-> - ADR 0002 du modèle (modèle et effort des agents d'exécution) et § 10 de `docs/agents/routage.md` : non repris ici ; ce qui les complète ou y déroge est sans objet, et `app-review` garde le réglage de sa fiche.
+> - ADR 0002 du modèle (modèle et effort des agents d'exécution) et § 10 de `docs/agents/routage.md` : non repris ici ; ce qui les complète ou y déroge est sans objet, et `app-review` garde le réglage de sa fiche ;
+> - `app-review` en effort `high` « (fiche) » (point 9 ; tableau « Réglages » de `docs/agents/revue-de-version.md`) : la fiche d'ici fixe le modèle (Sonnet), mais n'a pas de champ `effort` ; l'effort `high` se passe donc à l'appel (`effort: "high"`). *Ajouté le 23/12/2026, constat m5 de la revue finale de la PR #290.*
 
 ## Contexte
 

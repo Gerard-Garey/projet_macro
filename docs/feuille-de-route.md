@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à Q et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 23/12/2026, pendant la ligne 18 (`architect-approfondi` ; branche à `354a952`, PR brouillon #290) : versions du projet (**M39**, § 4 et § 9), **P636 et P637** (§ 4), rangs 0 et 1 et critères de `macro` (§ 1). `main` = `1ec782e` (§ 7). Précédente : rang 0 (P633 à P635), texte à `354a952`. Extraits sortis : historique, partie Q et son complément ; antérieurs : parties P à A.
+**Dernière mise à jour** : 23/12/2026, consignation de fin de la ligne 18, rang 9 (`architect` ; branche à `81b9eac`, PR brouillon #290) : **P638**, précisions de P617, état des rangs 2 à 8 (§ 1, § 4). `main` = `1ec782e` (§ 7). Précédentes : rang 1 (M39, P636, P637), texte à `ecd425f` ; rang 0 (P633 à P635), texte à `354a952`. Extraits sortis : historique, partie Q et son complément ; antérieurs : parties P à A.
 
 ## 1. Branche de travail en cours
 
@@ -19,7 +19,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **Hors du périmètre d'issues** : `8404907`, premier commit (alignement sur la revue de version du dépôt modèle, ADR 0020, sur instruction du mainteneur) ; la revue finale le relit.
 
-**Hors périmètre** : G1, H1, #179, #216, #254 (ligne 18 bis) ; #177 (J4) ; #264 ; `src/` ; tout seuil ; une réouverture de M28 ; une garde permanente du détecteur de `test_compositions_cadre.py` sur `tests/`.
+**Hors périmètre** : G1, H1, #179, #216, #254 (ligne 18 bis) ; #177 (J4) ; #264 ; `src/` ; tout seuil ; une réouverture de M28 ; ~~une garde permanente du détecteur de `test_compositions_cadre.py` sur `tests/`~~ (entrée dans le périmètre de #284 par P638).
 
 **Experts** : `macro` (pilote de #280, #284 et #287) ; `monnaie` (crédit de #280 ; #285) ; `jeu` et `app-review` : non déclenchés ; désaccord : le mainteneur tranche.
 
@@ -36,11 +36,15 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 8 | toutes | Revue finale complète (règle 10), `8404907` compris, puis `/code-review` | `audit` | — | corrections revues sur leur diff |
 | 9 | — | Consignation ; handoff en dernier commit ; `controle_handoff.sh` ; CI ; sortie du brouillon ; fusion ; contrôle des fermetures | `architect` ; session ; mainteneur | `docs:` | — |
 
-**Ordre** : #189 avant #280, pour que les commits `docs:` ne décalent plus la sortie de la maquette ; #284 en dernier, pour que les autres rangs se contrôlent sur un banc d'empreintes inchangé. Commits qui changent une sortie ou un chiffre publié : #189, #280 (`code:`, rang 3), #284 (ii), #280 (`docs:`, puis `code:`, rang 7). Les rangs 4 et 5 peuvent avancer en parallèle des rangs 2 et 3 (`git worktree`, jamais `git stash`).
+**Ordre** : #189 avant #280, pour que les commits `docs:` ne décalent plus la sortie de la maquette ; #284 en dernier, pour que les autres rangs se contrôlent sur un banc d'empreintes inchangé. Commits qui changent une sortie ou un chiffre publié : #189, #280 (`code:`, rang 3), #284 (ii), #280 (`docs:`, puis `code:`, rang 7). #284 compte trois commits au lieu de deux : le contrôle permanent (P638) n'est vert qu'après (ii). Les rangs 4 et 5 peuvent avancer en parallèle des rangs 2 et 3 (`git worktree`, jamais `git stash`).
 
 **Forme de #189** : la colonne « lignes » cite le label de section, avec un rang quand un label porte plusieurs paragraphes ; pour une fiche, le fichier et un repère stable ; le numéro de ligne reste disponible par une option, hors de la sortie par défaut. Écarté : une empreinte calculée sur une sortie privée de la colonne (la sortie resterait instable).
 
-**État** (23/12/2026) : rang 0 fait (`354a952` ; corps des quatre issues publiés ; CI de `8404907` verte, run 51263062728) ; rang 1 fait (critères publiés dans la PR : `monnaie`, commentaire 7982159641 ; `macro`, 7982348515) ; suite à consigner.
+**État** (23/12/2026) : rang 0 fait (`354a952` ; corps des quatre issues publiés ; CI de `8404907` verte, run 51263062728) ; rang 1 fait (critères publiés dans la PR : `monnaie`, commentaire 7982159641 ; `macro`, 7982348515), décisions `ecd425f`. Rangs suivants :
+- **2**, #189 : `5e5051f`, `fd33378` ; **3**, #280 : `89348bb`, `383dbd9` ; **4**, #285 : `695278e`, `bd08c51` ; **5**, #287 : `70f4c73` ; **6**, #284 : `d92b7e1`, `48181f4`, `21294bc` ;
+- **7** : #189 `9948bf1` ; #285 `c3b14e3` ; #280 `9d0705a` (`docs:`), `18e2596` (`code:`), `ee2240d` (`tests:`). Visas : `macro` (#280), sous dix substitutions ; `monnaie` (#285), sous C1 à C3 ; toutes appliquées. Précisions de P617 : § 4 ;
+- **8** : revue finale complète par `audit` à `ee2240d` : conforme avec réserves, sept constats mineurs (m1 à m7). `/code-review` : un constat important, un seuil de l'instabilité 18 disparu après recalibration arrêtait la maquette. Corrections : `afe2871` (m7), `9dfba73` (`/code-review`, m4), `81b9eac` (m1 à m3) ; m5 : ADR 0020, correspondances. m6 : cette consignation et le corps de la PR. **Relecture de ce diff par `audit` : conforme**, un constat mineur facultatif non repris (n1, cause d'un seuil disparu testée sans son intervalle) ; CI de `81b9eac` verte ;
+- **9** : la présente consignation ; restent le handoff et la sortie du brouillon.
 
 **Mesures « avant »** (23/12/2026, à `8404907`, dont `src/`, `tests/` et `outils/` sont ceux de `1ec782e`) : banc d'empreintes, globale `21a618a2…` ; `outils/etat_stationnaire.py`, `966a6e45…` ; `outils/maquette_conjointe.py`, `3058a40d…` ; `outils/contre_epreuve_financement.py`, `5f31ddd2…` ; codes de sortie 0. Effet de #284 mesuré sur copie, sept sites alignés : « essai pur » à π\* = 10 %, `0737e5db…` → `6e23d711…` ; globale → `11481a9f…` ; autres bancs inchangés ; 317 tests réussis sur neuf fichiers ; `ratio_de_sacrifice.py` et `rattrapage_du_niveau_des_prix.py` identiques hors en-tête.
 
@@ -50,7 +54,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 3. **#280** (détail : partie 1 du commentaire de `macro`) : 24 chiffres et 4 valeurs d'origine ; chaque chiffre republié est produit par une commande du dépôt ; anciennes valeurs barrées (P242) ; tableau avant / après, chaque ligne expliquée ; aucune valeur « publiée » sur les lignes « socle » de la contre-épreuve ; les deux écritures restent concordantes ; seuils en λ_w et λ_H publiés en nommant l'écriture p̂·K^vol d'ouverture, aucun seuil en ν_H (P636).
 4. **#285** (corrigé, P634) : aucun **mot entier** « nan » ni « inf » dans la section sous les deux injections ; sortie de T1 à `966a6e45…`.
 5. **#287** (corrigé, P634 ; précisé par `macro`, partie 3) : toute permutation, tout remplacement et toute omission d'un argument de E5 font échouer le test, hors neuf permutations équivalentes déclarées ; oracle calculé à la main, T_F = 10,4574.
-6. **#284** (corrigé, P634, P635) : aucune forme ancienne dans `tests/` hors des sites déclarés, chacun avec son motif et sa tolérance (table de `macro`, partie 2) ; relevé du contrôle statique publié ; en faire un test permanent sort du plan approuvé et demande l'accord du mainteneur ; pour (ii), seul « essai pur » à π\* = 10 % change, et la sortie des outils qui lisent `socle_partiel` ne change pas.
+6. **#284** (corrigé, P634, P635, P638) : aucune forme ancienne dans `tests/` hors des sites déclarés, chacun avec son motif et sa tolérance (table de `macro`, partie 2) ; contrôle statique ~~joué une seule fois, relevé publié~~ permanent : un test échoue si une forme ancienne apparaît dans `tests/` hors de la liste fermée `ORACLES_INDEPENDANTS`, dont chaque entrée sert ; pour (ii), seul « essai pur » à π\* = 10 % change, et la sortie des outils qui lisent `socle_partiel` ne change pas.
 
 **Conditions d'arrêt** (rapport au mainteneur avant tout commit) : celles du tableau ; besoin de toucher `src/` ; résultat final ou verdict changé ; noyau seul au-dessus de 0,5 ms (P631) ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3.
 
@@ -59,6 +63,8 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 **Sortie du brouillon** (ADR 0018) : rangs 0 à 8 faits ; consignation, puis handoff en dernier commit ; `bash .claude/outils/controle_handoff.sh origin/claude/j3-g2b1-maquette-oracles` au statut 0 ; CI verte sur ce commit.
 
 **Vigilance** : mots-clés de fermeture dans le seul corps de PR (#216) ; un paragraphe ajouté à `PARAGRAPHES` oblige à déclarer tous ses nombres décimaux (rang 7) ; la concordance des deux écritures est tenue par `test_concordance_maquettes.py`.
+
+**Après la fusion** : contrôle des fermetures (#189, #280, #284, #285, #287, et aucune autre) ; point d'étape ; ligne 18 bis (§ 2), avec la confirmation de m_CT.
 
 **Escalades, relances et arrêts** (détail : lignes de la PR) : rang 0 par `architect-approfondi` (Opus, effort `high`). Compteur Fable : 1 sur 3 (§ 8).
 
@@ -263,7 +269,7 @@ Texte : historique, partie N, complément du 21/12/2026, après P618, § 4 (copi
 Texte : historique, partie N, complément du 21/12/2026, rang 7 de la ligne 16 quinquies, § 4 (copié sans modification de la tête à `71b4b4e`, avec les points ouverts après P619), en vigueur. Rappels :
 - P615 : #229, option (ii-b) : 0 < ε < 1, paramètre typé et noyau, en J3-g1b ; annotation de l'ADR 0017 ;
 - P616 : #283 créée ;
-- P617 : M28 maintenue, motif précisé de façon prospective ; republication de #280 en J3-g2b ; **amendée par P636** ;
+- P617 : M28 maintenue, motif précisé de façon prospective ; republication de #280 en J3-g2b ; **amendée par P636**, trois précisions sous P638 ;
 - P618 : colonne « Publié » de la contre-épreuve requalifiée, en J3-g2b ;
 - P619 : règle R277 consolidée de #277 visée (R277-0 à R277-8, critère 6 du § 1 ; texte : PR #282, section « Rang 1 ») ; empreintes republiées une seule fois au rang 5, avec visa du mainteneur (P620).
 
@@ -308,7 +314,18 @@ Source : **questionnaire de séance du 23/12/2026**, rapporté par la session.
 - **P636**, amendement de P617 (texte de P617 non réécrit) : question sur le membre « de ν_H (en deçà de 0,60 à 0,70 an) » du texte approuvé pour l'instabilité 18 ; réponse « **Le retirer (Recommandé)** ». Motif, mesuré par `macro-approfondi` : sous ν_H = 0,754 an, la dette publique brute de l'état stationnaire est négative, cas interdit par `sec:finances_publiques-conditions` ; dans le domaine, ν_H ∈ [0,754 ; 1,1], le levier sur p K^vol reste stable (rayon ≤ 0,99887). Restent les seuils en λ_w (0,62 à 0,82 par an) et en λ_H (0,22 à 0,23 par an, taux exogène), en nommant l'écriture p̂·K^vol d'ouverture. M28 inchangée. Critères : PR #290, commentaire 7982348515, partie 1.
 - **P637** (D5) : question « Créer l'issue de priorité faible sur sept valeurs par défaut calculées à l'import […] ? » ; réponse « **La créer (Recommandé)** ». Effet : #291, au passage en J4.
 
-**Points ouverts au 23/12/2026, rang 1 de la ligne 18** :
+### Décision P638 et précisions de P617 (rangs 6 et 7 de la ligne 18), 23/12/2026
+
+- **P638** (#284 ; source : questionnaire de séance du 23/12/2026, rapporté par la session) : réponse « **Contrôle permanent** ». Un test échoue si l'ancienne écriture des facteurs revient dans `tests/`, hors d'une liste fermée de cas motivés ; il remplace le « contrôle joué une seule fois » du plan approuvé (P633). Effet : « Hors périmètre » et critère 6 du § 1 corrigés ; mise en œuvre `21294bc` (`test_compositions_cadre.py`).
+- **Précisions de P617, pour information du mainteneur** (visa de `macro`, rang 7 ; publiées par `9d0705a` ; texte de P617 non réécrit). Elles touchent des mots du texte approuvé, sans changer ni valeur, ni verdict, ni motif de M28 :
+  - le seuil en λ_w (0,62 à 0,82 par an) vaut sous la règle de taux et à taux exogène seulement ; si π^e est tenue à la cible, le levier au socle reste stable jusqu'à λ_w = 1 par an ;
+  - le seuil en λ_H (0,22 à 0,23 par an, taux exogène) est plus bas sous la règle de taux ;
+  - la racine dominante du levier au socle, à taux exogène, est « de même nature que celle de F et très voisine », au lieu de « celle de F ».
+
+**Points ouverts au 23/12/2026, rang 9 de la ligne 18** :
+- **effort d'`app-review` en revue de version** : passé à l'appel (ADR 0020, correspondances) ; ajouter plutôt le champ `effort: high` à sa fiche : au mainteneur, avant la revue de version 1 ;
+- **`outils/empreintes_des_bancs_0ce870e.json` est ancien** : `--comparer` rend le code 1 à `81b9eac` (29 écarts : 5 dus à #284, « essai pur » à π\* = 10 % ; 24 sur les seules grandeurs d'ouverture, déjà présents à `1ec782e`, code 3) ; à traiter avec les premières références (ligne 18 bis) ;
+- **branche distante `claude/bold-maxwell-ptoa7q`** à supprimer par le mainteneur (HTTP 403 pour la session) ; son seul commit propre, `8404907`, est sur la branche de travail ;
 - **sans réponse du mainteneur, D4** : fournir, hors du dépôt public, les deux textes de L. Ball (NBER, document de travail 4306, 1993 ; *Monetary Policy*, chapitre 5, 1994) que #264 doit relire et que nber.org refuse à nos sessions (403) ; à défaut, clore la version 1 avec la réserve publiée « citations non relues ». Échéance : avant la revue de version 1 (M39) ;
 - **m_CT = 0,60, à confirmer ou à réviser par le mainteneur avant l'essai de G1**, de façon prospective, avec le plan de la ligne 18 bis : les rapports entre processeurs du noyau seul (1,92) et du socle complet (1,93) dépassent 1,60. Avis de `macro` : garder 0,60, la marge s'appliquant au maximum des dix exécutions (0,5620 × 1,60 = 0,90 ms pour 4,33 ms ; même à 1,93, 1,08 ms) ;
 - versions (M39), sans décision à ce jour :
@@ -357,7 +374,7 @@ Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, §
 | 23/12/2026 | Point d'étape après la fusion de la PR #289 et plan de la ligne 18 / `architect-approfondi` / Opus, effort `high` / plan de branche (`routage.md` § 3) ; § 4.2 et § 4.3 : aucun critère atteint / `revue requise` ; plan approuvé le jour même (P633 à P635), deux questions sans réponse (§ 4, points ouverts) / Fable 0. |
 | 23/12/2026 | Découpage du projet en versions (section 9) / `architect-approfondi` / Fable, sur indication du mainteneur (message du 23/12/2026) / question hors du périmètre d'issues de la ligne 18, notée aussi dans la PR #290 / `revue requise`, rendue ; décision **M39** du mainteneur, le jour même / Fable 1, comptée sur la ligne 18. |
 
-Compteur Fable : ligne 17 bis à sa fusion, **0 sur 3** (handoff `e12d3b7`) ; ligne 18, au rang 1 : **1 sur 3** (consultation sur les versions, rendue).
+Compteur Fable : ligne 17 bis à sa fusion, **0 sur 3** (handoff `e12d3b7`) ; ligne 18, au handoff `44867a0` (rang 6) : **1 sur 3** (consultation sur les versions, rendue).
 
 ## 9. Versions
 
