@@ -27,7 +27,7 @@ Le point d'étape s'écrit dans la feuille de route là où il s'écrit toujours
 | 7. Audit de version | `audit` | Opus, jamais Fable | `xhigh`, passé à l'appel |
 | 7. Interface | `app-review`, si le projet a une interface | Sonnet (fiche) | `high` (fiche) |
 
-Les autres consultations de la branche (spécification et validation d'une correction, feuille de route, ADR, plan de correction) suivent `docs/agents/routage.md`. La règle vaut accord du mainteneur pour `coder-approfondi` en effort `high` à l'étape 2 ; cet emploi et la réponse sur Fable se notent d'une ligne dans la PR (`docs/agents/routage.md`, § 7 et § 10). Le brief d'un agent lui désigne ce document, l'étape, et `docs/revue-de-version.md`.
+Les autres consultations de la branche (spécification et validation d'une correction, feuille de route, ADR, plan de correction) suivent `docs/agents/routage.md`. La règle vaut accord du mainteneur pour `coder-approfondi` en effort `high` à l'étape 2 ; cet emploi et la réponse sur Fable se notent d'une ligne dans la PR (`docs/agents/routage.md`, § 7). Le brief d'un agent lui désigne ce document, l'étape, et `docs/revue-de-version.md`.
 
 ## Étapes
 
@@ -171,9 +171,9 @@ Un terme technique s'explique à son premier emploi ; une décision se redit en 
 
 ## Seuil
 
-Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. N'y entre pas non plus un défaut **déjà connu**, c'est-à-dire suivi par une issue ouverte avant l'ouverture de la revue : ces défauts sont listés à part et soumis au mainteneur comme les autres. Un défaut trouvé pendant la revue compte, même si une issue est créée pour lui ensuite. **Au-delà de dix** (**À ADAPTER**), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
+Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. N'y entre pas non plus un défaut **déjà connu**, c'est-à-dire suivi par une issue ouverte avant l'ouverture de la revue : ces défauts sont listés à part et soumis au mainteneur comme les autres. Un défaut trouvé pendant la revue compte, même si une issue est créée pour lui ensuite. **Au-delà de dix**, la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
 
-**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (**À ADAPTER**) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
+**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
 
 ## Plan de correction
 

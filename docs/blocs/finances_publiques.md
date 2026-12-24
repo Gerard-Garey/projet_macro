@@ -3,7 +3,7 @@ bloc: État et dette
 module: src/nations/blocs/finances_publiques.py
 expert pilote: macro
 experts consultés: monnaie (placement de la dette et prime : frontière dette publique) ; jeu
-statut: spécifiée (04/10/2026)
+statut: implémentée (J3-d2, 15/11/2026)
 décision: M33 (04/10/2026)
 issue: #73
 ---
@@ -1544,7 +1544,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 4. **Barème et taux apparent** sur deux lignes ; T9 en ligne propre, en % du PIB.
 5. **Dépense demandée, exécutée et causes de l'écart** (trésorerie, prix, non servi), avec les volumes de C et de I.
 6. **Infobulle de la dette** quand le ratio baisse alors que l'encours monte ; un archétype à π̄ = 10 % dans le scénario O2 du J4.
-7. **Aide** : une dépense permanente non financée entretient l'inflation et le taux (réponse 6) ; une relance est suivie d'un contrecoup au tour 18 ; un taux tenu bas réduit la consommation (fiche 8, condition 8).
+7. **Aide** : une dépense permanente non financée entretient l'inflation et le taux (réponse 6) ; une relance est suivie d'un contrecoup au tour 18 *(Annotation du 24/12/2026, #316 : valeur de maquette ; sur le moteur, creux au tour 23, −0,79 % après +5 % de dépense pendant 12 tours)* ; un taux tenu bas réduit la consommation (fiche 8, condition 8).
 8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)) :
 
    | Levier | Indicateur | Délai | Contrepartie |
@@ -1958,7 +1958,7 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
    - Elles s'affichent avec les volumes de C et de I.
 6. **Infobulle de la dette** quand le ratio baisse alors que l'encours monte ; un archétype à π̄ = 10 % dans le scénario O2 du J4.
 7. **Aide.** Elle dit qu'une dépense permanente non financée entretient l'inflation et le taux (§ 7, réponse 6), qu'une relance est suivie d'un contrecoup au tour 18, et qu'un taux tenu bas réduit la consommation (fiche 8, condition 8).
-8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)). Il est repris tel quel du § 7 dans l'encadré `joueur` de `sec:finances_publiques`, complété par la ligne « Couverture des intérêts » et par la contrepartie de la dépense : « émission et dépôts des entreprises au tour n ; aucun rationnement de trésorerie hors placement raté ».
+8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)). Il est repris tel quel du § 7 dans l'encadré `joueur` de `sec:finances_publiques`, complété par la ligne « Couverture des intérêts » et par la contrepartie de la dépense : « émission et dépôts des entreprises au tour n ; aucun rationnement de trésorerie hors placement raté ». *(Annotation du 24/12/2026, #316 : vrai sous la hausse maximale servie en un tour, 20,52 % à π\* = 2 % ; au-delà, le plafond de caisse est actif au tour 1.)*
 9. **Fenêtre longue** (après G −5 % permanente : consommation à −2,92 % au tour 600, +0,02 % au tour 120). **Réponse de `macro` : comportement à déclarer.**
    - *Hypothèse de mécanisme*, chiffrée à la main, non remesurée.
    - Sous la fermeture monétaire, une baisse permanente de G abaisse r̄ : de l'ordre de −4,8 points si la réponse est linéaire, d'après +96 pb par point de G (§ 3.C-4).

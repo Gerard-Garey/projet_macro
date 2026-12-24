@@ -24,7 +24,7 @@ Conventions de nommage : modules en français, identifiants ASCII (`docs/exigenc
 
 | N° | Sujet | Fiche | Fichiers visés | Experts pilotes | Experts consultés | Statut |
 |---|---|---|---|---|---|---|
-| T1 | Calibration du socle (#92, #55, #130, #62, #45) | `calibration.md` | valeurs et sources des tables de `src/nations/moteur/parametres/` ; défauts d'`outils/etat_stationnaire.py` | `macro` pour #92 (bloc 4), #55 (bloc 6), #62 (bloc 5), #45 (bloc 3) ; `monnaie` pour #130 (blocs 7 et 8) et l'instruction de #143 avec `macro` (P207) | `monnaie` (#55, frontière crédit ; #45, frontière inflation) ; `macro` (#130) ; `jeu` (#62, #45, lisibilité des niveaux) | **à instruire** : fiche à écrire au rang 1 par les experts pilotes ; décision M34 sur la table calibrée entière au rang 2 (P206) |
+| T1 | Calibration du socle (#92, #55, #130, #62, #45) | `calibration.md` | valeurs et sources des tables de `src/nations/moteur/parametres/` ; défauts d'`outils/etat_stationnaire.py` | `macro` pour #92 (bloc 4), #55 (bloc 6), #62 (bloc 5), #45 (bloc 3) ; `monnaie` pour #130 (blocs 7 et 8) et l'instruction de #143 avec `macro` (P207) | `monnaie` (#55, frontière crédit ; #45, frontière inflation) ; `macro` (#130) ; `jeu` (#62, #45, lisibilité des niveaux) | **décidée (M34)**, 17/11/2026, sur la table calibrée entière ; λ_e recalé par M37 et M38 ; dix-sept paramètres restent sans source (#318) |
 
 ## 2. Sujets frontière
 

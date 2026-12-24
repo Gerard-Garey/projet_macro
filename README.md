@@ -182,7 +182,7 @@ bash .claude/hooks/preparer_latex.sh              # xelatex au PATH (ajouter --i
 bash outils/compiler_specification.sh             # passes XeLaTeX et contrôle du journal
 ```
 
-Le PDF est versionné et commité avec le `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
+Le PDF est versionné et recommité une fois par branche, avec le dernier commit du `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
 
 La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon. Le travail « Tests » contrôle aussi, même après un test en échec, que la sortie du script d'état stationnaire est identique à l'octet à sa référence ; au lancement manuel, il publie en plus au journal les valeurs du critère H1 et cette sortie (`--publier`).
 

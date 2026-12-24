@@ -6,7 +6,7 @@ Ce document fixe ce que le projet doit faire ; `CLAUDE.md` renvoie ici pour le f
 
 ### 1.1 Objet
 
-*Nations & Marchés* simule des économies nationales reliées entre elles, à cohérence stock-flux, au pas hebdomadaire ou mensuel (choix de la fiche « temps et comptabilité », jalon J1).
+*Nations & Marchés* simule des économies nationales reliées entre elles, à cohérence stock-flux, au pas mensuel (décision M22 du 30/09/2026).
 
 Chaque pays est piloté par un **État**, qui fixe le cadre sans produire lui-même, sauf en mode planifié :
 - politique monétaire ;
@@ -122,7 +122,7 @@ Le dépôt est public : aucun nom de pays réel n'est associé à une configurat
 ### 3.1 Spécification
 
 - Un **fichier LaTeX unique**, `docs/specification/nations_et_marches.tex`, compilé en XeLaTeX sans erreur ni renvoi indéfini, dans la forme de la v1.5. Ses conventions sont dans `docs/specification/CONVENTIONS.md`.
-- Le **PDF est versionné**, recompilé et commité avec chaque modification du `.tex`.
+- Le **PDF est versionné**, et recommité une fois par branche, avec le dernier commit qui modifie le `.tex` (décision du mainteneur du 24/12/2026, #314) ; la CI compile le texte à chaque push.
 - Le document décrit le **moteur exécuté**, jamais une intention non codée. Une section « proposée » peut précéder le code ; elle est marquée comme telle.
 
 ### 3.2 Équations
