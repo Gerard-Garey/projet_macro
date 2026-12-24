@@ -2,13 +2,17 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 3, arrêt au mainteneur (inventaire réuni, deux questions posées). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 4, relire le fond (dix consultations par thème, Fable, effort `xhigh`). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
 Version 1, « socle » : de `fdb3fd4` (premier commit du projet, inclus) à `eec04fd` (tête de `main`, fusion de la PR #294). C'est la première version : l'intervalle est tout l'historique de `main`. 51 PR fusionnées : #7, #20, #22, #29, #31, #35, #43, #68, #77, #85, #86, #94, #99, #109, #117, #118, #127, #128, #129, #136, #146, #151, #162, #174, #183, #184, #193, #196, #203, #208, #212, #217, #218, #221, #230, #232, #239, #240, #249, #255, #260, #265, #268, #276, #279, #281, #282, #286, #289, #290, #294. La PR #1 a été fusionnée avant `fdb3fd4` : son contenu est dans ce premier commit.
 
-Modèle de la relecture de fond : à demander au mainteneur à l'étape 3.
+Modèle de la relecture de fond : **Fable**, effort `xhigh` (réponse du mainteneur du 24/12/2026 : « Fable (Recommandé) »).
+
+Arrêt de l'étape 3 (24/12/2026, outil de questions de la session) :
+- décision manquante à l'inventaire : « Rien à ajouter » ;
+- seuil : « Oui, ces 62 issues (Recommandé) » ; est « déjà connu » un défaut suivi par l'une des 62 issues ouvertes au 24/12/2026, avant la revue ; un défaut trouvé pendant la revue compte comme nouveau, même si une issue est créée pour lui ensuite.
 
 Réponses du mainteneur à l'ouverture (24/12/2026, outil de questions de la session) :
 - « Ouvrir la revue (Recommandé) » : commande de la revue de version 1 ;
