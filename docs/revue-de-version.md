@@ -2095,7 +2095,7 @@ Aucun critère n'est nécessaire pour déclarer la plage et l'ampleur. Un seuil 
 
 | τ_H | 24 % | 23 % | 22 % | 21 % |
 |---|---|---|---|---|
-| r̂* | 4,13 % | 8,69 % | 16,68 % | 58,35 % |
+| r̂* | 4,13 % | 8,69 % | 16,67 % | 58,35 % |
 | I/PIB | 10,86 % | 7,55 % | 3,98 % | 0,14 % |
 
 - **Formule à publier et à tester** : r̂* = r̄ − (1/ζ) ln[(x_max − x)/(x_max − x_réf)], où x_max est la borne « aucune racine ». Elle est exacte pour θ_G et θ_Tr, car β n'en dépend pas. Elle est approchée pour τ_H : 4,56 contre 4,13 % à τ_H = 24 %.
@@ -2159,3 +2159,10 @@ Tout se règle dans le texte. Règle commune : garder la mesure datée et ajoute
 **Rien ne bloque les commits.** À signaler, sans urgence :
 1. **C51 au J4** : garder ou non cette borne comme limite des leviers sous φ = 1, où elle n'écarte aucune racine parasite. À joindre à #317.
 2. **Domaine de saisie ou avertissement** près de la borne haute : au J4, avec `jeu`.
+
+#### Mise à jour de #310 après audit (l'emporte sur l'avis ci-dessus là où elle en diffère)
+
+- **l. 799** : garder 1,39·10⁻¹⁷ et 2,4·10⁴, datés de `6abbba8` ; ajouter les valeurs en vigueur (3,08·10⁻¹⁷ et 1,1·10⁴) et la mention « arrondi ». Les autres chiffres sont reproduits.
+- **l. 839** : 180 000 devient 397 440 (392 196 au moteur en vigueur). « 0,157 à 0,198 » se publie comme obtenu par une définition reconstituée, celle d'origine étant perdue (0,073 à 0,119 sur la famille de #195 n'est pas retrouvé). L'argument à citer est la borne, tenue à 0,23 fois au plus (0,24 en vigueur). Le zéro exact tient au catalogue, non aux trajectoires.
+- **l. 4725** : 5 sur 6 et 7·10⁻¹⁸ sont reproduits. Ajouter seulement : « le décompte dépend de l'arrondi, non l'existence de l'arrêt » (6 sur 6 au moteur en vigueur).
+- **ADR 0017, Contexte, point 2** : annoter que les sondes sont versées (`outils/sondes_publiees.py`) et que la définition derrière 0,073 à 0,119 est perdue.
