@@ -132,7 +132,7 @@ Vocabulaire à employer tel quel dans le code, la documentation, les issues et l
 - **Fenêtre de partie / fenêtre longue** : horizon d'une partie depuis l'état initial / horizon de 60 ans ; les verdicts se publient sur les deux.
 - **Scénario** : simulation définie par un état initial, des paramètres, une graine et une suite de leviers ; reproductible.
 - **Contrôle apparié** : simulation de référence partant du même état et de la même graine qu'une branche, pour mesurer l'effet d'une intervention.
-- **Pays-semaine** : une semaine simulée d'un pays ; unité du budget de calcul (au plus 1 ms, M13). Le pas étant mensuel (M22), la lecture est arithmétique : **52/12 ms, soit 4,333 ms, par pays-pas** et 52 ms par pays-an ; c'est le budget par pas que mesure `tests/invariants/test_budget.py` avec `semaines_par_pas = 52/12`. Le coût d'un tour d'un monde à N pays vaut N × 52/12 ms hors barrières et hors IA.
+- **Pays-semaine** : une semaine simulée d'un pays ; unité du budget de calcul (au plus 1 ms, M13). Le pas étant mensuel (M22), la lecture est arithmétique : **52/12 ms, soit 4,333 ms, par pays-pas** et 52 ms par pays-an ; c'est le seuil que `test_budget_par_pays_semaine` (`tests/invariants/test_budget.py`) contrôle en CI, sans marge, sur le socle complet, construction de l'état initial comprise. Le verdict du critère G1 ajoute une marge de 0,60 au maximum de dix exécutions (tenu, avec constat, P647 ; ADR 0003, annoté le 24/12/2026). Le coût d'un tour d'un monde à N pays vaut N × 52/12 ms hors barrières et hors IA.
 - **Pays-pas** : un pas simulé d'un pays ; unité dérivée du pays-semaine, employée pour le décompte du coût du noyau (J2) et du socle (J3).
 
 ## Domaine : l'instruction des blocs
