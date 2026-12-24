@@ -1957,7 +1957,7 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
    - Les trois causes sont le plafond de trésorerie (E1, phase 2), le prix (G^plan/p_t contre le volume visé) et la part non servie (N6, phase 5).
    - Elles s'affichent avec les volumes de C et de I.
 6. **Infobulle de la dette** quand le ratio baisse alors que l'encours monte ; un archétype à π̄ = 10 % dans le scénario O2 du J4.
-7. **Aide.** Elle dit qu'une dépense permanente non financée entretient l'inflation et le taux (§ 7, réponse 6), qu'une relance est suivie d'un contrecoup au tour 18, et qu'un taux tenu bas réduit la consommation (fiche 8, condition 8).
+7. **Aide.** Elle dit qu'une dépense permanente non financée entretient l'inflation et le taux (§ 7, réponse 6), qu'une relance est suivie d'un contrecoup au tour 18 *(annotation du 24/12/2026, #316 : creux au tour 23 sur le moteur)*, et qu'un taux tenu bas réduit la consommation (fiche 8, condition 8).
 8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)). Il est repris tel quel du § 7 dans l'encadré `joueur` de `sec:finances_publiques`, complété par la ligne « Couverture des intérêts » et par la contrepartie de la dépense : « émission et dépôts des entreprises au tour n ; aucun rationnement de trésorerie hors placement raté ». *(Annotation du 24/12/2026, #316 : vrai sous la hausse maximale servie en un tour, 20,52 % à π\* = 2 % ; au-delà, le plafond de caisse est actif au tour 1.)*
 9. **Fenêtre longue** (après G −5 % permanente : consommation à −2,92 % au tour 600, +0,02 % au tour 120). **Réponse de `macro` : comportement à déclarer.**
    - *Hypothèse de mécanisme*, chiffrée à la main, non remesurée.
