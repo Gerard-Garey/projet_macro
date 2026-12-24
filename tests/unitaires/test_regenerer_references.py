@@ -5,7 +5,9 @@ valeur et sur le document entier, structure, classes et échelles, valeurs non f
 bit, aucune écriture dans `tests/references/` sans l'option ; calcul en échec, exécution
 interrompue et script en échec : `macro`, précisions du 23/12/2026. Les documents sont en mémoire :
 le squelette, rempli de valeurs d'essai. Une seule trajectoire du moteur est jouée par le script,
-contre un banc monté ici. `--ecrire-reference` n'est jamais lancée sur le dépôt.
+contre un banc monté ici. `--ecrire-reference` n'est jamais lancée sur le dépôt. Le contrôle de la
+sortie du script d'état stationnaire (#179) est essayé sur des sorties d'essai : contre la référence
+versionnée, il ne vaut que sur la plateforme de référence, dans une étape de la CI.
 """
 
 import copy
@@ -448,8 +450,11 @@ def test_calcul_en_echec_distinct_d_une_interruption(tmp_path, modele):
 def test_lignes_publiees_ignorees_du_releve_de_cout(releve_cout, modele):
     """L'étape partage le journal du job « Tests » : `releve_cout_ci.py` refuse un second
     processeur ou une seconde image."""
+    controle, tenu = ref.controler_le_script(b"autre\n", 0)
+    assert not tenu
+    assert not any(x.startswith(ref.PREFIXE) for x in controle)
     lignes = [*lignes_des_metadonnees(metadonnees()), *lignes_du_document(modele),
-              *lignes_du_script()]
+              *lignes_du_script(), *controle]
     for motif in (releve_cout.LIGNE_IMAGE, releve_cout.LIGNE_PROCESSEUR, releve_cout.LIGNE_C,
                   releve_cout.LIGNE_CT):
         assert not any(motif.match(x) for x in lignes)
@@ -498,11 +503,13 @@ def test_campagne_tenue_ou_sans_verdict(dix, modele_juge_une_fois):
 
 
 def test_script_defavorable_sans_toucher_h1(dix, modele_juge_une_fois):
-    """#179 : plusieurs empreintes, code non nul à empreintes identiques, sortie non publiée."""
+    """#179 : plusieurs empreintes, code non nul à empreintes identiques, sortie vide dix fois avec
+    le code 0, sortie non publiée."""
     en_echec = [e._replace(code_du_script=1) for e in dix]
     for executions, motif in ((remplacer(dix, 6, script=b"autre\n"), "PLUSIEURS EMPREINTES (2)"),
                               (en_echec, "SCRIPT EN ÉCHEC"),
                               (remplacer(dix, 9, code_du_script=1), "SCRIPT EN ÉCHEC (exécutions 110)"),
+                              ([e._replace(script=b"") for e in dix], "SORTIE VIDE (exécutions 101, "),
                               (remplacer(dix, 3, script=None, code_du_script=None),
                                "SORTIE NON PUBLIÉE (exécutions 104)")):
         h1, script, code, _ = verdicts(executions)
@@ -589,24 +596,69 @@ def test_ecriture_dans_les_references_sur_option_seulement(tmp_path, modele, mon
 
 
 def test_reference_ecrite_a_l_octet_ou_refusee(tmp_path, modele, document):
-    """Fonction d'écriture, dans un répertoire temporaire : exécution, commit, empreinte et
-    écrasement signalés."""
+    """Fonction d'écriture, dans un répertoire temporaire : les deux références du même journal,
+    exécution, commit, empreintes et écrasements signalés ; un refus n'écrit rien."""
     lignes = ref.ecrire_reference(execution(modele, 12), tmp_path / "r")
-    chemin = tmp_path / "r" / ref.NOM_DE_LA_REFERENCE
-    assert chemin.read_bytes() == ref.en_json(modele)
-    assert lignes == [f"écrit : {chemin}", "exécution : 12", f"commit : {COMMIT}",
-                      f"empreinte hors métadonnées : {ref.empreinte(modele)}"]
-    lignes = ref.ecrire_reference(execution(modele, 13), tmp_path / "r")
-    assert "écrasée" in lignes[-1] and ref.empreinte(modele) in lignes[-1]
+    chemin, texte = (tmp_path / "r" / n for n in (ref.NOM_DE_LA_REFERENCE, ref.NOM_DU_TEXTE))
+    assert chemin.read_bytes() == ref.en_json(modele) and texte.read_bytes() == b"s\n"
+    sha = hashlib.sha256(b"s\n").hexdigest()
+    assert lignes == ["exécution : 12", f"commit : {COMMIT}", f"écrit : {chemin}",
+                      f"empreinte hors métadonnées : {ref.empreinte(modele)}",
+                      f"écrit : {texte}", f"sha256 : {sha}"]
+    lignes = ref.ecrire_reference(execution(modele, 13, script=b"t\n"), tmp_path / "r")
+    assert [x for x in lignes if "écrasée" in x] == [
+        f"ATTENTION : référence existante écrasée (empreinte {e})"
+        for e in (ref.empreinte(modele), sha)]
+    assert texte.read_bytes() == b"t\n"
     poser(document, [c for c in ref.cles() if c.classe == "Z"][0].chemin, 1e-300)
     bonne = execution(modele)
     for refusee in (execution(document), execution({**modele, "seuil_relatif": 1.0}),
                     bonne._replace(image=ref.HORS_CI), bonne._replace(code_du_script=1),
+                    bonne._replace(script=b""), bonne._replace(script=None, code_du_script=None),
                     bonne._replace(document=None, octets=None, echec="x"),
                     bonne._replace(document=None, octets=None)):
         with pytest.raises(ref.ReferenceRefusee):
             ref.ecrire_reference(refusee, tmp_path / "refus")
     assert not (tmp_path / "refus").exists()
+
+
+@pytest.mark.parametrize("cas", ["répertoire à la place du texte", "écriture", "remplacement"])
+def test_echec_sur_le_second_fichier(tmp_path, modele, monkeypatch, capsys, cas):
+    """`--ecrire-reference` vers un répertoire temporaire : avant le premier remplacement, rien ne
+    change ; entre les deux, l'état est dit. Aucun fichier temporaire ne reste."""
+    monkeypatch.setattr(ref, "REPERTOIRE_DES_REFERENCES", tmp_path)
+    monkeypatch.setattr(ref, "lire_execution", lambda chemin: execution(modele))
+    document, texte = tmp_path / ref.NOM_DE_LA_REFERENCE, tmp_path / ref.NOM_DU_TEXTE
+    document.write_bytes(b"ancien")
+    if cas == "répertoire à la place du texte":
+        texte.mkdir()
+    else:
+        texte.write_bytes(b"ancien")
+    ecrire, remplacer_fichier = Path.write_bytes, ref.os.replace
+
+    def ecriture(self, octets):
+        if cas == "écriture" and ref.NOM_DU_TEXTE in self.name:
+            ecrire(self, octets[:1])
+            raise OSError("disque plein")
+        return ecrire(self, octets)
+
+    def remplacement(source, cible):
+        if cas == "remplacement" and Path(cible) == texte:
+            raise OSError("remplacement refusé")
+        remplacer_fichier(source, cible)
+    monkeypatch.setattr(Path, "write_bytes", ecriture)
+    monkeypatch.setattr(ref.os, "replace", remplacement)
+    assert ref.main(["--ecrire-reference", "j.txt"]) == 2
+    sortie = capsys.readouterr()
+    assert "écrit : " not in sortie.out
+    if cas == "remplacement":
+        assert document.read_bytes() == ref.en_json(modele)
+        assert sortie.err.startswith(f"écriture incomplète : {document.name} remplacé, {texte.name} "
+                                     "non remplacé")
+    else:
+        assert document.read_bytes() == b"ancien" and sortie.err.startswith("refusé : ")
+    assert texte.is_dir() or texte.read_bytes() == b"ancien"
+    assert {p.name for p in tmp_path.iterdir()} == {document.name, texte.name}
 
 
 def test_option_abregee_refusee(monkeypatch):
@@ -714,8 +766,10 @@ def test_calcul_en_echec_publie_son_motif_et_sa_cle(tmp_path, modele, document, 
 
 @pytest.mark.parametrize("code", [0, 3])
 def test_publication_relue_a_l_octet_et_codes_de_sortie(tmp_path, modele, monkeypatch, capsys, code):
-    """Chaîne `--publier` → `--journaux`, script réel remplacé par un script d'essai : sortie
-    d'erreur exclue, code relu et rendu."""
+    """Chaîne `--publier` → `--journaux`, script réel et sa référence remplacés par des essais :
+    sortie d'erreur exclue, code relu et rendu. La référence modifiée, la publication reste
+    complète et le contrôle de #179 rend le code 1 ; les métadonnées illisibles, le motif est
+    publié comme un calcul en échec."""
     (tmp_path / "outils").mkdir()
     (tmp_path / "outils" / "etat_stationnaire.py").write_text(
         f"import sys\nprint('sortie')\nprint('erreur', file=sys.stderr)\nsys.exit({code})\n",
@@ -724,12 +778,100 @@ def test_publication_relue_a_l_octet_et_codes_de_sortie(tmp_path, modele, monkey
     monkeypatch.setattr(ref, "metadonnees_du_calcul", metadonnees)
     releve = ref._releve_cout()
     monkeypatch.setattr(ref, "RACINE", tmp_path)
+    monkeypatch.setattr(ref, "REPERTOIRE_DES_REFERENCES", tmp_path)
+    texte = tmp_path / ref.NOM_DU_TEXTE
+    texte.write_bytes(b"sortie\n")
     assert ref.main(["--publier"]) == (1 if code else 0)
     monkeypatch.setattr(ref, "_releve_cout", lambda: releve)
     lue = relire(tmp_path, capsys.readouterr().out.splitlines())
     assert lue.octets == ref.en_json(modele)
     assert (lue.script, lue.code_du_script) == (b"sortie\n", code)
     assert ref.main(["--journaux", str(tmp_path / "run_7_job_1.txt")]) == 2
+    capsys.readouterr()
+    texte.write_bytes(b"autre\n")
+    assert ref.main(["--publier"]) == 1
+    publie = capsys.readouterr().out
+    assert "CONTRÔLE NON TENU" in publie
+    lue = relire(tmp_path, publie.splitlines())
+    assert (lue.document, lue.script) == (modele, b"sortie\n")
+
+    def illisibles():
+        raise OSError("métadonnées illisibles")
+    monkeypatch.setattr(ref, "metadonnees_du_calcul", illisibles)
+    assert ref.main(["--publier"]) == 1
+    lue = relire(tmp_path, capsys.readouterr().out.splitlines())
+    assert lue.echec == "OSError : métadonnées illisibles" and lue.script == b"sortie\n"
+
+
+# --------------------------------------------------------------------------
+# Contrôle de la sortie du script d'état stationnaire (#179)
+# --------------------------------------------------------------------------
+
+TEXTE = "".join(f"ligne {i} : é = {i / 7!r}\n" for i in range(1, 101)).encode("utf-8")
+
+
+@pytest.fixture
+def controler(tmp_path, monkeypatch, capsys):
+    """`--controler-script` contre `TEXTE`, script remplacé : (code de sortie, lignes publiées)."""
+    monkeypatch.setattr(ref, "REPERTOIRE_DES_REFERENCES", tmp_path)
+    monkeypatch.setattr(ref, "_processeur", lambda: "CPU d'essai")
+    monkeypatch.setenv("ImageOS", "ubuntu26")
+    monkeypatch.setenv("ImageVersion", "1.2")
+    (tmp_path / ref.NOM_DU_TEXTE).write_bytes(TEXTE)
+
+    def lancer(sortie, code=0):
+        monkeypatch.setattr(ref, "sortie_du_script", lambda: (sortie, code))
+        rendu = ref.main(["--controler-script"])
+        return rendu, capsys.readouterr().out.splitlines()
+    return lancer
+
+
+def test_controle_du_script_tenu_a_l_octet_seulement(controler):
+    assert controler(TEXTE)[0] == 0
+    for sortie, motif in ((TEXTE[:-1], "sortie différente"), (TEXTE + b"\n", "sortie différente"),
+                          (TEXTE.replace(b"\n", b"\r\n", 1), "sortie différente"),
+                          (TEXTE.replace(b"\xc3\xa9", b"\xe9", 1), "sortie différente")):
+        code, lignes = controler(sortie)
+        assert code == 1 and any("NON TENU" in x and motif in x for x in lignes)
+        assert "1 ligne(s) de même numéro diffèrent" in lignes
+    code, lignes = controler(TEXTE, 3)
+    assert code == 1 and "CONTRÔLE NON TENU : script en échec (code 3)" in lignes
+
+
+def test_controle_du_script_refuse_une_sortie_vide_meme_contre_une_reference_vide(controler,
+                                                                                  tmp_path):
+    for sortie in (b"", b"\n"):
+        (tmp_path / ref.NOM_DU_TEXTE).write_bytes(sortie)
+        code, lignes = controler(sortie)
+        assert code == 1 and "CONTRÔLE NON TENU : sortie vide" in lignes
+
+
+def test_controle_du_script_en_echec_publie_de_quoi_juger(controler):
+    """Processeur, image, deux empreintes, lignes différentes en nombre borné, consigne."""
+    sortie = TEXTE.replace(b"ligne 7 :", b"ligne 7 bis :")
+    code, lignes = controler(sortie)
+    texte = "\n".join(lignes)
+    assert code == 1
+    for attendu in ("processeur : CPU d'essai", "image : ubuntu26 1.2",
+                    hashlib.sha256(TEXTE).hexdigest(), hashlib.sha256(sortie).hexdigest(),
+                    "ligne 7, référence : 'ligne 7 : é = 1.0'",
+                    "ligne 7, obtenue   : 'ligne 7 bis : é = 1.0'",
+                    "Si ni outils/etat_stationnaire.py, ni src/, ni uv.lock, ni .python-version "
+                    "n'ont changé, c'est un fait de plateforme", "pas de régénération"):
+        assert attendu in texte
+    _, lignes = controler(TEXTE.replace(b"ligne", b"x" * 1000))
+    assert "100 ligne(s) de même numéro diffèrent" in lignes
+    assert sum(", obtenue " in x for x in lignes) == ref.LIGNES_DIFFERENTES
+    assert "  … et 80 autre(s) ligne(s)" in lignes
+    assert max(map(len, lignes)) < 300
+    # Écart au-delà de la largeur publiée : il est cité.
+    a, b = ref.lignes_differentes(b"x" * 900 + b"1", b"x" * 900 + b"2")[1:]
+    assert a.endswith("x1'") and b.endswith("x2'") and max(len(a), len(b)) < 300
+
+
+def test_controle_du_script_sans_reference_refuse(controler, tmp_path):
+    (tmp_path / ref.NOM_DU_TEXTE).unlink()
+    assert controler(TEXTE)[0] == 2
 
 
 def test_comparer_code_de_sortie(tmp_path, modele, document, monkeypatch):
@@ -752,12 +894,17 @@ def test_publier_publie_un_document_que_les_gardes_refusent(modele, document, mo
     assert ref.octets_du_journal(ref.DOCUMENT, lignes) == ref.en_json(document)
 
 
-def test_etape_de_ci_au_lancement_manuel_dans_le_travail_de_la_mesure():
+def test_etapes_de_ci_dans_le_travail_de_la_mesure():
+    """Lancement manuel : `--publier`, qui contrôle aussi la sortie du script ; tout autre passage :
+    `--controler-script`. Les deux conditions se complètent, après les tests, même en échec."""
     texte = (RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    commande = "run: uv run --locked python outils/regenerer_references.py --publier"
-    assert texte.count(commande) == 1
     travail = texte[texte.index("\n  tests:\n"):texte.index("\n  concordance:\n")]
-    etape = travail[travail.rindex("- name:", 0, travail.index(commande)):]
-    assert "if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}" in etape
-    assert travail.index("pytest -q tests/invariants") < travail.index(commande)
+    assert "continue-on-error" not in travail  # ni au niveau du travail, ni sur une étape
+    for option, signe in (("--publier", "=="), ("--controler-script", "!=")):
+        commande = f"run: uv run --locked python outils/regenerer_references.py {option}\n"
+        assert texte.count(commande) == 1
+        etape = travail[travail.rindex("- name:", 0, travail.index(commande)):
+                        travail.index(commande)]
+        assert f"if: ${{{{ !cancelled() && github.event_name {signe} 'workflow_dispatch' }}}}" in etape
+        assert travail.index("pytest -q tests/invariants") < travail.index(commande)
     assert "ecrire-reference" not in texte
