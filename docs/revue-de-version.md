@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-11 tranchés, reprendre à CV-12. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-15 tranchés, reprendre à CV-16. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -1125,10 +1125,10 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-9 | 1 | `jeu` | défaut, majeur | normale | Deux encadrés promettent au joueur un effet des annonces de la banque centrale que le moteur n'a pas | « Corriger les encadrés (Recommandé) » : corriger (24/12/2026) | issue : deux encadrés (travail, prix) mis en accord avec le moteur, étape 9 |
 | CV-10 | 1 | `macro` | défaut, majeur | normale | La spécification omet deux comparaisons défavorables aux données | « Tableau complet (Recommandé) » : corriger (24/12/2026) | issue : deux écarts déclarés (P214, P220, #164) et tableau unique des contrôles de niveau à t = 0, étape 9 |
 | CV-11 | 1 | `architect` | défaut, majeur | normale | Cinq règles en vigueur manquent ou sont fausses dans les textes que lisent les agents | « Écrire et bloquer (Recommandé) » : corriger (24/12/2026) | issue : cinq règles dans `CLAUDE.md` et les fiches `coder` et `audit`, interdiction de `git stash` dans `.claude/settings.json` (laisser passer `git stash create`), étape 6 |
-| CV-12 | 1 | `macro` | défaut, majeur ; déjà connu : #296 (périmètre à étendre) | normale | La spécification du cadre dit encore que les blocs, dont l'État, ne sont pas exécutés | | |
-| CV-13 | 1 | `architect`, `macro` | défaut, majeur ; déjà connu : #120, #283 | normale | Une table du cadre à un autre nombre de pas par an fausse la simulation sans aucun refus | | |
-| CV-14 | 1 | `macro` | défaut, majeur ; déjà connu : #224 | normale | L'ordre de paiement annoncé au joueur est l'inverse de ce qui se passe quand la caisse de l'État manque | | |
-| CV-15 | 1 | `macro`, `monnaie` | défaut, majeur ; déjà connu : #148 | normale | Sous un excédent public durable, le stock de titres publics passe sous zéro sans arrêt ni signal | | |
+| CV-12 | 1 | `macro` | défaut, majeur ; déjà connu : #296 (périmètre à étendre) | normale | La spécification du cadre dit encore que les blocs, dont l'État, ne sont pas exécutés | « Étendre #296 (Recommandé) » : corriger (24/12/2026) | #296, périmètre étendu aux huit passages de la section du cadre ; étape 9 |
+| CV-13 | 1 | `architect`, `macro` | défaut, majeur ; déjà connu : #120, #283 | normale | Une table du cadre à un autre nombre de pas par an fausse la simulation sans aucun refus | « Reporter au J4 » : défaut reconnu, correction remise (P295 maintenue) (24/12/2026) | #120 et #283 restent ouvertes, avec les refus typés du J4 ; test en échec attendu qui y renvoie, à ajouter s'il manque (étape 6) ; phrase de la spécification qui promet un refus (l. 329) : non tranchée, à joindre à la question des défauts mineurs |
+| CV-14 | 1 | `macro` | défaut, majeur ; déjà connu : #224 | normale | L'ordre de paiement annoncé au joueur est l'inverse de ce qui se passe quand la caisse de l'État manque | « Corriger le texte (Recommandé) » : corriger (24/12/2026) | issue : ordre effectif dans la spécification (E13) et l'encadré du joueur, étape 9 ; fond laissé à #224, avant le J6 |
+| CV-15 | 1 | `macro`, `monnaie` | défaut, majeur ; déjà connu : #148 | normale | Sous un excédent public durable, le stock de titres publics passe sous zéro sans arrêt ni signal | « Mesures à #148 (Recommandé) » : correction remise (24/12/2026) | mesures versées à #148 ; arrêt ou mécanisme (préféré par `monnaie`) à trancher avant l'ouverture des leviers du J4 ; test en échec attendu s'il manque (étape 6) |
 | CV-16 | 1 | `macro` | défaut, majeur ; déjà connu : #46, #246 | normale | Le chômage tombe près de zéro sous une relance ordinaire, et le frein salarial a été divisé par cinq | | |
 | CV-17 | 1 | `macro` | décision à reconfirmer ; issues : #143, #247 | normale | Après une relance durable de 4 à 5 points de PIB, le moteur sort du domaine garanti et continue sans signal | | |
 | CV-18 | 1 | `macro` | décision à reconfirmer ; issues : #164 | normale | Un tiers du revenu des ménages est le dividende des entreprises, simple reste de caisse | | |
