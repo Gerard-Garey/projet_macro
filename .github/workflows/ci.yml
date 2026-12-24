@@ -3,8 +3,12 @@ name: CI
 # Contrôles requis par le ruleset de main (README, « Sécurité du dépôt » ;
 # .github/ruleset-main.json). Actions publiées par GitHub seulement, épinglées
 # par SHA ; uv et TeX Live s'installent par des commandes visibles (ADR 0003).
-# Exécuteur : ubuntu-latest, plateforme de référence des résultats (ADR 0003,
-# décision M16).
+# Exécuteur : image épinglée, plateforme de référence des résultats (ADR 0003 ;
+# #311, qui renverse M16 sur ce point). ubuntu-26.04 est l'image que servait
+# ubuntu-latest le 24/12/2026 (exécution 51610765588 : ImageOS=ubuntu26
+# ImageVersion=20261214.36.1). Changer d'image : une PR dédiée, avec tableau
+# avant / après. GitHub met encore à jour le contenu de l'image sous cette
+# étiquette ; la version servie est au journal du travail « Tests ».
 
 on:
   pull_request:
@@ -32,7 +36,7 @@ env:
 jobs:
   controles:
     name: Contrôles du dépôt
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -102,7 +106,7 @@ jobs:
 
   tests:
     name: Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
       # Un seul fil BLAS : le résultat ne dépend pas du nombre de cœurs de
@@ -127,10 +131,24 @@ jobs:
           lscpu
           uv run --locked python -VV
           uv pip list
+      # Tests répartis sur un processus par cœur logique (#312). Invariants : un
+      # module reste entier sur un processus (loadfile), ses fixtures coûteuses
+      # n'étant construites qu'une fois. Unitaires : répartition test par test
+      # (worksteal), un seul module y faisant la moitié du temps. Les mesures de
+      # temps (marque budget) tournent seules, sans autre processus de test à
+      # côté. tests/unitaires/test_batteries.py vérifie qu'aucun test n'échappe
+      # à ces étapes.
       - name: Tests unitaires
-        run: uv run --locked pytest -q tests/unitaires
+        run: uv run --locked pytest -q tests/unitaires -n auto --dist worksteal -m "not budget"
+      - name: Tests unitaires de durée
+        if: ${{ !cancelled() }}
+        run: uv run --locked pytest -q tests/unitaires -m budget
       - name: Tests d'invariants
-        run: uv run --locked pytest -q tests/invariants
+        run: uv run --locked pytest -q tests/invariants -n auto --dist loadfile -m "not budget"
+      - name: Tests de coût
+        # Aussi quand un test a échoué : la mesure est publiée dans tous les cas.
+        if: ${{ !cancelled() }}
+        run: uv run --locked pytest -q tests/invariants -m budget
       - name: Valeurs du critère H1 et sortie du script d'état stationnaire
         # Campagne de références (#293, #179), au lancement manuel seulement :
         # publie au journal les documents, relus par `outils/regenerer_references.py
@@ -148,7 +166,7 @@ jobs:
 
   concordance:
     name: Concordance spécification-moteur
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -169,9 +187,45 @@ jobs:
       - name: Matrices strictes
         run: uv run --locked python outils/verifier_matrices.py --strict
 
+  empreintes:
+    # Hors des contrôles requis du ruleset. Non bloquant (#309) : un écart est
+    # une alerte de l'exécution, et le travail reste vert.
+    name: Empreintes des bancs (non bloquant)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Installer uv
+        run: |
+          set -euo pipefail
+          curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Environnement verrouillé
+        run: uv sync --locked
+      - name: Empreintes comparées à la référence publiée
+        # Référence en vigueur : celle du README. Les empreintes dépendent du
+        # jeu d'instructions du processeur : un écart est un changement de
+        # trajectoire ou un autre processeur, d'où le modèle publié.
+        run: |
+          # Le shell de GitHub est `bash -e` : tout échec prévu est rattrapé.
+          set -uo pipefail
+          lscpu | grep '^Model name:' || true
+          code=0
+          uv run --locked python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_48181f4.json 2>&1 || code=$?
+          case "$code" in
+            0) echo "Empreintes identiques à la référence." ;;
+            3) echo "::warning title=Empreintes des bancs::trajectoires identiques, grandeurs d'ouverture différentes (code 3) : écart à déclarer" ;;
+            *) echo "::warning title=Empreintes des bancs::écart à la référence, arrêt ou refus (code $code) : changement de trajectoire à expliquer, ou processeur différent ; voir le journal" ;;
+          esac
+
   compilation:
     name: Compilation de la spécification
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

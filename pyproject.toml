@@ -11,6 +11,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.4",
+    "pytest-xdist>=3.9.0",
 ]
 
 [build-system]
@@ -30,5 +31,5 @@ norecursedirs = ["archive", "Dossier de lancement", ".git", ".venv", "docs"]
 xfail_strict = true
 addopts = ["--strict-markers", "--import-mode=importlib"]
 markers = [
-    "budget: test du budget de calcul (au plus 1 ms par pays-semaine)",
+    "budget: mesure de temps, exécutée seule en CI (budget de calcul, au plus 1 ms par pays-semaine ; durées)",
 ]
