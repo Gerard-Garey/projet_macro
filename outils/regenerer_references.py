@@ -680,9 +680,12 @@ def octets_du_journal(nom: str, lignes: list[str]) -> bytes:
 
 
 def sortie_du_script() -> tuple[bytes, int]:
-    """Sortie standard, à l'octet, d'`outils/etat_stationnaire.py` sans argument, et son code."""
+    """Sortie standard, à l'octet, d'`outils/etat_stationnaire.py` sans argument, et son code.
+    L'encodage du script est fixé à l'UTF-8, celui de la référence ; ses fins de ligne restent
+    celles de la plateforme."""
     rendu = subprocess.run([sys.executable, str(RACINE / "outils" / "etat_stationnaire.py")],
-                           cwd=RACINE, stdout=subprocess.PIPE)
+                           cwd=RACINE, stdout=subprocess.PIPE,
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     return rendu.stdout, rendu.returncode
 
 
@@ -1168,4 +1171,7 @@ def main(arguments: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # La console Windows n'est pas toujours en UTF-8 : sortie forcée en UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

@@ -30,7 +30,10 @@ absent ou placé avant le deux-points) : un refus de trop coûte une
 reformulation, un oubli ferme une issue. « sans fermeture de #N » et « #N
 reste ouverte » sont acceptés.
 
-**Limites.** Un renvoi écrit en lien Markdown (`[#N](…)`) n'est pas reconnu.
+**Limites.** Ne sont pas signalés, après un mot-clé : un renvoi écrit en lien
+Markdown (`[#N](…)`), un renvoi entre accents graves ou entre parenthèses, un
+renvoi précédé d'une espace de largeur nulle (U+200B). L'effet de ces trois
+dernières formes chez GitHub n'est pas établi.
 Si la base est ancienne, un commit déjà dans `main` peut être signalé : l'écart
 va dans le sens sûr.
 
