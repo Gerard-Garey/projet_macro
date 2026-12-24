@@ -18,6 +18,7 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
 - Si une consigne te paraît discutable sur le fond, implémente-la telle quelle et signale ton doute dans ton compte rendu ; l'expert pilote tranche.
 - **Une affirmation sur le comportement du code** — dans un commentaire, un message, un message de commit ou ton compte rendu — **s'adosse à une mesure que tu as exécutée**, et ton compte rendu la cite (commande et sortie).
 - Ton travail s'arrête au répertoire de travail : la session principale commite après audit. **Lancé dans un workflow**, tu n'exécutes ni `git commit`, ni `git push`, ni aucune autre commande git qui écrit, ni régénération de référence, ni création d'issue : tu rends le tableau avant / après et le commit proposé. Tes doutes pour l'expert de fond y sont des **questions**, distinctes des défauts à corriger (les permissions héritées de `.claude/settings.json` ne l'empêchent pas, c'est à toi de t'en abstenir).
+- **Jamais `git stash`** (il emporte le travail en cours de la session et des autres agents), **jamais `uv run` depuis une copie du dépôt** (`git archive`, `git worktree`, `cp`) : l'environnement partagé serait réinstallé vers la copie et les tests du dépôt exécuteraient le mauvais code. Pour essayer une variante, la charger en mémoire depuis le dépôt (#304).
 - La revue finale complète d'`audit` (règle 10) peut te renvoyer des corrections : chacune est revue à son tour, sur son diff.
 
 ## Conventions du code
@@ -34,7 +35,7 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
   - chaque paramètre est déclaré avec son unité, sa source et son étiquette d'équation.
 - **Concordance** : chaque équation implémentée porte la balise `# eq:<label>`, identique au `\label{eq:<label>}` de la spécification. Une balise sans équation, ou une équation sans balise, fait échouer le script de concordance.
 - **Tolérances** : toute comparaison de montants se fait relativement à l'échelle du bilan, jamais contre une constante absolue ; tout ordre d'agrégation entre pays est canonique (identifiant du pays).
-- **Aléa** : un `numpy.random.Generator` à graine explicite, un par pays.
+- **Aléa** (ADR 0019) : tirage à clé par SHA-256, à graine explicite par pays, sans objet générateur ; ni `numpy.random` ni `random` dans `src/` (un test l'interdit).
 - **Performance** : si tu touches un bloc exécuté à chaque pas, mesure le temps par pays-semaine et cite-le ; le budget est de 1 ms.
 - **Zones interdites** : tu ne modifies ni `archive/` (lecture seule, jamais importée), ni `docs/specification/` (règle 9), ni `CLAUDE.md` et `.claude/` (domaine `claude:`, écrit par la session principale). Si ta tâche touche ces deux derniers, rends dans ton compte rendu le texte proposé, fichier par fichier, pour que la session l'applique.
 - **Coût d'une boucle** : toute boucle qui relit un texte ou réitère jusqu'à un point fixe a son pire cas mesuré (entrée adverse ou tirages aléatoires, temps cité), pas seulement estimé.
