@@ -1114,7 +1114,7 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 
 | N° | Séance | Relevé par | Nature et gravité | Importance | Objet | Décision du mainteneur (date) | Suite |
 |---|---|---|---|---|---|---|---|
-| CV-1 | 1 | `macro`, `monnaie`, `jeu` | décision à reconfirmer ; issues : #269, #89, #37, #223 (en partie) | haute | Tout choix budgétaire durable est absorbé par le seul taux d'intérêt, dans des proportions sans rapport avec la source lue | | |
+| CV-1 | 1 | `macro`, `monnaie`, `jeu` | décision à reconfirmer ; issues : #269, #89, #37, #223 (en partie) | haute | Tout choix budgétaire durable est absorbé par le seul taux d'intérêt, dans des proportions sans rapport avec la source lue | « Déclarer et réinstruire (Recommandé) » : corriger, puis instruire (24/12/2026) | issue de déclaration (plage admissible et ampleur, calculées par le script, tenues par un test) ; issue d'instruction à placer avant le cadrage de la version 2 |
 | CV-2 | 1 | `macro` | défaut, majeur | haute | Dix-sept paramètres gardent une valeur provisoire sans source, alors que leur calage était promis au jalon J3 | | |
 | CV-3 | 1 | `macro` | décision à reconfirmer ; issues : #263, #247, #143 | haute | Ménages et entreprises raisonnent avec la cible d'inflation, jamais avec l'inflation constatée ou attendue | | |
 | CV-4 | 1 | `macro`, `architect` | défaut, majeur ; déjà connu : #297 | haute | Le coût du noyau comptable a dépassé trois fois son seuil, alors que le verdict du jalon J2 est publié « tenu » | | |
