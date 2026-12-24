@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à S et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 24/12/2026, point d'étape après la fusion de la PR #294 et ouverture de la revue de version 1 (`architect-approfondi`, branche à `af1eff9`) : version 1 « en revue » (§ 9), **P653 à P656** (§ 4). `main` = `eec04fd` (§ 7). Précédente : rang 9 de la ligne 18 bis, texte à `e143e12`. Extraits sortis : historique, partie S ; antérieurs : parties R à A.
+**Dernière mise à jour** : 24/12/2026, réponses de l'étape 3 de la revue de version 1 (`architect`, branche à `a8f3c0a`) : étape 4 en cours (§ 1), **P657 à P659** (§ 4), P655 reportée. Le même jour : point d'étape après la fusion de la PR #294 et ouverture de la revue, version 1 « en revue » (§ 9), P653 à P656. `main` = `eec04fd` (§ 7). Précédente : rang 9 de la ligne 18 bis, texte à `e143e12`. Extraits sortis : historique, partie S ; antérieurs : parties R à A.
 
 ## 1. Branche de travail en cours
 
@@ -14,17 +14,19 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **Périmètre** : non fixé d'avance ; ce sont les corrections que le mainteneur retient en séance, chacune avec son issue et sa ligne `Closes` dans le corps de la PR. Aucune à ce jour.
 
-**Étapes, agents, réglages et arrêts** : `docs/agents/revue-de-version.md`, qui fait foi et n'est pas recopié ici. Suivi détaillé (inventaire, constats, décisions de séance) : `docs/revue-de-version.md`, fichier temporaire de la branche. Précisions propres à cette revue : P654 à P656 (§ 4).
+**Étapes, agents, réglages et arrêts** : `docs/agents/revue-de-version.md`, qui fait foi et n'est pas recopié ici. Suivi détaillé (inventaire, constats, décisions de séance) : `docs/revue-de-version.md`, fichier temporaire de la branche. Précisions propres à cette revue : P654 à P659 (§ 4).
 
 **Répartition de l'inventaire** (étape 2), décidée par la session : douze consultations, réparties par sources, `macro` 4, `monnaie` 3, `jeu` 2, `coder` 3 (effort `high`, à l'appel). Motif : le volume, environ 10 Mo de textes et 4 Mo de code (estimation de la session), dépasse ce que lit une consultation par fiche. Le document prévoit une consultation par fiche à cette étape, et le découpage aux étapes 4 et 7 seulement ; il est étendu ici à l'étape 2 sous la même règle, sans échantillonnage : chaque source est confiée à une consultation, et l'étape n'est finie que si toutes figurent dans une liste de lecture.
 
 **Conditions d'arrêt qui restent en vigueur**, en plus de celles du document : noyau seul au-dessus de 0,5 ms, publié sans relance (P631) ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3 hors relecture de fond.
 
 **État** (24/12/2026) :
-- étape 1, ouvrir : faite (`af1eff9`, PR #298, présent point d'étape) ;
-- **étape 2, inventaire : en cours** ;
-- étape 3, arrêt au mainteneur (décision manquante ; Fable pour la relecture de fond), et suivantes : à faire ;
-- hors étapes : #264, nouvel essai de téléchargement par `monnaie` (P654), résultat non connu.
+- étape 1, ouvrir : faite (`af1eff9`, PR #298) ;
+- étape 2, inventaire : faite, **703 décisions** (`1d80274`), en quatorze consultations : les douze prévues et deux relances de `coder` sur les messages de commit ;
+- étape 3, arrêt au mainteneur : faite (P657 à P659) ;
+- **étape 4, relecture de fond : en cours**, sur Fable en `xhigh` (P658), en dix consultations par thème : `macro` 5, `monnaie` 2, `jeu` 1, `architect` 2 ;
+- étape 5, première séance, et suivantes : à faire ;
+- hors étapes : #264, nouvel essai du 24/12/2026 sans succès (HTTP 403 du serveur de NBER) ; réserve maintenue, #264 reste ouverte (P654).
 
 ## 2. Branches suivantes
 
@@ -34,7 +36,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 19 | Revue de version 1 « socle », `claude/revue-version-1`, **en cours depuis le 24/12/2026** (§ 1 ; PR #298 ; P653 à P656) | corrections retenues en séance | Relecture complète de la version 1 (M39, ADR 0020). Tient lieu des revues de fond de `macro` et de `monnaie` ; **J3 prononcé à sa clôture**. Si le mainteneur décide un plan de correction, ses branches s'inscrivent ici, une nouvelle revue de version en dernier. |
+| 19 | Revue de version 1 « socle », `claude/revue-version-1`, **en cours depuis le 24/12/2026** (§ 1 ; PR #298 ; P653 à P659) | corrections retenues en séance | Relecture complète de la version 1 (M39, ADR 0020). Tient lieu des revues de fond de `macro` et de `monnaie` ; **J3 prononcé à sa clôture**. Si le mainteneur décide un plan de correction, ses branches s'inscrivent ici, une nouvelle revue de version en dernier. |
 
 **Version 2, simulateur (J4), indicative** : rien n'est cadré avant la clôture de la version 1 (M39, § 9). **J4, ligne « refus typés hors du sentier »** (P316), indicative : #194, #197, #199, #201, #202 et Q-a ; #226 et #227 après leur instruction hors branche (P418) ; #120 avec #283. **J4, première branche qui ajoute des équations `eq:observation-…`** : #177 (P633), après la question du mainteneur. **J4, au passage** : #291 (P637). **J4, scénarios appariés** : #269 (partie J4 de #88, P564) avec #56 et #89 ; #273 (mémoire du taux neutre, P575, P580).
 
@@ -44,7 +46,7 @@ Issues à rédiger plus tard : aucune au 24/12/2026. Créations antérieures : h
 
 ## 3. Issues hors plan
 
-*Relevé du 24/12/2026, point d'étape après la fusion de la PR #294* : **62 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR), les 67 du relevé précédent moins #292, #293, #179, #216 et #254, fermées par la fusion ; une seule PR ouverte, #298, en brouillon. Chaque issue ouverte a sa ligne ci-dessous. Il fixe les issues déjà ouvertes au début de la revue, pour le décompte du seuil (P655). Relevés antérieurs et lignes des issues fermées ou modifiées : historique, partie S, § 3, puis parties R, Q, P et O. Remarques condensées ci-dessous.
+*Relevé du 24/12/2026, point d'étape après la fusion de la PR #294* : **62 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR), les 67 du relevé précédent moins #292, #293, #179, #216 et #254, fermées par la fusion ; une seule PR ouverte, #298, en brouillon. Chaque issue ouverte a sa ligne ci-dessous. Il fixe les issues déjà ouvertes au début de la revue, pour le décompte du seuil (P655, P659). Relevés antérieurs et lignes des issues fermées ou modifiées : historique, partie S, § 3, puis parties R, Q, P et O. Remarques condensées ci-dessous.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -84,7 +86,7 @@ Issues à rédiger plus tard : aucune au 24/12/2026. Créations antérieures : h
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avant le J4, avec #223 | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | avant les scénarios du J4 (P498) | ADR 0017 |
 | #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **hors plan** : instruction hors branche, `macro` pilote, `monnaie`, `jeu`, avec #247, #245 et #54 | une correction rouvrirait M27 et M28 ; #263 → #266 |
-| #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, pendant la revue de version 1 (P654) | P532 ; `monnaie` retente le téléchargement, nber.org étant autorisé dans la session du 24/12/2026 (403 le 23/12, 504 les 11 et 12/12) ; à défaut, réserve « citations non relues » maintenue et mainteneur averti ; #264 → M37, M38 |
+| #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, pendant la revue de version 1 (P654) | P532 ; essai du 24/12/2026 sans succès (HTTP 403 du serveur de NBER ; 403 le 23/12, 504 les 11 et 12/12) ; réserve « citations non relues » maintenue, issue ouverte ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne, après #263** (P550) | ↔ #80 |
 | #269 | J4 : scénario apparié après un choc budgétaire permanent (partie J4 de #88) | J4, scénarios appariés (P564) | avec #56 et #89 ; #89 dépend de #269 |
 | #272 | Ligne 4 de I1 : cycle des stocks à prix figé de 111,5 tours (non tenu) | hors branche, échec attendu ; écho au J4 avec `jeu` (P575) | née de #267 ; empreinte citée `d024a746…` → `73081702…`, commentaire 7907173332 (P600) |
@@ -292,13 +294,19 @@ Texte : historique, partie S, § 4 (copié sans modification de la tête à `eec
 
 Source : outil de questions de la session, réponses rapportées par elle.
 - **P653** : question « La PR #294 est fusionnée et ses cinq issues sont fermées : la version 1 est achevée. Commandez-vous l'ouverture de la revue de version 1 (relecture complète du fond puis du code, sur la branche claude/revue-version-1) ? » ; réponse « **Ouvrir la revue (Recommandé)** ». Effet : ligne 19 ouverte (§ 1).
-- **P654** (#264) : question sur les deux textes de L. Ball (NBER 4306, 1993 ; *Monetary Policy*, chapitre 5, 1994) qui n'ont pas pu être relus à la source, et dont dépend λ_e = 2,5 par an ; réponse « **Retenter le téléchargement (Recommandé)** ». Effet : `monnaie` retente ; si un texte reste inaccessible, la réserve publiée « citations non relues » demeure et le mainteneur en est averti. Lève le point ouvert D4.
-- **P655** (seuil de la revue, ADR 0020, point 18) : question « La revue propose un plan de correction au-delà de dix défauts bloquants ou majeurs. Un défaut déjà suivi par une issue ouverte (par exemple #80 ou #272) compte-t-il dans ces dix ? » ; réponse « **Non, seulement les nouveaux (Recommandé)** », option ainsi décrite : « Le seuil mesure ce que le travail de la version avait laissé passer. Les défauts connus sont listés à part et vous sont tout de même soumis. » *Lecture d'`architect`, non soumise au mainteneur* : « déjà suivi » s'entend des 62 issues ouvertes au relevé du § 3, une issue née de la revue n'en étant pas une ; l'alerte sur les corrections retenues (point 26) n'est pas touchée.
+- **P654** (#264) : question sur les deux textes de L. Ball (NBER 4306, 1993 ; *Monetary Policy*, chapitre 5, 1994) qui n'ont pas pu être relus à la source, et dont dépend λ_e = 2,5 par an ; réponse « **Retenter le téléchargement (Recommandé)** ». Effet : `monnaie` retente ; si un texte reste inaccessible, la réserve publiée « citations non relues » demeure et le mainteneur en est averti. Lève le point ouvert D4. *Résultat, 24/12/2026* : sans succès, HTTP 403 du serveur de NBER ; réserve maintenue, #264 reste ouverte.
+- **P655** (seuil de la revue, ADR 0020, point 18) : question « La revue propose un plan de correction au-delà de dix défauts bloquants ou majeurs. Un défaut déjà suivi par une issue ouverte (par exemple #80 ou #272) compte-t-il dans ces dix ? » ; réponse « **Non, seulement les nouveaux (Recommandé)** », option ainsi décrite : « Le seuil mesure ce que le travail de la version avait laissé passer. Les défauts connus sont listés à part et vous sont tout de même soumis. » Lecture confirmée par P659 ; reportée le 24/12/2026 dans `docs/agents/revue-de-version.md`, « Seuil », et en annotation de l'ADR 0020, point 18.
 - **P656** : question « La procédure de revue prévoit un effort de réflexion élevé pour app-review, l'agent qui relit l'interface, mais sa fiche ne le fixe pas. Où le régler ? » ; réponse « **À l'appel (Recommandé)** ». Effet : sa fiche ne change pas ; confirme la correspondance de l'ADR 0020.
+
+### Décisions P657 à P659 (étape 3 de la revue de version 1), 24/12/2026
+
+Source : outil de questions de la session, réponses rapportées par elle.
+- **P657** (inventaire) : question « Manque-t-il une décision que vous voulez voir réexaminée ? » ; réponse « **Rien à ajouter** ». Effet : l'inventaire de 703 décisions est la base de la relecture.
+- **P658** (modèle de la relecture de fond) : réponse « **Fable (Recommandé)** ». Effet : Fable, effort `xhigh`, pour toute la relecture de fond, relances comprises, hors du plafond de trois consultations par branche (ADR 0020, point 7).
+- **P659** (seuil, précise P655) : question « Vous avez décidé que seuls les défauts nouveaux comptent dans le seuil de dix qui déclenche un plan de correction. Confirmez-vous cette lecture : est « déjà connu » un défaut suivi par l'une des 62 issues ouvertes au 24/12/2026, avant la revue ? » ; réponse « **Oui, ces 62 issues (Recommandé)** », option ainsi décrite : « Un défaut trouvé pendant la revue compte comme nouveau, même si une issue est créée pour lui ensuite. La règle est reportée dans la procédure et l'ADR 0020. » Effet : liste des 62 issues au § 3 ; l'alerte sur les corrections retenues (point 26) ne change pas.
 
 **Points ouverts au 24/12/2026, ouverture de la revue de version 1** :
 - **AMD EPYC 7763, proche de deux seuils** : le 24/12, à `3a4f661`, noyau seul 0,4907 ms pour 0,5 et job « Tests » 14 min 22 s pour 15 min ; à `7bfa18f`, 14 min 15 s. Plus hautes valeurs connues : noyau seul 0,5022 ms, en échec le 16/11/2026, 0,5010 et 0,5009 ms le 27/11/2026, processeur non journalisé (#297) ; 14 min 49 s à `5899168`. Un dépassement est publié, sans relance (P631) ; au-delà de 15 min à deux mesures, arrêt et compte rendu (P360, P391) ;
-- **P655 à reporter** dans `docs/agents/revue-de-version.md`, « Seuil », et en annotation de l'ADR 0020, point 18, au plus tard à la clôture (étape 9) ;
 - versions (M39) : à la clôture de la version 1, portée de la revue à partir de la version 2 ; avant la fin de J6, source des volumes 1 et 2 du cours (J8), rangés dans `archive/`, que M6 supprime ;
 - **branche distante `claude/bold-maxwell-ptoa7q`**, toujours présente, à supprimer par le mainteneur (HTTP 403 pour la session) ; son commit `8404907` est dans `main` ;
 - instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
@@ -337,7 +345,7 @@ Lignes antérieures du présent tableau (PR #232 à #290 comprises) et paragraph
 
 Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #294** : le point d'étape du 24/12/2026 est fait sur la branche de revue et se note dans la PR #298. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
 
-Compteur Fable : ligne 18 bis à sa fusion, **0 sur 3** (handoff `54c14cb`) ; ligne 19, à l'étape 2 : **0 sur 3**. Si le mainteneur accepte Fable pour la relecture de fond (étape 3), elle est hors de ce plafond.
+Compteur Fable : ligne 18 bis à sa fusion, **0 sur 3** (handoff `54c14cb`) ; ligne 19, à l'étape 4 : **0 sur 3**, les consultations de la relecture de fond étant hors de ce plafond (P658).
 
 ## 9. Versions
 

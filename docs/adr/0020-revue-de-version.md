@@ -62,6 +62,9 @@ Arrêtée par le mainteneur le 22 décembre 2026, en entretien (vingt questions,
 **Seuil**
 
 18. **Plus de dix défauts** (bloquants et majeurs), cumulés sur les deux séances, appellent un plan de correction, puis une nouvelle revue de version. Les décisions à reconfirmer et les défauts mineurs ne comptent pas. Valeur de départ, que chaque projet adapte.
+
+    *Annotation du 24/12/2026 (précision, décisions du mainteneur P655 et P659 ; le seuil de dix est inchangé).* Seuls les défauts nouveaux comptent. Un défaut déjà suivi par une issue ouverte avant l'ouverture de la revue ne compte pas ; il est listé à part et soumis au mainteneur. Un défaut trouvé pendant la revue compte, même si une issue est créée pour lui ensuite. Motif : le seuil mesure ce que le travail de la version avait laissé passer. Pour la revue de version 1, les défauts connus sont ceux que suivent les 62 issues ouvertes au 24/12/2026. L'alerte du point 26 ne change pas. Texte appliqué : `docs/agents/revue-de-version.md`, « Seuil ».
+
 19. **Seuil atteint dès la première séance** : `audit` ne relit pas ; il relira dans la nouvelle revue.
 
 **Traces et forme**
