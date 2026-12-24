@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-4 tranchés, reprendre à CV-5. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-5 tranchés, reprendre à CV-6. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -1118,7 +1118,7 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-2 | 1 | `macro` | défaut, majeur | haute | Dix-sept paramètres gardent une valeur provisoire sans source, alors que leur calage était promis au jalon J3 | « Écrire le report (Recommandé) » : corriger le texte et le critère, reporter le calage (24/12/2026) | issue de correction (textes, critère sur τ_H, réserve du J3) ; issue « calibration restante », avant les premiers scénarios du J4 |
 | CV-3 | 1 | `macro` | décision à reconfirmer ; issues : #263, #247, #143 | haute | Ménages et entreprises raisonnent avec la cible d'inflation, jamais avec l'inflation constatée ou attendue | « Instruire avant le J4 (Recommandé) » : maintenue dans la version 1 (24/12/2026) | #263 instruite avant le cadrage du J4 (entreprises seules, puis ménages aussi) ; M-n à l'étape 9 |
 | CV-4 | 1 | `macro`, `architect` | défaut, majeur ; déjà connu : #297 | haute | Le coût du noyau comptable a dépassé trois fois son seuil, alors que le verdict du jalon J2 est publié « tenu » | « Publier, test non bloquant (Recommandé) » : corriger (24/12/2026) | #297 (à fermer par la branche) : publier les trois dépassements à côté de l'ancien verdict, seuil inchangé ; coût du noyau seul publié mais non bloquant en CI, budget du modèle complet bloquant ; condition de réouverture de l'ADR 0012 à traiter (architect-A-6) |
-| CV-5 | 1 | `architect` | décision à reconfirmer | haute | Une fois les équations posées, le J3 a encore demandé 30 fusions : fixer autrement le budget de la version 2 | | |
+| CV-5 | 1 | `architect` | décision à reconfirmer | haute | Une fois les équations posées, le J3 a encore demandé 30 fusions : fixer autrement le budget de la version 2 | « Budget et tranche étroite (Recommandé) » : régime de la version 1 non reconduit (24/12/2026) | cadrage de la version 2 : nombre de branches fixé, critères classés « bloque le jalon » ou « suivi plus tard », point à mi-budget avec le mainteneur ; première tranche : taux directeur, un scénario apparié, rapport en ligne de commande ; M-n à l'étape 9 |
 | CV-6 | 1 | `architect` | décision à reconfirmer | haute | La spécification fait 415 pages pour 92 équations, parce qu'elle garde tout ce qu'elle a jamais dit | | |
 | CV-7 | 1 | `architect` | décision à reconfirmer | haute | Les décisions en vigueur ne se lisent plus : 652 décisions numérotées dans un historique de 1,65 Mo | | |
 | CV-8 | 1 | `macro` | défaut, majeur | normale | Des résultats publiés dans la spécification ne sont plus ceux du moteur, parce qu'ils datent d'une ancienne calibration | | |
