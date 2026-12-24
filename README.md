@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; contrôle des mots-clés de fermeture dans les messages de commit et le titre de PR ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -147,6 +147,14 @@ uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--bancs NOMS] [
 uv run python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_59e1c1b.json --exclure-variables iB_BH iB_BBk iB_BCB
 ```
 
+Mots-clés de fermeture d'issue hors du corps de la PR (`CLAUDE.md`, « Git et GitHub ») : lit tous les messages de commit d'un intervalle git, fusions comprises, et en option le titre de la PR ; signale chaque mot-clé de fermeture suivi d'un renvoi d'issue, emphase Markdown comprise ; le corps de la PR n'est pas contrôlé, les fermetures y sont voulues ; bibliothèque standard seulement ; issue #216, hors des batteries :
+
+```bash
+uv run python outils/mots_cles_de_fermeture.py origin/main..HEAD [--titre="titre de la PR"]
+```
+
+Codes de sortie : 0 rien trouvé, 1 au moins un passage (commit ou titre, ligne, passage), 2 contrôle impossible (intervalle mal formé, inconnu ou sans commit, historique superficiel, git absent). Les tests sont dans `tests/unitaires/test_mots_cles_de_fermeture.py`.
+
 Compilation de la spécification (XeLaTeX ; MiKTeX sur le poste local, TeX Live en session cloud et en CI) :
 
 ```bash
@@ -156,7 +164,7 @@ bash outils/compiler_specification.sh             # passes XeLaTeX et contrôle 
 
 Le PDF est versionné et commité avec le `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
 
-La CI (`.github/workflows/ci.yml`) exécute à chaque PR et à chaque push sur `main` : contrôles du dépôt, tests, concordance stricte, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003).
+La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon.
 
 ## Façon de travailler
 
