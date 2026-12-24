@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-31 tranchés, reprendre à CV-32. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-35 tranchés, reprendre à CV-36. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -1145,10 +1145,10 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-29 | 1 | `monnaie` | décision à reconfirmer ; issues : #224, #226, #248 (en partie) | normale | L'État doit avoir en caisse en début de mois de quoi payer tout le mois | « Maintenir (Recommandé) » : M22 maintenue (24/12/2026) | M-n à l'étape 9 ; à rouvrir seulement si le plafond de trésorerie gêne les scénarios du J4, découvert infra-mensuel en première piste ; #224, #226 et #248 suivent leur cours |
 | CV-30 | 1 | `macro` | décision à reconfirmer ; issues : #227 | normale | Un état de départ à la valeur nette « par les flux » fausse n'est arrêté nulle part | « Contrôler au J4 (Recommandé) » : maintenue dans la version 1 (24/12/2026) | #227, option (i), au J4 : refus nommé à la construction d'un état initial par les scénarios |
 | CV-31 | 1 | `jeu` | décision à reconfirmer | normale | Quatre critères de jouabilité prévus pour le J4 sont déjà mesurables, et un n'est pas atteint | « Préciser sans abaisser (Recommandé) » : seuil de dette maintenu à 0,5 point (24/12/2026) | issue : seuil d'inflation de D-377 confirmé, critère de la dépense doublée précisé (réactivation tardive), mesures de la revue publiées, étape 9 ; au cadrage du J4, avis de `jeu` sur l'effet de dette perçu |
-| CV-32 | 1 | `monnaie` | décision à reconfirmer | normale | Le « taux réel » prévu à l'affichage bouge à l'envers de celui que lisent ménages et entreprises | | |
-| CV-33 | 1 | `jeu` | décision à reconfirmer ; issues : #245 (en partie) | normale | Deux indicateurs prévus au tableau du tour font double emploi | | |
-| CV-34 | 1 | `architect` | décision à reconfirmer | normale | Le modèle complet n'est assemblé que dans les tests | | |
-| CV-35 | 1 | `architect` | décision à reconfirmer | normale | La voie choisie pour les leviers du joueur n'est utilisée par aucun bloc ni aucun essai | | |
+| CV-32 | 1 | `monnaie` | décision à reconfirmer | normale | Le « taux réel » prévu à l'affichage bouge à l'envers de celui que lisent ménages et entreprises | « Montrer les deux (Recommandé) » : affichage prévu à compléter (24/12/2026) | restitution du J4, avec #81 et #242 : taux réel rapporté à la cible à côté du taux réel constaté ; à revoir selon l'instruction de #263 (CV-3) |
+| CV-33 | 1 | `jeu` | décision à reconfirmer ; issues : #245 (en partie) | normale | Deux indicateurs prévus au tableau du tour font double emploi | « Régler au J4 (Recommandé) » : maintenue dans la version 1 (24/12/2026) | annotation datée de l'avis de `jeu` dans la fiche 8 (étape 9) ; au J4, avec #81 : renommer ou descendre l'écart d'ancrage, garder une ligne sur deux (plutôt le niveau des prix) |
+| CV-34 | 1 | `architect` | décision à reconfirmer | normale | Le modèle complet n'est assemblé que dans les tests | « Décider, déplacer au J4 (Recommandé) » : assemblage à placer dans `src/` (24/12/2026) | M-n à l'étape 9 ; ADR en tête du J4, avant l'interface, avec CV-35 ; déplacement contrôlé par les références et les empreintes |
+| CV-35 | 1 | `architect` | décision à reconfirmer | normale | La voie choisie pour les leviers du joueur n'est utilisée par aucun bloc ni aucun essai | « Confirmer et compléter (Recommandé) » : voie des entrées du tour confirmée (24/12/2026) | M-n à l'étape 9 ; en tête du J4 : durée de vie d'un levier (annotation ou ADR, avis de l'expert pilote et de `jeu`), puis essais de chocs de la version 1 portés sur cette voie |
 | CV-36 | 1 | `architect` | décision à reconfirmer | normale | Une sauvegarde ne dit ni avec quelles règles ni avec quels paramètres elle a été produite | | |
 | CV-37 | 1 | `architect` | décision à reconfirmer | normale | La machine de référence n'est pas figée, alors qu'un contrôle à l'octet bloque les demandes de fusion | | |
 | CV-38 | 1 | `architect` | décision à reconfirmer | normale | Les tests de la CI durent presque autant que la limite qui arrête une branche | | |
