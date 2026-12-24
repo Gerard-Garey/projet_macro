@@ -1156,6 +1156,14 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-40 | 1 | `architect` | décision à reconfirmer | normale | Le PDF de la spécification fait 91 % du poids du dépôt | « Une fois par branche (Recommandé) » : décision renversée, corriger (24/12/2026) | issue : PDF recommité une fois par branche, avec le dernier commit de documentation (CONVENTIONS.md § 7, skill `compiler-doc`), CI de compilation inchangée (étape 6) ; ADR 0004, point 2, annoté (étape 9) — **#314** |
 | CV-41 | 1 | `architect` | décision à reconfirmer | normale | La première revue de version est beaucoup plus lourde que ce que sa règle annonçait | « Mesurer, puis filtrer (Recommandé) » : procédure à adapter (24/12/2026) | à la clôture (étape 9) : coût réel relevé, puis filtre de l'inventaire (résultat, contrat entre modules, règle permanente) et seuils fixés dans `docs/agents/revue-de-version.md` ; ADR 0020 annoté — **#315** |
 | CV-42 | 1 | `architect` | décision à reconfirmer ; issues : #11, #14 | normale | Deux questions sur la protection du dépôt attendent une réponse depuis fin septembre | « À la main, fichier aligné (Recommandé) » : corriger (24/12/2026) | #11 (règle : dépendances Python mises à jour à la main une fois par version, avec tableau avant / après) et #14 (option ajoutée à `.github/ruleset-main.json`), à fermer par la branche, étape 6 |
+| CV-43 | 2 | `audit` (lots 2, 5, 8), `macro`, `monnaie` | défaut, majeur | normale | L'état de départ dit « résolu » n'est pas toujours un équilibre, et rien ne le signale | | |
+| CV-44 | 2 | `audit` (lot 4) | défaut, majeur | normale | Des essais « sous choc » restent verts quand on retire le choc | | |
+| CV-45 | 2 | `audit` (lot 4), `macro` | décision à reconfirmer (verdict publié) | haute | Le critère 16 est dit « tenu » sous un placement raté de moitié, alors que le plafond qu'il éprouve n'y joue jamais | | |
+| CV-46 | 2 | `audit` (lot 4) | défaut, majeur | normale | Le banc d'essai accepte en silence des paramètres qui ne correspondent pas à l'état de départ | | |
+| CV-47 | 2 | `audit` (lot 1), `macro`, `monnaie` | décision à reconfirmer (M35, ADR 0017) | normale | Un contrôle comptable peut arrêter le moteur sur un simple arrondi, dans une économie presque effondrée | | |
+| CV-48 | 2 | `audit` (lot 7) | décision à reconfirmer | normale | Les alertes non bloquantes de la CI ne préviennent personne | | |
+| CV-49 | 2 | `audit` (lot 9) | décision à reconfirmer (portée de #301) | normale | Quelles valeurs mesurées relier automatiquement au texte de la spécification | | |
+| CV-50 | 2 | `audit` (lot 6), `monnaie` | décision à reconfirmer | normale | Le coût d'une désinflation est supposé ne pas dépendre de sa taille ; la mesure dit le contraire | | |
 
 **Décompte de la première séance (24/12/2026)** : défauts nouveaux, 5 (CV-2, CV-8, CV-9, CV-10, CV-11), sous le seuil de dix : pas de plan de correction proposé à ce titre. Défauts déjà connus, hors du seuil : 6 (CV-4 et CV-12 à CV-16), dont deux remis à plus tard (CV-13, CV-15). Aucun défaut infirmé. Corrections retenues : au-delà de dix. Défauts à corriger, 9 (CV-2, CV-4, CV-8 à CV-12, CV-14, CV-16) ; décisions renversées ou corrigées, 8 au moins (CV-6, CV-7, CV-25, CV-28, CV-37 à CV-40). Alerte signalée ; réponse du mainteneur (24/12/2026) : « Continuer ici, deux à part (Recommandé) ». Pas de plan de correction : corrections, audit et seconde séance sur cette branche ; CV-6 et CV-7 dans une branche séparée, avant le cadrage de la version 2.
 
@@ -1955,6 +1963,150 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
   - Maintenir les deux questions ouvertes.
 - **Avis du relecteur** : Première solution : elle règle les deux points en une fois et sans risque pour les résultats.
 
+### Seconde séance (constats de l'étape 7)
+
+Le balayage de #301 (lot 9) est la suite de CV-8, déjà tranché (« Corriger et tout balayer ») : ses 64 lignes sont en rubrique 7, sans nouvelle question, sauf la portée de la liaison au texte (CV-49).
+
+### CV-43 — L'état de départ dit « résolu » n'est pas toujours un équilibre, et rien ne le signale
+
+### Constat 1 — L'état initial « résolu » n'est pas toujours un équilibre : trois conditions manquent à la liste des refus
+
+- **Nature** : défaut, majeur. **Importance** : normale. Nouveau ; voisin de #226, qui ne décrit pas ce cas.
+- **Emplacement** : `src/nations/scenarios/stationnaire.py:310-321` (`CONDITIONS_D_EXISTENCE`) et `:517-540` (`relever_conditions`) ; `src/nations/scenarios/initial.py:249-251`.
+- **Constat** : les formes fermées supposent toutes les bornes inactives. La liste contrôle le plafond de dépense de l'État (E1), mais pas son symétrique chez les ménages (H5, C ≤ D_H), ni le signe de l'investissement et du capital. Avec des tables toutes dans leur domaine :
+  1. **ν_H sous 0,0832 an**, soit un mois de revenu en dépôts, et un crédit faible : l'état est rendu sans refus, et n'est pas un équilibre. Le budget est plafonné dès le pas 0 et l'économie dérive.
+  2. **Investissement négatif** (croissance négative plus forte que l'amortissement) : `ValueError` brute d'`EtatPays` sur `ti`, au lieu d'`EtatStationnaireInexistant`.
+  3. **Capital comptable négatif** : l'état est rendu ; c'est le noyau qui l'arrête, au pas 0.
+- **Écart** : ADR 0015, point 8.2 (« jamais un état, jamais un écrêtage ») ; spécification l. 2200, qui dit ces bornes « toutes inactives à l'état stationnaire » ; `CLAUDE.md` (« état initial résolu comme équilibre des règles »).
+- **Preuve** : `uv run python /tmp/claude-0/s/269236483556/scratchpad/audit/lot2/c1.py`
+
+```
+référence             | C résolu 0.6056 D_H 8.1723 | pas 0 : C_plan 0.6056 C_regle 0.6056 | pas 60 : U 0.05    pi 0.02
+nu_H=0,08 ; lv*=0,15  | C résolu 0.611  D_H 0.5875 | pas 0 : C_plan 0.5875 C_regle 0.611  | pas 60 : U 0.04936 pi 0.01979
+nu_H=0,05 ; lv*=0,10  | C résolu 0.6108 D_H 0.3668 | pas 0 : C_plan 0.3668 C_regle 0.6108 | pas 60 : U 0.04336 pi 0.01803
+nu_H=0,09 ; lv*=0,15 (témoin) | pas 0 : C_plan = C_regle | pas 60 : U 0.05 pi 0.02
+g_pr=-3 %, delta=2 %, lv*=0        | etat_initial : ValueError EtatPays.ti : -0.0208… hors du domaine ti > 0
+pi*=-3 %, g_pr=0, delta=2 %, lv*=0 | état rendu, conditions violées () | moteur : DefautComptable pas 0, phase 0 … capital comptable d'ouverture négatif
+```
+
+  Le fuzz le confirme : les 24 états non stationnaires ont tous C > D_H ; aucun autre état accepté ne dérive.
+- **Ce que cela change** : rien aujourd'hui. À la calibration, D_H vaut 13,5 mois de consommation, et ces tables sont peu plausibles. Au J4 et au J5, une table d'archétype pourrait démarrer hors équilibre sans message, et sa dérive serait lue comme un résultat du modèle. Le script publie la marge D_H/C (`marge_plafond_mois`) sans la juger.
+- **Solutions** :
+  - (a) Ajouter à la liste fermée C ≤ D_H, I^vol > 0 et K > 0 : une quinzaine de lignes, les messages du script, les tests de la liste, le paragraphe « État initial du moteur » et l'ADR 0015 point 8.1. Aucun résultat publié ne change (à contrôler par la sortie du script, à l'octet).
+  - (b) Verser le cas à #226 en corrigeant son énoncé, pour le J4 avec les refus typés ; ajouter dès maintenant un test en échec attendu.
+  - (c) Déclarer la limite dans la spécification seule : coût nul, trou conservé.
+- **Avis** : (b) si la branche ne reçoit plus de code, sinon (a). Dans les deux cas, corriger #226 : le critère qu'elle demande est déjà rempli par `etat_initial`, et le trou réel n'y figure pas. À trancher par `macro` (pilote), puis par le mainteneur.
+
+Aucun autre défaut bloquant ou majeur, et aucune décision à reconfirmer.
+
+**Avis de `macro`** (24/12/2026) : cinq conditions, dont deux de plus que l'audit : C ≤ D_H (large), I^vol > 0, K > 0, D_F + ΔL − WB ≥ 0 en phase 4 (#87, large), M^G + T_H − i_CB·B/n_a − G ≥ Tr (E6, large). 40 000 tirages : les 8 971 états qui les respectent sont stationnaires à 1e−8, les 809 autres dérivent ou s'arrêtent. À corriger sur cette branche. **Avis de `monnaie`** : inégalité large pour C ≤ D_H ; énoncé de #226 à remplacer (démonstration). Textes en rubrique 8.
+
+### CV-44 et CV-46 — Essais sous choc à vide ; banc désaccordé
+
+#### L4-1 — Des essais « sous choc » restent verts quand on retire le choc, dont les 27 cas qui fondent le retour après un compte du Trésor vidé
+- **Nature** : défaut, majeur. **Importance** : normale. **Objet** : D-655, D-82.
+- **Emplacements** : `tests/invariants/test_bornes_sous_chocs.py:1598` (`juger_219`) et `:1665` ; `test_socle_complet.py:1393` (cas « placement ») et `:1432` ; `test_stationnarite_j3d1.py:395` et `:588` ; `test_i1_fiches_2_a_5_et_9.py:221`.
+- **Constat** : la règle veut qu'un choc non injecté rende le critère « non mesurable » et fasse échouer le test. Elle est appliquée à #87, #154, #210, I1-e1, I1-e3 et I1-e4. Elle ne l'est pas ici :
+  - C219 : `juger_219` n'a aucun contrôle d'injection et compte un ensemble vide comme « tenu » ;
+  - critère 16, placement raté de moitié : le plafond n'est jamais actif, avec ou sans choc ;
+  - #153, « Trésor vidé » (3 cas) : l'effondrement du bilan de la banque centrale n'est pas vérifié ;
+  - fiche 5, « Bornes (d) » (3 cas) ;
+  - I1-e2, publié « tenu, probant » : si aucune taille n'active la borne, le test publie « NON PROBANTE » et passe (issue prévue par le critère écrit) ;
+  - couverture X4 (3 cas) : la garde `echelle > 0.0` laisse passer un arrondi.
+- **Preuve** (`S` = `/tmp/claude-0/s/269236483556/scratchpad/audit/lot4`) :
+  - `uv run python $S/vacuite.py c219 tests/invariants/test_bornes_sous_chocs.py -k test_219_retour` (chocs retirés) → `27 passed` ; témoin avec chocs → `27 passed` ;
+  - `vacuite.py varsigma_B … test_socle_complet.py -k "bornes_plafond or tresor_vide …"` → les 3 cas de #153 et le cas « placement » passent ;
+  - `vacuite.py plans … test_stationnarite_j3d1.py` → `test_bornes_d…` et `test_x4_egale…` passent (6 cas) ;
+  - `vacuite.py theta_G … -k e2_borne` → passe et publie « verdict : NON PROBANTE » ;
+  - `sans_choc.py` : S^CB minimale 1,3e−4 avec le placement raté contre 1,29 sans (π* = 10 %, θ_Tr = 0,3) ; max |T^cou| 3,7e−3 avec choc contre 2,8e−16 sans.
+- **Limite** : les chocs sont bien injectés aujourd'hui (C219 : plafond actif aux pas 1 à 12 sous T1 et T1′, au pas 12 sous T2). Aucun verdict publié n'est faux. Les outils d'injection partagés (`bloc_9_compose`, ς_B) sont contrôlés par #87 et #154.
+- **Effet** : une modification qui désactiverait un de ces chocs, ou la borne qu'il doit activer, laisserait la batterie verte et le verdict publié sans support. Les leviers du J4 toucheront justement θ_G, θ_Tr et le placement.
+- **Solutions** :
+  1. Étendre aux essais cités les contrôles d'injection existants (`theta_G_lu`, `theta_Tr_lu`), et faire échouer le test quand un verdict publié comme probant ne l'est plus (C219 : A_E1 non vide ; I1-e2 : f* trouvé). Tests seuls, une demi-douzaine de fonctions, aucun résultat changé.
+  2. Solution 1 pour C219 et I1-e2 seulement. Coût moindre ; les autres trous restent.
+  3. Un essai générique qui neutralise chaque choc et exige l'échec. Le plus sûr pour la suite, une à deux minutes de CI.
+  4. Maintenir, en déclarant ces tests « sans contrôle d'injection ».
+- **Avis** : solution 1. Le critère de I1-e2 prévoyant l'issue « non probante », le changer demande une correction prospective visée par `macro`.
+
+#### L4-2 — Le banc d'essai refuse une calibration désaccordée pour trois blocs, et l'accepte en silence pour les cinq autres
+- **Nature** : défaut, majeur. **Importance** : normale. **Objet** : D-628.
+- **Emplacement** : `tests/invariants/socle_partiel.py:588` (`PARAMETRES_DES_TABLES_DU_SENTIER`) et `:652` (`parametres_du_sentier`).
+- **Constat** : l'état de départ se résout pour une calibration donnée. Le refus prévu si les tables n'y correspondent pas ne porte que sur la banque, la banque centrale et l'État. Les treize paramètres que lit le résolveur dans les blocs production, travail, prix, ménages et investissement (g_pr, σ, κ, g_N, U^eq, μ̄, ν_H, δ, t̄u, lv*, ν_F, ζ, η_r) sont acceptés désaccordés, dans les deux sens. Onze d'entre eux déplacent l'état initial résolu ; ζ et η_r le laissent inchangé (variation de 5 %, π* = 2 %).
+- **Preuve** :
+  - `uv run python $S/r1.py` : les 13 paramètres « ACCEPTÉ », ceux des blocs 7 à 9 « refusé (TableHorsDuSentier) » (φ non éprouvé) ;
+  - `uv run python $S/r1b.py` : `sentier(0.02, mu_bar=0.5)` garde la table à 0,6 sans refus ; le chômage passe de 5 % à 7,6 % au pas 60, sans aucun choc.
+- **Limite** : pas d'emploi désaccordé trouvé dans le dépôt parmi les appels relevés ; `test_stabilite_lineaire.py:220` connaît le cas pour ζ et a son propre contrôle.
+- **Effet** : la calibration restante (#318) et les scénarios du J4 feront varier ces paramètres. Une transition due au seul désaccord s'y lirait comme une réponse du modèle.
+- **Solutions** :
+  1. Étendre la garde à toutes les entrées de `scenarios.initial.ENTREES_DES_TABLES`, en gardant libres les vitesses et gains que le résolveur ne lit pas. Quelques lignes, plus un test paramétré ; `test_variation_inactive_refusee` est à adapter.
+  2. Aligner automatiquement les tables de référence (`tables_du_sentier` le fait déjà), sans refus pour une table de l'appelant.
+  3. Maintenir, en écrivant que la garde ne vaut que pour les blocs 7 à 9.
+- **Avis** : solution 1, avant #318.
+
+**Avis de `macro`** : I1-e2 doit échouer si f* est absent, à π* = 2 % ; le critère ne change pas, donc pas de correction prospective.
+
+### CV-45 — Critère 16 sous placement raté de moitié
+
+- **Constat et preuve** : le plafond de E1 n'y est jamais actif (lot 4) ; l'encaisse dépasse la dépense visée d'au moins 14,0, 13,8 et 17,2 % à π* = 0, 2 et 10 % ; à 2 %, il ne s'active qu'entre 70 et 80 % de placement raté (`macro`).
+- **Ce que cela change** : le délai de désactivation du plafond n'est pas éprouvé par cet essai ; il l'est par le placement raté en totalité (#154).
+- **Solutions** : « tenu, non probant pour le délai de désactivation », ancien verdict gardé (avis de `macro`) ; maintenir « tenu ».
+
+### CV-47 — Arrêt sur un arrondi à la ligne 17
+
+#### V-1. La porte ΔM de la ligne 17 arrête le moteur sur un simple arrondi quand le bilan des ménages est minuscule devant les dépôts des entreprises
+
+- **Nature** : décision à reconfirmer (M35, ADR 0017, points 2, 3 et 5). La borne qui fonde la tolérance est fausse pour une identité, et la condition de réouverture écrite dans l'ADR est remplie : « une instance hors tolérance sous la règle nouvelle dont le résidu exact est nul ».
+- **Importance** : normale. Aucune trajectoire du socle mesurée ne s'en approche.
+- **Emplacement** : `src/nations/noyau/grand_livre.py:636-647` (porte de la contrepartie) et `:834-846` (`_flux_porte`, F d'une contrepartie) ; spécification, l. 839 et `tab:flux-bruts`.
+- **Mécanisme** : le résidu de cette porte compare la somme des règlements à « position − position de début de phase », pour D_H et D_F ensemble. Son arrondi est de l'ordre de D_F × 1,1e−16. La tolérance est ε × (S_ℓ + F), avec S_ℓ = min(S^H, S^F, S^Bk). L'ADR écrit que S couvre déjà les stocks d'ouverture (« S_s ≥ |x_t| pour tout poste x du bilan s »). C'est faux ici : S^H ne contient pas D_F. Seule la ligne 17 est dans ce cas ; les lignes 20 et 22 n'ont qu'un poste, tenu par les deux bilans.
+- **Preuve** : `uv run python …/lot1/repro_ligne17.py`. D_H = 1e−5, D_F = 2, salaires 1e−5 : « ARRET pas 0, phase 4, eq:noyau-variation-monnaie … (ligne 17 ; résidu 6.55e-17 ; S 2e-05 ; … flux bruts F 2e-05) », résidu exact nul. Fréquence selon l'ordre de grandeur de D_H et des salaires rapportés à D_F : 1e−7, 1 992 arrêts sur 2 000 ; 1e−6, 1 924 ; 1e−5, 1 308 ; 1e−4 et au-dessus, 0. Seuil théorique : (S_ℓ + F)/D_F < 1,1e−4.
+- **Fuzz contre l'arithmétique exacte** (`fuzz_livre.py`, `fuzz_livre2.py`) : 1 807, 1 038 et 986 arrêts d'identité sur les graines 1, 2 et 3. Aux graines 2 et 3, un compteur dédié les attribue tous à la ligne 17 ; à la graine 1, seules les lignes affichées ont été lues.
+- **Distance du socle** (`distance_ligne17.py`, 60 pas, π* = 0 et 10 %, référence, volet 2 de #154 et banc de #195) : le minimum de (S_ℓ + F)/max(D_H, D_F) vaut 0,95, soit environ 8 500 fois le seuil.
+- **Effet** : un défaut comptable illisible sur une économie sans erreur, dans un état extrême (ménages presque sans avoirs et presque aucun salaire versé). Le test `test_contrepartie_au_detenteur_de_plus_petit_s` couvre S^H < S^Bk, mais sans grand D_F.
+- **Solutions** :
+  1. Ajouter à F de la porte d'une contrepartie les stocks d'ouverture de ses moyens de paiement. Coût : quelques lignes au second temps seulement, un test, une ligne du tableau et une annotation, avec une exception à S1 (a) « flux seuls ». Essayé en mémoire (`patch_a.py`, graines 1 et 2, 10 974 pas clos) : 0 arrêt d'identité, pire |r|/(ε(S + F)) = 4,1e−4.
+  2. Juger cette porte moyen par moyen, chacun au plus petit S des deux bilans qui le tiennent. Plus fin et sans exception à S1 (a), mais change la forme de l'identité et le rapport publié. Non essayé.
+  3. Déclarer la limite (domaine (S_ℓ + F)/D_F ≥ 1,1e−4) sans toucher au code. Coût : texte seul ; l'arrêt demeure.
+- **Avis** : solution 1. Elle ne joue qu'au second temps, donc ne change aucune trajectoire qui ne s'arrête pas. À faire valider par `monnaie` et `macro`, puis par le mainteneur (M35).
+
+**Avis de `macro` et de `monnaie`** : solution 1, sans effet sur les trajectoires ; `monnaie` a essayé la solution 2 et l'écarte (elle laisse passer une erreur de 1e−9 u.m.). Critères écrits avant l'essai en rubrique 8.
+
+### CV-48 — Alertes non bloquantes de la CI
+
+#### L7-1 — Les alertes non bloquantes de la CI ne préviennent personne
+- **Nature** : décision à reconfirmer (D-643, suites de CV-4 et CV-25). **Importance** : normale.
+- **Emplacement** : `.github/workflows/ci.yml:190-224` ; `tests/invariants/test_budget.py` (`test_cout_du_noyau_seul`) ; `docs/agents/handoff.md`, « Écrire » 3 et « Sortir du brouillon » 4.
+- **Constat** : un changement de trajectoire ou un dépassement du noyau seul laisse le travail vert. Il ne reste qu'une annotation, et aucune règle ne demande de la lire.
+- **Preuves** :
+  - étape rejouée contre une référence altérée (`bash -e lot7/etape_emp.sh`) : « ::warning … (code 1) », puis code de l'étape 0 ;
+  - `gh api …/commits/5c08a5e/check-runs` : cinq travaux `success`, chacun avec déjà une annotation. Celle du travail des empreintes, lue, signale Node.js 20 : une alerte de plus ne se distingue pas ;
+  - recherche d'« annotation » dans `CLAUDE.md`, `handoff.md`, le modèle de PR et les fiches : aucune consigne de lecture.
+- **Fait nouveau sur le motif du « non bloquant »** : l'empreinte est identique sur quatre processeurs, AMD EPYC 7763 et 9V74, Intel 6975P-C (CI) et le Xeon de cette session. Elle ne change que si l'on coupe AVX2 et FMA (`a6c4acdf…`, 86 écarts). Que GitHub n'attribue jamais un tel processeur est une hypothèse.
+- **Effet** : au J4, une réponse à un choc peut changer sans que la procédure de la branche le voie. C'est le risque que CV-25 voulait lever.
+- **Solutions** :
+  1. Faire échouer le travail des empreintes sur les codes 1 et 2, sans l'ajouter aux contrôles requis : il devient rouge, la fusion reste possible. Garder le noyau seul en alerte et ajouter à `handoff.md` la lecture des annotations. Coût : quelques lignes, deux commits.
+  2. La même chose, et rendre le travail requis. Coût : une action du mainteneur ; blocage si un processeur différent est attribué.
+  3. Garder les alertes, ajouter seulement la consigne de lecture. Coût : une ligne ; repose sur la session.
+  4. Maintenir.
+- **Avis** : solution 1.
+
+### CV-49 — Portée de la liaison au texte (#301)
+
+- **Nature** : décision à prendre pour appliquer CV-8 ; importance normale.
+- **Constat** : #301 demande d'« étendre à ces valeurs le test qui lie les valeurs publiées au texte ». Ce test compare des valeurs calculées par un script en quelques secondes. Les valeurs périmées viennent de trajectoires (ici 71 s pour `test_bornes_sous_chocs.py`, 380 s pour `test_socle_complet.py`, sous charge) et ne sont que des lignes imprimées, sans assertion.
+- **Solutions**
+  - (a) Lier les seules valeurs qui portent un verdict ou une phrase (quelques dizaines) : le test qui mesure compare à un littéral, un test unitaire cherche ce littéral hors barre dans sa section. Dix fichiers de tests sont concernés (A à K, hors E).
+  - (b) Garder un relevé versionné de la section « Mesures publiées » et le comparer après tout changement de calibration : un outil, peu de code ; signale l'écart sans le relier à la ligne du texte.
+  - (c) Tout lier : protection complète, mais plusieurs centaines de littéraux à republier à chaque calibration.
+  - (d) Aucun lien, une règle : tout tableau avant / après d'un changement de calibration relance ces tests. C'est cette règle qui n'a pas joué.
+- **Avis** : (a), complétée par (b). Dans les deux cas, exclure les résidus d'arrondi (§ 3, point 2).
+
+### CV-50 — Coût d'une désinflation selon sa taille
+
+- **Constat et preuve** (`monnaie`, rubrique 8, question 5) : depuis 2 %, à λ_e = 2,5, le ratio de sacrifice vaut 2,875 % pour un point de baisse et 2,928 % pour cinq ; depuis 10 %, 2,922 % pour deux points et 3,049 % pour huit ; borne de 2,92 %. La spécification (l. 3892) le suppose invariant.
+- **Ce que cela change** : λ_e = 2,5 est confirmé, le critère jugeant un point de baisse depuis 2 % ; un joueur qui baisse fortement sa cible paiera un peu plus par point que ce que le texte annonce.
+- **Solutions** : corriger la phrase à l'étape 9 et verser la mesure à #325, avant l'ouverture du levier de cible (avis de `monnaie`) ; ajouter dès maintenant l'option de mesure à l'outil ; maintenir l'hypothèse.
+
 ## 4. Défauts mineurs
 
 Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé) ». Une issue pour ce qui se règle par une simple retouche, sur cette branche, y compris la phrase de la spécification qui promet un refus (CV-13, l. 329) ; une seconde issue, pour plus tard, pour ce qui demande une mesure, une source à relire ou un test nouveau. Issues : #316 (cette branche) et #325 (plus tard, avec la liste des points différés).
@@ -2063,6 +2215,132 @@ Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé)
 | m-100 | monnaie-B | docs/blocs/banque_centrale.md l. 975 (§ 7.C) et l. 1153-1154 (§ 8) | Récit et décision gardent « λ_e = 0,2 par an » et « un cinquième par an » ; l'annotation du 12/12/2026 renvoie au § 9 : lecture correcte seulement si l'on suit le renvoi. | |
 | m-101 | monnaie-B | docs/specification/nations_et_marches.tex l. 3110 et tab:calibration l. 3970 | « 12,5 fois la borne haute du gain constant » : comparaison à mesure inégale (l'anticipation lit une moyenne sur douze mois) ; à nuancer si le constat monnaie-B-1 est retenu. | |
 | m-102 | monnaie-B | docs/revue-de-version.md, rubrique 2, D-347 | Énoncé inexact : il ne s'agit pas de « deux conditions de stabilité (C46, C51) » mais de la partie réelle de la racine dominante à 10 % d'inflation, publiée pour les deux régimes de l'emploi dans la section des conditions de la banque centrale (issue #262). | |
+
+### Défauts mineurs de l'étape 7
+
+Tels que rendus par `audit`, le 24/12/2026 ; suite à décider en seconde séance.
+
+#### Lot 1, noyau et état
+
+1. `src/nations/noyau/identites.py:335` (lecture nette) et ADR 0012, A8 : une poussière négative admise à la clôture de t (−ε S_t) peut être refusée à l'ouverture de t + 1, jugée à ε S_{t+1}. Mesuré (`caisse_effondree.py`) sur un État sans dette qui épuise son encaisse : 1 257 clôtures en poussière sur 5 000, toutes refusées au pas suivant. Même mécanique pour des ménages sans titres, où S^H = 2 |D_H|. Non déclaré dans les textes lus. Accessibilité sur le socle non mesurée.
+2. `grand_livre.py:30` et `:941` : la docstring dit que le grand livre arrêté « refuse tout appel » et que `position` donne les phases closes. Mesuré (`divers.py`) : après un arrêt en phase 5, `position("D_H")` rend −4,0, montant de la phase non close, et `valeur_nette_stock` et `montant_execute_ligne("5")` répondent.
+3. `identites.py:360` : à l'ouverture (phase 0), le diagnostic dit « négatif en fin de phase ».
+4. `grand_livre.py:11-13` et `sauvegarde.py:28-31` : les listes de domaines d'ouverture omettent K ≥ 0 (et IN ≥ 0 pour la seconde).
+5. `sauvegarde.py:186` et `:214` : la valeur fautive est écrite en entier dans le refus ; une chaîne de 5 Mo donne un message de 5 Mo (`charger_adverse.py`), alors que `schema._valeur_en_clair` existe.
+6. L et L^CB négatifs à l'ouverture sont acceptés sans refus (`divers.py`) ; je n'ai pas trouvé de déclaration de cette absence. Pour les titres : déjà connu, #148.
+7. `identites.residu_somme_ligne` : remplacée par une somme nulle, les 748 tests unitaires du lot passent (mutant 19), et aucun test ni outil ne la nomme (`grep`).
+8. `identites.py:138` : remplacer `>= 0.0` par `> 0.0` ne fait échouer aucun des 748 tests (mutant 15) ; la borne exacte n'est pas éprouvée.
+9. `tests/unitaires/test_noyau_grand_livre.py:6` : l'en-tête dit que #96 et #97 n'existent pas encore ; `:986`, `jusqu_a_8b` n'est jamais appelée.
+10. `tests/invariants/generateur_j2.py:605-607` : renvois à des lignes de la spécification périmés (l. 365, 502, 506, 2125, 2145).
+11. `src/nations/etat/variables.py:3-8` : liste incomplète des modules de déclarations.
+
+#### Lot 2, moteur et scénarios
+
+1. `scenarios/stationnaire.py:559` : T_{F,−1} = T_F/Γ̄ à τ_F > 0 n'est éprouvé par aucun des tests lancés ; le mutant « /G_r » passe les tests du lot, `test_etat_stationnaire.py`, `test_socle_complet.py`, le test zéro et huit autres fichiers. La forme est juste (fuzz à τ_F jusqu'à 0,5). À joindre à #325 avec m-41, avant l'ouverture du levier τ_F.
+2. `moteur/parametres/*` : étiquettes incomplètes au regard de « labels des équations qui l'emploient ». Manquent : U^eq (E1, E6), r̄ (E4), δ (E5), g_pr et g_N (Γ^e), n_a (stock cible, richesse visée, dépôts visés, ratio au PIB annuel). La table de calibration a les mêmes manques, en partie comblés en mots.
+3. `moteur/parametres/__init__.py:33` : « n'importe de `nations` que `etat.unites` » est faux (`moteur.diagnostics`, et `moteur.conversions` par `ensemble`).
+4. `moteur/ordonnanceur.py:62-65` et `moteur/diagnostics.py:92` : domaine des entrées décrit pour ς_L seule, alors que ς_B y est aussi.
+5. `moteur/ordonnanceur.py:255-269` : un levier mal nommé ou non fini est refusé sous l'étape « 0 », alors que la docstring de `VariablesDuPas` et la spécification donnent « 1 ».
+6. `moteur/ordonnanceur.py:255` et `:807` : entrées mal formées (`scenario=None`, triplet) → `TypeError` ou `ValueError` brute ; `assembler(…, entrees=None)` → `AttributeError`. Famille de #194 et #197.
+7. `test_moteur_ordonnanceur.py` : l'ordre des entrées du tour n'est pas éprouvé (le mutant qui compare des ensembles passe). Le code refuse bien l'ordre inversé.
+8. `observation/serie_test_zero.py:379-380` : la docstring dit une référence non finie « le pire » ; une référence infinie rend un écart de 1,0, et une référence nulle une `ZeroDivisionError`. Aucun appelant ne passe ces valeurs.
+9. `serie_test_zero.py:369` : le décalage t_0 de `moyennes_par_bloc` n'est pas éprouvé (toutes les séries partent du pas 0 ; le mutant passe) ; à couvrir avant de relever une série depuis une reprise.
+10. `test_moteur_temps.py` (`test_conversions_seules_a_diviser…`) : la docstring dit « un opérande nomme n_a », seul l'opérande droit est lu, et `_N_A` n'est pas reconnu. Sans effet : `test_conversion_unique.py` le couvre.
+11. `scenarios/initial.py:253` : accès par nom calculé hors de la liste fermée (D-627).
+12. En-têtes périmés : `test_observation.py:5` (« l'ordonnanceur n'existe pas encore »), `test_moteur_ordonnanceur.py:6` (« aucun bloc réel n'existe ») et la fixture `schema_avec_variables_de_bloc` (« aucun bloc n'a de variable d'état »).
+13. Spécification l. 3876 : « Les cinq tables, cadre compris » ; il y en a neuf. L. 953 : même liste incomplète, passage déjà visé par CV-12 pour une autre phrase. À joindre à l'étape 9.
+14. `moteur/parametres/travail.py` : λ_N n'a pour source que « tab:calibration », et β est dit « sans source » (#318), alors que la table de calibration cite des sources pour les deux.
+
+Déjà connus, retrouvés sans fait nouveau : #197 et m-6 (registre), m-5, m-8, #145, CV-13, CV-36.
+
+#### Lot 4, tests d'invariants
+
+- **m-L4-1** `test_travail.py:210` : test de cohérence du chômage aveugle à trois formes fausses de T5 (rubrique 1) ; l'exécuter aussi à g_N > 0 et sous choc.
+- **m-L4-2** `test_lectures_statiques.py` : un état caché dans une liste ou un dictionnaire de module, un attribut de classe mutable, une valeur par défaut mutable ou un générateur de module est admis (`mut_statiques.py`), sans être déclaré. Aucun cas dans `src/nations/blocs/`. Une mémoire ajoutée au bloc prix est arrêtée par les tests de reprise, d'observation sans effet et de références. De même, δ rangé par `append` puis converti échappe au point 7 ; la limite n'est déclarée que pour le point 5.
+- **m-L4-3** `test_archive_non_importee.py:64-68` : non relevés et non déclarés : `eval`, `runpy.run_module`, `FileFinder`, `PathFinder`, `SourcelessFileLoader`, `marshal`, `pickle`, ajout à `nations.__path__`, `os.chdir` puis importation.
+- **m-L4-4** Sept seuils de durée rendent un verdict sur toute machine, sans marque `budget` ni publication, et tournent en parallèle en CI depuis #312 : `test_lectures_statiques.py:1665`, `:1683`, `:1791` (5 s ; 1,34 s mesurées au plus) ; `tests/unitaires/test_banque.py:368`, `test_banque_centrale.py:320`, `test_contre_epreuve_financement.py:215` (30 s), `test_mots_cles_de_fermeture.py:147` (5 s). Écart à D-656.
+- **m-L4-5** `tests/unitaires/test_etat_stationnaire.py:1988` et `:1996` : marques #80 sans `raises` ; une `KeyError` y passerait pour l'échec attendu (essai `cfg/test_xf.py`).
+- **m-L4-6** `test_conversion_unique.py` : `x / abs(n_a)`, `x / max(1, n_a)`, `x / (len(registre) − 1)`, `x * 0.0833…` et n_a rendu par une fonction échappent au contrôle ; la docstring ne couvre ces formes que par une clause générale.
+- **m-L4-7** Libellés périmés : `test_socle_partiel.py:138` (« quatorze variables d'état », vingt au schéma), `:474` (« sauvegarde v4 », v5) ; `test_socle_complet.py:2908` (λ_e « puis 2,7 », 2,5 en vigueur), `:1119` et `:1150` (renvoi « l. 1543 » de la spécification, ligne déplacée, publié dans la sortie) ; `test_lectures_statiques.py:147` et `:1237` (« les trois blocs », « blocs 2 à 4 aujourd'hui ») ; `test_stationnarite_j3d1.py:453` (« faute de bloc 9 réel »).
+
+#### Lot 5, état stationnaire
+
+1. **Un résidu NaN est masqué, et le script conclut « tenu ».** `outils/etat_stationnaire.py:2925` (`max_controles`) prend `max(...)`, qui ignore un NaN hors de tête, alors que `plus_grand_residu` (l. 2945) dit « NaN compte comme échec ». Preuve (`nan_masque.py`) : NaN injecté dans `P_0`, ou dans `pi_e_1` et `r_hat_1`, donne « 6.65e-15 (tenu) », code 0. Aucun cas naturel trouvé sur 10 613 entrées admises (`nan_naturel.py`). Même défaut que #188, corrigé ailleurs. Correction : rendre NaN dès qu'un résidu n'est pas fini, et ajouter un test d'injection.
+2. **Investissement stationnaire négatif absent des conditions d'existence.** `src/nations/scenarios/stationnaire.py:310`. Quand l'économie décroît plus vite que le capital ne s'use (n_a(G_r − 1) + δ ≤ 0), le résolveur admet l'état. Exemple (`ti.py`) : g_pr = g_N = −3 %, π* = 10 % donne I/PIB = −2,1 %. Le moteur refuse ensuite par une `ValueError` d'`EtatPays`, et non par `EtatStationnaireInexistant` ; les contrôles du script le signalent (résidu 2,5e-3). Loin de la calibration.
+3. **Gardes de `plage_des_leviers.py` jamais éprouvées.** Lignes 178, 185, 206, 259 et 271 : aucun test ne provoque `ControleNonTenu` ; supprimer la garde de la seconde plage ou celle du résidu laisse les 33 tests verts. Les gardes 185, 206 et 271 se déclenchent bien quand on les provoque (`plage_adverse.py`). `main()` (l. 460) n'est pas testé et ignore toute option inconnue (code 0).
+4. **Valeurs exactes publiées sans décimale : seuil de 0,5.** « ρ̄_K à 0 % » = 1 (l. 1924), « impôt d'inflation net à 0 % » = 0 (l. 2259) et « hausse du prix par pas à 0 % » = 0 (l. 2543) accepteraient la valeur calculée à 2 %. Le lien au texte est vide pour deux valeurs courtes : « 0 » se lit 39 fois dans sa section, « 2 » (l. 2004) 16 fois (`occurrences.py`). Correction : publier ces valeurs avec décimales, ou leur donner un seuil propre.
+5. **Le test de bout en bout du prototype v2.0 est sauté hors ligne**, et rien dans `ci.yml` ni `uv.lock` n'installe scipy : il est donc vraisemblablement toujours sauté en CI (journaux de CI non lus). Une exécution à la demande dans `outils-longs.yml` suffirait.
+6. **Textes périmés.** `outils/contre_epreuve_financement.py:97` : « ϑ = 0,1 », la table porte 0,15. `outils/etat_stationnaire.py:2343` : « ν_G = 1 », la mesure est faite à 1,15 (résultat identique). La sortie de la contre-épreuve ne dit pas que la colonne « Remesuré » de la configuration `fiche` est calculée à la table T1, face à des valeurs de la calibration indicative (la spécification le dit).
+7. **`plage_des_leviers.py` absent du README**, comme `sondes_publiees.py` (aucune mention) : à ajouter à l'étape 9.
+
+#### Lot 6, stabilité
+
+Aucun ne change un résultat publié.
+
+- **M1. Des verdicts publiés que les tests ne protègent pas.** Le code est juste, mais ces mutations en mémoire passent les tests lancés :
+  - `linearisation.py:888`, `LectureDuSocle.rayon` : `max` changé en `min` (meilleur régime au lieu du pire). Neuf fichiers de tests passent (275 passés, 2 échecs attendus), alors que `test_stabilite_lineaire.py:322` rend le verdict S1 sur cette propriété ;
+  - `ratio_de_sacrifice.py`, `executer_defaut` : borne de Ball toujours vraie, sensibilité toujours vraie, ou contrôle en échec à 2 % ignoré (tests unitaires) ;
+  - seuils non figés : `SEUIL_T3` à 0,5 (unitaires et invariants) ; `SEUIL_R1` à 1 et `DEMI_VIES` à 2 (unitaires) ; `SEUIL_ANALYTIQUE` et `MULTIPLE_DE_SOMME` de `mesures_de_linearisation.py` ; `SEUIL_88` et `SEUIL_DEFINITION` de `trajectoires_apres_choc.py`.
+  - Correction : un test d'égalité au maximum des deux régimes, un test d'`executer_defaut` par substitution, et un test de constantes comme celui de `linearisation.py`.
+- **M2. `maquette_conjointe.py`, recherche de frontière.** Douze des 23 frontières du relevé (ψ_ξ, λ_ti, φ*, ζ_c, ζ de bascule) passent par `frontiere`, qui ne regarde que les deux bornes ; les quatre seuils de l'instabilité 18 aussi, mais un test les échantillonne. Sur une fonction à trois passages, `frontiere` rend 0,8227 sans erreur là où `frontiere_ou_aucune` refuse. La docstring dit le passage unique « contrôlé aux bornes », ce que deux bornes ne montrent pas. Correction : appeler `frontiere_ou_aucune`.
+- **M3. `maquette_conjointe.py`, `controles_tenus`.** Coude et invariance de la variété ne sont contrôlés que sur 258 des 492 cartes du socle publiées ; racine nominale des maquettes partielles, sur 4 cartes par le code de sortie. Mesurés ici sur toutes : tenus.
+- **M4. `maquette_conjointe.py`, docstring et `carte_socle`.** La docstring dit les bornes « gardées telles quelles », mais la carte pose y = y* sans min(y* ; pr N) : elle s'écarte du moteur au plein emploi. Sans effet sur la linéarisation.
+- **M5. `ratio_de_sacrifice.py`, `executer_defaut`.** Un refus typé à π̄₀ = 10 %, point publié sans verdict, rend toute la commande « non concluante » et supprime les verdicts à 2 %, alors qu'un contrôle en échec au même point est sans effet. Montré par substitution (`refus_10pct.py`) ; aucun cas réel.
+- **M6. `docs/blocs/calibration.md:2328`, `2378`, `2381`.** Chiffres en vigueur de la maquette, ni contrôlés ni déclarés (`LIGNES_SANS_NOM`). Ils sont justes aujourd'hui.
+- **M7. `linearisation.py:152-155`.** Marge du registre d'une ancienne calibration (9,2e-8, facteur 1,09, racine −0,2133). En vigueur, et dans la spécification : 6,9e-8, 1,44, −0,1919.
+- **M8. `test_stabilite_lineaire.py`, docstring.** Donne comme publiés par le test la pire branche à λ_e = 0,30 (0,99853936 ; le test publie 0,99820015) et des demi-vies de 177,8 à 589,5 tours (182,4 à 405,1 mesurées).
+- **M9. `test_maquette_conjointe.py`, `test_chaque_chiffre_releve_a_sa_ligne`.** La docstring dit six chiffres sans objet ; il y en a huit.
+- **M10. `maquette_conjointe.py`, commentaire du chiffre `…a_I÷1000.hausse.paire`.** Racine réelle citée à 0,999994 ; elle vaut 0,999992.
+- **M11. `maquette_conjointe.py`, `carte_offre` et `carte_menages`.** Population active tenue constante : cartes valables à g_N = 0 seulement, sans refus sinon (g_N = 0 dans la table).
+- **M12. `ratio_de_sacrifice.py`, sortie par défaut.** Le verdict sur λ_e lit une courbe enregistrée, non remesurée ; la sortie donne la tête de la courbe, sans dire que seule `--grille` la rejoue.
+- **M13. `ratio_de_sacrifice.py`, docstring.** « supposé invariant à Δ » peut citer la mesure ci-dessus, une fois refaite par une commande du dépôt.
+
+#### Lot 7, contrôles, CI et règles
+
+**À corriger de préférence sur cette branche**
+1. `outils/empreintes_publiees.py:3, 70-76` et `outils-longs.yml:37-43` : `sondes_publiees.py`, qui porte des verdicts fondant la tolérance du noyau, n'est relancé par rien. « Cinq outils vivent hors des batteries » est donc faux. Ajouter `Outil(("toutes",), 0, None)` et la ligne de la matrice.
+2. `README.md`, « Commandes » : `sondes_publiees.py` et `plage_des_leviers.py` absents. Le handoff ne le prévoit pas à l'étape 9.
+3. `outils/mesures_longues.py:1311-1317` : une exception non typée sort en code 1, qui veut dire « non tenu » (essai : `KeyError` non rattrapée ; `mesures_publiees_241_252.py` rend 2). Ajouter la même clause `except Exception`.
+4. `outils/sondes_publiees.py:582 et 607` : `rejeu_exact` relève l'arrêt et ne le lit jamais. Moteur en vigueur arrêté au pas 1 (mesures simulées) : 12 pas rejoués, verdicts « tenu », code 0. Publier les arrêts et juger le nombre de pas.
+5. `.github/workflows/ci.yml:82-88` : « Aucun fichier sensible versionné » réussit si `git ls-files` échoue (essai hors d'un dépôt : `fatal: not a git repository`, puis code 0). Affecter la liste d'abord, comme l'étape précédente.
+6. `.claude/agents/coder.md:49` : ne connaît que l'ancienne suite `docs:` puis `tests:`. Le commit de republication, où `coder` écrit littéraux et tests, n'y figure pas.
+
+**Contrôles incomplets**
+
+7. `tests/unitaires/test_batteries.py:100-139` : trois mutations de la CI ne font échouer aucun test : matrices déplacées dans le travail non bloquant, travail « Tests » renommé, PR filtrées par chemin. Lier les batteries aux travaux requis de `ruleset-main.json`.
+8. `outils/compiler_specification.sh:61-76` : « PDF produit » s'affiche sans PDF, et « multiply defined » n'est pas relevé (essai avec un `xelatex` simulé, code 0). La concordance ne relève pas non plus un label `sec:` ou `tab:` en double. La spécification n'en a aucun (236 labels).
+9. `outils/concordance_spec_moteur.py`, règle 7 : sautée sans le dire si `tab:calibration` est renommée. De même, `verifier_matrices.py --strict` rend 0 si les trois tables sont renommées ; c'est déclaré, et rattrapé par `test_specification_reelle`. À surveiller avec #319.
+10. Règle du PDF (#314) : aucun script ne vérifie que le PDF est celui du dernier `.tex`. `CONVENTIONS.md:208` prête ce contrôle à la skill, dont l'étape 5 ne fait qu'un `git status`. À ce jour, les deux viennent du même commit (`284bee3`).
+11. `.claude/workflows/circuit-technique.js:369-373` : `batteriesManquantes` accepte une commande partielle (`…tests/unitaires/test_fumee.py` vaut la batterie entière).
+
+**Textes et réglages**
+
+12. `CLAUDE.md:105` (« aucune mise à jour automatique ») et `README.md:224` (« correctifs de sécurité Dependabot activés ») : ces correctifs peuvent ouvrir une PR sur `uv.lock`. Dire l'exception ou couper le réglage ; état réel non lisible (API refusée).
+13. `actions/checkout` v4.4.0 vise Node.js 20, déprécié : une annotation par travail. `dependabot.yml` ignore les versions majeures, donc rien ne proposera la suivante.
+14. `outils/empreintes_des_bancs.py:535` : la référence ne consigne pas le processeur, alors que le README demande de comparer sur une même machine.
+15. `src/nations/noyau/identites.py:161 et 283` (pour le lot 1) : la fonction qui porte `eq:noyau-tolerance-pas` n'est pas atteinte sur ces trajectoires ; seule sa copie en ligne l'est. Le raccourci est commenté, mais `CONVENTIONS.md` § 2.2 n'admet qu'un lieu de calcul.
+
+#### Lot 8, interfaces
+
+1. **`src/nations/scenarios/stationnaire.py:310` (`CONDITIONS_D_EXISTENCE`) et `:517` (`relever_conditions`)** : ni K > 0 ni ti > 0 n'y figurent (`resol.py`). Recoupe une note du lot 2.
+   - g_pr = −5 % : `ValueError` brute, « EtatPays.ti : −0.00237 hors du domaine ti > 0 », au lieu d'`EtatStationnaireInexistant`.
+   - π* = −20 % : état rendu sans refus avec K = −10,5 et L = −4,2 ; le noyau ne l'arrête qu'au pas 0.
+   - Correction : ajouter les deux conditions. Hors de toute configuration jouable ; à verser à #194.
+2. **`src/nations/scenarios/initial.py:166` (`_refuser_non_representable`)** : un 0,0 exact passe pour représentable, même pour une variable dont le domaine exclut zéro. Le refus est alors une `ValueError` brute, alors que l'en-tête (l. 31 et 32) promet `EchelleNonRepresentable`. Mesuré : normalisation (1e−300 ; 1e−200 ; 1e200), « EtatPays.W : 0.0 » ; κ = DBL_MIN et normalisation (1e20 ; 1e−100 ; 1e−20), « EtatPays.K_vol : 0.0 ». À verser à #194.
+3. **`src/nations/moteur/ordonnanceur.py:255` (`_verifier_entrees`)** : des entrées du tour mal formées sortent en exception brute (`entrees_mal.py`). Couple tronqué : `ValueError` ; `scenario=None` : `TypeError` ; une liste de listes est acceptée. C'est la frontière avec la future saisie du joueur : à traiter avec #323 ou #194. Même famille : t = 2^63 − 1 donne une `ValueError` à la clôture (seul contrôle, déclaré par `etat_de_cloture` ; hors d'atteinte en jeu).
+4. **Chargeurs par chemin recopiés dans quinze outils, avec des gardes différentes.**
+   - Sans contrôle du chemin d'un homonyme déjà chargé : `regenerer_references.py:493`, `sondes_publiees.py:145`, `mesures_longues.py:512`, `mesures_publiees_241_252.py:166`, `linearisation.py:1055`, `maquette_conjointe.py:157`, `contre_epreuve_financement.py:131`, `verifier_matrices.py:119`, `tests/invariants/conftest.py:21`.
+   - Les quatre derniers et `linearisation.py` laissent en plus dans `sys.modules` un module dont le chargement a échoué.
+   - Mesuré (`mineurs.py`) : un faux `socle_partiel` déjà chargé est rendu tel quel par `regenerer_references._socle()`, l'outil qui produit la référence. Aucune collision dans le dépôt aujourd'hui.
+   - Correction : un chargeur commun, avec le contrôle qu'ont déjà `empreintes_des_bancs.py` et six autres outils.
+
+#### Lot 9, valeurs publiées
+
+1. **l. 4204** : l'empreinte de la section « Mesures publiées » du critère S1 est périmée depuis #253 (21/12/2026), alors que les autres empreintes touchées ont été republiées ce jour-là. Aucun outil ne la contrôle. Preuve au tableau.
+2. **Résidus d'arrondi publiés à deux chiffres** (dix lignes du tableau) : la remesure donne le même ordre de grandeur, pas les mêmes chiffres. Deux phrases en tirent même un signe ou une branche (l. 736 et 3279), que l'arrondi inverse ici.
+3. **l. 3994** : plus grand résidu du script d'état stationnaire, 4,64·10⁻¹⁵ publié, 6,65·10⁻¹⁵ dans la sortie dont l'empreinte est pourtant à jour.
+4. `tests/invariants/test_stationnarite_j3d1.py:331-332` : la docstring donne 8,6·10⁻¹² et 3,7·10⁻⁸ ; mesuré 1,3·10⁻¹¹ et 1,3·10⁻⁸.
+5. `tests/invariants/test_socle_complet.py:1119` et `1150` : « θ_H au sens de la l. 1543 » renvoie à un numéro de ligne de la spécification qui désigne aujourd'hui le bloc travail ; ce libellé est imprimé dans la sortie. Même forme dans `tests/unitaires/test_mesures_de_linearisation.py:197` (« l. 1586 et 1588 »).
 
 ## 5. Audit de version
 
@@ -2264,3 +2542,282 @@ Relevé d'`audit` (étape 7, lot 9, 24/12/2026), tête `a170cbe` : 64 lignes. Le
 | 4158, 4159, 4169, 4173 à 4177 (hors 7 943 pas) | `test_zero.py`, `test_i1_*` |
 | 4206 à 4236 (critère F2, dix graines) | `test_attraction_f2.py` |
 | 4313 à 4360, 3097, 3471, 3680, 3783 | `trajectoires_apres_choc.py` |
+
+## 8. Avis des experts sur les questions de l'audit (étape 7)
+
+### Avis de `macro`
+
+#### Avis de `macro` sur les questions de l'audit de version 1 (étape 7)
+
+> *Rédigé par l'agent macro (IA), 24/12/2026.* Tête du dépôt `2d64963`. Rien n'est écrit dans le dépôt. Scripts : `/tmp/claude-0/s/269236483556/scratchpad/audit/macro/`, lancés depuis le dépôt par `uv run python <script>`. Aucune batterie complète relancée.
+
+| Question | Avis | Résultat publié changé ? |
+|---|---|---|
+| 1. Conditions d'existence | Ajouter **cinq** conditions, dont une nouvelle (plafond de E6) et la durée des dépôts des entreprises ; C ≤ D_H au sens large ; réécrire #226 ; corriger sur cette branche | Non : sortie du script identique à l'octet, si q1 y est écartée à n_a = 4 |
+| 2. Ligne 17 | Solution 1 (stocks d'ouverture ajoutés à F) | Non |
+| 3. Critère 16, placement raté de moitié | « Tenu, non probant pour le délai » | Libellé d'un verdict : visa |
+| 4. I1-e2 | Oui, le test doit échouer ; le critère ne change pas | Non |
+| 5. « ζ < 17,85 » | Retirer la condition, garder le critère et l'historique daté | Non |
+| 6. « Le cliquet disparaît » | Formule à remplacer : le rationnement ne se perpétue plus, mais le plafond peut encore mordre longtemps, faiblement | Non |
+
+##### 1. Conditions d'existence de l'état initial
+
+**Avis.** Règle à écrire : l'état résolu existe si aucune borne déclarée n'y est contraignante, si chaque variable est dans son domaine et si la caisse de chaque payeur tient à chaque phase. Cinq conditions manquent à la liste :
+
+| Condition | Sens | Motif |
+|---|---|---|
+| C ≤ D_H (H5) | large | À l'égalité, le minimum de H5 rend encore C : même lecture que Div_F ≥ 0 |
+| I^vol > 0 | stricte | S6 est une exponentielle : ti > 0 au domaine de l'état |
+| K > 0 | stricte | Domaine du noyau ; K = 0 n'est pas atteint quand I^vol > 0 |
+| D_F + ΔL − WB ≥ 0 (q1, #87) | large | Lecture nette de la caisse en fin de phase 4 ; ν_F,min = (WB − ΔL)/(n_a p v) |
+| M^G + T_H − i_CB B/n_a − G ≥ Tr (E6) | large | **Nouveau** : le plafond des transferts peut être contraignant à l'état résolu |
+
+La durée minimale ν_F est à joindre : un état que le noyau arrête au pas 0 n'est pas un équilibre des règles. Ne pas y ajouter de marge pour les chocs : la condition porte sur l'état stationnaire, et la tenue sous chocs est jugée ailleurs (D-151).
+
+**Preuve.**
+- `q1.py 1 20000` et `q1.py 2 20000` : 40 000 tirages dont la moitié poussée vers les bords, états acceptés déroulés 6 pas. Les 8 971 états qui respectent les cinq conditions sont tous stationnaires à 1e−8 ; les 809 états qui en violent une dérivent ou s'arrêtent tous. La liste élargie sépare donc exactement les deux cas, sur ce lot.
+- `q1_bord.py` : à C = D_H (ν_H = 0,0832 an, lv* = 0,15), écart de 1,5e−13 après 720 pas ; à 0,01 % sous la frontière, l'économie dérive (3,5e−4 après 60 pas). ν_F,min = 0,0501 an (0,60 mois) à la référence ; à l'égalité, stationnaire ; 1 % dessous, arrêt en phase 4.
+- `q1_e6.py` : τ_F = 0,2, τ_H = 0, π* = 10 %, ν_G = 1,005, θ_Tr = 0,02 : transferts servis à 96,4 % dès le pas 0, écart de 13 % après 60 pas, aucun refus. À ν_G = 1,15, jamais observé.
+- `q1_sortie.py` : la sortie du script d'état stationnaire reste identique à l'octet **si** le script écarte q1 à n_a = 4, comme il écarte déjà la marge de E1 à ν_G = 1. Sans cette exception, il s'arrête avec le code 1 (n_a = 4, π̄ = 2 %, ν_G = 1).
+
+**#226.** Énoncé à remplacer : le cas décrit n'atteint pas `etat_initial`. `d617.py` relancé : 16 108 états acceptés, aucun à M^G ≤ 0 ou B ≤ 0. En appel direct du résolveur à π* = 1 500 et 3 000 %, D2 < 0 est bien relevé (`q1_226.py`) ; D2 < 0 demande un taux directeur supérieur à 1 000 % à ν_G = 1,15. Texte proposé :
+
+> Titre : État initial : cinq conditions d'existence manquent à la liste des refus
+>
+> *Rédigé par l'agent macro (IA).*
+>
+> **Constat.** `relever_conditions` (`src/nations/scenarios/stationnaire.py`) ne contrôle ni C ≤ D_H (H5), ni I^vol > 0, ni K > 0, ni D_F + ΔL − WB ≥ 0 en phase 4 (#87), ni le plafond de E6. `etat_initial` rend alors un état qui dérive, une `ValueError` brute, ou un état que le noyau arrête au pas 0. L'énoncé d'origine (D2 < 0, M^G ≤ 0) ne se produit pas par `etat_initial` : 0 cas sur 16 108 états acceptés.
+>
+> **À faire.** Ajouter les cinq conditions, avec leur message dans le script d'état stationnaire, qui écarte q1 hors de n_a = 12 et la garde en constat.
+>
+> **Critères d'acceptation.** (1) Un test par condition, par appel direct, des deux côtés de la frontière : refus `EtatStationnaireInexistant` nommant la condition. (2) Sur un lot de tables tirées à graine fixe dans leur domaine, bords compris, tout état accepté reste sur son sentier à 1e−8 près après 6 pas. (3) Sortie de `outils/etat_stationnaire.py` identique à l'octet. (4) État de référence identique au bit.
+
+**Où corriger.** Sur cette branche. L'état initial résolu est une promesse de la version 1, la correction tient en une vingtaine de lignes, ne dépend pas de #194 (qui change la forme des refus, non leur liste), et la calibration restante (#318) fera varier ces tables. Le critère (2) empêche qu'une borne future soit oubliée. À reporter au J4 seulement si la seconde séance ne retient aucune correction de code ; dans ce cas, échec attendu dès maintenant. Documentation : l. 3996 (liste), l. 2200 (« inactives à l'état stationnaire » devient « inactives à tout état stationnaire que le résolveur accepte »), ADR 0015, point 8.1. `monnaie`, pilote de #226, est à consulter sur le nouvel énoncé.
+
+##### 2. Arrêt sur un arrondi à la ligne 17
+
+**Avis : solution 1.** La tolérance doit couvrir tous les opérandes de l'identité. L'ADR 0017 laisse les stocks hors de F parce que S les couvre ; pour la ligne 17, S est celui du plus petit bilan et ne contient pas les dépôts de l'autre payeur. Ajouter ces stocks répare la prémisse, sans changer ε, la définition de S, ni le caractère relatif de la tolérance. La condition de réouverture de l'ADR est remplie (résidu exact nul, arrêt).
+
+**Preuve** (`q2.py`, `q2b.py`).
+- État du rapport (D_H = 1e−5, D_F = 2) : arrêt aujourd'hui, pas clos sous la solution 1 ; 0 arrêt d'identité sur 10 000 essais de 1e−9 à 1. À l’échelle 1, 99 arrêts ; un second lot de 1 000 tirages à cette échelle en donne 124, tous des défauts de caisse (dépôts insuffisants).
+- **Aucune détection perdue** : dans cet état, une erreur de 1e−15 écrite sur D_H reste arrêtée, en phase 4 par la clôture de poste, ou en phase 9 par l'identité cumulée si elle touche aussi le cumul. Une erreur sur D_F passe jusqu'à environ 3e−12, soit la précision ordinaire du noyau : dans un état ordinaire, 1e−11 passe déjà avec ou sans correction.
+
+**Pourquoi pas les autres.** Jugée moyen par moyen (solution 2), la porte 17 redevient pour l'essentiel la clôture de poste, déjà contrôlée, et le rapport publié change ; non essayée. Déclarer la limite (solution 3) laisse un « défaut comptable » sur une économie sans erreur.
+
+**Résultats** : aucun ; F n'est lue qu'en cas d'échec du premier temps. Le contrat de M35 est modifié (S1 (a)) : décision du mainteneur, avis de `monnaie`, annotation de l'ADR 0017. Rien ne presse (marge d'environ 8 500 au socle selon l'audit, non remesurée), mais la correction est courte.
+
+Ligne du tableau des flux bruts : « Porte d'une contrepartie de règlement (17, 20, 22) : Σ |c·x| des mouvements sur ses moyens de paiement depuis l'ouverture du pas, plus la valeur absolue de leurs positions d'ouverture, que S_ℓ ne couvre pas toujours. »
+
+##### 3. Critère 16, placement raté de moitié
+
+**Avis : « tenu, non probant pour le délai de désactivation »**, comme pour #140. Le critère demande que le plafond soit levé en douze tours ; un plafond jamais actif n'éprouve pas ce délai. La dépense doublée reste probante (plafond actif au pas 0).
+
+**Preuve** (`q3_q6.py`) : placement raté de moitié pendant 12 tours, marge minimale de l'encaisse sur la dépense visée de +14,0, +13,8 et +17,2 % à π* = 0, 2 et 10 % : jamais actif. À 2 %, le plafond s'active entre 70 et 80 % de placement raté. L'essai qui éprouve le délai existe : placement raté en totalité (#154), actif aux pas 8 à 12, 4 à 12 et 2 à 12, levé au pas 13 pour une limite au pas 23.
+
+**Phrase** (l. 3716) : « Placement raté de moitié aux tours 1 à 12 : plafond de E1 jamais actif ; tenu, non probant pour le délai de désactivation, que l'essai n'éprouve pas ; ce délai est éprouvé sous un placement raté en totalité (issue #154, ci-après). »
+
+Le critère et l'essai ne changent pas ; l'ancien verdict reste publié ; le libellé demande le visa du mainteneur. Le test gagne le contrôle d'injection de ς_B demandé par L4-1, sans exiger que le plafond s'active.
+
+##### 4. I1-e2
+
+**Avis : oui, à π* = 2 %.** Deux choses sont distinctes : le critère, qui admet l'issue « non probante », et le verdict publié, « tenu, probant ». Le test garde le second. S'il devient faux, la batterie doit le dire. Le critère reste mot pour mot, donc aucune correction prospective n'est nécessaire.
+
+**Forme** : publier le constat comme aujourd'hui, puis échouer si f* est absent à π* = 2 %, avec le message : « verdict publié « tenu, probant » périmé : ligne non probante ; republier et soumettre au mainteneur le renvoi à #53 ». À 0 et 10 %, publiés sans verdict, rien ne change. La docstring (« test vert ») est à corriger.
+
+**Preuve** : test relancé ; f* = 1,20, **dernière valeur de la grille** ; à 1,15 l'emploi atteint 0,998406 de la population active. La ligne peut donc devenir non probante sous une recalibration. L'audit a montré que le test reste vert sans choc (`vacuite.py`, non relancé par moi).
+
+##### 5. « ζ < 17,85 »
+
+**Avis : retirer la condition, garder le critère.** Le critère (dividendes positifs sous une baisse durable de 2 points du taux directeur) reste utile et testé. La borne n'en est qu'une conséquence chiffrée à une marge normale donnée ; à 0,60 elle ne contraint plus rien.
+
+**Preuve** (`q5.py`, `q5b.py`, par le résolveur seul). Sous la lecture qui a donné 17,85 (retrouvé : 17,853 à μ̄ = 0,25), la borne vaut **50,4** à μ̄ = 0,60 et π* = 2 %, 51,1 à 0 et 48,9 à 10 %. À ζ = 20, dividendes de 16,9 % des ventes ; à ζ = 8, 21,0 %. La borne ne rentre dans le domaine ζ ≤ 20 que pour une marge normale sous 0,26 environ : à revérifier si μ̄ est recalibré ou varie selon les archétypes, ce que fait déjà `test_distribution_positive_sous_un_ecart_de_taux_de_moins_deux_points` à la table en vigueur (relancé, passe).
+
+**Phrases.**
+- l. 2579 : remplacer « d'où la condition ζ < 17,85, lecture écrite avant l'essai et retenue par la décision M33 (issue #55) » par « lecture écrite avant l'essai et retenue par la décision M33 (issue #55). À la marge normale de 0,60, le critère est tenu sur tout le domaine ζ ≤ 20 : la borne calculée est de 50,4 à π* = 2 %. La condition ζ < 17,85, publiée auparavant, valait à la marge normale de 0,25. »
+- l. 3701 : « ; distribution positive au ζ calibré, lecture écrite avant l'essai (…) ; condition ζ < 17,85 publiée à la marge normale de 0,25, sans objet à 0,60. »
+- l. 2475 : ouvrir par « À la marge normale de 0,25, » la phrase qui donne 14,26, 19,14, 17,85, 17,93 et ζ = 17, et la clore par « À 0,60, la borne passe à 50,4, hors du domaine ζ ≤ 20 : elle ne contraint plus la calibration. »
+- l. 3954 : déjà juste (« contrainte qui sort du domaine ») ; ajouter seulement « (borne de 50,4) ».
+
+La décision M33 n'est pas touchée : elle fixe la lecture, non le nombre.
+
+##### 6. « Le cliquet disparaît »
+
+**Avis : non, la formule en dit trop.** Ce qui a disparu, c'est l'auto-entretien : dépense rationnée, donc encaisse visée plus basse, donc nouveau rationnement. Ce qui reste, c'est un plafond qui mord quand la dépense visée croît plus vite que la marge, laquelle s'annule quand le taux directeur approche de zéro sans transferts.
+
+**Preuve** (`q3_q6.py`, ν_G = 1, π̄ = 0).
+- Aux pas 11 à 22, la marge de clôture est égale au rapport des autres paiements dus à la dépense visée. Ces paiements étant positifs ou nuls par la forme de E8, le compte couvre toujours la dépense visée du pas : la dépense servie n'a jamais plus d'un tour de retard. C'est le critère (b), tenu, au minimum +8,026e−6 (pas 16).
+- Après −5 % : 4,8 % plafonnés au pas 12, puis 0,02 à 0,19 % aux pas 15 à 20. L'ancienne forme rationnait 28 tours, jusqu'à 4,8 %.
+- **Fait nouveau, qui interdit « disparaît »** : après −20 %, le plafond mord aux pas 12, 17 à 27 et 34 à 134, à 0,24 % au plus après le pas 12 ; après −50 %, jusqu'au pas 291, à 0,57 % au plus.
+
+**Phrase** (l. 4695, à la place de « le cliquet disparaît : … (§) ») : « Sous la forme RD de E8 (décision M36), le rationnement ne se perpétue plus : la part plafonnée entre dans l'encaisse visée du pas même, et la dépense servie n'a jamais plus d'un tour de retard sur la dépense visée. Le plafond peut encore mordre : à ν_G = 1, la marge se réduit au rapport à la dépense visée des autres paiements dus, ici les seuls intérêts, et tombe à 8,0·10⁻⁶ au pas 16, quand le taux directeur approche de zéro. Il mord au pas 12 (4,8 % de la dépense visée), puis aux pas 15 à 20 (0,19 % au plus), où il retarde d'un tour la croissance de la dépense (§…) ; »
+
+La fin (« ν_G > 1 reste retenu pour cette marge et contre les leviers du joueur ») demeure, et s'en trouve renforcée.
+
+**Phrase** (l. 3437) : valeurs du tableau du lot 9, puis, après « elle suit le taux directeur, de +1,0·10⁻² au témoin à +8,0·10⁻⁶ au plus bas sous le choc », ajouter : « Elle n'est jamais négative, ces paiements étant positifs ou nuls : la dépense servie n'a jamais plus d'un tour de retard, mais le plafond peut mordre de façon répétée tant que le taux directeur reste proche de zéro. »
+
+**Résultats** : aucun ; ν_G = 1 est hors du domaine de la table.
+
+##### Retour
+
+- **Statut** : `revue requise` (décisions du mainteneur ci-dessous) ; preuves complètes sur les six questions.
+- **Vérifié** : tout chiffre ci-dessus suivi d'un nom de script ou d'un test relancé.
+- **Non vérifié** : marge de 8 500 au socle et essai de vacuité (repris de l'audit) ; solution 2 de la question 2 (non essayée) ; suffisance des cinq conditions hors des 40 000 tirages, et à n_a ≠ 12.
+- **À trancher par le mainteneur** : 1, cinq conditions, sur cette branche ou au J4 ; 2, modification de M35 ; 3, libellé du verdict. Les questions 4, 5 et 6 découlent de décisions déjà prises (D-655, #301, CV-8).
+- **Critères déclenchés** : frontière avec `monnaie` (#226, ADR 0017) ; réouverture d'un ADR (0017, M35) ; complément à l'audit (plafond de E6, durée du plafonnement à ν_G = 1).
+- **Prochaine action** : avis de `monnaie` sur 1 et 2, puis seconde séance.
+
+### Avis de `monnaie`
+
+#### Avis de `monnaie`, revue de version 1, étape 7
+
+*Rédigé par l'agent monnaie (IA), 24/12/2026.* Code lu et exécuté à `2d64963` (`src/` identique à la tête auditée `a170cbe`). Rien n'est écrit dans le dépôt. Scripts : ce dossier, et ceux des lots 1, 2, 6 et 9, relancés.
+
+##### Synthèse
+
+| Question | Avis | Résultats publiés |
+|---|---|---|
+| 1. Arrêt sur un arrondi, ligne 17 | Solution 1, sur cette branche ; décision du mainteneur, car elle amende M35 | aucun changement |
+| 2. Poussière négative ; L et L^CB négatifs | Déclarer la limite pour la poussière ; verser L et L^CB à #148, avec un refus strict | aucun changement |
+| 3. #226 | Remplacer l'énoncé | aucun changement |
+| 4. Taux négatif à 10 % | Verser à #223, simple renvoi dans #248 ; aucune décision ne change | texte à corriger |
+| 5. Ratio de sacrifice | 2,5 confirmé, mais l'invariance est fausse au sens strict ; commande du dépôt à écrire avec #325, avant le levier de cible | aucun verdict ne change ; une phrase à corriger |
+
+##### 1. Arrêt sur un arrondi à la ligne 17 : solution 1
+
+**Le défaut est réel.** Relancé (`lot1/repro_ligne17.py`) : arrêt au pas 0, phase 4, résidu 6,55e-17, résidu exact nul. La condition de réouverture écrite dans l'ADR 0017 est remplie à la lettre.
+
+**La cause est une prémisse fausse, non la forme choisie.** L'ADR exclut les stocks d'ouverture de F parce que « S les couvre déjà ». C'est vrai quand S est l'échelle d'un bilan qui contient tous les postes lus. La ligne 17 lit D_H et D_F ensemble et se juge au plus petit S des secteurs : S^H ne contient pas D_F. Les lignes 20 et 22 n'ont qu'un moyen de paiement, présent dans les deux bilans.
+
+**Comparaison des solutions** (`q1.py`, `q1c.py`, `lot1/fuzz_livre2.py`) :
+
+| | Règle en vigueur | 1. Stocks d'ouverture dans F | 2. Moyen par moyen |
+|---|---|---|---|
+| Arrêts sur arrondi, 2 000 tirages par ordre de grandeur de D_H/D_F, de 1e-12 à 1e-3 | 2 000 sur 2 000 jusqu'à 1e-8 ; 1 438 à 1e-5 ; 0 à 1e-4 | 0 partout | 0 partout |
+| Fuzz, graines 1, 7 et 11 | 973, 1 106 et 1 003 arrêts | 0, 0 et 0 ; pire abs(r)/(ε(S+F)) = 4,1e-4 | non fait |
+| Plus petite erreur vue par la porte (D_H = 1, D_F = 2, mouvement de D_F non routé) | entre 1,5e-12 et 3e-12 u.m. | entre 5e-12 et 1e-11 u.m. | plus de 1e-9 u.m. : rien n'arrête, phase 9 comprise |
+
+- La solution 2 est écartée : jugée au plus petit S des deux détenteurs de D_F, ici la banque (1 700), elle laisse passer une erreur de 1e-9 u.m. que les deux autres arrêtent. Elle affaiblit le contrôle dans l'état ordinaire pour réparer un cas extrême.
+- La solution 3 laisse un arrêt illisible dans un état d'économie effondrée, que le jeu veut pouvoir représenter.
+- Prix de la solution 1 : le seuil du second temps est multiplié par 1,5 en médiane à la référence, 2,0 au plus sous le volet 2 de #154 (`desserre.py`, 60 pas, trois cibles). Le premier temps, ε × S, ne change pas.
+
+**Ce que cela change.** Aucune trajectoire qui ne s'arrête pas, aucun rapport publié : F ne sert qu'à la décision d'arrêt. Deux tests fixent la forme actuelle et sont à réécrire : `test_flux_bruts_des_portes_d_une_contrepartie` et `test_contrepartie_au_detenteur_de_plus_petit_s` (essai en mémoire : 2 échecs, 236 succès, 3 échecs attendus, sur `test_noyau_grand_livre.py` et `test_echelle_effondree.py`).
+
+**Portée de la décision.** Elle amende S1 (a) de M35 pour une ligne du tableau, « porte d'une contrepartie de règlement » : F y devient la somme des mouvements **plus les stocks d'ouverture de ses moyens de paiement**. Il faut l'accord du mainteneur, une annotation de l'ADR 0017 (points 2, 3 et 5) et l'avis de `macro`, pilote du bloc 1.
+
+**Critères, écrits avant l'essai** :
+1. le cas de `repro_ligne17.py` (D_H = 1e-5, D_F = 2, salaires 1e-5) clôt le pas ;
+2. à D_H = 1 et D_F = 2, un mouvement de D_F non routé de 1e-11 u.m. arrête sur la ligne 17 ;
+3. `outils/empreintes_des_bancs.py --comparer` rend 0 ;
+4. la sortie d'`outils/etat_stationnaire.py` est identique à l'octet.
+
+##### 2. Poussière négative, L et L^CB
+
+###### Poussière : déclarer, ne pas corriger
+
+**Le fait est établi.** Un État sans dette qui épuise son encaisse finit en poussière négative dans 1 257 cas sur 5 000, tous refusés à l'ouverture suivante (`lot1/caisse_effondree.py`, relancé). La position admise à -ε S_t est rejugée à -ε S_{t+1}.
+
+**Le socle en est loin.** Le refus demande S_{t+1} inférieur à environ 1,1e-4 fois (stock d'ouverture + flux du moyen de paiement). Le minimum mesuré est 1,31, sur 12 trajectoires de 120 pas : référence, volet 2 de #154 à deux parts de transferts, banc de #195, trois cibles (`q2.py`). Des poussières négatives y apparaissent bien au compte du Trésor (jusqu'à -1,7e-18 fois S^G), sans refus.
+
+**Les corrections coûtent plus que le défaut** : ramener à zéro crée un solde résiduel (écarté par l'ADR 0012) ; garder S_t met un historique dans l'état ; ne plus contrôler l'ouverture supprime le contrôle de l'état chargé.
+
+**Texte proposé** (`eq:noyau-caisse-nette`, rubrique « Limites », et annotation du point A8 de l'ADR 0012) :
+
+> La poussière admise à la clôture du pas t, d'au plus ε S_t sous zéro, est jugée de nouveau à l'ouverture du pas t+1, contre S_{t+1}. Si le bilan du payeur s'est effondré entre-temps, sous environ 1,1·10⁻⁴ fois les montants qui ont traversé son moyen de paiement, un simple arrondi peut être refusé. Le cas demande un payeur presque sans bilan ; il n'est pas atteint au socle. S'il arrête une trajectoire légitime, la règle est à rouvrir.
+
+###### L et L^CB : refus strict, avec #148
+
+**Fait** (`q2.py`) : à l'ouverture, -1 est refusé pour K, IN et Res ; il est accepté pour L, L^CB, B_Bk, B_H et B_CB.
+
+**Les deux créances se distinguent des titres.** Les règles du modèle les tiennent positives sans arrondi : L ne bouge que par la ligne 18, où le remboursement ne dépasse pas l'encours (cible positive, arrondi monotone) ; L^CB par la ligne 21, en -min(Res ; L^CB). Minimums mesurés : L = 3,55 ; L^CB = 0 exactement. Un refus strict, sur le modèle de K et IN, n'arrêterait donc aucune trajectoire des règles. Pour les titres, au contraire, le passage sous zéro est un comportement atteignable (CV-15) : un refus y serait un choix de modèle.
+
+**Avis** : étendre #148 à L et L^CB, avec ce refus strict, avant le J4. D'ici là, déclarer l'absence de contrôle en une phrase. Rien ne presse : une sauvegarde modifiée est hors contrat (M35, S4), et, dans l'état résolu, L^CB est un maximum à zéro et L = lv* K n'est négatif que si K l'est, cas que le noyau arrête.
+
+##### 3. #226 : énoncé à remplacer
+
+**Le cas décrit ne se produit pas par `etat_initial`.** Mesure relancée (`lot2/d617.py`) : 16 108 états acceptés, dont 1 942 à i_CB < 0 ; aucun à M^G ≤ 0, B ≤ 0 ou paiements incohérents avec E8.
+
+**Cela se démontre**, sous θ_G > 0, D2 > 0 et B ≥ 0, que le relevé impose déjà, et θ_Tr ≥ 0 :
+- i_CB < 0 : M^G = ν_G (G + Tr)/(Γ̄ D2) > 0 ;
+- i_CB ≥ 0 : PB = G + Tr + i_CB B/n_a > 0, donc M^G = ν_G PB/Γ̄ > 0.
+
+Le signe supposé par les deux branches est donc acquis pour tout état accepté. Il reste le seul appel direct d'`etat_stationnaire` sans le relevé, à déclarer dans sa docstring. B = 0 est admis et cohérent : le critère « B ≤ 0 refusé » de l'issue était trop strict.
+
+**Le vrai trou est ailleurs** : 202 des 16 108 états ont C > D_H. Relancé (`lot2/c1.py`) : à ν_H = 0,08 an et lv* = 0,15, l'état est rendu sans refus, la consommation est plafonnée dès le pas 0 (0,5875 contre 0,611) et le chômage passe de 5 à 4,94 % en 60 pas. Investissement et capital négatifs échappent aussi au relevé.
+
+**Énoncé de remplacement** :
+
+> *Titre* : Résolveur de l'état initial : trois conditions d'existence manquent (C ≤ D_H, investissement > 0, capital > 0)
+>
+> *Rédigé par l'agent monnaie (IA).*
+>
+> **Énoncé d'origine, levé le 24/12/2026.** Le cas M^G ≤ 0 ou B < 0 ne sort pas d'`etat_initial` : θ_G > 0, D2 > 0 et B ≥ 0, déjà relevés, l'excluent (démonstration, et mesure sur 16 108 états). Seul l'appel direct d'`etat_stationnaire`, sans `relever_conditions`, peut le rendre.
+>
+> **Constat.** `etat_initial` accepte des tables, toutes dans leur domaine, dont l'état résolu n'est pas un équilibre :
+> 1. C > D_H (ν_H sous environ un mois de revenu, crédit faible) : le plafond du budget des ménages mord dès le pas 0 et l'économie dérive sans message ;
+> 2. investissement négatif : `ValueError` brute au lieu d'`EtatStationnaireInexistant` ;
+> 3. capital comptable négatif : arrêt du noyau au pas 0.
+>
+> **À faire.** Ajouter les trois conditions à `CONDITIONS_D_EXISTENCE` et à la spécification.
+>
+> **Critères.** Refus typé nommant la condition dans les trois cas ; état de référence et sortie d'`outils/etat_stationnaire.py` inchangés ; sur un tirage de tables, tout état accepté est stationnaire à 1e-8 près sur 6 pas, ou arrêté au pas 0 par un diagnostic typé du noyau (dépôts des entreprises trop faibles, #87).
+>
+> **Experts.** `macro` (pilote), `monnaie`.
+
+**Pour `macro`** : j'écrirais C ≤ D_H en inégalité large. C'est la forme de M^G ≥ G pour l'État, et à l'égalité le plafond n'est pas contraignant. Les conditions sur l'investissement et le capital sont de son ressort. Si la solution 1 de la question 1 est retenue, la branche reçoit du code : autant y ajouter ces conditions.
+
+##### 4. Taux directeur négatif à π* = 10 %
+
+**Mesures relancées** (`test_bornes_sous_chocs.py -k 219` ; `lot9/taux_3712.py` ; `q4.py`) :
+
+| Dépense divisée par deux, 720 pas | Pas à i_CB < 0 | Minimum de i_CB | Minimum de i_D |
+|---|---|---|---|
+| π* = 0 | 4 à 27 et 34 à 235 (226 pas) | -9,43 %, pas 15 | -10,43 % |
+| π* = 2 % | 6 à 24 (19 pas) | -7,67 %, pas 15 | -8,67 % |
+| π* = 10 % | 14 et 15 (2 pas) | -0,285 %, pas 15 | -1,285 % |
+
+**Baisse de dépense, pendant 12 tours, qui rend le taux négatif** : entre 5 et 6 % à π* = 0 ; entre 10 et 20 % à 2 % ; entre 48 et 49 % à 10 %. Une cible haute éloigne donc le taux négatif sans l'exclure.
+
+**#223 : oui.** C'est l'issue du plancher, et ses chiffres sont périmés (-7,87 % et -8,87 %). Commentaire proposé : le tableau, la phrase précédente, et ceci : « à λ_e = 2,5, le creux est plus profond et l'épisode plus court qu'aux valeurs publiées (-7,88 %, 275 pas) ; aucune cible du banc n'est à l'abri ; l'instruction garde les trois cibles ».
+
+**#248 : un renvoi suffit.** L'issue porte sur la baisse de 5 %, où le taux reste positif aux trois cibles (minimums 0,0066, 2,00 et 10,01 %). À noter seulement : les lectures de signe de E8 jouent aussi à 10 % (2 pas sous T2, 3 sous T1').
+
+**Aucune décision ne change** : le texte de M32 (pas de plancher) ne s'appuie pas sur « jamais à 10 % » ; M36 est écrite pour un taux négatif ; P181 et P398 gardent leur échéance, avant le J4 ; P408 demande une publication sans verdict. D-309 et D-340 restent confirmées ; le « -7,9 % » de D-309 devient -9,4 %.
+
+**Phrase corrigée, l. 3716** (anciennes valeurs barrées selon l'usage du texte) :
+
+> sous (T2), sur 720 pas, taux directeur négatif aux pas 4 à 27 et 34 à 235 (226 pas) à π* = 0, minimum -9,43 % par an au pas 15 (taux des dépôts -10,43 %) ; aux pas 6 à 24 à 2 % (minimum -7,67 %, pas 15) ; et aux pas 14 et 15 à 10 % (minimum -0,29 %, pas 15) : une cible élevée éloigne le taux négatif, elle ne l'exclut pas
+
+Au même endroit, nombre de pas où les lectures de signe mordent : 16, 10 et 0 sous (T1) ; 16, 10 et 3 sous (T1') ; 110, 19 et 2 sous (T2).
+
+**Phrase corrigée, l. 3712** :
+
+> À la suite de cette baisse, le taux directeur, sans plancher, reste positif aux trois cibles : à π* = 0, 0,23 % par an au tour 12 et 0,0066 % au plus bas, au tour 15 ; 2,00 et 10,01 % au plus bas à 2 et 10 %. Le résultat de la banque centrale reste positif. La marge à π* = 0 n'est que de 0,66 point de base (issue #248).
+
+La référence à la condition C60 (perte couverte par l'émission) sort de cette phrase : ce banc ne l'exerce plus.
+
+##### 5. Ratio de sacrifice selon la taille du choc
+
+**La mesure de l'audit est exacte** (`lot6/taille_choc.py`, mêmes valeurs). Je l'ai étendue (`taille2.py`) ; tous les contrôles sont tenus.
+
+| SR_Y^Ball, % d'une année de production par point | Δ = 1 | 2 | 3 | 4 | 5 | 8 points |
+|---|---|---|---|---|---|---|
+| Départ à 2 %, λ_e = 2,5 | 2,875 | 2,896 | 2,909 | 2,916 | **2,928** | non mesuré |
+| Départ à 2 %, λ_e = 2,4 | **2,923** | **2,945** | **2,961** | non mesuré | non mesuré | non mesuré |
+| Départ à 2 %, λ_e = 2,6 | 2,830 | 2,849 | 2,861 | non mesuré | non mesuré | non mesuré |
+| Départ à 10 %, λ_e = 2,5 (publié sans verdict) | 2,886 | **2,922** | non mesuré | non mesuré | **2,969** | **3,049** |
+
+En gras : au-dessus de la borne de 2,92 %.
+
+**Le choix de 2,5 est confirmé dans son domaine.** Le critère (C2, C3) juge une baisse d'un point depuis 2 % : le verdict ne bouge pas. À deux points, le minimum exigé par Ball, il retient aussi 2,5 : 2,4 dépasse la borne, et la courbe décroît sur les 11 valeurs mesurées de 2,3 à 12. À trois points aussi, entre 2,4 et 2,6.
+
+**Deux réserves nouvelles.** Depuis 2 %, une baisse de 5 points dépasse la borne ; depuis 10 %, une baisse de 2 points la dépasse déjà. L'invariance supposée est donc une approximation : +0,7 % à 2 points, +1,2 % à 3, +5,7 % à 8 points depuis 10 %. Ces cas sont hors du critère, qui ne se déplace pas après observation. « Sous la borne » ne vaut pas pour toutes les tailles.
+
+**Publier : oui, par une commande du dépôt, pas en urgence.**
+- *Pourquoi* : au J4 et après, un joueur baissera sa cible de plusieurs points.
+- *Quoi* : une option de `outils/ratio_de_sacrifice.py`, publiée sans verdict : Δ de 0,5 à 5 points depuis 2 %, de 1 à 8 depuis 10 % ; λ_e = 2,4, 2,5 et 2,6 à deux points. Environ une minute de calcul.
+- *Quand* : avec #325 (mesures différées), au plus tard avant l'ouverture du levier de cible (#54).
+- *Dès l'étape 9*, corriger la phrase de la spécification (l. 3892), « Le ratio est supposé invariant à la taille du choc », sans chiffre tant que la commande n'existe pas :
+
+> Le ratio est mesuré pour une baisse d'un point depuis 2 %. Il croît faiblement avec la taille de la baisse et avec l'inflation de départ : la borne n'est vérifiée que pour ce choc, et la mesure par taille reste à publier (issue #325).
+
+La règle « au moins deux points » de Ball est citée d'après le dépôt ; je n'ai pas relu la source (#264).
