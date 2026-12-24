@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-39 tranchés, reprendre à CV-40. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 5, première séance, en cours : CV-1 à CV-42 et défauts mineurs tranchés, décompte fait ; réponse du mainteneur attendue sur l'alerte des corrections retenues. Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -1153,9 +1153,11 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-37 | 1 | `architect` | décision à reconfirmer | normale | La machine de référence n'est pas figée, alors qu'un contrôle à l'octet bloque les demandes de fusion | « Figer l'image (Recommandé) » : décision renversée (M16 sur ce point), corriger (24/12/2026) | issue : image de la CI épinglée, changée seulement par une PR dédiée avec tableau avant / après (étape 6) ; ADR 0003 annoté (étape 9) |
 | CV-38 | 1 | `architect` | décision à reconfirmer | normale | Les tests de la CI durent presque autant que la limite qui arrête une branche | « Tests en parallèle (Recommandé) » : corriger (24/12/2026) | issue : job « Tests » en plusieurs processus, tests de coût dans une étape à part, ruleset inchangé, durée mesurée avant et après, références inchangées (étape 6) |
 | CV-39 | 1 | `architect` | décision à reconfirmer | normale | Republier une valeur coûte au moins trois commits et a demandé quatre exceptions aux règles | « Un seul commit déclaré (Recommandé) » : décision renversée, corriger (24/12/2026) | issue : « commit de republication » dans `CLAUDE.md`, à la place de P242, P423, P433, P437 et P529 (étape 6) |
-| CV-40 | 1 | `architect` | décision à reconfirmer | normale | Le PDF de la spécification fait 91 % du poids du dépôt | | |
-| CV-41 | 1 | `architect` | décision à reconfirmer | normale | La première revue de version est beaucoup plus lourde que ce que sa règle annonçait | | |
-| CV-42 | 1 | `architect` | décision à reconfirmer ; issues : #11, #14 | normale | Deux questions sur la protection du dépôt attendent une réponse depuis fin septembre | | |
+| CV-40 | 1 | `architect` | décision à reconfirmer | normale | Le PDF de la spécification fait 91 % du poids du dépôt | « Une fois par branche (Recommandé) » : décision renversée, corriger (24/12/2026) | issue : PDF recommité une fois par branche, avec le dernier commit de documentation (CONVENTIONS.md § 7, skill `compiler-doc`), CI de compilation inchangée (étape 6) ; ADR 0004, point 2, annoté (étape 9) |
+| CV-41 | 1 | `architect` | décision à reconfirmer | normale | La première revue de version est beaucoup plus lourde que ce que sa règle annonçait | « Mesurer, puis filtrer (Recommandé) » : procédure à adapter (24/12/2026) | à la clôture (étape 9) : coût réel relevé, puis filtre de l'inventaire (résultat, contrat entre modules, règle permanente) et seuils fixés dans `docs/agents/revue-de-version.md` ; ADR 0020 annoté |
+| CV-42 | 1 | `architect` | décision à reconfirmer ; issues : #11, #14 | normale | Deux questions sur la protection du dépôt attendent une réponse depuis fin septembre | « À la main, fichier aligné (Recommandé) » : corriger (24/12/2026) | #11 (règle : dépendances Python mises à jour à la main une fois par version, avec tableau avant / après) et #14 (option ajoutée à `.github/ruleset-main.json`), à fermer par la branche, étape 6 |
+
+**Décompte de la première séance (24/12/2026)** : défauts nouveaux, 5 (CV-2, CV-8, CV-9, CV-10, CV-11), sous le seuil de dix : pas de plan de correction proposé à ce titre. Défauts déjà connus, hors du seuil : 6 (CV-4 et CV-12 à CV-16), dont deux remis à plus tard (CV-13, CV-15). Aucun défaut infirmé. Corrections retenues : au-delà de dix. Défauts à corriger, 9 (CV-2, CV-4, CV-8 à CV-12, CV-14, CV-16) ; décisions renversées ou corrigées, 8 au moins (CV-6, CV-7, CV-25, CV-28, CV-37 à CV-40). L'alerte est donc à signaler au mainteneur.
 
 ### CV-1 — Tout choix budgétaire durable est absorbé par le seul taux d'intérêt, dans des proportions sans rapport avec la source lue
 
@@ -1954,6 +1956,8 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 - **Avis du relecteur** : Première solution : elle règle les deux points en une fois et sans risque pour les résultats.
 
 ## 4. Défauts mineurs
+
+Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé) ». Une issue pour ce qui se règle par une simple retouche, sur cette branche, y compris la phrase de la spécification qui promet un refus (CV-13, l. 329) ; une seconde issue, pour plus tard, pour ce qui demande une mesure, une source à relire ou un test nouveau.
 
 | N° | Relevé par | Emplacement | Défaut | Suite décidée |
 |---|---|---|---|---|
