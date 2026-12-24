@@ -8,12 +8,15 @@
   générateur de #98 puis rejouées, divisée par 720 pas ; en ms par pas
   mensuel, pour un pays ; moyenne sur 720 pas, meilleure de 5 répétitions ;
   relevée par `nations.observation.cout.ReleveDuCout` ; seuil écrit avant
-  l'essai : 0,5 ms par pas mensuel, **sur la plateforme de référence** (CI
-  GitHub Actions, Linux, ADR 0003, M16), où il est contrôlé ; ailleurs, la
-  mesure est publiée et le test se termine par un `skip` qui le dit ; la
-  marge est publiée ;
+  l'essai et inchangé : 0,5 ms par pas mensuel, **sur la plateforme de
+  référence** (CI GitHub Actions, Linux, ADR 0003, M16). **Mesure publiée, non
+  bloquante** (#297, décision du mainteneur du 24/12/2026) : un dépassement ne
+  fait pas échouer le test, il est écrit parmi les mesures publiées, en
+  annotation de l'exécution et en avertissement de pytest ; ailleurs, la mesure
+  est publiée et le test se termine par un `skip` qui le dit ; la marge est
+  publiée ;
 - **budget du socle complet** (1 ms par pays-semaine, soit 52/12 ms par pas
-  mensuel) : critère G1 du J3 (M19, #292), seuil de CI, sans marge ; CT, coût
+  mensuel) : critère G1 du J3 (M19, #292), seuil de CI bloquant, sans marge ; CT, coût
   du socle complet (blocs 2 à 9 réels), sous l'observateur nul, construction de
   l'état initial comprise : moyenne sur 720 pas, meilleure de 5 répétitions ;
   contrôlé sur la plateforme de référence seulement, publié partout ;
@@ -35,6 +38,7 @@ import os
 import sys
 import time
 import types
+import warnings
 
 import pytest
 
@@ -57,7 +61,7 @@ BUDGET_MS_PAR_PAYS_SEMAINE = 1.0
 SEMAINES_PAR_PAS = 52 / 12
 SEUIL_DU_SOCLE_MS_PAR_PAS = BUDGET_MS_PAR_PAYS_SEMAINE * SEMAINES_PAR_PAS
 # Seuil du coût du noyau seul, en ms par pas mensuel, pour un pays (ADR 0005,
-# point 19, écrit avant l'essai).
+# point 19, écrit avant l'essai) ; dépassement publié, non bloquant (#297).
 SEUIL_NOYAU_SEUL_MS_PAR_PAS = 0.5
 NB_PAS_DU_COUT = 720
 REPETITIONS_DU_COUT = 5
@@ -142,9 +146,26 @@ def blocs_rejoues(generateur, propositions, couverts, prix):
     return blocs
 
 
+def depassement_du_noyau_seul(cout: float) -> str | None:
+    """Texte du dépassement du seuil du coût du noyau seul (`cout` en ms par pas), None s'il est tenu."""
+    if cout <= SEUIL_NOYAU_SEUL_MS_PAR_PAS:
+        return None
+    return (f"DÉPASSEMENT du seuil du coût du noyau seul : C = {cout:.4f} ms par pas > "
+            f"{SEUIL_NOYAU_SEUL_MS_PAR_PAS} ms (+{cout / SEUIL_NOYAU_SEUL_MS_PAR_PAS - 1:.2%}) ; "
+            "publié, non bloquant (#297) : à consigner, sans relance qui l'efface")
+
+
+def test_depassement_du_noyau_seul_publie():
+    """Au seuil, rien ; au-dessus, même de 0,0001 ms (`nextafter` compris), un texte."""
+    assert depassement_du_noyau_seul(SEUIL_NOYAU_SEUL_MS_PAR_PAS) is None
+    assert "C = 0.5001 ms par pas > 0.5 ms (+0.02%)" in depassement_du_noyau_seul(0.5001)
+    assert depassement_du_noyau_seul(math.nextafter(SEUIL_NOYAU_SEUL_MS_PAR_PAS, math.inf))
+
+
 def test_cout_du_noyau_seul(generateur, monkeypatch, publier):
-    """Coût du noyau seul ≤ 0,5 ms par pas mensuel (ADR 0005, point 19 ; C98-1) : ordonnanceur,
-    noyau et registre sur 720 pas de propositions rejouées, meilleure de 5 répétitions."""
+    """Coût du noyau seul, publié en regard de 0,5 ms par pas mensuel, sans blocage (ADR 0005,
+    point 19 ; C98-1 ; #297) : ordonnanceur, noyau et registre sur 720 pas de propositions
+    rejouées, meilleure de 5 répétitions."""
     generateur.doubler_19b(monkeypatch)
     propositions, couverts, prix, final = propositions_du_generateur(
         generateur, monkeypatch, GRAINE_DU_COUT, NB_PAS_DU_COUT)
@@ -171,6 +192,8 @@ def test_cout_du_noyau_seul(generateur, monkeypatch, publier):
     cout = min(couts)
     _MESURES_DU_MODULE["noyau_seul"] = cout
     grandeur = releve.grandeur()
+    # Hors de la plateforme de référence, le seuil n'est pas jugé : aucun dépassement déclaré.
+    depassement = depassement_du_noyau_seul(cout) if PLATEFORME_DE_REFERENCE else None
     publier("Coût du noyau seul (C98-1 ; ADR 0005, point 19)", [
         f"définition : {grandeur.definition} ; ordonnanceur, noyau et registre sur des "
         "propositions précalculées puis rejouées (25 propositions par pas, plus le montant "
@@ -184,15 +207,18 @@ def test_cout_du_noyau_seul(generateur, monkeypatch, publier):
         f"ms, rapport seuil / C = {SEUIL_NOYAU_SEUL_MS_PAR_PAS / cout:.2f}",
         "plateforme : " + (
             f"référence (GitHub Actions, {os.environ.get('ImageOS', '?')} "
-            f"{os.environ.get('ImageVersion', '?')}), seuil contrôlé" if PLATEFORME_DE_REFERENCE
-            else "hors référence (ADR 0003, M16), seuil non contrôlé"),
+            f"{os.environ.get('ImageVersion', '?')}), seuil publié, non bloquant (#297)"
+            if PLATEFORME_DE_REFERENCE else "hors référence (ADR 0003, M16), seuil non contrôlé"),
+        # Commande de GitHub Actions : annotation visible sur la page de l'exécution.
+        *([f"::warning title=Coût du noyau seul::{depassement}"] if depassement else []),
     ])
     if not PLATEFORME_DE_REFERENCE:
         verdict = "≤" if cout <= SEUIL_NOYAU_SEUL_MS_PAR_PAS else ">"
         pytest.skip(f"C = {cout:.4f} ms {verdict} {SEUIL_NOYAU_SEUL_MS_PAR_PAS} ms, hors référence : "
-                    "seuil du coût du noyau seul contrôlé sur la plateforme de référence seulement "
+                    "seuil du coût du noyau seul lu sur la plateforme de référence seulement "
                     "(CI GitHub Actions, ADR 0003, M16) ; mesure publiée")
-    assert cout <= SEUIL_NOYAU_SEUL_MS_PAR_PAS
+    if depassement:
+        warnings.warn(depassement, stacklevel=1)
 
 
 # --------------------------------------------------------------------------

@@ -150,16 +150,30 @@ def pytest_configure(config):
 def publier(request):
     """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session."""
     def inscrire(titre, lignes):
-        request.config.stash[_MESURES].append((titre, tuple(lignes)))
+        request.config.stash[_MESURES].append((request.path.name, titre, tuple(lignes)))
     return inscrire
 
 
+def pytest_sessionfinish(session):
+    """Tests répartis sur plusieurs processus (pytest-xdist, #312) : chaque processus de test remet
+    ses mesures publiées au processus principal, seul à écrire le résumé."""
+    if hasattr(session.config, "workeroutput"):
+        session.config.workeroutput["mesures_publiees"] = session.config.stash[_MESURES]
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    """Processus principal : reçoit les mesures d'un processus de test qui se termine."""
+    node.config.stash[_MESURES].extend(getattr(node, "workeroutput", {}).get("mesures_publiees", ()))
+
+
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
-    mesures = config.stash.get(_MESURES, [])
+    # Par module de test : même ordre sur un processus ou plusieurs (tri stable).
+    mesures = sorted(config.stash.get(_MESURES, []), key=lambda mesure: mesure[0])
     if not mesures:
         return
     terminalreporter.section("Mesures publiées (#98)")
-    for titre, lignes in mesures:
+    for _, titre, lignes in mesures:
         terminalreporter.write_line(titre)
         for ligne in lignes:
             terminalreporter.write_line(f"  {ligne}")

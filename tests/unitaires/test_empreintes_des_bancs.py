@@ -19,6 +19,7 @@ import dataclasses
 import importlib.util
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -564,3 +565,12 @@ def test_arrets_egaux_sans_ecart_malgre_exclues_presentes(emp, racine, monkeypat
     autre = emp.empreintes(racine, ("socle complet",), 5, EXCLUES)
     ecarts = emp.comparer(autre, reference)
     assert len(ecarts) == 3 and all(", arrêt : mesuré" in e for e in ecarts)
+
+
+def test_reference_comparee_par_la_ci_est_celle_du_readme():
+    """La CI compare à la référence en vigueur, celle que nomme le README (#309)."""
+    motif = r"empreintes_des_bancs\.py --comparer (outils/empreintes_des_bancs_[0-9a-f]+\.json)"
+    lues = {f: re.findall(motif, (RACINE / f).read_text(encoding="utf-8"))
+            for f in ("README.md", ".github/workflows/ci.yml")}
+    assert lues["README.md"] == lues[".github/workflows/ci.yml"] and len(lues["README.md"]) == 1
+    assert (RACINE / lues["README.md"][0]).is_file()

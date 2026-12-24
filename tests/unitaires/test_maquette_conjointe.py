@@ -98,6 +98,7 @@ def test_deterministe(deux_executions):
     assert sorties[0] == sorties[1]
 
 
+@pytest.mark.budget  # seuil de durée : exécuté sans autre processus de test en CI (#312)
 def test_rapide(deux_executions):
     _, durees = deux_executions
     duree = max(durees)

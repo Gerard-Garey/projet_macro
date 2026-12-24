@@ -4,13 +4,18 @@ Trois documents énoncent les batteries : `CLAUDE.md` (« Commandes »), la
 liste `BATTERIES` de `.claude/workflows/circuit-technique.js` et `README.md`
 (« Batteries de vérification »). Contrôle mécanique par script (principe 7
 des workflows) : chaque liste est lue dans son fichier, dans son ordre, puis
-comparée aux autres ; chaque batterie doit aussi être une étape de la CI.
+comparée aux autres ; chaque batterie doit aussi être exécutée en entier par la
+CI, en une étape ou en étapes dont les sélections se complètent (#312).
 """
 
 import re
 from pathlib import Path
 
+import pytest
+
 RACINE = Path(__file__).resolve().parents[2]
+CI = RACINE / ".github" / "workflows" / "ci.yml"
+OUTILS_LONGS = RACINE / ".github" / "workflows" / "outils-longs.yml"
 
 
 def bloc_apres(texte, ancre, fichier):
@@ -44,9 +49,36 @@ def batteries_workflow():
 
 def etapes_ci():
     """Commandes `run:` d'une ligne de la CI, `--locked` retiré."""
-    texte = (RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    texte = CI.read_text(encoding="utf-8")
     commandes = re.findall(r"^\s*run: (?![|>])(.+)$", texte, re.M)
     return [c.strip().replace("uv run --locked ", "uv run ") for c in commandes]
+
+
+# Options qu'une étape de la CI peut ajouter à une batterie pytest : la répartition sur plusieurs
+# processus, sans effet sur les tests collectés, et une sélection par marque (`-m`).
+REPARTITION = r"(?: -n auto --dist (?:loadfile|worksteal))?"
+SELECTION = r"(?: -m (?P<marque>budget|\"not budget\"))?"
+
+
+def selections(batterie, etapes):
+    """Sélections (`None` : tous les tests ; sinon l'expression de `-m`) des étapes qui exécutent
+    `batterie` ; une étape qui y ajoute une autre option (`-k`, `--ignore`…) fait échouer."""
+    rendues = []
+    for etape in etapes:
+        if etape == batterie or etape.startswith(batterie + " "):
+            lue = re.fullmatch(re.escape(batterie) + REPARTITION + SELECTION, etape)
+            assert lue, f"option non admise dans la CI : {etape}"
+            rendues.append(lue["marque"] and lue["marque"].strip('"'))
+    return rendues
+
+
+def est_couverte(batterie, etapes):
+    """Vrai si les étapes exécutent toute la batterie : en une étape, ou en deux dont les
+    sélections se complètent (`-m budget` et `-m "not budget"`)."""
+    if not batterie.startswith("uv run pytest "):
+        return batterie in etapes
+    rendues = selections(batterie, etapes)
+    return None in rendues or {"budget", "not budget"} <= set(rendues)
 
 
 def test_listes_lues_non_vides_et_sans_doublon():
@@ -66,5 +98,58 @@ def test_batteries_readme_identiques():
 
 
 def test_chaque_batterie_est_une_etape_de_la_ci():
-    manquantes = [b for b in batteries_claude() if b not in etapes_ci()]
+    manquantes = [b for b in batteries_claude() if not est_couverte(b, etapes_ci())]
     assert not manquantes, manquantes
+
+
+def test_couverture_d_une_batterie_en_plusieurs_etapes():
+    b = "uv run pytest -q tests/invariants"
+    assert est_couverte(b, [b])
+    assert est_couverte(b, [b + " -n auto --dist loadfile"])
+    assert est_couverte(b, [b + " -m budget", b + ' -n auto --dist loadfile -m "not budget"'])
+    # Une moitié manquante, ou aucune étape : des tests ne tourneraient plus.
+    assert not est_couverte(b, [b + " -m budget"])
+    assert not est_couverte(b, [b + ' -m "not budget"'])
+    assert not est_couverte(b, ["uv run pytest -q tests/unitaires"])
+    # Une option qui retire des tests n'est pas admise.
+    for option in ("-k zero", "--ignore tests/invariants/test_zero.py", "-m lent", "-x",
+                   "tests/invariants/test_zero.py"):
+        with pytest.raises(AssertionError, match="option non admise"):
+            est_couverte(b, [f"{b} {option}"])
+
+
+def travaux(texte):
+    """Travaux d'un workflow : {identifiant: texte du travail}."""
+    morceaux = re.split(r"^  (\w+):\n", texte[texte.index("\njobs:\n"):], flags=re.M)
+    return dict(zip(morceaux[1::2], morceaux[2::2], strict=True))
+
+
+def test_etapes_des_batteries_sans_condition():
+    """Une batterie sous condition (`if:`) pourrait ne pas tourner ; seule admise, `!cancelled()`
+    sur une étape pytest, qui la fait tourner aussi après un échec. Les travaux qui portent les
+    batteries n'ont eux-mêmes ni condition, ni `continue-on-error`."""
+    texte = CI.read_text(encoding="utf-8")
+    etapes = [e for e in re.split(r"^      - ", texte, flags=re.M)
+              if re.search(r"^\s*run: uv run --locked (?:pytest |python outils/\S+ --strict)", e, re.M)]
+    assert len(etapes) == 6
+    for nom in ("tests", "concordance"):
+        assert not re.findall(r"^    (?:if|continue-on-error):.*$", travaux(texte)[nom], re.M), nom
+    for etape in etapes:
+        conditions = re.findall(r"^\s*((?:if|continue-on-error):.*)$", etape, re.M)
+        assert set(conditions) <= {"if: ${{ !cancelled() }}"}, etape
+
+
+def test_image_et_environnement_epingles_dans_les_workflows():
+    """Une seule image, à version explicite, dans tous les workflows (#311, ADR 0003) ; versions
+    d'uv et de Python et fils BLAS des outils longs identiques à ceux de la CI (#309)."""
+    textes = {f.name: f.read_text(encoding="utf-8") for f in sorted(CI.parent.glob("*.y*ml"))}
+    images = {i for t in textes.values() for i in re.findall(r"^\s*runs-on: (.+)$", t, re.M)}
+    assert len(images) == 1 and re.fullmatch(r"ubuntu-\d\d\.\d\d", *images), images
+    variables = r'^\s*((?:UV_VERSION|UV_MANAGED_PYTHON|OPENBLAS_NUM_THREADS|OMP_NUM_THREADS): "[^"]+")$'
+    lues = {n: set(re.findall(variables, t, re.M)) for n, t in textes.items()}
+    assert len(lues[CI.name]) == 4
+    assert lues[OUTILS_LONGS.name] == lues[CI.name]
+    # Fils BLAS : dans chaque travail de la CI qui calcule des trajectoires.
+    for nom in ("tests", "empreintes"):
+        for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):
+            assert f'{variable}: "1"' in travaux(textes[CI.name])[nom], (nom, variable)
