@@ -2166,3 +2166,101 @@ Tout se règle dans le texte. Règle commune : garder la mesure datée et ajoute
 - **l. 839** : 180 000 devient 397 440 (392 196 au moteur en vigueur). « 0,157 à 0,198 » se publie comme obtenu par une définition reconstituée, celle d'origine étant perdue (0,073 à 0,119 sur la famille de #195 n'est pas retrouvé). L'argument à citer est la borne, tenue à 0,23 fois au plus (0,24 en vigueur). Le zéro exact tient au catalogue, non aux trajectoires.
 - **l. 4725** : 5 sur 6 et 7·10⁻¹⁸ sont reproduits. Ajouter seulement : « le décompte dépend de l'arrondi, non l'existence de l'arrêt » (6 sur 6 au moteur en vigueur).
 - **ADR 0017, Contexte, point 2** : annoter que les sondes sont versées (`outils/sondes_publiees.py`) et que la définition derrière 0,073 à 0,119 est perdue.
+
+## 7. Valeurs à republier (#301), à reprendre par `docwriter` à l'étape 9
+
+Relevé d'`audit` (étape 7, lot 9, 24/12/2026), tête `a170cbe` : 64 lignes. Les scripts « `lot9/…` » sont hors du dépôt et disparaissent avec le conteneur ; leur valeur se remesure par appel direct des fonctions citées.
+
+### Tableau pour `docwriter`
+
+**Commandes** (toutes en `uv run pytest -q -s tests/invariants/<fichier>`, avec le filtre `-k` indiqué) : A `test_bornes_sous_chocs.py` ; B `test_socle_complet.py` ; C `test_i1_fiches_2_a_5_et_9.py` ; D `test_banque_centrale.py` ; F `test_investissement.py` ; G `test_menages.py` ; H `test_banque.py` ; I `test_boucle_t3_bc3.py` ; J `test_stationnarite_j3d1.py` ; K `test_zero.py`. E : `uv run python outils/etat_stationnaire.py`. L : la commande que cite la l. 4204. Les scripts `lot9/…` sont dans ce dossier, hors du dépôt : leur valeur se publie comme « appel direct » des fonctions citées.
+
+**Actions.** « corriger » : barrer l'ancienne valeur, écrire la nouvelle. « arrondi » : résidu de double précision, qui change avec la machine ; écrire l'ordre de grandeur (« de l'ordre de 10⁻¹³ ») ou dater, sans republier deux chiffres.
+
+| l. | texte actuel | valeur remesurée | commande | action |
+|---|---|---|---|---|
+| 736 | « le même montant vaut −2,776·10⁻¹⁷, la ligne passe par la branche ordinaire de l'échelle », porte 8,895·10⁻³, rapport 1,27·10⁻¹⁵ | montant exactement nul de nouveau, porte 8,913·10⁻³, rapport 9,7·10⁻¹⁷ : le signe du montant tient à l'arrondi | B -k tresor_vide | dater et dire « arrondi » |
+| 885 | min_t m_t sous θ_G × 0,95, pas 12 : 0,025145 ; 0,031571 ; 0,053146 | 0,025151 ; 0,031579 ; 0,053165 (pas 12, inchangé) | A -k test_87 | corriger |
+| 1375 | propension des ménages 0,4808 à 0,6010 à l'impact, 0,7922 à 0,9902 à long terme | 0,4487 à 0,5609 ; 0,7914 à 0,9892 (mêmes valeurs que la l. 2206, ligne non citée par CV-8) | script lot9/menages.py (formes de la l. 2206) | corriger |
+| 1552 | borne d'emploi : pas 4 à 106, 4 à 106 et 4 à 105 ; puis du pas 3 ou 2 au dernier des 120 pas | pas 4 à 22 (θ_Tr = 0,1), 3 à 23 (0,2), 2 à 26 (0,3), aux trois cibles (déjà en CV-8) | A -k test_154 | corriger |
+| 1664, 4170, 4772 | I1-e2, borne d'emploi active « aux pas 4 à 13 » (π* = 2 %) ; rapports 0,966356 ; 0,982703 ; 0,999041 | pas 4 à 12 ; 0,966151 ; 0,982287 ; 0,998406 (déjà en CV-8 ; la l. 4772 n'y est pas citée) | C -k e2 | corriger |
+| 1669, 3265, 3273, 3279, 3559 | 2,8·10⁻¹⁶ ; 5,3·10⁻¹⁶ ; 8,8·10⁻¹² (« les deux écarts sont négatifs ») ; 1,9·10⁻¹⁷ | 3,0·10⁻¹⁶ ; 4,7·10⁻¹⁶ ; 7,9·10⁻¹², les deux écarts positifs ; 1,0·10⁻¹⁷ | I | arrondi (retirer le signe) |
+| 1918, 4171 | I1-e3, variantes de vitesse : « mêmes nombres », « un [changement] de sa variation mensuelle […] aux quatre variantes », plus petit terme 3,6·10⁻⁷ | (b) = 4, 2, 6 et 1 sous λ_v, λ_IN, les deux et ψ_ξ × 2 ; plus petit terme 2,9·10⁻⁸ ; à 0 et 10 %, toujours 1 (déjà en CV-8) | C -k e3 | corriger la phrase |
+| 2037, 2186, 2232, 2233, 2236, 2240 | 1,6·10⁻¹⁷ ; 2,6·10⁻¹⁵ ; 8,0·10⁻¹⁵ ; 2,2·10⁻¹⁶ | 9,3·10⁻¹⁸ ; 1,1·10⁻¹⁵ ; 6,4·10⁻¹⁵ ; 6,7·10⁻¹⁶ | G | arrondi |
+| 2115 | « un point de glissement retire au budget environ 0,93 % du revenu disponible du mois, à la calibration » | 1,04 % (1,035) à ν_H = 1,1 an ; 0,93 % est la valeur à ν_H = 1 an | script lot9/divers.py | corriger |
+| 2206 | 0,4808 ; 0,6010 ; 0,7689 ; 0,7922 ; 0,9611 ; 0,9902 | 0,4487 ; 0,5609 ; 0,7658 ; 0,7914 ; 0,9573 ; 0,9892 (déjà en CV-8, macro-B-4) | idem | corriger |
+| 2208 | revenu disponible 0,981 % ; budget 0,643 % | 1,077 % (1,0765) ; 0,664 % (règle du moteur, appel direct ; macro-B-4 écrivait « environ 0,67 ») | script lot9/canal.py | corriger |
+| 2235 | vitesses λ_H, critère d'origine à π* = 2 %, 720 pas : 4,4·10⁻⁷ ; 4,3·10⁻⁷ ; 7,5·10⁻⁸ ; 2,0·10⁻⁶ « au-dessus du seuil de 10⁻⁶ » ; correction : 7,7·10⁻⁸ (720), 2,2·10⁻¹¹ (1 440), 6,4·10⁻¹⁵ (2 160) ; π* = 0 : 8,0·10⁻⁶ et 1,6·10⁻⁷ ; 10 % : 4,0·10⁻⁸ et 4,2·10⁻⁹ | 8,5·10⁻⁹ ; 8,3·10⁻⁹ ; 1,7·10⁻⁹ ; 6,4·10⁻⁸ : le critère d'origine est tenu au moteur en vigueur ; 2,7·10⁻⁹ ; 5,3·10⁻¹³ ; 2,2·10⁻¹⁶ ; 2,7·10⁻⁷ et 5,8·10⁻⁹ ; 1,7·10⁻⁸ et 2,0·10⁻⁹ | G -k vitesses | dater l'ancien verdict (gardé), publier les valeurs en vigueur |
+| 2240 | minimum des dépôts des ménages 0,997964 (π* = 0, G × 1,05), 0,998077 et 0,998035 (2 et 10 %), 0,998340 à 0,998454 (× 1,01) ; « jamais sous 0,9979 » ; D_H/S^H ≥ 0,498982 | 0,998044 ; 0,998156 ; 0,998106 ; 0,998356 à 0,998471 ; arrondi par défaut 0,9980 ; 0,499022 (13,28 à 13,50 mois reproduit) | J -k bornes_d_de_la_fiche_5 | corriger |
+| 2240 | banc X4 seule, G × 1,05 : arrêt « au pas 3 à π* = 0 et 2 %, au pas 9 à 10 % » | pas 3, 4 et 10 | J -k arret_de_x4_seule | corriger |
+| 2243, 4172 | I1-e4 : pic 3,444·10⁻³ au pas 8 (G) et 2,330·10⁻³ au pas 13 (Tr) ; maximum de ∣e_t∣/pic 0,124 et 0,151 ; premier pas sous la moitié 14 et 16 ; à 0 et 10 %, 0,124 à 0,153 | 3,402·10⁻³ au pas 7 et 2,234·10⁻³ au pas 10 ; 0,172 et 0,205 ; 14 et 15 ; à 0 et 10 %, 0,171 à 0,206 (seuil 0,5 : verdict inchangé) | C -k e4 | corriger |
+| 2309, 2607 | budget relevé de 0,55 % | 0,575 % (l. 2119 et 2238 ; déjà en CV-8) | littéral de test_menages | corriger |
+| 2475 | min q1 sous θ_G × 2 : 0,689378 ; 0,693971 ; 0,700169 (pas 2, 2 et 1) | 0,687733 ; 0,691606 ; 0,696857 (pas 196, 196 et 37) ; contrôles inchangés | A -k test_87 | corriger |
+| 2475, 2579, 3701, 3954 | bornes de ζ : 14,26 ; 19,14 ; 17,85 ; 17,93 ; « ζ = 17 le tient avec des dividendes de 0,3 % des ventes » | calculées à μ̄ = 0,25 ; à μ̄ = 0,60 la borne vaut environ 50 (CV-8, macro-B-4 ; les l. 3701 et 3954 n'y sont pas citées) | script lot9/zeta.py (50,4 pour 2 points réels ; 17,93 retrouvé à μ̄ = 0,25) | corriger ou dater « à μ̄ = 0,25 » |
+| 2475 | plan d'investissement sous refus de crédit : +0,58 % au pas 15 ; 0,21 % au pas 25 (texte daté du 28/11/2026) | +0,63 % au pas 15 ; 0,19 % au pas 27 (−0,45 % au pas 5 et nullité aux pas 0 à 2 reproduits) | script lot9/refus_iplan.py (fonctions de test_refus_de_credit) | corriger |
+| 2590 | formes fermées sous Δϱ = +1 point : tu 0,8326486194 et 1,9215788783 an, à 8,0·10⁻¹¹ ; hors cible 1,0982513068 et 1,4568614579, à 1,3·10⁻¹⁴ | tu 0,8666296541 et 1,8462326928, à 1,2·10⁻¹⁰ ; 1,5076949162 et 1,0612226538, à 3,1·10⁻¹⁴ (valeurs publiées : ζ = 4) | F -k "formes_fermees or hors_cible" | corriger |
+| 2591 | « à 2 160 pas, écart d'au plus 5,8·10⁻⁷ […] tenu ; à 720 pas, 3,5·10⁻⁶ » | à 2 160 pas, 4,2·10⁻⁶ (au-dessus de 10⁻⁶) ; à 720 pas, 4,3·10⁻⁵ ; critère jugé à 6 480 pas : tu et K/PIB 5,1·10⁻⁸, I/PIB 4,5·10⁻⁸, dépôts 1,9·10⁻⁹, distribution 5,4·10⁻⁹, levier 0 (la l. 2575 le dit déjà ; la l. 2591 publie encore l'ancien verdict comme en vigueur) | F -k vitesses | corriger la phrase |
+| 2592 | module apparent « de 0,9971 à 0,9975 » | 0,9970 à 0,9975 | F -k boucle_conjointe | corriger |
+| 2594 | 3,11·10⁻¹¹ (pas 6 719) ; −1,32·10⁻⁶ ; 4,6·10⁻⁸ ; −8,4·10⁻¹⁰ | 2,39·10⁻¹² (pas 6 592) ; +5,03·10⁻⁷ ; −1,5·10⁻⁹ ; +2,5·10⁻¹¹ (déjà en CV-8, macro-F-1) | B -k endettement | corriger |
+| 2596 | refus de la moitié du crédit, au pas 719 : écart relatif du crédit 5,70 ; 9,32·10⁻⁵ et 1,57·10⁻⁴ ; ln(p/p^c) −4,46 ; −6,61 ; −8,65·10⁻⁵ ; r̂* −1,11 ; −1,65 ; −2,14·10⁻⁵ | 5,56 ; 9,01·10⁻⁵ et 1,50·10⁻⁴ ; −3,34 ; −4,97 ; −6,78·10⁻⁵ ; −0,84 ; −1,25 ; −1,68·10⁻⁵ (autres valeurs du paragraphe reproduites, sauf 0,0876 → 0,0875) | B -k refus_de_la_moitie | corriger |
+| 2596 | (c) G − 5 % : le plan d'investissement « ne baisse que de 2,5 % au plus » | 2,0 % (−1,98 à −1,99 %) | J -k bornes_c_de_la_fiche_6 | corriger |
+| 2598 | rapport des volumes 0,999894083225 | 0,999893595818 | F -k delais | corriger |
+| 2599 | « (ζ = 4 […]) rapport […] 1,236 » | 1,507 à ζ = 8 (déjà en CV-8) | F -k seuils | corriger |
+| 2607 | C30 : crédits au PIB « de 0,622 à 0,334 », crédits nets « de 0,456 à 0,169 » | 0,623 à 0,335 ; 0,456 à 0,170 | E (« credits », « credits_nets ») | corriger |
+| 2833 | refus de crédit : « entre −0,5 et −4,5 % aux pas 5 à 11 » ; +95,1 % (pas 12) et +20,8 % ; creux −9,6 % (pas 16) ; au plus 0,8 % ensuite ; ménages +79,5 % | entre −0,4 et −3,7 % ; +96,0 % et +21,7 % ; −8,2 % (pas 16) ; 0,9 % ; +80,3 % (cinq premiers pas, part directe et −42,5 % reproduits) | F -k refus_de_credit | corriger |
+| 2944, 2946, 2947, 2951 | 9,5·10⁻¹⁴ ; 6,0·10⁻¹⁵ ; 1,6·10⁻¹⁵ ; 8,7·10⁻¹⁹ ; 3,4·10⁻¹³ ; 2,5·10⁻¹² | 3,0·10⁻¹⁴ ; 3,3·10⁻¹⁵ ; 1,1·10⁻¹⁵ ; 8,9·10⁻¹⁹ ; 3,0·10⁻¹³ ; 2,2·10⁻¹² | H | arrondi |
+| 2950 | bornes en équilibre partiel : part distribuée au plus bas 0,8325 (pas 1, taux nul) et 0,8066 (pas 13, + 5 points) | 0,7240 (pas 1) et 0,6660 (pas 13) | H -k bornes | corriger |
+| 3254 | banc du bloc 8, taux directeur minimal sous G − 5 % : 0,582746 ; 2,592440 ; 10,639739 % | 0,503917 ; 2,511665 ; 10,552786 % (marches de cible 2,5100 et 2,7973 % reproduites) | D -k "marche or reduit" | corriger |
+| 3255 | taux négatif : résultat de −5,990·10⁻⁴ u.m. par pas | −6,049·10⁻⁴ | D | corriger |
+| 3269 | V5 : au plus 1,57·10⁻⁴ point pour B7, B8, B9 et B25 (B9, choc de dépense, π* = 10 %), 8,15·10⁻⁷ point pour B3 | 2,65·10⁻⁵ (B8, choc de + 1 point) ; 1,80·10⁻⁶ (B3) | I | corriger |
+| 3270 | V6 : au plus 1,57·10⁻⁵ | 4,28·10⁻⁴ (ln p, chocs de ± 1 point ; seuil 0,1 : verdict inchangé) | I | corriger |
+| 3272 | (c) : au plus 4,9·10⁻¹¹ (à λ_e = 0,1) | 2,3·10⁻¹¹ (salaire, à λ_e = 0,4) | I | corriger |
+| 3275 | « Publiés sans verdict, à λ_e = 0,2 » : demi-vies 33,1 et 33,8 pas ; asymétries 1,085 à 1,086 et 1,181 à 1,185 | exact à sa date ; à λ_e = 2,5 : aucune racine lente définie, asymétries 1,039 à 1,040 (chômage) et 1,051 à 1,057 (glissement, prix) | I | compléter |
+| 3437 | part plafonnée maximale de E1, θ_Tr = 0 : 0,023 ; 0,081 ; 0,398 ; θ_Tr = 0,1 : 0,521 ; 0,580 ; 0,918 (pas 12) | 0,023 ; 0,080 ; 0,393 ; et 0,517 ; 0,575 ; 0,912 (pas 12) | A -k test_154 | corriger |
+| 3437, 3716 | dépense nulle « à l'un des pas 6 à 9 » | pas 6 à 10 (pas 10 à θ_Tr = 0,2 et π* = 10 %) | A -k test_154 | corriger |
+| 3437 | cliquet à ν_G = 1 : marge minimale +1,315·10⁻³ (pas 14) ; plafond aux « seuls pas 12, 15, 16 et 17 (tours 13, 16, 17 et 18) » ; part max 0,047756 ; croissances 1,580 ; 2,185 ; 2,581·10⁻³ contre marges 1,315 ; 1,482 ; 2,112·10⁻³ (pas 15 à 17), « excès de 0,03 à 0,07 point » ; ν_G effectif 1,050030 ; « +1,3·10⁻³ au plus bas » | +8,026·10⁻⁶ (pas 16) ; pas 12 et 15 à 20 (tours 13 et 16 à 21) ; 0,048027 ; croissances 1,000 ; 1,568 ; 1,944 ; 2,130 ; 2,183 ; 2,166·10⁻³ contre marges 0,016 ; 0,030 ; 0,008 ; 0,461 ; 1,180 ; 1,970·10⁻³ (pas 15 à 20), excès de 0,02 à 0,19 point ; 1,050377 ; +8,0·10⁻⁶ ; témoin +1,014·10⁻² reproduit (déjà en CV-8, macro-F-1, sauf croissances, marges et excès) | B -k cliquet | corriger |
+| 3498 | témoin, part non versée maximale 0,324 ; 0,366 ; 0,597 « au pas 12 » ; cumul 0,158 ; 0,174 ; 0,269 | 0,321 (pas 5) ; 0,360 (pas 12) ; 0,592 (pas 12) ; cumul 0,158 ; 0,175 ; 0,273 | A -k test_154 | corriger |
+| 3498, 3716 | volet 2, part non versée maximale 0,0285 à 0,6285 | 0,0173 à 0,6212 (pas 12) | A -k test_154 | corriger |
+| 3682, 3716 | S^CB au plus bas 1,39·10⁻¹⁷ à 3,91·10⁻¹⁴ ; M^G/S^G −2,7·10⁻¹⁸ à −2,1·10⁻¹⁹ | 1,2·10⁻¹⁷ à 3,86·10⁻¹⁴ ; −1,7·10⁻¹⁸ à +3,7·10⁻¹⁹ (arrondi) | A -k test_154 | dater, mention « arrondi » |
+| 3710, 3711, 3714, 3718 | résidus 3,1·10⁻¹⁸ ; 1,7·10⁻¹⁷ ; −4,8·10⁻¹⁸ ; 1,6·10⁻¹³ ; 2,2·10⁻¹³ ; 1,4·10⁻¹⁵ ; 7,5·10⁻¹⁴ ; 2,9·10⁻¹⁸ ; 1,2·10⁻¹³ ; 2,4·10⁻¹⁸ | 4,6·10⁻¹⁸ ; 3,9·10⁻¹⁷ ; −8,1·10⁻¹⁸ ; 8,9·10⁻¹⁴ ; 8,9·10⁻¹⁴ ; 1,5·10⁻¹⁵ ; 3,7·10⁻¹⁴ ; 4,5·10⁻¹⁸ ; 7,9·10⁻¹⁴ ; 1,1·10⁻¹⁸ | B | arrondi |
+| 3711 | placement raté de moitié au tour 6 : S^G « de 2,754 à 12,94 » ; M^G/M^G* = 0,995300 ; 0,978903 ; 0,902716 ; Tr/Tr^lev = 0,4977 ; 0,4899 ; 0,4507 | S^G de 5,184 à 14,94 ; 0,991241 ; 0,972049 ; 0,891505 ; 0,4964 ; 0,4875 ; 0,4444 | B -k "rate or critere_12" | corriger |
+| 3712 | marge au retour : moteur 9,10 ; 11,49 ; 35,56 % ; forme statique 9,70 ; 13,29 ; 39,35 % (n_a = 12) et 9,75 ; 13,31 ; 39,19 % (n_a = 52) ; « surestime de 0,6, 1,8 et 3,8 points » | moteur 9,48 ; 13,35 ; 41,44 % ; statique 10,25 ; 14,79 ; 44,07 % et 10,30 ; 14,81 ; 43,92 % ; écarts 0,8, 1,4 et 2,6 points | B (« Caisse, retour après 12 tours ») | corriger |
+| 3712 | à π* = 0, après G − 5 %, i_CB « négatif des tours 11 à 19 […] −0,32 % au tour 12 et −0,66 % au plus bas, au tour 15 ; le résultat de la banque centrale y est négatif » ; minimum 1,31 et 9,24 % à 2 et 10 % | jamais négatif : 0,233 % au tour 12, 0,0066 % au plus bas (tour 15), résultat de la banque centrale minimal +1,33·10⁻⁶ u.m. ; 2,00 et 10,01 % à 2 et 10 % (tour 15). Contredit déjà la l. 3524 (« i_CB reste positif, marge de 0,66 pb ») | script lot9/taux_3712.py (`derouler` de test_socle_complet, la source que cite le texte) | corriger la phrase |
+| 3716 | volet 2, sommes sur [0 ; 23] : 0,466 à 0,483 (E1), 0,006 à 0,282 (E6) | 0,476 à 0,490 (E1), 0,005 à 0,289 (E6) | A -k test_154 | corriger |
+| 3716 | volet 2, titres au pas 119 : 0,851 à 0,939 | 0,871 à 0,926 | A -k test_154 | corriger |
+| 3716 | écart de production −24,3 % et −25,7 % ; contrôle 0,334 et 0,646 | −24,0 % et −25,5 % ; 0,329 et 0,680 (déjà en CV-8, macro-A-1) | A -k test_154 | corriger |
+| 3716 | lectures de signe de E8 : 14, 8 et 0 sous (T1) et (T1′), « le même pour les deux » ; 105, 15 et 0 sous (T2) | (T1) 16, 10 et 0 ; (T1′) 16, 10 et 3 ; (T2) 110, 19 et 2 | A -k 219 | corriger |
+| 3716 | (T2) à π* = 0 : i_CB < 0 aux pas 4 à 22 et 34 à 289 (275 pas), min −7,88 % (pas 14), i_D −8,88 % | pas 4 à 27 et 34 à 235 (226 pas), min −9,43 % (pas 15), i_D −10,43 % | A -k 219 | corriger |
+| 3716 | (T2) à 2 % : pas 6 à 20, min −6,08 % (pas 14) | pas 6 à 24, min −7,67 % (pas 15) | A -k 219 | corriger |
+| 3716 | (T2) « jamais à 10 % (minimum +1,39 %) » | négatif aux pas 14 et 15, min −0,285 % (pas 15) | A -k 219 | corriger la phrase |
+| 3716 | ln(P/P_c) au pas 119 : −0,0943 ; −0,0947 ; −0,0919 ; au pas 719 : +0,0251 ; +0,0232 ; +0,0179 | −0,0882 ; −0,0889 ; −0,0868 ; et +0,0171 ; +0,0157 ; +0,0124 | A -k 219 | corriger |
+| 3720 | φ = 0, choc de 1 %, 10 % : « premier écart d'un point au pas 340, tour 341 (environ 28 ans) » ; « 0,434 par an au plus sur les pas 600 à 719 » ; à 2 %, ∣Δi∣ ≤ 3,30·10⁻³ | pas 220, tour 221 (année 19, mois 5) ; la trajectoire s'arrête au pas 575, la fenêtre 600 à 719 n'existe plus (max 1,652 sur les pas 455 à 574) ; à 2 %, 4,59·10⁻³. Contredit déjà la l. 3721 (« pas 220 », « arrêt au pas 575 ») | B -k doublement | corriger |
+| 3994 | pas de contrôle du script : « plus grand résidu de la grille : 4,64·10⁻¹⁵ » | 6,65·10⁻¹⁵ (ligne « Plus grand résidu de la grille » de la sortie, dont l'empreinte publiée est à jour) | E | corriger |
+| 4157, 4381, 4383 | résidus 2,1·10⁻¹⁴ (A1, solde primaire, 10 %) ; 2,2·10⁻¹² ; 2,1·10⁻¹² ; 2,2·10⁻¹⁴ ; 76,8 et 6,7·10⁻¹⁶ (i_D) ; 1,8·10⁻¹² ; 1,8·10⁻¹⁴ | 9,1·10⁻¹⁵ (déficit public, π* = 0) ; 2,0·10⁻¹² ; 1,9·10⁻¹² ; 2,0·10⁻¹⁴ ; 102 et 9,0·10⁻¹⁶ ; 1,0·10⁻¹² ; 1,0·10⁻¹⁴ | K, I et J | arrondi |
+| 4171 | variation mensuelle « positive puis négative à partir du pas 6 » (calibration) | négative à partir du pas 7 | C -k e3 | corriger |
+| 4204 | critère S1 (J3), empreinte de la section « Mesures publiées » : 425bdafa…293fb | a17490b8ea745bbcc12d1a9d564526c03fe84f65001bf3df28a2fa6dd677b399 ; périmée depuis l'alignement de la maquette (#253, `1e18d58`, 21/12/2026) : les tests et outils de `defcfa7`, joués sur le `src/` présent, redonnent 425bdafa… ; aucun chiffre du paragraphe ne change | L (deux exécutions identiques) | corriger (seule empreinte non republiée le 21/12) |
+| 4383 | contre-épreuve sans X4 : « 16 [grandeurs] sortent à 10 % » ; 1,2·10⁻¹⁰ et 3,7·10⁻⁸ ; rayon 1,016 (1,004 et 1,007) | 8 grandeurs ; 5,9·10⁻¹¹ et 1,3·10⁻⁸ ; rayon 1,015 (1,004 et 1,008) : l'amplitude amplifie l'arrondi, seul le rayon est un fait du modèle | J -k contre_epreuve ; script lot9/sans_x4.py | dater, dire « arrondi amplifié » |
+| 4385 | socle complet, 720 pas : 6,3·10⁻¹³ ; 2,0·10⁻¹³ ; 8,2·10⁻¹³ ; 7,3·10⁻¹⁵ ; 3,5·10⁻¹⁶ ; 6,0·10⁻¹⁴ | 3,0·10⁻¹³ ; 2,8·10⁻¹³ ; 7,0·10⁻¹³ ; 6,5·10⁻¹⁵ ; 3,0·10⁻¹⁶ ; 6,7·10⁻¹⁴ | B -k stationnarite | arrondi |
+| 4695 | « le plafond ne mord plus qu'aux pas 12, 15, 16 et 17 » | pas 12 et 15 à 20 | B -k cliquet | corriger |
+| 4723 | « à la calibration de la décision M34, le choc de 1 % ne l'atteint plus en 720 pas et le choc de 10⁻⁶ s'y arrête au pas 1 881 » | à λ_e = 2,5 : arrêts aux pas 575 et 1 501 (écrits à la l. 3721) | B -k doublement | corriger |
+
+**Rien à faire** (remesuré, égal au texte à la précision publiée) :
+
+| l. | origine |
+|---|---|
+| 447, 843, 845 (invariance), 4721 | `test_socle_partiel.py`, `test_jalon_j2.py` |
+| 839 (1,3·10⁻⁴ ; pas 114, 113, 114), 3682 (banc de #195) | `test_echelle_effondree.py` |
+| 1510, 1641, 1663, 1888 | `test_travail.py`, `test_prix.py`, formes directes |
+| 2182, 2202, 2210, 2237, 2242 | `test_menages.py` |
+| 2427, 2567, 2575, 2593 | `test_investissement.py` |
+| 2569 (trajectoire réduite 0,834 à 0,7985) | `lot9/divers.py` |
+| 2806, 3110, 3111 (tirages et écarts d'un ulp) | `lot9/tirages.py`, `lot9/l3110.py` |
+| 3221, 3223, 3225, 3229, 4181 à 4202, 4367 à 4377 | outils de linéarisation, `mesures_publiees_241_252.py` (23 sur 23, 59 sur 59) |
+| 3277, 3281, 3296 | `test_boucle_t3_bc3.py`, `forme_arithmetique_131.py`, `rattrapage_du_niveau_des_prix.py` |
+| 3648 (stationnarité), 3712 (h_max), 3721 à 3724 | `test_socle_complet.py` |
+| 3670 (frontières en lv\*) | `test_etat_stationnaire.py -k "fenetre_186 or cas_lv or cas_en_170"` |
+| 3720 (racines de C51) | `lot9/racines.py` |
+| 3892 (hors courbe de la grille) | `ratio_de_sacrifice.py`, `lot9/branches.py` |
+| 4158, 4159, 4169, 4173 à 4177 (hors 7 943 pas) | `test_zero.py`, `test_i1_*` |
+| 4206 à 4236 (critère F2, dix graines) | `test_attraction_f2.py` |
+| 4313 à 4360, 3097, 3471, 3680, 3783 | `trajectoires_apres_choc.py` |
