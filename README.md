@@ -140,6 +140,14 @@ Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la 
 uv run python outils/releve_cout_ci.py <journaux…> [--commit SHA] [--json]
 ```
 
+Contrôle à l'octet de la sortie du script d'état stationnaire (issue #179) : sa sortie standard, sans argument, doit être identique à `tests/references/etat_stationnaire.txt`, avec le code 0 ; une sortie vide est refusée. Il voit un calcul réordonné sans effet mesurable, que la comparaison au seuil des références ne voit pas. C'est une étape bloquante de la CI (travail « Tests »), pas une batterie : il ne vaut que sur la plateforme de référence :
+
+```bash
+uv run python outils/regenerer_references.py --controler-script
+```
+
+Codes de sortie : 0 identique, 1 différente (processeur, image, empreintes et premières lignes différentes publiés), 2 référence absente ou illisible. Un échec sans changement d'`outils/etat_stationnaire.py`, de `src/`, d'`uv.lock` ni de `.python-version` est un fait de plateforme (ADR 0003, point 4) : compte rendu au mainteneur, pas de régénération.
+
 Empreintes SHA-256 des trajectoires de huit bancs (socle complet, avec et sans choc ; P87 ; J3-d1 ; essai pur), aux trois π\*, sur 720 pas : un événement par clôture de phase et par fin de pas, encodage documenté dans le script ; `--racine` exécute un autre arbre (version « avant » extraite avec `src/`, `tests/` et `outils/` : `git archive <sha> src tests outils | tar -x -C DOSSIER`) ; `--exclure-variables` retire des variables du pas ajoutées et déclarées de la sous-empreinte `variables`, pour juger le critère de P187 contre une référence mesurée sans exclusion, où ces variables doivent être absentes ; code de sortie 0 identique, 1 écart de trajectoire, arrêt du moteur ou absence non établie d'une variable exclue, 2 refus (module ou bloc manquant, bloc non conforme ; variable exclue inconnue ou présente dans la référence, référence mesurée avec exclusion), 3 trajectoires identiques mais grandeurs d'ouverture différentes (écart à déclarer, P186, P189) ; avec `--exclure-variables`, les codes 0 et 3 valent critère de P187 tenu ; référence de la branche « forme du code » : `outils/empreintes_des_bancs_59e1c1b.json` (#144, P173, P184), à comparer depuis #150 (point 1) avec `--exclure-variables iB_BH iB_BBk iB_BCB` (P187) :
 
 ```bash
@@ -164,7 +172,7 @@ bash outils/compiler_specification.sh             # passes XeLaTeX et contrôle 
 
 Le PDF est versionné et commité avec le `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
 
-La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon.
+La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon. Le travail « Tests » contrôle aussi, même après un test en échec, que la sortie du script d'état stationnaire est identique à l'octet à sa référence.
 
 ## Façon de travailler
 
