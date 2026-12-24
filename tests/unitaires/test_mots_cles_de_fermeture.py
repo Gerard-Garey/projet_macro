@@ -4,6 +4,7 @@ Aucun test ne lit l'historique du clone : les messages sont écrits ici, et la
 lecture de git se fait dans un petit dépôt créé dans `tmp_path`.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,10 @@ def test_codes_de_sortie_et_titre(fermeture, monkeypatch, capsys):
 @pytest.fixture
 def git(tmp_path, monkeypatch):
     """Commande git dans un dépôt neuf, `tmp_path`."""
+    # GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE… l'emportent sur `-C` : les commits d'essai iraient
+    # dans le dépôt qu'elles désignent. Toute variable GIT_* est retirée.
+    for nom in [n for n in os.environ if n.upper().startswith("GIT_")]:
+        monkeypatch.delenv(nom)
     # Configuration de l'utilisateur écartée (signature, hooks).
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "absent"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
@@ -86,6 +91,7 @@ def git(tmp_path, monkeypatch):
             check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
     lancer("init", "-q")
+    assert (tmp_path / ".git").is_dir()  # sinon, aucun commit : git écrit ailleurs
     return lancer
 
 

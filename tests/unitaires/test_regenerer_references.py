@@ -16,6 +16,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -872,6 +873,23 @@ def test_controle_du_script_en_echec_publie_de_quoi_juger(controler):
 def test_controle_du_script_sans_reference_refuse(controler, tmp_path):
     (tmp_path / ref.NOM_DU_TEXTE).unlink()
     assert controler(TEXTE)[0] == 2
+
+
+def test_sorties_en_utf_8_sous_une_console_cp1252(tmp_path, modele, monkeypatch):
+    """« − » et « ϖ » n'existent pas en cp1252 : l'exception rendrait le code 1, critère non tenu."""
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    chemin = tmp_path / "run_7_job_1.txt"
+    chemin.write_text(journal(modele), encoding="utf-8")
+    rendu = subprocess.run([sys.executable, ref.__file__, "--journaux", str(chemin)],
+                           check=False, capture_output=True)
+    assert rendu.returncode == 2, rendu.stderr.decode("utf-8", "replace")  # une exécution sur dix
+    assert "|x − x_ref|" in rendu.stdout.decode("utf-8")
+    # Script d'état stationnaire remplacé : seul l'encodage de sa sortie est en cause.
+    (tmp_path / "outils").mkdir()
+    (tmp_path / "outils" / "etat_stationnaire.py").write_text("print('ϖ − é')", encoding="utf-8")
+    monkeypatch.setattr(ref, "RACINE", tmp_path)
+    sortie, code = ref.sortie_du_script()
+    assert (sortie.strip(), code) == ("ϖ − é".encode(), 0)
 
 
 def test_comparer_code_de_sortie(tmp_path, modele, document, monkeypatch):

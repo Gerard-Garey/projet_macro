@@ -349,11 +349,24 @@ def test_statistiques_du_socle_complet(releve_cout, tmp_path, capsys):
     assert "max CT × 1.60 = 0.9280 ms par pas, en regard de 52/12 = 4.3333 ms" in texte
 
 
-def test_nombre_de_repetitions_egal_a_celui_du_test_du_budget(releve_cout):
-    """Le nombre est écrit dans le script et dans `tests/invariants/test_budget.py`, qui publie les
-    lignes : s'ils divergeaient, le relevé refuserait tout journal."""
+@pytest.fixture(scope="module")
+def budget():
+    """Module `tests/invariants/test_budget.py`, chargé par son chemin."""
     chemin = Path(__file__).resolve().parents[1] / "invariants" / "test_budget.py"
     spec = importlib.util.spec_from_file_location("test_budget_du_releve", chemin)
-    budget = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(budget)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_nombre_de_repetitions_egal_a_celui_du_test_du_budget(releve_cout, budget):
+    """Le nombre est écrit dans le script et dans `tests/invariants/test_budget.py`, qui publie les
+    lignes : s'ils divergeaient, le relevé refuserait tout journal."""
     assert releve_cout.NB_REPETITIONS == budget.REPETITIONS_DU_COUT
+
+
+def test_budget_du_socle_egal_au_seuil_du_test_du_budget(releve_cout, budget):
+    """52/12 semaines par pas, écrit des deux côtés : le relevé compare au seuil que la CI contrôle."""
+    assert releve_cout.BUDGET_CT_MS_PAR_PAS == budget.SEUIL_DU_SOCLE_MS_PAR_PAS
+    assert releve_cout.BUDGET_CT_MS_PAR_PAS == (
+        budget.BUDGET_MS_PAR_PAYS_SEMAINE * budget.SEMAINES_PAR_PAS)
