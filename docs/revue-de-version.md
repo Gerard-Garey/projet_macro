@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 7, audit de version, à lancer ; étape 6 faite le 24/12/2026 (corrections poussées et auditées, sauf ce qui attend l'étape 9 : spécification, ADR, #315). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 7, audit de version, lancé le 24/12/2026 ; étape 6 faite le 24/12/2026 (corrections poussées et auditées, sauf ce qui attend l'étape 9 : spécification, ADR, #315). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -2066,7 +2066,7 @@ Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé)
 
 ## 5. Audit de version
 
-Tête auditée : à noter à l'étape 7.
+Tête auditée : `a170cbe` (24/12/2026). Neuf consultations d'`audit`, Opus, effort `xhigh` : huit lots de code (noyau et état ; ordonnanceur, paramètres, scénarios et observation ; blocs ; tests d'invariants transverses ; outils d'état stationnaire ; outils de stabilité ; outils de contrôle, CI et règles ; interfaces entre modules et batteries complètes) et un balayage des valeurs de la spécification tirées des tests (#301).
 
 ## 6. Avis reçus à l'étape 6, à reprendre par `docwriter` à l'étape 9
 
