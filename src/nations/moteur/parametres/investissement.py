@@ -49,7 +49,8 @@ _N_A = PAS_PAR_AN.valeur
 
 DELTA = Parametre(
     "delta", "δ", 0.05, "par an, taux de flux",
-    "tab:calibration (hypothèse) ; M28, Q11 ; maison P68 ; unité P65",
+    "tab:calibration (hypothèse ; calibration restante : #318, #164) ; M28, Q11 ; maison P68 ; "
+    "unité P65",
     ("eq:production-capital-volume", "eq:investissement-amortissement",
      "eq:investissement-demande-credit"),
     domaine(f"0 < δ < n_a = {_N_A} (sec:investissement-conditions)",
@@ -57,18 +58,18 @@ DELTA = Parametre(
 
 TU_BAR = Parametre(
     "tu_bar", "t̄u", 0.8, "fraction",
-    "M28 ; tab:calibration (indicative) ; ancre unique du bloc (Q3)",
+    "M28 ; tab:calibration (indicative ; calibration restante : #318) ; ancre unique du bloc (Q3)",
     ("eq:investissement-utilisation-visee", "eq:investissement-part-visee"),
     domaine("t̄u > 0 (sec:investissement-conditions)", lambda x: x > 0.0))
 
 LAMBDA_TI = Parametre(
     "lambda_ti", "λ_ti", 0.02, "par an, taux de flux",
-    "M28 ; hypothèse ; unité P65",
+    "M28 ; hypothèse ; calibration restante : #318 ; unité P65",
     ("eq:investissement-part-visee",), vitesse(_N_A))
 
 ETA_R = Parametre(
     "eta_r", "η_r", 2.0, "sans dimension",
-    "M28 ; hypothèse ; par unité de taux réel annuel, sans conversion",
+    "M28 ; hypothèse ; calibration restante : #318 ; par unité de taux réel annuel, sans conversion",
     ("eq:investissement-plan",),
     domaine("0 ≤ η_r ≤ 20 (sec:investissement-conditions ; borne haute P139)",
             lambda x: 0.0 <= x <= 20.0))
@@ -91,13 +92,13 @@ ZETA = Parametre(
 
 LV_ETOILE = Parametre(
     "lv_etoile", "lv*", 0.4, "fraction",
-    "M28 ; hypothèse ; nommé `lv` par le script",
+    "M28 ; hypothèse ; calibration restante : #318 ; nommé `lv` par le script",
     ("eq:investissement-demande-credit",),
     domaine("0 ≤ lv* < 1 (sec:investissement-conditions)", lambda x: 0.0 <= x < 1.0))
 
 NU_F = Parametre(
     "nu_F", "ν_F", 1.0 / 6.0, "années",
-    "M28 ; hypothèse (deux mois de ventes)",
+    "M28 ; hypothèse (deux mois de ventes) ; calibration restante : #318",
     ("eq:investissement-depots-vises",),
     domaine("ν_F > 0 (sec:investissement-conditions)", lambda x: x > 0.0))
 

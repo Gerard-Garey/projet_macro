@@ -48,12 +48,12 @@ MU_BAR = Parametre(
 
 LAMBDA_MU = Parametre(
     "lambda_mu", "λ_μ", 1.2, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) ; unité P65",
     ("eq:prix-marge",), vitesse(_N_A))
 
 PSI_XI = Parametre(
     "psi_xi", "ψ_ξ", 0.5, "sans dimension",
-    "tab:calibration (indicative)",
+    "tab:calibration (indicative ; calibration restante : #318)",
     ("eq:prix-marge",),
     domaine("ψ_ξ ≥ 0 (tab:calibration)", lambda x: x >= 0.0))
 

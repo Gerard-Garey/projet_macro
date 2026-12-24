@@ -54,7 +54,7 @@ LAMBDA_V = Parametre(
 
 LAMBDA_IN = Parametre(
     "lambda_IN", "λ_IN", 1.5, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) ; unité P65",
     ("eq:production-visee",), vitesse(_N_A))
 
 SIGMA = Parametre(
@@ -62,7 +62,8 @@ SIGMA = Parametre(
     # égale au bit à la valeur par défaut du script (P63) ; aucun littéral de n_a hors de
     # `cadre` (#102).
     "sigma", "σ", 0.11666666666666665, "années",
-    "tab:calibration (indicative) : 1,4 pas de ventes à n_a = 12 ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) : 1,4 pas de ventes à "
+    "n_a = 12 ; unité P65",
     ("eq:production-stock-cible",),
     # σ sous-normal (1e−320) : admis par la table jusqu'à #125, point 6 (ξ infini au premier pas,
     # mesure de l'issue ; refusé depuis par `EchelleNonRepresentable` à la résolution de l'état).
@@ -79,7 +80,7 @@ G_PR = Parametre(
 
 KAPPA = Parametre(
     "kappa", "κ", 1.6, "années",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318, #164) ; unité P65",
     ("eq:production-capacite",),
     # κ sous-normal : 1/κ infini (1e−320, #113) ou 1/κ fini mais état non représentable
     # (5,6e−309, #125, point 6) ; κ ≥ DBL_MIN garde 1/κ fini (1/DBL_MIN ≈ 4,49e307).

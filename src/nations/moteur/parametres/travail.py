@@ -59,13 +59,13 @@ LAMBDA_W = Parametre(
 
 BETA = Parametre(
     "beta", "β", 2.0, "sans dimension",
-    "tab:calibration (indicative)",
+    "tab:calibration (indicative ; calibration restante : #318)",
     ("eq:travail-salaire",),
     domaine("β > 0 (tab:calibration)", lambda x: x > 0.0))
 
 U_EQ = Parametre(
     "U_eq", "U^eq", 0.05, "fraction",
-    "tab:calibration (hypothèse) ; P71",
+    "tab:calibration (hypothèse ; calibration restante : #318) ; P71",
     ("eq:travail-salaire",),
     domaine("0 < U^eq < 1 (condition de conception et d'existence de l'état stationnaire, non "
             "domaine de définition : la borne N ≤ N^pa y est inactive avec une marge de U^eq ; "
