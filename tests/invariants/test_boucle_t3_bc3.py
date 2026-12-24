@@ -18,8 +18,8 @@ un contrôle apparié sans choc, à chaque π*.
   Σ[ln(1 + π_{t−1}) − ln(1 + π*_t)] à 1e−12 sur tout l'horizon (BC2 en log, P415,
   #131 ; identité écrite avant l'essai sous BC2 arithmétique, Σ(π_{t−1} − π*_t),
   même seuil) ; π^e > −1 à chaque ouverture ; aucun arrêt du noyau.
-- **Sur 720 pas** (λ_e de la table : 0,2 à l'écriture du critère, 0,30 depuis la calibration de
-  #163, lu dans la table hors de `LAMBDAS`) : V1, π^e_{t+1} = (1 − c) π^e_t
+- **Sur 720 pas** (λ_e de la table : 0,2 à l'écriture du critère, 2,5 depuis la décision M38,
+  #163 et #244, lu dans la table hors de `LAMBDAS`) : V1, π^e_{t+1} = (1 − c) π^e_t
   + c π_{t−1}, implémentation de référence du test, à 1e−15 ; V2, délai de deux
   tours : si P diffère du contrôle pour la première fois au pas k, π^e
   d'ouverture ne s'écarte de (1 − c)^t Δ qu'au pas k + 2 (à 1e−15 jusqu'au pas
@@ -98,7 +98,7 @@ DEBUT_V6 = 600
 FENETRE_C = range(2148, 2160)
 PAS_DES_SIGNES = 24
 # Variantes de (c), de D2 et de D3, écrites avant l'essai et étiquetées par leur λ_e ; λ_e de la table
-# (0,30 depuis la calibration de #163, rang 4) est lu hors de cette liste (décision du mainteneur du
+# (2,5 depuis la décision M38 ; #163, #244) est lu hors de cette liste (décision du mainteneur du
 # 01/12/2026) : il porte V1 à V6, (a), le contrôle prospectif et D3 « à la calibration ».
 LAMBDAS = (0.1, 0.2, 0.4)
 LAMBDA_DE_LA_TABLE = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
@@ -539,10 +539,10 @@ def cout_en_chomage(essai, controle, delta, nb_pas):
     return s_u / delta, s_y / delta
 
 
-# Mention du coût publié (décision M34, 17/11/2026) : λ_w est calibrée (0,18, #45), λ_e, a_π et a_I
-# ne le sont pas (#163, avant la démonstration J4) ; le coût, × 5,6 à λ_e = 0,2 (2,45 → 13,6
-# années-point par point), n'est pas un résultat calibré.
-NON_CALIBRE = "non calibré, #163"
+# Mention du coût publié : λ_w (0,18, M34, #45) et λ_e de la table (2,5, M38, #163) sont calibrées ;
+# β, qui entre dans la valeur analytique, a_π et a_I restent indicatifs (#318). M34 a multiplié le
+# coût par 5,6 à λ_e = 0,2 (2,45 → 13,6 années-point par point).
+RESERVE_DE_CALIBRATION = "λ_w et λ_e de la table calibrées ; β, a_π et a_I indicatifs, #318"
 
 
 def cout_analytique(pi, lambda_e):
@@ -557,8 +557,8 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
     chômage par point de π^e_0, écart au contrôle apparié, aux λ_e de `LAMBDAS_DE_D3` (variantes
     de `LAMBDAS` et λ_e de la table, « à la calibration », décision du mainteneur du 01/12/2026) et
     aux trois π*, sur 720 pas, et sur 2 160 pas à λ_e = 0,1 (troncature) ; valeur analytique
-    1/(λ_e λ_w β (1 + π*)) à côté ; variante en production réalisée N5. Publié « non calibré,
-    #163 » (M34 : λ_e, a_π et a_I non calibrés)."""
+    1/(λ_e λ_w β (1 + π*)) à côté ; variante en production réalisée N5. Publié avec
+    `RESERVE_DE_CALIBRATION` (β, a_π et a_I indicatifs, #318)."""
     for pi in socle.POINTS_PI:
         lignes = []
         for lam in LAMBDAS_DE_D3:
@@ -583,7 +583,7 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
                     f"{production['π^e_0 − 1 point']:.4f}")
         publier(f"Coût en chômage d'un choc d'anticipations de ± 1 point (D3), années-point de "
                 f"chômage par point de π^e_0, écart au contrôle apparié, π* = {100 * pi:g} % "
-                f"({NON_CALIBRE} ; {ETIQUETTE_SANS_TAUX} ; {ETIQUETTE})",
+                f"({RESERVE_DE_CALIBRATION} ; {ETIQUETTE_SANS_TAUX} ; {ETIQUETTE})",
                 lignes + ["sans seuil ; 720 pas tronquent la queue à λ_e = 0,1"])
 
 

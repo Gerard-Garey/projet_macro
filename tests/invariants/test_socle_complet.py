@@ -1480,6 +1480,42 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
 
 
 # --------------------------------------------------------------------------
+# Positivité des titres de la banque sous un excédent public durable (#148)
+# --------------------------------------------------------------------------
+
+NB_PAS_148 = 48  # quatre ans : un an de marge après le passage sous zéro (tour 37, 24/12/2026)
+FACTEUR_148 = 0.5  # θ_G × 0,5 à tous les pas
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError,
+    reason="#148 : B_Bk ≥ 0 déclarée sans contrôle (sec:finances_publiques-conditions) ; arrêt typé "
+           "ou mécanisme à trancher avant l'ouverture des leviers du J4 (CV-15, 24/12/2026)")
+def test_titres_de_la_banque_jamais_negatifs_sous_un_excedent_public_durable(socle):
+    """Propriété attendue (#148 ; `sec:finances_publiques-conditions`) : quand un excédent durable
+    fait racheter la dette, aucun état rendu par le moteur ne porte un encours de titres de la
+    banque négatif, qu'un mécanisme borne le rachat ou qu'un arrêt typé, qui nomme les titres,
+    refuse le pas. Scénario : π* = 0, dépense visée divisée par deux à tous les pas. Zéro lu
+    relativement à l'échelle du bilan de la banque, −ε S^Bk.
+
+    Seule la violation de la propriété vaut échec attendu (`AssertionError`) : un scénario sans
+    rachat net, ou un arrêt d'une autre cause, est un échec franc (`pytest.fail`)."""
+    sentier, releve, arret = socle.sentier(0.0), Releve(), None
+    try:
+        derouler(socle, sentier, NB_PAS_148, observateur=releve,
+                 bloc_9=bloc_9_compose(choc_de_theta_G(FACTEUR_148, duree=NB_PAS_148)))
+    except (ArretNoyau, ArretMoteur) as e:
+        arret = e
+    if arret is not None and "B_Bk" not in f"{arret} {vars(arret)}":
+        pytest.fail(f"arrêt sans rapport avec les titres de la banque : {arret!r}")
+    if not any(p["variables"]["Em"] < 0.0 for p in releve.pas):
+        pytest.fail("scénario sans rachat net : la propriété n'est pas éprouvée")
+    negatifs = [(p["t"], p["etat"].B_Bk) for p in releve.pas
+                if p["etat"].B_Bk < -EPS * idt.echelle_bilan(_positions(p["etat"]), "banque")]
+    assert not negatifs, f"premier encours négatif (pas, B_Bk) : {negatifs[0]}"
+
+
+# --------------------------------------------------------------------------
 # Couverture sur le moteur (F6, F7)
 # --------------------------------------------------------------------------
 

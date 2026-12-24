@@ -35,6 +35,7 @@ from nations.moteur.parametres.cadre import (
     PAS_PAR_AN,
     PAS_PAR_TOUR,
     TOLERANCE_IDENTITE_PAS,
+    Cadre,
 )
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.parametres.production import PRODUCTION
@@ -129,6 +130,35 @@ def test_domaines_du_cadre(parametre, valeur):
     with pytest.raises(DefautDeDeclaration, match="domaine"):
         Parametre(parametre.nom, parametre.symbole, valeur, parametre.unite, parametre.source,
                   parametre.etiquettes, parametre.domaine)
+
+
+def _refus_attendu(champ, valeur, issues):
+    """Cas de `test_table_du_cadre_refuse_un_autre_decoupage_du_temps`, marqué séparément : une
+    correction partielle (domaines déclarés seulement) fait tomber la marque des seuls cas
+    qu'elle règle."""
+    return pytest.param(champ, valeur, marks=pytest.mark.xfail(
+        strict=True, raises=pytest.fail.Exception,
+        reason=f"{issues} : `Cadre` ne contrôle pas ses champs à la construction ; refus reporté au "
+               "J4 (P295, maintenue le 24/12/2026, CV-13)"))
+
+
+@pytest.mark.parametrize("champ, valeur", [
+    _refus_attendu("pas_par_an", 4, "#120, #283"),
+    _refus_attendu("pas_par_an", 52, "#120, #283"),
+    _refus_attendu("pas_par_an", 0, "#283"),
+    _refus_attendu("pas_par_tour", 7, "#283"),
+])
+def test_table_du_cadre_refuse_un_autre_decoupage_du_temps(champ, valeur):
+    """Propriété attendue (#120, #283) : une table `Cadre` dont n_a diffère de celui des
+    conversions, du calendrier et du registre (12), ou dont n_m ≠ 1, est refusée à sa
+    construction (`DefautDeDeclaration`), jamais acceptée en silence ; sinon un même pas mélange
+    deux n_a. La table de référence, elle, se construit. Lecture (2) de #283, refus à la
+    construction : à réécrire si le J4 retient une autre solution (source unique de n_a, refus à
+    l'assemblage)."""
+    champs = {p.nom: p.valeur for p in PARAMETRES_DU_CADRE}
+    assert Cadre(**champs) == CADRE
+    with pytest.raises(DefautDeDeclaration):
+        Cadre(**{**champs, champ: valeur})
 
 
 @pytest.mark.parametrize("valeur", [math.nextafter(1.0, 0.0), 1e-6, 1e-12])
