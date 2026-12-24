@@ -38,13 +38,18 @@ non nulle ; valeur O de valeur absolue inférieure à 1e−3 dans son unité. El
 - `--comparer REFERENCE` : calcule et compare à un document ;
 - `--publier` : étape de CI au lancement manuel ; écrit sur la sortie standard, sous une forme que
   `--journaux` reconstitue à l'octet, le document et la sortie standard
-  d'`outils/etat_stationnaire.py` (#179), avec leurs empreintes, l'image et le processeur ;
+  d'`outils/etat_stationnaire.py` (#179), avec leurs empreintes, l'image et le processeur, puis
+  fait le contrôle de `--controler-script` sur cette sortie, sans relancer le script ;
+- `--controler-script` : étape de CI des autres passages ; exige que la sortie standard
+  d'`outils/etat_stationnaire.py` soit identique à l'octet à `tests/references/etat_stationnaire.txt`,
+  avec le code 0, et refuse une sortie vide. Ne vaut que sur la plateforme de référence ;
 - `--journaux CHEMIN…` : relève la campagne dans les journaux bruts du job « Tests » (fichiers, ou
   répertoires de `*.txt`) ; la référence est l'exécution de plus petit numéro ;
   `--extraire REPERTOIRE` écrit aussi les documents reconstitués ;
-- `--ecrire-reference JOURNAL` : **écrit `tests/references/`** depuis le journal d'une exécution de
-  la plateforme de référence (ADR 0003, point 4). Réservé à la session principale, après visa du
-  mainteneur (CLAUDE.md, « Changements de résultats »).
+- `--ecrire-reference JOURNAL` : **écrit `tests/references/`**, document et sortie du script
+  ensemble, depuis le journal d'une exécution de la plateforme de référence (ADR 0003, point 4).
+  Réservé à la session principale, après visa du mainteneur (CLAUDE.md, « Changements de
+  résultats »).
 
 **Calcul en échec** : un arrêt du moteur, une valeur non finie ou toute autre exception est publié
 par `--publier` en une ligne « calcul en échec », avec son motif. `--journaux` y lit une mesure, qui
@@ -52,8 +57,9 @@ rend H1 non tenu. Une exécution qui n'a publié ni document complet ni cette li
 elle est citée, non retenue, et l'empreinte du script qu'elle aurait publiée compte pour #179.
 
 **Codes de sortie** : 0 ; 1 si un critère n'est pas tenu, si une garde refuse, si le calcul échoue
-ou si le verdict de #179 est défavorable (plusieurs empreintes, code du script non nul, sortie non
-publiée) ; 2 si l'entrée est refusée ou si la campagne ne compte pas dix exécutions retenues (aucun
+ou si le verdict de #179 est défavorable (plusieurs empreintes, code du script non nul, sortie vide
+ou non publiée), ou si la sortie du script diffère de sa référence ; 2 si l'entrée est refusée,
+si l'écriture des références échoue ou si la campagne ne compte pas dix exécutions retenues (aucun
 verdict).
 """
 
@@ -66,6 +72,7 @@ import functools
 import hashlib
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -96,6 +103,7 @@ from nations.scenarios import perturbation as pert
 RACINE = Path(__file__).resolve().parents[1]
 REPERTOIRE_DES_REFERENCES = RACINE / "tests" / "references"
 NOM_DE_LA_REFERENCE = "test_zero.json"
+NOM_DU_TEXTE = "etat_stationnaire.txt"  # sortie du script d'état stationnaire (#179)
 FORMAT = "nations/references/1"
 
 # --------------------------------------------------------------------------
@@ -159,6 +167,10 @@ class ReferenceRefusee(ValueError):
 
 class CalculEnEchec(Exception):
     """Trajectoire interrompue ou valeur non finie ; le message nomme la trajectoire ou la clé."""
+
+
+class EcritureIncomplete(Exception):
+    """Une référence remplacée, l'autre non ; le message nomme les deux."""
 
 
 def classe_et_echelle(nom: str, cible: float) -> tuple[str, float | None]:
@@ -608,15 +620,18 @@ def _processeur() -> str:
     return trouve.group(1).strip() if trouve else platform.processor() or "non lu"
 
 
+def _image() -> str:
+    env = os.environ
+    return (f"{env['ImageOS']} {env['ImageVersion']}"
+            if env.get("ImageOS") and env.get("ImageVersion") else HORS_CI)
+
+
 def metadonnees_du_calcul() -> dict:
     """Métadonnées publiées, non comparées ; `execution` : numéro de l'exécution de CI."""
-    env = os.environ
-    image = (f"{env['ImageOS']} {env['ImageVersion']}"
-             if env.get("ImageOS") and env.get("ImageVersion") else HORS_CI)
-    return {"commit": _commit(), "plateforme": platform.platform(), "image": image,
+    return {"commit": _commit(), "plateforme": platform.platform(), "image": _image(),
             "processeur": _processeur(), "python": platform.python_version(),
             "numpy": importlib.metadata.version("numpy"),
-            "execution": env.get("GITHUB_RUN_ID") or HORS_CI}
+            "execution": os.environ.get("GITHUB_RUN_ID") or HORS_CI}
 
 
 # --------------------------------------------------------------------------
@@ -671,14 +686,77 @@ def sortie_du_script() -> tuple[bytes, int]:
     return rendu.stdout, rendu.returncode
 
 
+def _vide(sortie: bytes) -> bool:
+    """Sortie sans autre caractère que des blancs : elle ne prouve rien, même avec le code 0."""
+    return not sortie.strip()
+
+
+LIGNES_DIFFERENTES = 20  # lignes différentes publiées par le contrôle
+LARGEUR_PUBLIEE = 200  # caractères publiés par ligne
+
+
+def lignes_differentes(reference: bytes, sortie: bytes) -> list[str]:
+    """Lignes de même numéro qui diffèrent, les premières citées, les autres comptées ; d'une ligne
+    longue, la partie citée contient le premier écart."""
+    def clair(ligne: bytes | None) -> str:
+        return "(absente)" if ligne is None else repr(ligne.decode("utf-8", "backslashreplace"))
+
+    def citer(texte: str, debut: int) -> str:
+        fin = debut + LARGEUR_PUBLIEE
+        return ("…" if debut else "") + texte[debut:fin] + ("…" if fin < len(texte) else "")
+
+    paires = itertools.zip_longest(reference.split(b"\n"), sortie.split(b"\n"))
+    ecarts = [(i, a, b) for i, (a, b) in enumerate(paires, 1) if a != b]
+    lignes = [f"{len(ecarts)} ligne(s) de même numéro diffèrent"]
+    for i, a, b in ecarts[:LIGNES_DIFFERENTES]:
+        a, b = clair(a), clair(b)
+        debut = max(0, len(os.path.commonprefix([a, b])) - LARGEUR_PUBLIEE // 2)
+        lignes += [f"  ligne {i}, référence : {citer(a, debut)}",
+                   f"  ligne {i}, obtenue   : {citer(b, debut)}"]
+    reste = len(ecarts) - LIGNES_DIFFERENTES
+    return lignes + ([f"  … et {reste} autre(s) ligne(s)"] if reste > 0 else [])
+
+
+def controler_le_script(sortie: bytes, code: int) -> tuple[list[str], bool]:
+    """#179 : (lignes à publier, contrôle tenu). Tenu si le script rend le code 0 et une sortie non
+    vide, identique à l'octet à la référence. Aucune ligne publiée n'a une forme lue par
+    `--journaux` ou par `outils/releve_cout_ci.py`."""
+    reference = (REPERTOIRE_DES_REFERENCES / NOM_DU_TEXTE).read_bytes()
+    lignes = ["Contrôle de la sortie d'outils/etat_stationnaire.py (#179)",
+              f"  processeur : {_processeur()}", f"  image : {_image()}",
+              f"  référence : sha256 {hashlib.sha256(reference).hexdigest()}, "
+              f"{len(reference)} octets (tests/references/{NOM_DU_TEXTE})",
+              f"  obtenue   : sha256 {hashlib.sha256(sortie).hexdigest()}, {len(sortie)} octets, "
+              f"code {code}"]
+    motifs = []
+    if code != 0:
+        motifs.append(f"script en échec (code {code})")
+    if _vide(sortie):
+        motifs.append("sortie vide")
+    if sortie != reference:
+        motifs.append("sortie différente de la référence")
+    if not motifs:
+        return [*lignes, "Contrôle tenu : sortie identique à l'octet, code 0"], True
+    lignes.append("CONTRÔLE NON TENU : " + " ; ".join(motifs))
+    if sortie != reference and not _vide(sortie):
+        lignes += lignes_differentes(reference, sortie)
+    return [*lignes,
+            "Si ni outils/etat_stationnaire.py, ni src/, ni uv.lock, ni .python-version n'ont "
+            "changé, c'est un fait de plateforme (ADR 0003, point 4) : compte rendu au mainteneur, "
+            "pas de régénération.",
+            "Sinon, le changement est à expliquer ; la référence ne se réécrit qu'après visa, par "
+            "la session principale (CLAUDE.md, « Changements de résultats »)."], False
+
+
 def publier() -> int:
     """Étape de CI : publie le document, ou une ligne « calcul en échec » qui en donne le motif,
-    puis la sortie du script ; l'échec de l'un n'empêche pas la publication de l'autre."""
+    puis la sortie du script et son contrôle ; l'échec de l'un n'empêche pas la publication de
+    l'autre."""
     code = 0
-    meta = metadonnees_du_calcul()
-    for nom, valeur in meta.items():
-        print(f"{PREFIXE} {nom} : {valeur}")
     try:
+        meta = metadonnees_du_calcul()
+        for nom, valeur in meta.items():
+            print(f"{PREFIXE} {nom} : {valeur}")
         document = calculer(meta)
         refus = defauts_de_structure(document) + gardes(document)
         lignes = [*lignes_du_journal(DOCUMENT, en_json(document)),
@@ -698,7 +776,10 @@ def publier() -> int:
     print("\n".join(lignes_du_journal(SCRIPT, octets)))
     print(f"{PREFIXE} empreinte de la sortie du script d'état stationnaire : "
           f"{hashlib.sha256(octets).hexdigest()} (code {code_du_script})")
-    return code or (1 if code_du_script else 0)
+    sys.stdout.flush()
+    lignes, tenu = controler_le_script(octets, code_du_script)
+    print("\n".join(lignes))
+    return code or (0 if tenu else 1)
 
 
 class Execution(NamedTuple):
@@ -852,16 +933,20 @@ def _ligne_du_tableau(e: Execution, c: Comparaison | None) -> str:
 
 
 def _verdict_du_script(executions: list[Execution]) -> tuple[str, bool]:
-    """#179 : favorable si une seule empreinte est publiée, avec le code 0, par chaque exécution
-    retenue ; l'empreinte publiée par une exécution interrompue entre dans le décompte."""
+    """#179 : favorable si une seule empreinte est publiée, d'une sortie non vide et avec le code 0,
+    par chaque exécution retenue ; l'empreinte publiée par une exécution interrompue entre dans le
+    décompte."""
     empreintes = {e.empreinte_du_script for e in executions if e.script is not None}
     en_echec = [str(e.numero) for e in executions if e.code_du_script not in (None, 0)]
+    vides = [str(e.numero) for e in executions if e.script is not None and _vide(e.script)]
     absentes = [str(e.numero) for e in executions if e.script is None and not e.interrompue]
     motifs = []
     if len(empreintes) > 1:
         motifs.append(f"PLUSIEURS EMPREINTES ({len(empreintes)})")
     if en_echec:
         motifs.append(f"SCRIPT EN ÉCHEC (exécutions {', '.join(en_echec)})")
+    if vides:
+        motifs.append(f"SORTIE VIDE (exécutions {', '.join(vides)})")
     if absentes:
         motifs.append(f"SORTIE NON PUBLIÉE (exécutions {', '.join(absentes)})")
     if motifs:
@@ -932,10 +1017,27 @@ def _refuser_les_references(chemin: Path) -> None:
                                "--ecrire-reference")
 
 
+def _empreinte_de_l_ancienne(chemin: Path) -> str:
+    """Empreinte d'une référence présente : hors métadonnées pour le document, sinon SHA-256."""
+    octets = chemin.read_bytes()
+    if chemin.name != NOM_DE_LA_REFERENCE:
+        return hashlib.sha256(octets).hexdigest()
+    try:
+        return empreinte(depuis_json(octets))
+    except ReferenceRefusee:
+        return "illisible"
+
+
 def ecrire_reference(execution: Execution, repertoire: Path) -> list[str]:
-    """Écrit la référence reconstituée du journal, à l'octet, après structure, gardes et
-    provenance ; rend les lignes à publier : fichier, exécution, commit, empreinte, et l'empreinte
-    de la référence remplacée s'il y en a une."""
+    """Écrit les deux références reconstituées du même journal, à l'octet : le document, après
+    structure, gardes et provenance, et la sortie du script (#179).
+
+    Un refus, ou un échec avant le premier remplacement (lecture des anciennes, écriture des deux
+    fichiers temporaires du répertoire), laisse les références en place. Chaque remplacement est
+    atomique, pas les deux ensemble : si le second échoue, `EcritureIncomplete` le dit ; un arrêt
+    brutal du processus entre les deux n'est pas signalé. Les fichiers temporaires sont retirés,
+    sauf arrêt brutal. Rend les lignes à publier : exécution, commit, fichiers et empreintes, et
+    l'empreinte de chaque référence remplacée."""
     if execution.document is None:
         raise ReferenceRefusee("référence refusée : aucun document ("
                                f"{execution.echec or 'exécution interrompue'})")
@@ -945,20 +1047,38 @@ def ecrire_reference(execution: Execution, repertoire: Path) -> list[str]:
     if execution.code_du_script != 0:
         refus.append("script d'état stationnaire en échec ou non publié "
                      f"(code {execution.code_du_script})")
+    elif _vide(execution.script):
+        refus.append("sortie du script d'état stationnaire vide")
     if refus:
         raise ReferenceRefusee("référence refusée :\n  " + "\n  ".join(refus[:LIGNES_DETAILLEES]))
-    chemin = repertoire / NOM_DE_LA_REFERENCE
-    lignes = [f"écrit : {chemin}", f"exécution : {execution.numero}",
-              f"commit : {execution.commit}",
-              f"empreinte hors métadonnées : {empreinte(execution.document)}"]
-    if chemin.exists():
-        try:
-            ancienne = empreinte(depuis_json(chemin.read_bytes()))
-        except ReferenceRefusee:
-            ancienne = "illisible"
-        lignes.append(f"ATTENTION : référence existante écrasée (empreinte {ancienne})")
+    lignes = [f"exécution : {execution.numero}", f"commit : {execution.commit}"]
     repertoire.mkdir(parents=True, exist_ok=True)
-    chemin.write_bytes(execution.octets)
+    a_ecrire = []
+    for nom, octets, texte in (
+            (NOM_DE_LA_REFERENCE, execution.octets,
+             f"empreinte hors métadonnées : {empreinte(execution.document)}"),
+            (NOM_DU_TEXTE, execution.script, f"sha256 : {execution.empreinte_du_script}")):
+        chemin = repertoire / nom
+        a_ecrire.append((repertoire / f".{nom}.tmp", chemin, octets))
+        lignes += [f"écrit : {chemin}", texte]
+        if chemin.exists():
+            lignes.append("ATTENTION : référence existante écrasée (empreinte "
+                          f"{_empreinte_de_l_ancienne(chemin)})")
+    remplaces = []
+    try:
+        for temporaire, _, octets in a_ecrire:
+            temporaire.write_bytes(octets)
+        for temporaire, chemin, _ in a_ecrire:
+            os.replace(temporaire, chemin)
+            remplaces.append(chemin.name)
+    except OSError as erreur:
+        if remplaces:
+            raise EcritureIncomplete(f"{', '.join(remplaces)} remplacé, {chemin.name} non remplacé "
+                                     f"({erreur})") from erreur
+        raise
+    finally:
+        for temporaire, _, _ in a_ecrire:
+            temporaire.unlink(missing_ok=True)
     return lignes
 
 
@@ -981,6 +1101,8 @@ def main(arguments: list[str] | None = None) -> int:
                       help="calcule et compare à un document de référence")
     mode.add_argument("--publier", action="store_true",
                       help="publie le document et la sortie du script d'état stationnaire au journal")
+    mode.add_argument("--controler-script", action="store_true",
+                      help="compare la sortie du script d'état stationnaire à sa référence, à l'octet")
     mode.add_argument("--journaux", type=Path, nargs="+", metavar="CHEMIN",
                       help="relève la campagne dans les journaux de la CI")
     mode.add_argument("--ecrire-reference", type=Path, metavar="JOURNAL",
@@ -993,11 +1115,16 @@ def main(arguments: list[str] | None = None) -> int:
     args = analyseur.parse_args(arguments)
     if args.extraire and not args.journaux:
         analyseur.error("--extraire s'emploie avec --journaux")
-    if args.sortie and (args.publier or args.journaux or args.ecrire_reference):
+    if args.sortie and (args.publier or args.controler_script or args.journaux
+                        or args.ecrire_reference):
         analyseur.error("--sortie s'emploie seul ou avec --comparer")
     try:
         if args.publier:
             return publier()
+        if args.controler_script:
+            lignes, tenu = controler_le_script(*sortie_du_script())
+            print("\n".join(lignes))
+            return 0 if tenu else 1
         if args.journaux:
             executions = lire_executions(args.journaux)
             if args.extraire:
@@ -1032,6 +1159,9 @@ def main(arguments: list[str] | None = None) -> int:
     except CalculEnEchec as echec:
         print(f"calcul en échec : {echec}", file=sys.stderr)
         return 1
+    except EcritureIncomplete as echec:
+        print(f"écriture incomplète : {echec}", file=sys.stderr)
+        return 2
     except (ReferenceRefusee, OSError) as refus:
         print(f"refusé : {refus}", file=sys.stderr)
         return 2
