@@ -1,7 +1,8 @@
 """Paramètres du bloc 3, travail : λ_w, β, U^eq, λ_N, g_N.
 
 Contrat : ADR 0012, F1 et F2, et annotation du 13/11/2026, point 3 (P63, P65,
-P71) ; spécification, `sec:travail` et `tab:calibration`. Valeurs indicatives
+P71) ; spécification, `sec:travail` et `tab:calibration`. λ_w est fixée par la
+décision M34 sur sources lues ; β et U^eq restent sans source (#318). Valeurs
 égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py`,
 **g_N = 0**, valeur de l'état de référence (P63, égalité tenue par un test).
 g_pr et μ̄, lus par le bloc 3 (T3), ont leur seule maison dans les tables de

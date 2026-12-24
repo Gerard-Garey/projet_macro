@@ -2,7 +2,9 @@
 
 Contrat : ADR 0012, F1 et F2 ; ADR 0013, annotation du 14/11/2026, points 2 et 6
 (P96 ; synthèse du rang 1a de J3-c, § 6) ; spécification, `sec:banque_centrale`
-et `tab:calibration`. Valeurs indicatives égales aux valeurs par défaut de
+et `tab:calibration`. λ_e est calibré (M38 ; #163, #244), r̄ gardé par M34 dans une
+fourchette lue ; seuls a_π et a_I restent indicatifs (#318) ; θ_CB et π* sont les
+valeurs du socle. Valeurs égales aux valeurs par défaut de
 `Parametres` de `outils/etat_stationnaire.py` (H3.3, égalité tenue par un test) ;
 le script nomme `pi_cible` et `rbar` ce que la table nomme `pi_etoile` et `r_bar`,
 correspondance portée par le test, le script n'étant pas renommé. Aucune unité
@@ -45,13 +47,14 @@ _N_A = PAS_PAR_AN.valeur
 
 A_PI = Parametre(
     "a_pi", "a_π", 0.5, "sans dimension",
-    "tab:calibration (indicative) ; M32 ; P96",
+    "tab:calibration (indicative, inchangée par M34 ; calibration restante : #318) ; M32 ; P96",
     ("eq:banque_centrale-regle-taux",),
     domaine("0 < a_π < 1,5 (sec:banque_centrale-conditions)", lambda x: 0.0 < x < 1.5))
 
 A_I = Parametre(
     "a_I", "a_I", 0.25, "par an, taux de flux",
-    "tab:calibration (indicative) ; M32 ; unité P96",
+    "tab:calibration (indicative, inchangée par M34 ; calibration restante : #318) ; M32 ; "
+    "unité P96",
     ("eq:banque_centrale-taux-neutre",),
     domaine("a_I > 0 (sec:banque_centrale-conditions)", lambda x: x > 0.0))
 

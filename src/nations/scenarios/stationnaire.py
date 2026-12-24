@@ -106,7 +106,7 @@ class EntreesStationnaires:
     tau_F: float  # τ_F, taux de l'impôt des entreprises, fraction de l'assiette
     theta_Tr: float  # θ_Tr, transferts, fraction de la production potentielle
     phi: float  # φ, couverture des intérêts, sans dimension, {0 ; 1}
-    nu_G: float  # ν_G, compte du Trésor visé, multiple des paiements bruts d'un pas
+    nu_G: float  # ν_G, compte du Trésor visé, multiple des paiements dus d'un pas (E8, M36)
     p_0: float  # normalisation du prix, u.m. par u.v.
     pr_0: float  # normalisation de la productivité, u.v. par personne et par pas
     N_pa_0: float  # population active, personnes

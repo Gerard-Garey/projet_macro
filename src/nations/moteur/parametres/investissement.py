@@ -7,11 +7,13 @@ l'a fixé (M28, fiche 6, Q11 : un seul δ pour le volume et la valeur comptable)
 par la vue (N10). L'objet `Cadre` que lit le noyau et l'ADR 0005, point 18, sont inchangés.
 Table complétée au rang 4 de J3-d1 (ADR 0013, annotation du 14/11/2026 (rang 1b de J3-d1),
 point 2 ; P80 ; #67) : δ reçoit l'étiquette de F1 ; t̄u, λ_ti, η_r, ζ, lv*, ν_F. Valeurs
-indicatives égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py`
-(H3.3, égalité tenue par un test ; le script nomme `lv` ce que la table nomme `lv_etoile`).
+égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (H3.3, égalité
+tenue par un test ; le script nomme `lv` ce que la table nomme `lv_etoile`) : ζ est fixée par la
+décision M34 sur sources lues (#55) ; les six autres sont indicatives ou des hypothèses, leur
+calibration restant à faire (#318 ; δ : #164).
 Aucune unité nouvelle : η_r et ζ sont « sans dimension », sur le précédent de β et de a_π, la
 source gardant « par unité de taux réel annuel, sans conversion » (élasticités de niveau, non
-des vitesses). Calibration sur sources : #55, #62.
+des vitesses).
 
 Domaines (`sec:investissement-conditions`), refusés à toute construction de la table, jamais
 écrêtés : 0 < δ < n_a ; t̄u > 0 ; 0 < λ_ti ≤ n_a (vitesse, P65) ; 0 ≤ η_r ≤ 20 ; 0 ≤ ζ ≤ 20

@@ -1,8 +1,8 @@
 """Paramètres du bloc 2, production : λ_v, λ_IN, σ, g_pr, κ.
 
 Contrat : ADR 0012, F1 et F2, et annotation du 13/11/2026, point 3 (P63, P65,
-P70) ; spécification, `sec:production` et `tab:calibration`. Valeurs
-indicatives égales aux valeurs par défaut de `Parametres` de
+P70) ; spécification, `sec:production` et `tab:calibration`. λ_v,
+λ_IN, σ et κ restent sans source lue (#318 ; κ : #164). Valeurs égales aux valeurs par défaut de `Parametres` de
 `outils/etat_stationnaire.py` (P63, égalité tenue par un test) ; valeurs par
 archétype dans `scenarios/` (J3-e). g_pr a sa seule maison ici ; le bloc 3 la
 lit dans cette table, par la vue (point 3.3).
@@ -48,7 +48,8 @@ DBL_MIN = sys.float_info.min
 
 LAMBDA_V = Parametre(
     "lambda_v", "λ_v", 3.0, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65 ; domaine strict P70",
+    "tab:calibration (indicative, inchangée par M34 ; calibration restante : #318) ; unité P65 ; "
+    "domaine strict P70",
     ("eq:production-ventes-anticipees",), vitesse_stricte(_N_A))
 
 LAMBDA_IN = Parametre(

@@ -2,9 +2,10 @@
 
 Contrat : ADR 0012, F1 et F2 ; ADR 0013, annotation du 14/11/2026 (rang 1b de J3-d1),
 point 2 ; spécification, `sec:menages-plan`, `sec:menages-conditions` et `tab:calibration` ;
-fiche `docs/blocs/menages.md`, § 9.2 ; décision M27 ; issue #60. Valeurs indicatives égales
-aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (H3.3, égalité tenue
-par un test). Aucune unité nouvelle. Calibration sur sources : #62.
+fiche `docs/blocs/menages.md`, § 9.2 ; décision M27 ; issue #60. Valeurs fixées
+(ν_H) ou gardées (λ_H) par la décision M34 sur les sources lues que portent leurs déclarations
+(#62), égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (H3.3,
+égalité tenue par un test). Aucune unité nouvelle.
 
 Domaines, refusés à toute construction de la table, jamais écrêtés :
 

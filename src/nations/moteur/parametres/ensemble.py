@@ -22,8 +22,8 @@ conversion unique), sous la forme de Γ^e du moteur, f(g_pr) f(g_N) f(π*). Refu
 (`DefautDeDeclaration`), jamais écrêtage. Au J4, le domaine du levier de cible prend le relais
 (G4).
 
-`PARAMETRES_DE_REFERENCE` porte les tables de référence (valeurs
-indicatives) ; une variation passe par `dataclasses.replace` sur l'ensemble et
+`PARAMETRES_DE_REFERENCE` porte les tables de référence (sources
+portées par chaque déclaration) ; une variation passe par `dataclasses.replace` sur l'ensemble et
 par `nations.moteur.parametres.varier` sur une table, l'une et l'autre
 contrôlées à la construction.
 """
