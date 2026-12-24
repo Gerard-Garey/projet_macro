@@ -128,7 +128,7 @@ Issues à rédiger plus tard : aucune au 24/12/2026 (#295 à #297 créées, P650
 | #177 | Concordance : balise d'un label dans le module de son radical | J4, première branche qui ajoute des équations `eq:observation-…` (P633) | le risque décrit y devient réel ; question du mainteneur avant (balises de `moteur/` qui calculeraient des identités `noyau`) |
 | #179 | CI : identité à l'octet de la sortie du script d'état stationnaire | **ligne 18 bis, `Closes`** (P647) | favorable ; contrôle bloquant en place (`7b27bdb`, `e120356`) |
 | #194, #197, #199, #201, #202 | Refus typés hors du sentier (N1 à N6) | J4, ligne « refus typés » (P316) | ADR 0016 ; avec Q-a, #226, #227 (P418) |
-| #216 | Mots-clés de fermeture dans les messages de commit | **ligne 18 bis, `Closes`** (P598, P640) | faite : point 1 (PR #281, `681a9af`), point 2 (`aadf453`, `9a7dbfc`, `0f9e6d7`) ; phrase de `CLAUDE.md` proposée, commit `claude:` |
+| #216 | Mots-clés de fermeture dans les messages de commit | **ligne 18 bis, `Closes`** (P598, P640) | faite : point 1 (PR #281, `681a9af`), point 2 (`aadf453`, `9a7dbfc`, `0f9e6d7`) ; phrase de `CLAUDE.md` `57e308a` (P651) |
 | #222 | Empreinte d'intégrité des sauvegardes (ADR 0017) | J5 ou J7 (P394) | `etat/` |
 | #223 | Bloc 8 : taux directeur négatif durable ; plancher (P181) | avant J4 (P398) | ↔ #88 (point 2), #81, #248 |
 | #224 | Bloc 9 : priorité de caisse effective | avant J6 (P399) | `macro` pilote ; restitution par #82 |
@@ -140,7 +140,7 @@ Issues à rédiger plus tard : aucune au 24/12/2026 (#295 à #297 créées, P650
 | #247 | ti → 0 quand l'inflation se désancre de π\* | J4, avec #143 ; instruction de `macro` avant | marque maintenue (P526) ; avec #263 |
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avant le J4, avec #223 | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | avant les scénarios du J4 (P498) | ADR 0017 |
-| #254 | Spécification : statut « proposée » de l'encadré des critères J3 | **ligne 18 bis, `Closes`** (P649) | critères en vigueur ; texte au rang 7 |
+| #254 | Spécification : statut « proposée » de l'encadré des critères J3 | **ligne 18 bis, `Closes`** (P649) | critères en vigueur, texte `284bee3` |
 | #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **hors plan** : instruction hors branche, `macro` pilote, `monnaie`, `jeu`, avec #247, #245 et #54 | une correction rouvrirait M27 et M28 ; #263 → #266 |
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que la source est disponible ; avant la revue de version 1 (M39) | P532 ; nber.org répond 403 le 23/12/2026 (504 les 11 et 12/12) ; question au mainteneur (§ 4, points ouverts) ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne, après #263** (P550) | ↔ #80 |
@@ -153,7 +153,7 @@ Issues à rédiger plus tard : aucune au 24/12/2026 (#295 à #297 créées, P650
 | #293 | Critère H1 : premières références, `outils/regenerer_references.py` | **ligne 18 bis, `Closes`** (P647, P648) | tenu ; références écrites (`9e18bac`) |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
 | #296 | Spécification : titre, résumé et introduction de version périmés (État et dette exécuté depuis #132) | **hors plan** (P652) | `documentation`, `needs-triage` ; résultats inchangés |
-| #297 | Coût du noyau seul : deux dépassements du seuil de 0,5 ms en CI, non publiés | **hors plan** (P652) | `needs-triage` ; 0,5022 ms (16/11/2026) et 0,5010 ms (27/11/2026) ; verdict du critère du J2 à relire ; G1 non concerné |
+| #297 | Coût du noyau seul : trois dépassements du seuil de 0,5 ms en CI, non publiés | **hors plan** (P652) | `needs-triage` ; 0,5022 ms (16/11/2026), 0,5010 et 0,5009 ms (27/11/2026, la dernière masquée par une relance ; trouvée par `audit` à la revue finale) ; verdict du critère du J2 à relire ; G1 non concerné |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
@@ -351,7 +351,7 @@ Source : outil de questions de la session, réponses rapportées par elle.
 Sans numéro : la session surveille la PR #294 (réponse « Oui, surveiller »).
 
 **Points ouverts au 24/12/2026, rang 9 de la ligne 18 bis** :
-- **AMD EPYC 7763, proche de deux seuils** : le 24/12, à `3a4f661`, noyau seul 0,4907 ms pour 0,5 ; job « Tests » 14 min 22 s pour 15 min, contrôles du rang 6 compris. Plus hautes valeurs connues : noyau seul 0,5022 ms, en échec le 16/11/2026, et 0,5010 ms le 27/11/2026, processeur non journalisé (#297) ; 14 min 49 s à `5899168`. Un dépassement est publié, sans relance (P631) ; au-delà de 15 min à deux mesures, arrêt et compte rendu (P360, P391) ;
+- **AMD EPYC 7763, proche de deux seuils** : le 24/12, à `3a4f661`, noyau seul 0,4907 ms pour 0,5 ; job « Tests » 14 min 22 s pour 15 min, contrôles du rang 6 compris. Plus hautes valeurs connues : noyau seul 0,5022 ms, en échec le 16/11/2026, 0,5010 et 0,5009 ms le 27/11/2026, processeur non journalisé (#297) ; 14 min 49 s à `5899168`. Un dépassement est publié, sans relance (P631) ; au-delà de 15 min à deux mesures, arrêt et compte rendu (P360, P391) ;
 - **levé** : empreintes des bancs périmées ; la référence à jour est `outils/empreintes_des_bancs_48181f4.json` (`eaa7b5d`), l'ancien fichier `0ce870e` est conservé ;
 - **avant la revue de version 1** :
   - D4, sans réponse : fournir, hors du dépôt public, les deux textes de L. Ball (NBER 4306, 1993 ; *Monetary Policy*, chapitre 5, 1994) que #264 doit relire ; à défaut, clore la version 1 avec la réserve publiée « citations non relues » ;
