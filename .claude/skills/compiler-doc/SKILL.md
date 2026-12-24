@@ -5,7 +5,7 @@ description: Compiler la spécification LaTeX (docs/specification/nations_et_mar
 
 # Compiler la spécification
 
-Le PDF `docs/specification/nations_et_marches.pdf` est **versionné**, et recommité **une seule fois par branche**, avec le dernier commit `docs:` qui touche le `.tex`, sur le poste local comme en session cloud (`docs/specification/CONVENTIONS.md` § 7, ADR 0004). La compilation, elle, se vérifie avant chaque commit du `.tex` : avant le dernier, ne pas commiter le PDF produit (`git restore docs/specification/nations_et_marches.pdf`).
+Le PDF `docs/specification/nations_et_marches.pdf` est **versionné**, et recommité **une seule fois par branche**, avec le dernier commit `docs:` qui touche le `.tex`, sur le poste local comme en session cloud (`docs/specification/CONVENTIONS.md` § 7, ADR 0004). La compilation, elle, se vérifie avant chaque commit du `.tex` : avant le dernier, ne pas commiter le PDF produit ; seule la session principale le rétablit (`git restore docs/specification/nations_et_marches.pdf`), un agent le signale dans son compte rendu.
 
 La procédure (passes, contrôle du journal) est portée par le script `outils/compiler_specification.sh`, que la CI exécute aussi : la skill ne la refait pas à la main.
 

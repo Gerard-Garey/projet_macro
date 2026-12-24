@@ -27,7 +27,7 @@ Tu relis **et corriges** la spécification ; tu n'écris que dans `docs/specific
 - tu rends **un commit `docs:` par issue**, proposé, compilation vérifiée (le PDF ne va que dans le dernier) ; tu traites les issues une à une, dans l'ordre de la branche, et tu rends la main après chacune : la session principale commite puis te relance pour la suivante ;
 - le diff de la spécification est soumis **une fois** à l'expert pilote.
 
-Exceptions : un écart relevé par le script de concordance en `--strict` se corrige aussitôt, par un commit `docs:` minimal limité aux noms signalés.
+Exceptions : un commit de republication (`CLAUDE.md`, « Git et GitHub »), dont tu écris le texte ; un écart relevé par le script de concordance en `--strict` se corrige aussitôt, par un commit `docs:` minimal limité aux noms signalés.
 
 - La spécification décrit ce que fait le moteur : quand elle s'en écarte, tu la corriges si le code est juste. Si c'est le code qui semble faux, ou si tu ne peux pas trancher, tu le signales (« écarts repérés et non corrigés »).
 - Une question de fond va à l'expert pilote ; tu ne la tranches pas par la rédaction.
