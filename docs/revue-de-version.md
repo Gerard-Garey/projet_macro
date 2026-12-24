@@ -2067,3 +2067,95 @@ Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé)
 ## 5. Audit de version
 
 Tête auditée : à noter à l'étape 7.
+
+## 6. Avis reçus à l'étape 6, à reprendre par `docwriter` à l'étape 9
+
+Avis de `macro-approfondi` du 24/12/2026 sur #299, #310 et #316. Numéros de ligne de la spécification à la version `e8fedc1`. Les tableaux de `outils/plage_des_leviers.py` et d'`outils/sondes_publiees.py` se relisent par leur commande.
+
+#### #299, `plage_des_leviers.py`
+
+##### 1. C51 reste la borne de la plage *admissible*, mais ce n'est pas une borne d'existence
+- **Pourquoi elle reste** : les décisions du 19/12/2026 (D-88-2, D-88-3 ; spéc. l. 4318-4320) écartent toute racine hors de C51. La retirer les rouvrirait.
+- **Pourquoi l'en-tête actuel est faux** : sous φ = 1, la fermeture est linéaire en u, donc la racine est unique et C51 n'écarte rien de parasite.
+- **Mesure moteur** (6 000 pas, π* = 10 %, hors C51) : l'arrivée existe et le moteur la rejoint.
+
+| Levier | r̂* moteur | r̂* forme fermée | i_CB |
+|---|---|---|---|
+| θ_G × 0,85 | −6,9916 % | −6,9916 % | 2,31 % |
+| τ_H = 30 % | −7,5507 % | −7,5507 % | 1,69 % |
+
+- **A. À changer avant le commit** : l'en-tête (a) devient « (a) Plage admissible : arrivée existante, acceptée par le résolveur, dans le domaine déclaré C51 ». Corriger de même l'objet (a) de la docstring. Aucun calcul ne change : 32,704 % et × 0,7447 sont déjà dans le tableau des seuils.
+- **Phrase pour la spécification** : « À π* = 10 %, la borne τ_H ≤ 27,931 % (θ_G ≥ × 0,8968) est le domaine déclaré C51, non la fin des états d'arrivée : au-delà, l'arrivée existe, unique, jusqu'à τ_H = 32,704 % (× 0,7447), où la dette publique brute s'annule. »
+
+##### 2. Pas de « plage utile »
+Aucun critère n'est nécessaire pour déclarer la plage et l'ampleur. Un seuil d'usage (domaine de saisie, avertissement) relève du J4, avec `jeu` et le mainteneur. Il faut montrer la convexité.
+
+- **B. À ajouter avant le commit** : un tableau (d) « Arrivée à des points de la plage », avec r̂*, i_CB, dette, I/PIB et motif, aux trois π*. Points : τ_H = 27, 26, 24, 23, 22 et 21 % ; θ_G × 0,90, 0,95, 1,05, 1,10 et 1,15 ; θ_Tr = 1, 2, 3 et 4 %. Libellé : « points d'illustration, sans seuil ». Sans lui, les chiffres de CV-1 n'auraient aucune commande du dépôt (P566).
+- Valeurs que j'obtiens à π* = 2 % :
+
+| τ_H | 24 % | 23 % | 22 % | 21 % |
+|---|---|---|---|---|
+| r̂* | 4,13 % | 8,69 % | 16,68 % | 58,35 % |
+| I/PIB | 10,86 % | 7,55 % | 3,98 % | 0,14 % |
+
+- **Formule à publier et à tester** : r̂* = r̄ − (1/ζ) ln[(x_max − x)/(x_max − x_réf)], où x_max est la borne « aucune racine ». Elle est exacte pour θ_G et θ_Tr, car β n'en dépend pas. Elle est approchée pour τ_H : 4,56 contre 4,13 % à τ_H = 24 %.
+- **Phrase** : « À mi-chemin de la borne haute, le taux réel neutre a monté de ln 2/ζ = 8,66 points pour θ_G et θ_Tr, quelle que soit la cible. »
+- La mi-chemin mesurée donne r̂* = 9,664 % aux trois π* pour θ_G et θ_Tr, et 8,76 à 8,80 % pour τ_H.
+
+##### 3. Laubach : comparer par point de dette
+- **Raison** : à l'arrivée, le déficit vaut n_a γ̄ × dette. Son ratio est donc le ratio de dette divisé par la croissance nominale (× 25 à 2 %), sans information propre.
+- **Source relue** (FEDS 2003-12, texte extrait) :
+  - 20 à 40 pb par point de déficit projeté, 25 en valeur typique ;
+  - 4 à 5 pb par point de dette ;
+  - section 3 : l'écart entre les deux coefficients dépend de la persistance des déficits ; le rapport serait de (1 + g)/g = 13,5 pour un déficit permanent, à 8 % de croissance nominale.
+- Les 3 à 4 pb de la version publiée (2009) viennent du résumé seul, selon la fiche CV-1. Je ne les ai pas relus.
+- **C. Avant le commit** : retirer la colonne « pb par point de déficit », garder la colonne « déficit », et adapter les tests s'ils la lisent.
+- **Phrase** : « À π* = 2 %, r̂* bouge de 17 à 22 points de base par point de PIB de dette, contre 3 à 5 chez Laubach, soit environ 3 à 7 fois plus. Les objets diffèrent : ici, rapport de deux réponses d'arrivée, la dette n'étant pas la cause du taux ; là, taux longs américains à terme et dette projetée. Par point de déficit, l'écart serait plus grand encore ; il n'est pas retenu, le déficit d'arrivée n'étant que la dette multipliée par la croissance nominale. »
+- La dernière phrase est nécessaire : sans elle, on ne publierait que la comparaison la plus favorable. Elle remplace le « dix fois » de CV-1.
+
+##### 4. Canal de la dette : oui, l'ajouter avant le commit
+- **D.** Tableau (e), en points de PIB annuel : ΔD_c = ΔV_H − Δ(L − D_F) + ΔE_Bk. Champs du résolveur : `D_H`, `L`, `D_F`, `E_Bk`, `D_c`. Attention au signe **plus** d'E_Bk.
+- Tests : identité à 1e-10 près (résidu mesuré ≤ 7e-15) et part du crédit net.
+- Valeurs à π* = 2 % :
+
+| Pas | ΔV_H | −Δ(L − D_F) | ΔE_Bk | ΔD_c | part du crédit net |
+|---|---|---|---|---|---|
+| τ_H − 1 point | +3,48 | +13,80 | −2,07 | +15,21 | 91 % |
+| θ_G + 1 point | +2,80 | +15,55 | −2,33 | +16,02 | 97 % |
+
+- **Les 91 % ne valent que pour τ_H et θ_Tr à π* = 2 %.** Pour ces deux leviers, la part est de 96 % à π* = 0 et de 76 % à 10 %. Pour θ_G, elle est de 101, 97 et 84 %.
+- **Phrase, l. 3645 et 3809** (remplace « que l'impôt déplace par le revenu disponible ») : « ce sont les normes de stock du secteur privé qui fixent la dette. Un choix budgétaire durable la déplace surtout par le crédit net des entreprises : le taux réel neutre monte, le capital visé et le crédit baissent, et la dette publique prend leur place dans les actifs qui font face aux dépôts des ménages. Pour un point de barème à π* = 2 %, 91 % du mouvement passe par ce canal et 23 % par la richesse des ménages, les fonds propres de la banque en retranchant 14 %. »
+
+##### 5. Existence n'est pas arrivée atteinte : texte seul
+- **Mesures** (14 trajectoires, 6 000 pas, script hors dépôt `/tmp/claude-0/s/161068361388/scratchpad/mot.py`), aucun arrêt :
+  - r̂* est à moins de 0,03 point de l'arrivée à τ_H = 23, 22, 27 et 27,7 %, et à θ_G × 0,90, 1,10 et 1,15 ;
+  - près de la borne, il en est encore loin après 500 ans : 42,6 contre 58,3 % à τ_H = 21 %, 43,3 contre 54,4 % à θ_Tr = 4 % ;
+  - au tour 120, à τ_H = 22 %, r̂* vaut 7,2 % et l'inflation 4,4 %.
+- **Phrase** : « Ces plages disent qu'un état d'arrivée existe, non que le moteur l'atteint ni en combien de tours. L'arrivée n'est vérifiée par une commande du dépôt que pour θ_G de −5 à +5 % (tab. verdict-88), en 25 demi-vies ; plus près de la borne, elle est plus lente. Hors de la plage, le moteur ne s'arrête pas (issue #321). »
+- Ne pas publier mes chiffres : ils n'ont pas de commande du dépôt. À verser à #317 et #321.
+
+#### #310, `sondes_publiees.py` : committable tel quel
+Tout se règle dans le texte. Règle commune : garder la mesure datée et ajouter la valeur en vigueur avec la commande.
+
+- **l. 799** : garder 2,4·10⁴ (commit `6abbba8`) et ajouter « 1,1·10⁴ au moteur en vigueur (S^CB = 3,08·10⁻¹⁷ u.m., même seuil) ». Le verdict ne change pas.
+- **l. 839** : remplacer « 180 000 instances » par « 397 440 instances (392 196 au moteur en vigueur, trois configurations s'arrêtant avant le pas 120) ; le premier décompte publié, 180 000, n'avait pas de composition décrite ».
+- **l. 2596** : l'énoncé est trop large. Écrire : « même un refus total pendant 120 pas n'active aucune **des deux bornes surveillées** ; le dividende de la banque, non surveillé, est nul quelques pas à la levée du refus (pas 120 à 128, 131 et 133 à π* = 0, 2 et 10 %) ». La non-probance reste établie.
+- **l. 4725** : ne pas remplacer 5/6 par 4/6. J'ai rejoué `e9.py` à π* = 10 % : avec l'état initial de `cb5232e`, θ_Tr = 0,4 s'arrête au pas 8 ; avec l'état présent, non. Le 5/6 daté est donc exact. Ajouter : « 4 sur 6 depuis `0e5f1ff` (#233), qui n'a changé que les derniers bits de l'état initial ; 6 sur 6 au moteur en vigueur : le décompte dépend de l'arrondi, non l'existence de l'arrêt ». Même traitement pour 7·10⁻¹⁸ (6,1·10⁻¹⁸ aujourd'hui).
+- **l. 4727** : dater, « les seuls connus au 30/11/2026 ; sous la forme antérieure recomposée sur le moteur en vigueur, l'arrêt survient aussi à π* = 10 % (pas 19 sous le placement raté de 95 %, pas 21 sous θ_Tr = 0,1 et ς_B = 1) et au pas 18, non 26, sous la dépense divisée par deux à 2 % ». M36 en sort renforcée.
+- **Forme A** : hypothèse acceptable, la docstring la déclare et les deux valeurs concordent (3,297·10⁻¹⁴ et 6,239·10⁻¹⁴). À la l. 4696, remplacer « grandeur non précisée par la sonde » par « écart relatif maximal des champs flottants de l'état, identifié par concordance des deux valeurs ». Le verdict « non identique au bit » n'en dépend pas.
+
+#### #316
+- **`RESERVE_DE_CALIBRATION`** : l'ajout de β convient. β est dans mon bloc, il entre dans 1/(λ_e λ_w β (1 + π*)), et seule la pente λ_w β = 0,36 est sourcée. a_π et a_I sont bien « indicatives » dans `tab:calibration`. Le renvoi à `monnaie` n'est pas nécessaire.
+- **Renvoi #318** : oui, l'aligner, dans un petit commit `code:` ; il ne bloque ni #299 ni #310. Les en-têtes de `travail.py` et `prix.py` sont déjà corrigés (`fddd057`). Restent :
+  - les chaînes `source` de λ_IN, σ, κ, β, U^eq, λ_μ, ψ_ξ, δ, t̄u, λ_ti, η_r, lv*, ν_F et τ_H ; ajouter #164 pour δ et κ ;
+  - la l. 13 de `finances_publiques.py`, « Valeurs indicatives ».
+- **`etat_stationnaire.py`, l. 262 et 1342** : oui, « paiements dus d'un pas (E8, M36) » et « paiements dus du pas ». Les valeurs sont inchangées, les parts non payées étant nulles sur le sentier, mais deux lignes imprimées changent. `outils/empreintes_publiees.py` ne cite pas ce script.
+- **m-37** : libellé unique, « fréquence non écrite par la source, lue comme annuelle (hypothèse) ».
+  - **Appui** : `calibration.md` l. 1845, lecture du texte en images. Je n'ai pas pu relire la source (HTTP 403).
+  - **Où** : `travail.py` l. 54 et `etat_stationnaire.py` l. 289 ensemble (vérifier `test_travail.py:144`) ; spéc. l. 1535 et 3925 ; `travail.md` F16, où « Annuel » est faux.
+  - λ_w n'en dépend pas : il est calé sur la pente de Tagliati.
+
+#### Pour le mainteneur
+**Rien ne bloque les commits.** À signaler, sans urgence :
+1. **C51 au J4** : garder ou non cette borne comme limite des leviers sous φ = 1, où elle n'écarte aucune racine parasite. À joindre à #317.
+2. **Domaine de saisie ou avertissement** près de la borne haute : au J4, avec `jeu`.
