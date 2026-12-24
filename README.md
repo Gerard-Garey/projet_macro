@@ -11,8 +11,8 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 | Chemin | Rôle |
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur) |
-| `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; relevé du coût du noyau dans les journaux de la CI ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
+| `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) ; `tests/references/` : références de non-régression (critère H1) et sortie de référence du script d'état stationnaire, écrites sur visa du mainteneur, par la session principale seulement |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; contrôle des mots-clés de fermeture dans les messages de commit et le titre de PR ; relevé du coût du noyau et du socle complet dans les journaux de la CI ; calcul, comparaison et écriture des références de non-régression ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -134,18 +134,46 @@ uv run python outils/mesures_publiees_241_252.py [--groupe a|b]
 
 Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé, ou exception non typée, trace sur la sortie d'erreur) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
 
-Relevé du coût du noyau seul dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, date, commit, image, processeur (« non journalisé » si le journal ne le porte pas), coût et ses cinq répétitions par exécution, puis minimum, médiane, maximum et rapport max / min, sur l'ensemble, par image et par processeur (médiane d'une classe de processeur à partir de trois exécutions) ; refus (code 2) d'un journal incomplet ou ambigu, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issues #105 et #110. Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
+Relevé du coût du noyau seul (C) et du socle complet, état initial compris (CT, critère G1), dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, date, commit, image, processeur (« non journalisé » si le journal ne le porte pas), C et CT avec leurs cinq répétitions par exécution, puis, pour chacun, minimum, médiane, maximum et rapport max / min, sur l'ensemble, par image et par processeur (médiane d'une classe de processeur à partir de trois exécutions) ; enfin max CT × 1,60 en regard de 52/12 ms, sans verdict ; refus (code 2) d'un journal incomplet ou ambigu, d'un coût qui n'est pas le minimum de ses cinq répétitions, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issues #105, #110 et #292. Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
 ```bash
 uv run python outils/releve_cout_ci.py <journaux…> [--commit SHA] [--json]
 ```
 
-Empreintes SHA-256 des trajectoires de huit bancs (socle complet, avec et sans choc ; P87 ; J3-d1 ; essai pur), aux trois π\*, sur 720 pas : un événement par clôture de phase et par fin de pas, encodage documenté dans le script ; `--racine` exécute un autre arbre (version « avant » extraite avec `src/`, `tests/` et `outils/` : `git archive <sha> src tests outils | tar -x -C DOSSIER`) ; `--exclure-variables` retire des variables du pas ajoutées et déclarées de la sous-empreinte `variables`, pour juger le critère de P187 contre une référence mesurée sans exclusion, où ces variables doivent être absentes ; code de sortie 0 identique, 1 écart de trajectoire, arrêt du moteur ou absence non établie d'une variable exclue, 2 refus (module ou bloc manquant, bloc non conforme ; variable exclue inconnue ou présente dans la référence, référence mesurée avec exclusion), 3 trajectoires identiques mais grandeurs d'ouverture différentes (écart à déclarer, P186, P189) ; avec `--exclure-variables`, les codes 0 et 3 valent critère de P187 tenu ; référence de la branche « forme du code » : `outils/empreintes_des_bancs_59e1c1b.json` (#144, P173, P184), à comparer depuis #150 (point 1) avec `--exclure-variables iB_BH iB_BBk iB_BCB` (P187) :
+Références de non-régression du critère H1 (issue #293) : 4 665 valeurs du banc du test zéro (états aux pas 0, 120 et 720 pour π\* = 0, 2 et 10 % ; moyennes de B1 à B26 par bloc de 60 pas, graine 0, puis graines 1 à 10 depuis l'état perturbé de F2), comparées à `tests/references/test_zero.json` au seuil de 10⁻¹⁰, ou par nullité exacte pour les zéros par règle, jamais au bit : la comparaison vaut sur toute machine. La batterie `tests/invariants` la fait à chaque exécution (`test_references.py`) ; un échec nomme les grandeurs et signale un changement de résultat, à expliquer et à viser. Classes, échelles et limites : spécification, « Critère H1 (J3), verdict » :
+
+```bash
+uv run python outils/regenerer_references.py [--sortie FICHIER]                          # calcule, publie l'empreinte et les gardes
+uv run python outils/regenerer_references.py --comparer tests/references/test_zero.json  # calcule et compare
+uv run python outils/regenerer_references.py --publier                                   # étape de la CI au lancement manuel
+uv run python outils/regenerer_references.py --journaux <journaux…> [--extraire REPERTOIRE]
+uv run python outils/regenerer_references.py --ecrire-reference JOURNAL                  # ÉCRIT tests/references/
+```
+
+`--journaux` relève une campagne de dix exécutions dans les journaux bruts du job « Tests ». `--ecrire-reference`, réservée à la session principale après visa du mainteneur, écrit ensemble les deux fichiers de `tests/references/` depuis le journal d'une exécution de la plateforme de référence. Codes de sortie : 0 ; 1 critère non tenu, garde qui refuse, calcul en échec ou sortie du script différente ; 2 entrée refusée, écriture en échec ou campagne qui ne compte pas dix exécutions retenues. Les tests sont dans `tests/unitaires/test_regenerer_references.py`.
+
+Contrôle à l'octet de la sortie du script d'état stationnaire (issue #179) : sa sortie standard, sans argument, doit être identique à `tests/references/etat_stationnaire.txt`, avec le code 0 ; une sortie vide est refusée. Il voit un calcul réordonné sans effet mesurable, que la comparaison au seuil des références ne voit pas. C'est une étape bloquante de la CI (travail « Tests »), pas une batterie : il ne vaut que sur la plateforme de référence :
+
+```bash
+uv run python outils/regenerer_references.py --controler-script
+```
+
+Codes de sortie : 0 identique, 1 différente (processeur, image, empreintes et premières lignes différentes publiés), 2 référence absente ou illisible. Un échec sans changement d'`outils/etat_stationnaire.py`, de `src/`, d'`uv.lock` ni de `.python-version` est un fait de plateforme (ADR 0003, point 4) : compte rendu au mainteneur, pas de régénération.
+
+Empreintes SHA-256 des trajectoires de huit bancs (socle complet, avec et sans choc ; P87 ; J3-d1 ; essai pur), aux trois π\*, sur 720 pas : un événement par clôture de phase et par fin de pas, encodage documenté dans le script ; `--racine` exécute un autre arbre (version « avant » extraite avec `src/`, `tests/` et `outils/` : `git archive <sha> src tests outils | tar -x -C DOSSIER`) ; `--exclure-variables` retire des variables du pas ajoutées et déclarées de la sous-empreinte `variables`, pour juger le critère de P187 contre une référence mesurée sans exclusion, où ces variables doivent être absentes ; code de sortie 0 identique, 1 écart de trajectoire, arrêt du moteur ou absence non établie d'une variable exclue, 2 refus (module ou bloc manquant, bloc non conforme ; variable exclue inconnue ou présente dans la référence, référence mesurée avec exclusion), 3 trajectoires identiques mais grandeurs d'ouverture différentes (écart à déclarer, P186, P189) ; avec `--exclure-variables`, les codes 0 et 3 valent critère de P187 tenu ; référence à jour : `outils/empreintes_des_bancs_48181f4.json` (#293), à comparer sur une même machine seulement, les empreintes dépendant du jeu d'instructions du processeur ; les autres fichiers `outils/empreintes_des_bancs_*.json` sont historiques, dont `outils/empreintes_des_bancs_59e1c1b.json`, référence de la branche « forme du code » (#144, P173, P184), comparée depuis #150 (point 1) avec `--exclure-variables iB_BH iB_BBk iB_BCB` (P187) et dont les trajectoires actuelles s'écartent (code 1) :
 
 ```bash
 uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--bancs NOMS] [--pas N] [--ecrire FICHIER] [--comparer FICHIER] [--exclure-variables NOMS]
-uv run python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_59e1c1b.json --exclure-variables iB_BH iB_BBk iB_BCB
+uv run python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_48181f4.json
 ```
+
+Mots-clés de fermeture d'issue hors du corps de la PR (`CLAUDE.md`, « Git et GitHub ») : lit tous les messages de commit d'un intervalle git, fusions comprises, et en option le titre de la PR ; signale chaque mot-clé de fermeture suivi d'un renvoi d'issue, emphase Markdown comprise ; le corps de la PR n'est pas contrôlé, les fermetures y sont voulues ; bibliothèque standard seulement ; issue #216, hors des batteries :
+
+```bash
+uv run python outils/mots_cles_de_fermeture.py origin/main..HEAD [--titre="titre de la PR"]
+```
+
+Codes de sortie : 0 rien trouvé, 1 au moins un passage (commit ou titre, ligne, passage), 2 contrôle impossible (intervalle mal formé, inconnu ou sans commit, historique superficiel, git absent). Les tests sont dans `tests/unitaires/test_mots_cles_de_fermeture.py`.
 
 Compilation de la spécification (XeLaTeX ; MiKTeX sur le poste local, TeX Live en session cloud et en CI) :
 
@@ -156,7 +184,7 @@ bash outils/compiler_specification.sh             # passes XeLaTeX et contrôle 
 
 Le PDF est versionné et commité avec le `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
 
-La CI (`.github/workflows/ci.yml`) exécute à chaque PR et à chaque push sur `main` : contrôles du dépôt, tests, concordance stricte, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003).
+La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-latest`, plateforme de référence des résultats (ADR 0003). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon. Le travail « Tests » contrôle aussi, même après un test en échec, que la sortie du script d'état stationnaire est identique à l'octet à sa référence ; au lancement manuel, il publie en plus au journal les valeurs du critère H1 et cette sortie (`--publier`).
 
 ## Façon de travailler
 

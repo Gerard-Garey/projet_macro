@@ -1,10 +1,12 @@
-"""Tests du relevé du coût du noyau seul dans les journaux de la CI (#105, #110).
+"""Tests du relevé des coûts C et CT dans les journaux de la CI (#105, #110, #292).
 
 Les journaux sont synthétiques et minimaux : les seules lignes que le script
-lit (checkout, image, processeur, C), avec l'horodatage de GitHub Actions en tête.
+lit (checkout, image, processeur, C, CT), avec l'horodatage de GitHub Actions en tête.
 """
 
+import importlib.util
 import json
+from pathlib import Path
 
 import pytest
 
@@ -13,7 +15,8 @@ AUTRE_SHA = "156564b" + "0" * 33
 H = "2026-10-15T05:54:20.7841312Z "
 
 
-def journal(c=None, reps=None, image="20261012.334.1", sha=SHA, fetch_seul=False, processeur=None):
+def journal(c=None, reps=None, image="20261012.334.1", sha=SHA, fetch_seul=False, processeur=None,
+            ct=0.5):
     """Texte d'un journal fabriqué ; `None` omet la ligne correspondante."""
     lignes = [f"{H}##[group]Run actions/checkout@v4"]
     if sha is not None:
@@ -36,7 +39,19 @@ def journal(c=None, reps=None, image="20261012.334.1", sha=SHA, fetch_seul=False
         texte_reps = ", ".join(f"{r:.4f}" for r in reps)
         lignes.append(f"{H}  C = {c:.4f} ms par pas (répétitions : {texte_reps})")
         lignes.append(f"{H}  seuil 0.5 ms : marge 0.1 ms, rapport seuil / C = 1.38")
+    if ct is not None:
+        lignes.append(f"{H}Coût du socle complet (critère G1, #292), état initial compris")
+        lignes.append(ligne_ct(ct, [ct + 0.01, ct, ct + 0.005, ct + 0.006, ct + 0.007]))
+        # Part d'un bloc : ligne voisine, « par pas » sans « mensuel », qui ne doit pas être lue.
+        lignes.append(f"{H}  prix : 0.0042 ms par pas (répétitions : 0.0044, 0.0042 ; 1 appels par pas)")
     return "\n".join(lignes) + "\n"
+
+
+def ligne_ct(ct, reps):
+    """Ligne publiée par `test_budget_par_pays_semaine`."""
+    texte_reps = ", ".join(f"{r:.4f}" for r in reps)
+    return (f"{H}  {ct:.4f} ms par pas mensuel (répétitions : {texte_reps}) ; {ct * 12 / 52:.4f} ms par "
+            "pays-semaine (budget 1 ms) ; seuil 52/12 = 4.3333 ms par pas, sans marge")
 
 
 def ecrire(dossier, nom, contenu):
@@ -92,7 +107,7 @@ def test_statistiques(releve_cout, tmp_path):
     assert resultat["par_image"]["ubuntu24 B"]["mediane_ms"] == pytest.approx(0.42)
 
 
-@pytest.mark.parametrize("champs", [{"c": None}, {"image": None}])
+@pytest.mark.parametrize("champs", [{"c": None}, {"image": None}, {"ct": None}])
 def test_refus_d_un_journal_incomplet(releve_cout, tmp_path, champs, capsys):
     ecrire(tmp_path, "run_1.txt", journal(0.3))
     ecrire(tmp_path, "run_2.txt", journal(**({"c": 0.3} | champs)))
@@ -102,21 +117,37 @@ def test_refus_d_un_journal_incomplet(releve_cout, tmp_path, champs, capsys):
     assert "run_2.txt" in capsys.readouterr().err
 
 
-def test_refus_de_c_qui_n_est_pas_la_meilleure_repetition(releve_cout, tmp_path):
-    chemin = ecrire(tmp_path, "run_1.txt", journal(0.3, [0.31, 0.29, 0.32, 0.33, 0.34]))
-    with pytest.raises(releve_cout.JournalRefuse, match="minimum"):
+# Coût publié au-dessus, puis au-dessous du minimum de ses répétitions (0.30).
+@pytest.mark.parametrize("cout", [0.31, 0.29], ids=["au_dessus", "au_dessous"])
+@pytest.mark.parametrize("nom", ["C", "CT"])
+def test_refus_d_un_cout_qui_n_est_pas_la_meilleure_repetition(releve_cout, tmp_path, nom, cout):
+    reps = [0.31, 0.30, 0.32, 0.33, 0.34]
+    texte = journal(cout, reps) if nom == "C" else journal(0.3, ct=None) + ligne_ct(cout, reps) + "\n"
+    chemin = ecrire(tmp_path, "run_1.txt", texte)
+    with pytest.raises(releve_cout.JournalRefuse, match=f": {nom} = {cout:.4f} n'est pas le minimum"):
+        releve_cout.lire_journal(chemin)
+
+
+@pytest.mark.parametrize("nb", [1, 4, 6])
+@pytest.mark.parametrize("nom", ["C", "CT"])
+def test_refus_d_un_autre_nombre_de_repetitions(releve_cout, tmp_path, nom, nb):
+    reps = [0.30] * nb
+    texte = journal(0.3, reps) if nom == "C" else journal(0.3, ct=None) + ligne_ct(0.3, reps) + "\n"
+    chemin = ecrire(tmp_path, "run_1.txt", texte)
+    with pytest.raises(releve_cout.JournalRefuse, match=f": {nom} donné avec {nb} répétitions au lieu de 5"):
         releve_cout.lire_journal(chemin)
 
 
 @pytest.mark.parametrize(
     "ajout, motif",
     [
-        (f"{H}  C = 0.3000 ms par pas (répétitions : 0.3000)\n", "lignes C"),
+        (f"{H}  C = 0.3000 ms par pas (répétitions : 0.3000)\n", "2 lignes C,"),
+        (ligne_ct(0.5, [0.5]) + "\n", "2 lignes CT,"),
         (f"{H}ImageOS=ubuntu24 ImageVersion=20261004.327.1\n", "plusieurs images"),
         # Ligne d'image répétée à l'identique : refusée comme une ligne C répétée (docstring du script).
         (f"{H}ImageOS=ubuntu24 ImageVersion=20261012.334.1\n", "plusieurs images"),
     ],
-    ids=["deux_lignes_C", "deux_images", "deux_images_identiques"],
+    ids=["deux_lignes_C", "deux_lignes_CT", "deux_images", "deux_images_identiques"],
 )
 def test_refus_d_un_journal_ambigu(releve_cout, tmp_path, ajout, motif):
     chemin = ecrire(tmp_path, "run_1.txt", journal(0.3) + ajout)
@@ -262,3 +293,80 @@ def test_statistiques_par_processeur(releve_cout, tmp_path, capsys):
     assert f"| processeur {XEON} | 2 | 0.3200 | — | 0.3400 | 1.06 |" in lignes
     assert "| processeur non journalisé | 1 | 0.4000 | — | 0.4000 | 1.00 |" in lignes
     assert any(f"| 2026-10-15T05:54:20Z | 2e643a2 | ubuntu24 20261012.334.1 | {EPYC} |" in l for l in lignes)
+
+
+def test_cout_du_socle_complet_lu(releve_cout, tmp_path):
+    reps = [0.5717, 0.5737, 0.5678, 0.5705, 0.5720]
+    texte = journal(0.48, ct=None)
+    r = releve_cout.lire_journal(ecrire(tmp_path, "run_1.txt", texte + ligne_ct(0.5678, reps) + "\n"))
+    assert (r.ct_ms, r.ct_repetitions_ms) == (0.5678, tuple(reps))
+    assert r.c_ms == 0.48
+    # Libellé antérieur à #292 : même ligne, autre fin.
+    ancienne = ligne_ct(0.5678, reps).split(" ; seuil")[0] + " ; budget du socle complet 2.708 ms par pas\n"
+    assert releve_cout.lire_journal(ecrire(tmp_path, "run_2.txt", texte + ancienne)).ct_ms == 0.5678
+
+
+def test_refus_sans_socle_complet_nomme_la_ligne(releve_cout, tmp_path, capsys):
+    ecrire(tmp_path, "run_1.txt", journal(0.3, ct=None))
+    assert releve_cout.main([str(tmp_path)]) == 2
+    erreur = capsys.readouterr().err
+    assert "run_1.txt" in erreur and "ms par pas mensuel (répétitions : …)" in erreur
+
+
+def test_ligne_complete_du_tableau_par_execution(releve_cout, tmp_path, capsys):
+    # Coûts et répétitions de C et de CT tous différents : une colonne prise pour l'autre se verrait.
+    texte = journal(0.31, [0.35, 0.34, 0.31, 0.33, 0.32], processeur=EPYC, ct=None)
+    texte += ligne_ct(0.51, [0.52, 0.51, 0.55, 0.54, 0.53]) + "\n"
+    ecrire(tmp_path, "run_7.txt", texte)
+    assert releve_cout.main([str(tmp_path)]) == 0
+    assert (
+        f"| 7 | 2026-10-15T05:54:20Z | 2e643a2 | ubuntu24 20261012.334.1 | {EPYC} "
+        "| 0.3100 | 0.3500, 0.3400, 0.3100, 0.3300, 0.3200 "
+        "| 0.5100 | 0.5200, 0.5100, 0.5500, 0.5400, 0.5300 |"
+    ) in capsys.readouterr().out.splitlines()
+
+
+def test_statistiques_du_socle_complet(releve_cout, tmp_path, capsys):
+    # C constant : une statistique de CT calculée sur C se verrait.
+    series = [(0.56, "A", EPYC), (0.55, "A", EPYC), (0.58, "B", EPYC), (0.38, "B", XEON), (0.40, "B", XEON)]
+    for run, (ct, image, processeur) in enumerate(series, start=1):
+        ecrire(tmp_path, f"run_{run}.txt", journal(0.3, ct=ct, image=image, processeur=processeur))
+    assert releve_cout.main([str(tmp_path), "--json"]) == 0
+    resultat = json.loads(capsys.readouterr().out)
+    socle = resultat["socle_complet"]
+    ens = socle["ensemble"]
+    assert (ens["n"], ens["minimum_ms"], ens["mediane_ms"], ens["maximum_ms"]) == (5, 0.38, 0.55, 0.58)
+    assert ens["rapport_max_min"] == pytest.approx(0.58 / 0.38)
+    assert [s["maximum_ms"] for s in socle["par_image"].values()] == [0.56, 0.58]
+    assert [s["mediane_ms"] for s in socle["par_processeur"].values()] == [0.56, None]
+    assert socle["maximum_avec_marge_ms"] == pytest.approx(0.58 * 1.60)
+    assert socle["budget_ms"] == pytest.approx(4.3333, abs=5e-5)
+    assert resultat["ensemble"]["maximum_ms"] == 0.3
+
+    assert releve_cout.main([str(tmp_path)]) == 0
+    texte = capsys.readouterr().out
+    assert f"| processeur {XEON} | 2 | 0.3800 | — | 0.4000 | 1.05 |" in texte.splitlines()
+    assert "max CT × 1.60 = 0.9280 ms par pas, en regard de 52/12 = 4.3333 ms" in texte
+
+
+@pytest.fixture(scope="module")
+def budget():
+    """Module `tests/invariants/test_budget.py`, chargé par son chemin."""
+    chemin = Path(__file__).resolve().parents[1] / "invariants" / "test_budget.py"
+    spec = importlib.util.spec_from_file_location("test_budget_du_releve", chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_nombre_de_repetitions_egal_a_celui_du_test_du_budget(releve_cout, budget):
+    """Le nombre est écrit dans le script et dans `tests/invariants/test_budget.py`, qui publie les
+    lignes : s'ils divergeaient, le relevé refuserait tout journal."""
+    assert releve_cout.NB_REPETITIONS == budget.REPETITIONS_DU_COUT
+
+
+def test_budget_du_socle_egal_au_seuil_du_test_du_budget(releve_cout, budget):
+    """52/12 semaines par pas, écrit des deux côtés : le relevé compare au seuil que la CI contrôle."""
+    assert releve_cout.BUDGET_CT_MS_PAR_PAS == budget.SEUIL_DU_SOCLE_MS_PAR_PAS
+    assert releve_cout.BUDGET_CT_MS_PAR_PAS == (
+        budget.BUDGET_MS_PAR_PAYS_SEMAINE * budget.SEMAINES_PAR_PAS)

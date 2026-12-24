@@ -109,6 +109,13 @@ Le critère F2 (J3) de `tab:criteres-j3` (attraction ; issue #235) demande dix t
 28. **« Aucune préparation cachée » (ADR 0002, point 6 ; ADR 0015) se lit ainsi :**
     1. `etat_initial` ne perturbe jamais. L'état résolu reste le seul état appelé « état initial résolu » ou « état stationnaire résolu ».
     2. Un état perturbé n'est pas une référence. A1, A2, B1 à B26, F1, le critère S1 (J3) et les références de non-régression partent de l'état résolu. Les bandes de F2 restent centrées sur les valeurs résolues.
+
+       *Annotation du 23/12/2026 (P641, décision du mainteneur ; issue #293 ; ADR 0019 précisé, non remplacé).* Ce point contredisait la ligne H1 de `tab:criteres-j3`, écrite le 15/10/2026 (#107, D11), qui met les moyennes de B1 à B26 des graines de F2 dans les références de non-régression. Le mainteneur a retenu de les inclure, à part. La phrase « les références de non-régression partent de l'état résolu » se lit désormais ainsi :
+       - **inchangé** : A1, A2, B1 à B26, F1, le critère S1 (J3), les états de référence (état initial, pas 120 et 720) et les moyennes de la graine 0 partent de l'état résolu ; les bandes de F2 restent centrées sur les valeurs résolues ; un état perturbé n'est ni un état initial de référence, ni le centre d'une bande ;
+       - **ajouté** : les moyennes de B1 à B26 des trajectoires des graines 1 à 10 de F2 (J3) sont aussi des valeurs de non-régression, dans une partie distincte des références, étiquetée « état perturbé », qui porte la graine, les amplitudes, le domaine de tirage et le commit (point 28.4). Elles servent à repérer un changement de résultat, jamais à juger une bande ;
+       - **conséquence** : changer la dérivation du tirage ou une clé (point 6), ou une amplitude, change aussi cette partie des références, sous le même visa du mainteneur.
+
+       Option écartée : la graine 0 seule. Une trajectoire sans choc partie de l'état résolu y reste (A2) et exerce peu les mécanismes d'ajustement.
     3. La perturbation est recalculable par un tiers à partir de quatre éléments publiés : l'état résolu, la graine, les amplitudes et la dérivation. C'est une transformation déclarée, non une préparation.
     4. Toute publication issue d'un état perturbé cite la graine, les amplitudes, le domaine de tirage et le commit (`docs/exigences.md`, « Un rapport de scénario indique… »).
     5. Le vocabulaire : **état initial perturbé**, jamais « état initial » seul ni « état préparé ».
@@ -117,6 +124,8 @@ Le critère F2 (J3) de `tab:criteres-j3` (attraction ; issue #235) demande dix t
 
 29. **Deux appels identiques rendent deux états identiques au bit**, quels que soient le processus, `PYTHONHASHSEED`, l'ordre des appels et les autres pays (mesuré dans un même processus ; le test du point 33 l'étend à deux processus).
 30. **Aucun résultat existant ne change.** La fonction n'est appelée par aucun chemin existant : empreintes des bancs, sortie d'`outils/etat_stationnaire.py`, verdicts du test zéro et de F1 identiques.
+
+    *Annotation du 23/12/2026 (P641 ; issue #293 ; ADR 0019 précisé, non remplacé).* `outils/regenerer_references.py`, créé par `6c53870`, est le seul script d'`outils/` admis à importer `scenarios.perturbation` : il calcule la partie « état perturbé » des références de non-régression (annotation du point 28.2). L'exemption est nommée dans `test_aucun_module_existant_n_appelle_la_perturbation` (`3b43379`) ; tout autre module de `src/` ou d'`outils/` qui l'importerait fait encore échouer ce test. Aucun résultat existant ne change.
 31. **Reprise.** Un état perturbé est un `EtatPays` ordinaire : `VERSION_SCHEMA` reste à 5, aucune marque ne s'ajoute au schéma, et la sauvegarde puis la reprise le rendent à l'identique. Aucun état de générateur n'est à sauvegarder.
 32. **Budget.** La perturbation a lieu une fois par scénario, hors d'`executer_pas`. Coût du prototype : 26,8 µs par appel, dont 0,65 µs par tirage (20 000 appels, conteneur de la session ; mesure indicative, hors plateforme de référence).
 

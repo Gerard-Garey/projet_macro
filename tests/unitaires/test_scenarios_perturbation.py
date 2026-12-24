@@ -349,10 +349,16 @@ def test_structure_du_module():
         assert not any("perturbation" in n for n in noms), fichier
 
 
+# Seul script admis à l'importer : la partie « état perturbé » des références de non-régression
+# (#293 ; ADR 0019, annotation du 23/12/2026, P641).
+SCRIPT_DES_REFERENCES = RACINE / "outils" / "regenerer_references.py"
+
+
 def test_aucun_module_existant_n_appelle_la_perturbation():
-    """Point 30 : aucun chemin existant de `src/` ni d'`outils/` ne l'importe."""
+    """Point 30 : aucun chemin existant de `src/` ni d'`outils/` ne l'importe, hors du script des
+    références."""
     for chemin in sorted([*NATIONS.rglob("*.py"), *(RACINE / "outils").rglob("*.py")]):
-        if chemin == MODULE:
+        if chemin in (MODULE, SCRIPT_DES_REFERENCES):
             continue
         _, noms = _importes(chemin)
         assert not any("perturbation" in n for n in noms), chemin

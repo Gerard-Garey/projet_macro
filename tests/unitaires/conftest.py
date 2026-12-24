@@ -78,3 +78,14 @@ def linearisation():
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="session")
+def fermeture():
+    """Module `outils/mots_cles_de_fermeture.py`, chargé par son chemin."""
+    chemin = RACINE / "outils" / "mots_cles_de_fermeture.py"
+    spec = importlib.util.spec_from_file_location("mots_cles_de_fermeture", chemin)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module

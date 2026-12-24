@@ -38,6 +38,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          # Historique complet sur une PR, pour le contrôle des mots-clés de
+          # fermeture ; un seul commit ailleurs.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - name: Réglages Claude Code valides
         run: |
           set -euo pipefail
@@ -79,6 +82,23 @@ jobs:
             echo "::error::fichier sensible versionné (voir la liste ci-dessus)"; exit 1
           fi
           echo "Aucun fichier sensible versionné."
+      - name: Mots-clés de fermeture hors du corps de la PR
+        # Messages des commits de la PR et titre (#216, CLAUDE.md « Git et
+        # GitHub ») ; le corps n'est pas contrôlé, les fermetures y sont
+        # voulues. Le titre est un texte non fiable : il passe par
+        # l'environnement, jamais par interpolation dans la commande.
+        # Limite : un titre modifié après le dernier passage n'est pas relu
+        # (`edited` n'est pas écouté, il relancerait toute la CI), et une
+        # relance garde le titre de l'événement d'origine. Le titre est relu
+        # au prochain push, à la réouverture ou à la sortie du brouillon.
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          TETE_PR: ${{ github.event.pull_request.head.sha }}
+          TITRE_PR: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          python3 outils/mots_cles_de_fermeture.py "$BASE_PR..$TETE_PR" --titre="$TITRE_PR"
 
   tests:
     name: Tests
@@ -111,6 +131,20 @@ jobs:
         run: uv run --locked pytest -q tests/unitaires
       - name: Tests d'invariants
         run: uv run --locked pytest -q tests/invariants
+      - name: Valeurs du critère H1 et sortie du script d'état stationnaire
+        # Campagne de références (#293, #179), au lancement manuel seulement :
+        # publie au journal les documents, relus par `outils/regenerer_references.py
+        # --journaux`. Même travail que la mesure de coût, donc même processeur ;
+        # s'exécute aussi quand un test a échoué. Contrôle aussi la sortie du script, comme
+        # l'étape suivante, qu'elle remplace à ce lancement.
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        run: uv run --locked python outils/regenerer_references.py --publier
+      - name: Sortie du script d'état stationnaire identique à sa référence
+        # Identité à l'octet avec tests/references/etat_stationnaire.txt (#179), bloquante. Étape
+        # et non test : elle ne vaut que sur la plateforme de référence (ADR 0003). S'exécute
+        # aussi quand un test a échoué.
+        if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' }}
+        run: uv run --locked python outils/regenerer_references.py --controler-script
 
   concordance:
     name: Concordance spécification-moteur

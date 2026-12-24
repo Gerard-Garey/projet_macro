@@ -1,10 +1,11 @@
-"""Relevé du coût du noyau seul C dans des journaux du job « Tests » de la CI (#105).
+"""Relevé des coûts C et CT dans des journaux du job « Tests » de la CI (#105, #292).
 
-**Objet.** L'issue #105 demande de relever C sur N exécutions au même commit
+**Objet.** C est le coût du noyau seul, CT celui du socle complet (critère
+G1). L'issue #105 demande de relever C sur N exécutions au même commit
 et de publier le minimum, la médiane et le maximum, avec l'image de
 l'exécuteur (ADR 0003, point 4 : marge mesurée avant d'être fixée). Ce
 script fait le relevé (CLAUDE.md, principe 7 des workflows : un contrôle
-mécanique est un script).
+mécanique est un script). L'issue #292 y ajoute CT, relevé de la même façon.
 
 **Entrées.** Un ou plusieurs chemins : un fichier est lu tel quel ; un
 répertoire fournit ses fichiers `*.txt` (journaux bruts téléchargés de
@@ -33,24 +34,33 @@ GitHub Actions, un par job). Les horodatages en tête de ligne
 - `C` et ses répétitions : ligne
   `C = <x> ms par pas (répétitions : <r1>, …)` publiée par
   `tests/invariants/test_budget.py::test_cout_du_noyau_seul` (ms par pas
-  mensuel, pour un pays ; moyenne sur 720 pas, meilleure de 5 répétitions).
+  mensuel, pour un pays ; moyenne sur 720 pas, meilleure de 5 répétitions) ;
+- `CT` et ses répétitions : ligne
+  `<x> ms par pas mensuel (répétitions : <r1>, …) ; …` publiée par
+  `tests/invariants/test_budget.py::test_budget_par_pays_semaine` (même unité,
+  même fenêtre, même statistique ; construction de l'état initial comprise),
+  et avant #292 par `test_total_du_socle_complet`.
 
 **Refus** (code de sortie 2, message sur la sortie d'erreur) : aucun journal ;
-un journal sans C, sans image, ou avec plusieurs lignes C, image ou modèle de
-processeur ; C différent du minimum de ses répétitions ; un journal sans
+un journal sans C, sans CT, sans image, ou avec plusieurs lignes C, CT, image
+ou modèle de processeur (un journal antérieur à la publication de CT est donc
+refusé) ; C ou CT donné avec un nombre de répétitions autre que 5, ou différent
+de leur minimum ; un journal sans
 commit lisible quand `--commit` n'est pas donné ; des journaux à commits différents, ou un
 commit lu qui ne commence pas par `--commit` ; deux journaux au même run ; un
 même fichier donné deux fois (chemins comparés après `Path.resolve()`).
 
 **Sortie.** Un tableau par exécution (triées par run, les journaux sans run en
-dernier, par chemin), puis le minimum, la médiane et le maximum de C et le
-rapport max / min, sur l'ensemble, par image et par processeur (images et
-processeurs en ordre lexicographique ; « non journalisé » est une classe à
+dernier, par chemin), puis, pour C et pour CT, le minimum, la médiane, le
+maximum et le rapport max / min, sur l'ensemble, par image et par processeur
+(images et processeurs en ordre lexicographique ; « non journalisé » est une classe à
 part, en dernier). La médiane d'une classe de processeur n'est publiée qu'à
 partir de trois exécutions (« — » en texte, `null` en JSON) ; son effectif
-l'est toujours. Le commit affiché est le commit lu dans les journaux,
-complet ; `--commit` n'est affiché que si aucun journal ne porte de commit.
-`--json` remplace le texte par le même contenu en JSON.
+l'est toujours. Vient ensuite max CT × 1,60 en regard du budget de 52/12 ms par
+pas (critère G1 ; le script ne rend pas le verdict). Le commit affiché est le
+commit lu dans les journaux, complet ; `--commit` n'est affiché que si aucun journal ne porte de commit.
+`--json` remplace le texte par le même contenu en JSON : statistiques de C à la
+racine, celles de CT sous `socle_complet`.
 
 Bibliothèque standard seulement ; n'importe ni `src/` ni `archive/`.
 """
@@ -76,6 +86,15 @@ EFFECTIF_MINIMAL_MEDIANE = 3  # exécutions par classe de processeur (#110)
 LIGNE_C = re.compile(
     r"^\s*C = (\d+(?:\.\d+)?) ms par pas \(répétitions : (\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)\)\s*$"
 )
+# Coût du socle complet : même forme, unité « par pas mensuel », suivie d'autres mesures.
+LIGNE_CT = re.compile(
+    r"^\s*(\d+(?:\.\d+)?) ms par pas mensuel "
+    r"\(répétitions : (\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)\)(?: ;.*)?\s*$"
+)
+NB_REPETITIONS = 5  # répétitions par exécution, pour C (#105) comme pour CT (critère G1)
+# Critère G1 : marge m_CT = 0,60 (P639) et budget de 1 ms par pays-semaine, 52/12 semaines par pas.
+MARGE_CT = 0.60
+BUDGET_CT_MS_PAR_PAS = 52 / 12
 COMMANDE_SHA = "git log -1 --format=%H"
 LIGNE_SHA = re.compile(r"^([0-9a-f]{40})$")
 FETCH_SHA = re.compile(r"\sfetch\s.*\+([0-9a-f]{40}):refs/")
@@ -99,6 +118,8 @@ class Releve:
     date: str | None  # début du job, UTC (ISO 8601) ; None sans horodatage
     c_ms: float
     repetitions_ms: tuple[float, ...]
+    ct_ms: float
+    ct_repetitions_ms: tuple[float, ...]
 
 
 def lignes_sans_horodatage(texte: str) -> list[str]:
@@ -119,6 +140,29 @@ def commit_du_journal(lignes: list[str]) -> str | None:
     return None
 
 
+def lire_cout(
+    chemin: Path, lignes: list[str], motif: re.Pattern, nom: str, forme: str
+) -> tuple[float, tuple[float, ...]]:
+    """Coût `nom` et ses répétitions, sur l'unique ligne qui suit `motif` ; refuse sinon."""
+    trouvees = [m for m in (motif.match(l) for l in lignes) if m]
+    if not trouvees:
+        raise JournalRefuse(f"{chemin} : aucune ligne « {forme} »")
+    if len(trouvees) > 1:
+        raise JournalRefuse(f"{chemin} : {len(trouvees)} lignes {nom}, relevé ambigu")
+    texte_cout, texte_repetitions = trouvees[0].groups()
+    cout = float(texte_cout)
+    repetitions = tuple(float(r) for r in texte_repetitions.split(", "))
+    if len(repetitions) != NB_REPETITIONS:
+        raise JournalRefuse(
+            f"{chemin} : {nom} donné avec {len(repetitions)} répétitions au lieu de {NB_REPETITIONS}"
+        )
+    if cout != min(repetitions):
+        raise JournalRefuse(
+            f"{chemin} : {nom} = {texte_cout} n'est pas le minimum des répétitions ({texte_repetitions})"
+        )
+    return cout, repetitions
+
+
 def lire_journal(chemin: Path, commit_declare: str | None = None) -> Releve:
     """Extrait le relevé d'un journal ; lève JournalRefuse s'il est incomplet."""
     contenu = chemin.read_text(encoding="utf-8", errors="replace")
@@ -136,18 +180,12 @@ def lire_journal(chemin: Path, commit_declare: str | None = None) -> Releve:
             f"{chemin} : plusieurs modèles de processeur ({len(modeles)} lignes « Model name: »), relevé ambigu"
         )
 
-    lignes_c = [m for m in (LIGNE_C.match(l) for l in lignes) if m]
-    if not lignes_c:
-        raise JournalRefuse(f"{chemin} : aucune ligne « C = … ms par pas (répétitions : …) »")
-    if len(lignes_c) > 1:
-        raise JournalRefuse(f"{chemin} : {len(lignes_c)} lignes C, relevé ambigu")
-    c_texte, rep_texte = lignes_c[0].groups()
-    c_ms = float(c_texte)
-    repetitions = tuple(float(r) for r in rep_texte.split(", "))
-    if c_ms != min(repetitions):
-        raise JournalRefuse(
-            f"{chemin} : C = {c_texte} n'est pas le minimum des répétitions ({rep_texte})"
-        )
+    c_ms, repetitions = lire_cout(
+        chemin, lignes, LIGNE_C, "C", "C = … ms par pas (répétitions : …)"
+    )
+    ct_ms, ct_repetitions = lire_cout(
+        chemin, lignes, LIGNE_CT, "CT", "… ms par pas mensuel (répétitions : …)"
+    )
 
     commit = commit_du_journal(lignes)
     source = "journal"
@@ -170,6 +208,8 @@ def lire_journal(chemin: Path, commit_declare: str | None = None) -> Releve:
         date=horodatage.group(1) + "Z" if horodatage else None,
         c_ms=c_ms,
         repetitions_ms=repetitions,
+        ct_ms=ct_ms,
+        ct_repetitions_ms=ct_repetitions,
     )
 
 
@@ -218,7 +258,7 @@ def relever(chemins: list[Path], commit_declare: str | None = None) -> list[Rele
 
 
 def statistiques(valeurs: list[float]) -> dict:
-    """Minimum, médiane, maximum et rapport max / min d'une série de C (ms par pas)."""
+    """Minimum, médiane, maximum et rapport max / min d'une série de coûts (ms par pas)."""
     mini, maxi = min(valeurs), max(valeurs)
     return {
         "n": len(valeurs),
@@ -237,13 +277,28 @@ def statistiques_processeur(valeurs: list[float]) -> dict:
     return resultat
 
 
+def statistiques_par_population(releves: list[Releve], champ: str) -> dict:
+    """Statistiques du coût `champ` (`c_ms` ou `ct_ms`) : ensemble, par image, par processeur."""
+    images = sorted({r.image for r in releves})
+    processeurs = sorted({r.processeur for r in releves}, key=lambda p: (p == NON_JOURNALISE, p))
+    return {
+        "ensemble": statistiques([getattr(r, champ) for r in releves]),
+        "par_image": {
+            i: statistiques([getattr(r, champ) for r in releves if r.image == i]) for i in images
+        },
+        "par_processeur": {
+            p: statistiques_processeur([getattr(r, champ) for r in releves if r.processeur == p])
+            for p in processeurs
+        },
+    }
+
+
 def synthese(releves: list[Releve]) -> dict:
     # Un commit lu commence par --commit (vérifié par relever) : le lu, complet,
     # tient lieu du préfixe déclaré.
     lus = {r.commit for r in releves if r.commit_source == "journal"}
     commits = sorted(lus or {r.commit for r in releves})
-    images = sorted({r.image for r in releves})
-    processeurs = sorted({r.processeur for r in releves}, key=lambda p: (p == NON_JOURNALISE, p))
+    socle = statistiques_par_population(releves, "ct_ms")
     return {
         "grandeur": (
             "C, coût du noyau seul (test_cout_du_noyau_seul) ; unité : ms par pas mensuel, "
@@ -252,11 +307,18 @@ def synthese(releves: list[Releve]) -> dict:
         ),
         "commit": commits[0] if len(commits) == 1 else commits,
         "executions": [asdict(r) for r in releves],
-        "ensemble": statistiques([r.c_ms for r in releves]),
-        "par_image": {i: statistiques([r.c_ms for r in releves if r.image == i]) for i in images},
-        "par_processeur": {
-            p: statistiques_processeur([r.c_ms for r in releves if r.processeur == p])
-            for p in processeurs
+        **statistiques_par_population(releves, "c_ms"),
+        "socle_complet": {
+            "grandeur": (
+                "CT, coût du socle complet sous l'observateur nul, construction de l'état initial "
+                "comprise (test_budget_par_pays_semaine) ; unité : ms par pas mensuel, pour un "
+                "pays ; fenêtre : 720 pas ; statistique par exécution : moyenne, meilleure de 5 "
+                "répétitions"
+            ),
+            **socle,
+            "marge": MARGE_CT,
+            "maximum_avec_marge_ms": socle["ensemble"]["maximum_ms"] * (1 + MARGE_CT),
+            "budget_ms": BUDGET_CT_MS_PAR_PAS,
         },
     }
 
@@ -269,21 +331,9 @@ def format_ms(valeur: float | None) -> str:
     return "—" if valeur is None else f"{valeur:.4f}"
 
 
-def texte(resultat: dict) -> str:
-    sortie = [f"Grandeur : {resultat['grandeur']}", f"Commit : {resultat['commit']}", ""]
-    sortie.append("| Run | Date (UTC) | Commit | Image | Processeur | C (ms par pas) | Répétitions (ms par pas) |")
-    sortie.append("|---|---|---|---|---|---|---|")
-    for r in resultat["executions"]:
-        run = "—" if r["run"] is None else str(r["run"])
-        commit = r["commit"][:7] + (" (--commit)" if r["commit_source"] == "--commit" else "")
-        reps = ", ".join(f"{x:.4f}" for x in r["repetitions_ms"])
-        sortie.append(
-            f"| {run} | {r['date'] or '—'} | {commit} | {r['image']} | {r['processeur']} "
-            f"| {r['c_ms']:.4f} | {reps} |"
-        )
-    sortie.append("")
-    sortie.append("| Population | N | Minimum | Médiane | Maximum | Max / min |")
-    sortie.append("|---|---|---|---|---|---|")
+def tableau_des_populations(resultat: dict) -> list[str]:
+    """Une ligne par population : ensemble, images, processeurs."""
+    sortie = ["| Population | N | Minimum | Médiane | Maximum | Max / min |", "|---|---|---|---|---|---|"]
     lignes = [("ensemble", resultat["ensemble"])] + [
         (f"image {i}", s) for i, s in resultat["par_image"].items()
     ] + [
@@ -294,6 +344,36 @@ def texte(resultat: dict) -> str:
             f"| {nom} | {s['n']} | {s['minimum_ms']:.4f} | {format_ms(s['mediane_ms'])} "
             f"| {s['maximum_ms']:.4f} | {format_rapport(s['rapport_max_min'])} |"
         )
+    return sortie
+
+
+def texte(resultat: dict) -> str:
+    socle = resultat["socle_complet"]
+    sortie = [
+        f"Grandeur : {resultat['grandeur']}",
+        f"Grandeur : {socle['grandeur']}",
+        f"Commit : {resultat['commit']}",
+        "",
+        "| Run | Date (UTC) | Commit | Image | Processeur | C (ms par pas) | Répétitions de C "
+        "| CT (ms par pas) | Répétitions de CT |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in resultat["executions"]:
+        run = "—" if r["run"] is None else str(r["run"])
+        commit = r["commit"][:7] + (" (--commit)" if r["commit_source"] == "--commit" else "")
+        reps = ", ".join(f"{x:.4f}" for x in r["repetitions_ms"])
+        ct_reps = ", ".join(f"{x:.4f}" for x in r["ct_repetitions_ms"])
+        sortie.append(
+            f"| {run} | {r['date'] or '—'} | {commit} | {r['image']} | {r['processeur']} "
+            f"| {r['c_ms']:.4f} | {reps} | {r['ct_ms']:.4f} | {ct_reps} |"
+        )
+    sortie += ["", "Noyau seul, C (ms par pas) :", "", *tableau_des_populations(resultat)]
+    sortie += ["", "Socle complet, CT (ms par pas) :", "", *tableau_des_populations(socle)]
+    sortie += [
+        "",
+        f"max CT × {1 + socle['marge']:.2f} = {socle['maximum_avec_marge_ms']:.4f} ms par pas, "
+        f"en regard de 52/12 = {socle['budget_ms']:.4f} ms (critère G1)",
+    ]
     return "\n".join(sortie)
 
 

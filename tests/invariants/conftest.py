@@ -136,6 +136,12 @@ def matrices():
     return _charger("verifier_matrices", RACINE / "outils" / "verifier_matrices.py")
 
 
+@pytest.fixture(scope="session")
+def references():
+    """Module `outils/regenerer_references.py`, calcul et comparaison du critère H1 (#293)."""
+    return _charger("regenerer_references", RACINE / "outils" / "regenerer_references.py")
+
+
 def pytest_configure(config):
     config.stash[_MESURES] = []
 

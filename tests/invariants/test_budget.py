@@ -1,6 +1,6 @@
 """Invariant : budget de calcul d'au plus 1 ms par pays-semaine ; coût du noyau seul (J2).
 
-`CLAUDE.md`, invariant 3, et `docs/exigences.md` § 4.4. Deux mesures :
+`CLAUDE.md`, invariant 3, et `docs/exigences.md` § 4.4. Trois mesures :
 
 - **coût du noyau seul** (critère de passage de J2, M19 ; ADR 0005, point 19 ;
   ADR 0012, E3 ; définition C98-1 de #98) : durée des appels à l'ordonnanceur,
@@ -12,9 +12,11 @@
   GitHub Actions, Linux, ADR 0003, M16), où il est contrôlé ; ailleurs, la
   mesure est publiée et le test se termine par un `skip` qui le dit ; la
   marge est publiée ;
-- **budget du socle complet** (1 ms par pays-semaine) : critère du J3 (M19),
-  inactif (skip) jusqu'aux premiers blocs ; la mesure elle-même est prête et
-  testée ;
+- **budget du socle complet** (1 ms par pays-semaine, soit 52/12 ms par pas
+  mensuel) : critère G1 du J3 (M19, #292), seuil de CI, sans marge ; CT, coût
+  du socle complet (blocs 2 à 9 réels), sous l'observateur nul, construction de
+  l'état initial comprise : moyenne sur 720 pas, meilleure de 5 répétitions ;
+  contrôlé sur la plateforme de référence seulement, publié partout ;
 - **part d'un bloc dans le coût** (P57, définie avant l'essai ; synthèse du rang
   1a de J3-b, § 2) : durée cumulée des appels de l'ordonnanceur aux méthodes
   d'étape du bloc, de l'entrée au retour, instrumentée dans `tests/` seulement
@@ -33,7 +35,6 @@ import os
 import sys
 import time
 import types
-from collections.abc import Callable
 
 import pytest
 
@@ -50,8 +51,11 @@ pytestmark = pytest.mark.budget
 # lu par la projection cumulée de la part des blocs) ; écrites par le test qui les mesure.
 _MESURES_DU_MODULE: dict[str, float] = {}
 
-# Budget : secondes de calcul par pays et par semaine simulée.
-BUDGET_S_PAR_PAYS_SEMAINE = 1e-3
+# Budget : ms de calcul par pays et par semaine simulée (M13) ; semaines par pas mensuel (M22) ;
+# seuil de CI du socle complet (critère G1), en ms par pas mensuel, pour un pays, sans marge.
+BUDGET_MS_PAR_PAYS_SEMAINE = 1.0
+SEMAINES_PAR_PAS = 52 / 12
+SEUIL_DU_SOCLE_MS_PAR_PAS = BUDGET_MS_PAR_PAYS_SEMAINE * SEMAINES_PAR_PAS
 # Seuil du coût du noyau seul, en ms par pas mensuel, pour un pays (ADR 0005,
 # point 19, écrit avant l'essai).
 SEUIL_NOYAU_SEUL_MS_PAR_PAS = 0.5
@@ -61,54 +65,6 @@ GRAINE_DU_COUT = 20261007
 # Plateforme de référence des résultats (ADR 0003, M16) : exécuteur Linux de
 # GitHub Actions ; l'image est consignée avec la mesure (ImageOS, ImageVersion).
 PLATEFORME_DE_REFERENCE = os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "linux"
-
-
-def secondes_par_pays_semaine(
-    executer_pas: Callable[[], None],
-    nb_pas: int,
-    nb_pays: int,
-    semaines_par_pas: float,
-) -> float:
-    """Temps moyen de calcul par pays-semaine sur `nb_pas` pas.
-
-    `executer_pas` déroule un pas pour `nb_pays` pays ; `semaines_par_pas`
-    convertit la durée du pas en semaines (pas mensuel, M22 ;
-    `docs/specification/CONVENTIONS.md` § 6).
-    """
-    if nb_pas <= 0 or nb_pays <= 0 or semaines_par_pas <= 0:
-        raise ValueError("nb_pas, nb_pays et semaines_par_pas doivent être positifs")
-    debut = time.perf_counter()
-    for _ in range(nb_pas):
-        executer_pas()
-    duree = time.perf_counter() - debut
-    return duree / (nb_pas * nb_pays * semaines_par_pas)
-
-
-def test_mesure_rapporte_au_pays_semaine():
-    # Un pas factice de durée connue : 2 pays, pas de 4 semaines.
-    def pas_factice():
-        time.sleep(0.008)
-
-    mesure = secondes_par_pays_semaine(pas_factice, nb_pas=5, nb_pays=2, semaines_par_pas=4)
-    # 8 ms par pas / (2 pays x 4 semaines) = 1 ms, au moins (sleep ne rend
-    # jamais avant l'échéance) ; borne haute large pour l'ordonnanceur du système.
-    assert 1e-3 <= mesure < 5e-3
-
-
-def test_mesure_refuse_un_denominateur_nul():
-    with pytest.raises(ValueError):
-        secondes_par_pays_semaine(lambda: None, nb_pas=0, nb_pays=1, semaines_par_pas=1)
-
-
-@pytest.mark.skip(
-    reason="budget du socle complet : critère du jalon J3 (M19), mesuré dès les premiers "
-    "blocs, avec la marge mesurée sur la plateforme de référence (ADR 0003)"
-)
-def test_budget_par_pays_semaine():
-    # À compléter quand l'ordonnanceur existe : état initial résolu d'un
-    # archétype, puis `secondes_par_pays_semaine(<pas du moteur>, ...)`
-    # comparé à BUDGET_S_PAR_PAYS_SEMAINE multiplié par la marge mesurée.
-    raise NotImplementedError
 
 
 # --------------------------------------------------------------------------
@@ -291,11 +247,12 @@ def mesurer_part(socle, radical: str, reels=()) -> tuple[float, list[float], int
     return min(parts), parts, appels
 
 
-def test_total_du_socle_complet(socle, publier):
-    """Coût total du pas du socle complet (blocs 2 à 9 réels, #132), publié sans verdict
-    (critère du budget de J3 : J3-g, G1) : durée de `executer_pas`, `ObservateurNul`, π* = 2 %,
-    720 pas, min sur 5 répétitions ; ms par pas mensuel et par pays-semaine (52/12 semaines par
-    pas)."""
+def test_budget_par_pays_semaine(socle, publier):
+    """Budget du socle complet, critère G1 (#292) : CT ≤ 1 ms par pays-semaine × 52/12 semaines
+    par pas, sans marge, sur la plateforme de référence. CT : durée de `etat_initial` et de
+    `derouler` sur 720 pas, divisée par 720 (blocs 2 à 9 réels, `ObservateurNul`, π* = 2 %, un
+    pays), min sur 5 répétitions, en ms par pas mensuel. La construction de l'état initial est
+    comprise, une fois par répétition : CT majore le coût d'un pas."""
     sentier = socle.sentier(PI_DE_LA_PART)
     o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
                        socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
@@ -304,16 +261,24 @@ def test_total_du_socle_complet(socle, publier):
         debut = time.perf_counter()
         socle.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
         durees.append((time.perf_counter() - debut) * 1e3 / NB_PAS_DU_COUT)
-    total = min(durees)
-    semaine = total / (52 / 12)
-    publier("Coût total du pas du socle complet (#132 ; sans verdict, budget : J3-g)", [
-        f"{total:.4f} ms par pas mensuel (répétitions : " + ", ".join(f"{x:.4f}" for x in durees)
-        + f") ; {semaine:.4f} ms par pays-semaine (budget 1 ms) ; budget du socle complet "
-        f"{BUDGET_DU_SOCLE_MS_PAR_PAS} ms par pas, publié sans verdict",
-        "plateforme : " + ("référence" if PLATEFORME_DE_REFERENCE
-                           else "hors référence (ADR 0003, M16)"),
+    cout = min(durees)
+    publier("Coût du socle complet (critère G1, #292), état initial compris", [
+        # Ligne lue par `outils/releve_cout_ci.py` (LIGNE_CT).
+        f"{cout:.4f} ms par pas mensuel (répétitions : " + ", ".join(f"{x:.4f}" for x in durees)
+        + f") ; {cout / SEMAINES_PAR_PAS:.4f} ms par pays-semaine (budget "
+        f"{BUDGET_MS_PAR_PAYS_SEMAINE:g} ms) ; seuil 52/12 = {SEUIL_DU_SOCLE_MS_PAR_PAS:.4f} ms "
+        "par pas, sans marge",
+        "plateforme : " + (
+            f"référence (GitHub Actions, {os.environ.get('ImageOS', '?')} "
+            f"{os.environ.get('ImageVersion', '?')}), seuil contrôlé" if PLATEFORME_DE_REFERENCE
+            else "hors référence (ADR 0003, M16), seuil non contrôlé"),
     ])
-    assert total > 0.0
+    if not PLATEFORME_DE_REFERENCE:
+        verdict = "≤" if cout <= SEUIL_DU_SOCLE_MS_PAR_PAS else ">"
+        pytest.skip(f"CT = {cout:.4f} ms {verdict} {SEUIL_DU_SOCLE_MS_PAR_PAS:.4f} ms, hors "
+                    "référence : budget du socle complet contrôlé sur la plateforme de référence "
+                    "seulement (CI GitHub Actions, ADR 0003, M16) ; mesure publiée")
+    assert cout <= SEUIL_DU_SOCLE_MS_PAR_PAS
 
 
 def cout_du_chronometre_par_appel(nb: int = 100_000) -> float:
