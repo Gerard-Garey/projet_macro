@@ -187,17 +187,30 @@ def blocs(socle, bloc_9=None, bloc_6=None):
     return tuple(substituts.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
 
 
-def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None):
-    tables = socle.parametres_du_sentier(sentier) if parametres is None else parametres
+def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desaccord=(),
+              etat_resolu=True):
+    """Ordonnanceur du socle complet. Les tables `parametres` passent par la garde du banc
+    (`socle.parametres_du_sentier`, #327), `desaccord` nommant les champs qui s'écartent exprès du
+    sentier ; `etat_resolu` faux : l'état d'ouverture n'est pas celui du sentier, la garde est sans
+    objet."""
+    if parametres is None:
+        tables = socle.parametres_du_sentier(sentier)
+    elif etat_resolu:
+        tables = socle.parametres_du_sentier(sentier, parametres, desaccord)
+    else:
+        assert not desaccord, "dérogation sans objet : état d'ouverture donné par l'appelant"
+        tables = parametres
     return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6), tables, socle.ENTREES_DU_SOCLE)
 
 
 def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
-             varsigma_B=None, varsigma_L=None, observateur=None):
+             varsigma_B=None, varsigma_L=None, observateur=None, desaccord=()):
     """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
     (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
-    t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon."""
-    o = assembler(socle, sentier, bloc_9, parametres, bloc_6)
+    t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon. Sans `initial`, l'état est
+    celui du sentier et une table désaccordée est refusée, sauf champs nommés par `desaccord`
+    (`assembler`) ; avec `initial`, l'accord de l'état et des tables revient à l'appelant."""
+    o = assembler(socle, sentier, bloc_9, parametres, bloc_6, desaccord, initial is None)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
     for _ in range(nb_pas):
@@ -257,6 +270,25 @@ def banc(socle):
         _, releve = derouler(socle, sentier, NB_PAS)
         rendus[pi] = (sentier, socle.etat_initial(sentier), releve)
     return rendus
+
+
+def test_derouler_refuse_une_table_desaccordee_de_l_etat_de_depart(socle):
+    """#327 : sans état d'ouverture de l'appelant, une table désaccordée du sentier est refusée, sauf
+    champ nommé ; une dérogation ne couvre que son champ, et une dérogation sans objet est refusée."""
+    sentier = socle.sentier(0.02)
+    tables = socle.parametres_du_sentier(sentier)
+    marge = dataclasses.replace(tables, prix=varier(tables.prix, mu_bar=0.5))
+    phi_nul = _sous_phi_nul(socle, sentier)
+    for parametres, champ in ((marge, "mu_bar"), (phi_nul, "phi")):
+        with pytest.raises(socle.TableHorsDuSentier, match=champ):
+            derouler(socle, sentier, 1, parametres=parametres)
+    derouler(socle, sentier, 1, parametres=phi_nul, desaccord=("phi",))
+    with pytest.raises(socle.TableHorsDuSentier, match="mu_bar"):
+        derouler(socle, sentier, 1, desaccord=("phi",),
+                 parametres=dataclasses.replace(phi_nul, prix=marge.prix))
+    for desaccord in (("phi",), ("mu_bar",), ("inconnu",)):
+        with pytest.raises(AssertionError, match="sans objet"):
+            derouler(socle, sentier, 1, parametres=tables, desaccord=desaccord)
 
 
 def _positions(etat):
@@ -1637,17 +1669,17 @@ HAUSSE_DE_TAUX = 0.01
 PAS_DE_P36 = 35  # tour 36 = pas 35 (tour k = pas k − 1, `sec:cadre-calendrier`)
 
 
-def _hausse_de_taux_d_un_point(socle, sentier, tables):
+def _hausse_de_taux_d_un_point(socle, sentier, tables, desaccord=()):
     """Contrôle et trajectoire choquée, mêmes tables, depuis `socle.etat_initial`, sur
     `PAS_DE_P36` + 1 pas ; injection par composition sur l'état d'ouverture : r̂* += Δ à
     l'ouverture du pas 0, retiré à l'ouverture du pas 12, Δ = 0,01/(1 + π*), d'où +0,01 exact
     sur (1 + r̂*)(1 + π*) dans BC1. BC2 étant additive en r̂*, la composante Δ se conserve sous
-    l'action intégrale, qui n'est pas réinitialisée. Rend (relevé du contrôle, relevé du choc,
-    Δ, arrêt du choc ou None)."""
+    l'action intégrale, qui n'est pas réinitialisée. `desaccord` : comme `derouler`. Rend (relevé du
+    contrôle, relevé du choc, Δ, arrêt du choc ou None)."""
     initial = socle.etat_initial(sentier)
     delta = HAUSSE_DE_TAUX / (1.0 + initial.pi_etoile)
-    _, c = derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables)
-    o = assembler(socle, sentier, parametres=tables)
+    _, c = derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables, desaccord=desaccord)
+    o = assembler(socle, sentier, parametres=tables, desaccord=desaccord)
     s = Releve()
     etat, arret = initial, None
     try:
@@ -1696,7 +1728,8 @@ def test_p36_d_une_hausse_de_taux_aux_deux_valeurs_de_phi(socle, pi, publier):
     for phi, tables in ((1.0, socle.parametres_du_sentier(sentier)),
                         (0.0, _sous_phi_nul(socle, sentier))):
         assert tables.finances_publiques.phi == phi
-        c, s, delta, arret = _hausse_de_taux_d_un_point(socle, sentier, tables)
+        c, s, delta, arret = _hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                        () if phi == 1.0 else ("phi",))
         if arret is not None:
             assert phi == 0.0, arret  # sous φ = 1, un arrêt n'est pas une mesure admise
             mesures[phi] = None
@@ -1859,14 +1892,14 @@ def test_reprise_exacte_sous_phi_nul_et_placement_rate(socle):
         return 0.3 if 10 <= t <= 40 else 0.0
     continu = Empreinte()
     fin, _ = derouler(socle, sentier, 60, parametres=tables, varsigma_B=part,
-                      observateur=continu)
+                      observateur=continu, desaccord=("phi",))
     # Contrôle d'injection (#326) : ς_B du pas, sur la trajectoire continue.
     assert [dict(e.variables_du_pas)["varsigma_B"] for e in continu.evenements
             if type(e) is FinDePas] == [part(t) for t in range(60)]
     for k in (1, 30):
         avant, apres = Empreinte(), Empreinte()
         milieu, _ = derouler(socle, sentier, k, parametres=tables, varsigma_B=part,
-                             observateur=avant)
+                             observateur=avant, desaccord=("phi",))
         document = sauvegarder([milieu])
         assert b'"version": 5' in document and b'"Y_HS_m1"' in document
         repris, = charger(document)
@@ -1896,14 +1929,14 @@ def _ecarts_apparies_sous_phi_nul(socle, sentier, facteurs, nb_pas):
     appariés au même contrôle sans choc sous φ = 0, déroulé une fois (déterministe : un contrôle
     par passage donnerait la même série au bit) : liste de (Δi_CB, arrêt publié)."""
     tables = _sous_phi_nul(socle, sentier)
-    _, c = derouler(socle, sentier, nb_pas, parametres=tables)
+    _, c = derouler(socle, sentier, nb_pas, parametres=tables, desaccord=("phi",))
     assert [p["t"] for p in c.pas] == list(range(len(c.pas)))
     rendus = []
     for facteur in facteurs:
         s = Releve()
         arret = f"aucun arrêt sur {nb_pas} pas"
         try:
-            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
+            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s, desaccord=("phi",),
                      bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
         except (RefusDuMoteur, DefautComptable) as refus:
             # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_
@@ -2408,7 +2441,8 @@ def endettement_sous_varpi_L(socle):
     choquees = dataclasses.replace(tables, banque=varier(tables.banque, varpi_L=VARPI_L_CHOQUE))
     initial = socle.etat_initial(sentier)
     releve = ReleveDeL_Endettement(initial)
-    derouler(socle, sentier, NB_PAS_DE_L_ENDETTEMENT, parametres=choquees, observateur=releve)
+    derouler(socle, sentier, NB_PAS_DE_L_ENDETTEMENT, parametres=choquees, observateur=releve,
+             desaccord=("varpi_L",))
     return sentier, tables, releve
 
 

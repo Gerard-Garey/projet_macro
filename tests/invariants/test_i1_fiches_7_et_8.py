@@ -93,7 +93,8 @@ def _choc_de_taux_e7(socle, phi):
     tables = (socle.parametres_du_sentier(sentier) if phi == 1.0
               else sc._sous_phi_nul(socle, sentier))
     assert tables.finances_publiques.phi == phi
-    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables)
+    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                       () if phi == 1.0 else ("phi",))
     if arret is None:
         sc._verifier_l_injection(c, s, socle.etat_initial(sentier), delta,
                                  tables.banque_centrale.a_pi)

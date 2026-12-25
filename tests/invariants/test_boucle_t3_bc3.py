@@ -215,6 +215,14 @@ def executer(socle, pi, lambda_e, nb_pas, choc_pi_e0=0.0, choc_g=False):
     return Essai(initial, serie, arret)
 
 
+def controler_pi_e0(pi_e_1, initial_sans_choc, delta, lambda_e):
+    """Contrôle d'injection (#326) du choc sur π^e_0 : π^e écrit au pas 0 égal à BC3 sur l'anticipation
+    choquée, (1 − c)(π^e_0 + Δ) + c π_{−1}, c = λ_e/n_a, π^e_0 et π_{−1} de l'état sans choc."""
+    c, r = lambda_e / N_A, initial_sans_choc.registre_prix
+    attendu = (1.0 - c) * (initial_sans_choc.pi_e + delta) + c * (r[0] / r[N_A] - 1.0)
+    assert abs(pi_e_1 - attendu) <= SEUIL_BC3, ("choc de π^e_0 non injecté", pi_e_1, attendu)
+
+
 @pytest.fixture(scope="module")
 def bancs(socle):
     """(π*, λ_e, essai) → Essai : contrôle et chocs ± 1 point de π^e_0 sur 2 160 pas à chaque λ_e
@@ -237,7 +245,10 @@ def bancs(socle):
                     socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_pi_e0=CHOCS[nom][0])
         rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"] = executer(
             socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_g=True)
-        # Contrôle d'injection (#326).
+        # Contrôles d'injection (#326).
+        for (pi_, lam, nom), essai in rendus.items():
+            if pi_ == pi and nom in CHOCS_DE_PI_E:
+                controler_pi_e0(essai["pi_e"][0], rendus[pi, lam, CONTROLE].initial, CHOCS[nom][0], lam)
         socle.controler_les_plans(
             socle.sentier(pi, lambda_e=LAMBDA_DE_LA_TABLE),
             [{"G_plan": x}
@@ -677,6 +688,8 @@ def test_x3_emission_selon_e8_a_e11(socle, pi, choc, publier):
     socle.derouler(initial, 36, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, choc_g), releve)
     socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
                               {"G_plan": _g_plan_accru if choc_g else lambda t: 1.0})
+    controler_pi_e0(releve.pas[0]["etat"].pi_e, socle.etat_initial(sentier), delta,
+                    LAMBDA_DE_LA_TABLE)
     nu_g, varsigma = sentier.par.nu_G, sentier.par.varsigma_B
     ouvertures = [initial] + [p["etat"] for p in releve.pas[:-1]]
     pire = 0.0

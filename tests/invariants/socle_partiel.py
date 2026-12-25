@@ -664,7 +664,8 @@ def resolu(sentier: Sentier, *, identifiant: str = "A", graine: int = GRAINE) ->
                                 identifiant=identifiant, graine=graine)
 
 
-def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
+def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE,
+                          desaccord: Sequence[str] = ()):
     """Réserve R1 de `monnaie`, étendue aux tables des blocs 7 et 8, puis du bloc 9 (#132), puis à
     toutes (#327) : les tables `parametres`, dont chaque paramètre de `champs_du_sentier` porte la
     valeur avec laquelle le script a construit le sentier (`sentier.par` ; θ_G résolu par
@@ -672,11 +673,15 @@ def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
     initiale de l'état π*_0. Table par table : une table de référence (inchangée) est alignée sur
     le sentier (`varier`, paramètres du script) ; une table de l'appelant est gardée telle quelle,
     et refusée (`TableHorsDuSentier`) si un de ses paramètres diffère de celui du sentier : jamais
-    écrasée en silence. Un paramètre hors de `champs_du_sentier` (vitesse, gain) est libre. Sans
-    écart, `parametres` est rendu tel quel. Limite déclarée : `derouler` de `test_socle_complet.py`
-    assemble les tables qu'il reçoit (`parametres`) sans passer par cette garde."""
+    écrasée en silence. Un paramètre hors de `champs_du_sentier` (vitesse, gain) est libre : varié au
+    seul sentier (`sentier(π̄, lambda_ti=…)`), il n'atteint pas les tables et reste sans effet ; il se
+    varie dans la table. Sans écart, `parametres` est rendu tel quel.
+
+    `desaccord` : dérogation d'un essai qui part de l'état du sentier sous une autre table, champs
+    nommés un à un (« phi », « varpi_L »…) ; un champ nommé qui ne diffère pas est refusé
+    (`AssertionError`) : une dérogation ne survit pas à son objet."""
     theta_G = resolu(sentier).parametres.finances_publiques.theta_G
-    alignees = {}
+    alignees, admis = {}, set()
     for radical, noms in champs_du_sentier().items():
         table = getattr(parametres, radical)
         du_sentier = {champ: (theta_G if nom == THETA_G_DU_SENTIER
@@ -691,11 +696,15 @@ def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
         ecarts = {champ: (_valeur_de_champ(getattr(table, champ)), valeur)
                   for champ, valeur in du_sentier.items()
                   if _valeur_de_champ(getattr(table, champ)) != valeur}
+        admis |= ecarts.keys() & set(desaccord)
+        ecarts = {champ: valeurs for champ, valeurs in ecarts.items() if champ not in desaccord}
         if ecarts:
             raise TableHorsDuSentier(
                 f"table {radical} de l'appelant hors du sentier, (table, sentier) : "
                 + " ; ".join(f"{champ} = {a!r}, {b!r}" for champ, (a, b) in ecarts.items())
                 + " : refusée (R1), jamais alignée en silence")
+    if inutiles := set(desaccord) - admis:
+        raise AssertionError(f"dérogation sans objet : {sorted(inutiles)} égal au sentier ou inconnu")
     return replace(parametres, **alignees) if alignees else parametres
 
 
@@ -752,8 +761,10 @@ def controler_les_plans(sentier: Sentier, variables: Sequence[dict],
                         facteurs: dict[str, Callable[[int], float]]) -> None:
     """Contrôle d'injection (#213, #326) des chocs de plan (`chocs_des_plans`) : au pas t, chaque
     plan de `facteurs` lu dans les variables du pas (`variables[t]`, à partir du pas 0) égale celui
-    du sentier × facteur(t). Un choc absent fait échouer l'essai (`AssertionError`), jamais
-    « tenu »."""
+    du sentier × facteur(t). Un choc absent, ou aucun pas relevé, fait échouer l'essai
+    (`AssertionError`), jamais « tenu »."""
+    if not variables:
+        raise AssertionError("choc de plan non contrôlable : aucun pas relevé")
     for t, v in enumerate(variables):
         for plan, facteur in facteurs.items():
             lu = v[plan] / sentier.valeur(plan, NOMINAL, t)

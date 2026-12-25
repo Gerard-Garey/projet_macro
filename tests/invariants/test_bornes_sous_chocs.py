@@ -204,7 +204,7 @@ def theta_G_lu(socle, sentier, ouverture, p):
     `production_potentielle`), P_{t−1} lu sur le registre d'ouverture (`registre.dernier_prix`),
     π^{∗,pas}_t sur les grandeurs du pas ; sans dimension."""
     y_pot = bloc_9.production_potentielle(
-        ouverture.pr, socle.parametres_du_sentier(sentier).travail.U_eq, ouverture.N_pa)
+        ouverture.pr, sentier.par.U_eq, ouverture.N_pa)  # U^eq : table alignée sur le sentier
     return p["variables"]["G_vise"] / bloc_9.depense_visee(
         registre.dernier_prix(ouverture.registre_prix), p["grandeurs"]["pi_etoile_pas"], 1.0,
         y_pot)
@@ -1026,7 +1026,7 @@ def theta_Tr_lu(socle, sentier, ouverture, p):
     recalculés sur l'ouverture du pas par les fonctions du bloc 9 (`transferts_vises` à
     θ_Tr = 1, `production_potentielle`), comme `theta_G_lu` ; sans dimension."""
     y_pot = bloc_9.production_potentielle(
-        ouverture.pr, socle.parametres_du_sentier(sentier).travail.U_eq, ouverture.N_pa)
+        ouverture.pr, sentier.par.U_eq, ouverture.N_pa)  # U^eq : table alignée sur le sentier
     return p["variables"]["Tr_lev"] / bloc_9.transferts_vises(
         registre.dernier_prix(ouverture.registre_prix), p["grandeurs"]["pi_etoile_pas"], 1.0,
         y_pot)
@@ -1614,8 +1614,9 @@ def controle_d_injection_219(socle, sentier, scenario, initial, pas):
         theta_Tr = table.theta_Tr if theta_Tr is None else theta_Tr
         lus = (theta_G_lu(socle, sentier, o, p), theta_Tr_lu(socle, sentier, o, p),
                p["variables"]["varsigma_B"])
-        if (abs(lus[0] / (table.theta_G * facteur) - 1.0) > SEUIL_D_INJECTION_219
-                or abs(lus[1] - theta_Tr) > SEUIL_D_INJECTION_219 or lus[2] != part):
+        # Écrit en `not (… <= seuil)` : un NaN lu est un défaut.
+        if not (abs(lus[0] / (table.theta_G * facteur) - 1.0) <= SEUIL_D_INJECTION_219
+                and abs(lus[1] - theta_Tr) <= SEUIL_D_INJECTION_219 and lus[2] == part):
             return False, (f"pas {p['t']} : (θ_G, θ_Tr, ς_B) lus {lus}, déclarés "
                            f"{(table.theta_G * facteur, theta_Tr, part)}")
     return True, None
