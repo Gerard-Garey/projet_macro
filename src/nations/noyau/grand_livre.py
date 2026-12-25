@@ -9,8 +9,8 @@ endroit où un flux monétaire s'exécute**. Trois opérations d'écriture :
   et les cinq V^flux de l'état d'ouverture, évalue l'échelle S de chaque
   secteur **une fois** (P33 (a)) et le niveau e_{s,t} = V^stock − V^flux de
   l'identité cumulée, recalculé de l'état (ADR 0017, point 8), et contrôle les
-  domaines de l'état chargé (S finie et > 0 ; Res ≥ 0 et IN ≥ 0, stricts ;
-  D_H, D_F, M^G ≥ −ε × S) ;
+  domaines de l'état chargé (S finie et > 0 ; Res ≥ 0, IN ≥ 0 et K ≥ 0,
+  stricts ; D_H, D_F, M^G ≥ −ε × S) ;
 - `proposer(flux)` et `declarer_montant_couvert(ligne, montant, payeur)` :
   enregistrent, sans rien exécuter ;
 - `clore_phase(phase) → ClotureDePhase` : exécute les propositions de la phase
@@ -28,9 +28,12 @@ endroit où un flux monétaire s'exécute**. Trois opérations d'écriture :
 Les lectures sont seules publiques ; aucune méthode n'affecte un poste, et
 toute affectation d'attribut est refusée (`RefusDeProposition`). Un refus
 d'appel laisse le grand livre inchangé. Après un défaut ou un refus levé à la
-clôture, le grand livre est arrêté : il refuse tout appel, et aucun état
-t + 1 n'est assemblé. Le grand livre ne survit pas au pas : `clore_pas` rend
-les variables d'état du noyau pour l'assemblage de l'état t + 1.
+clôture, le grand livre est arrêté : il refuse toute proposition, déclaration
+et clôture, et aucun état t + 1 n'est assemblé. Les lectures répondent encore ;
+les positions, et la valeur nette par le stock qui s'en déduit, portent alors
+les lignes déjà exécutées de la phase arrêtée, non close. Le grand livre ne
+survit pas au pas : `clore_pas` rend les variables d'état du noyau pour
+l'assemblage de l'état t + 1.
 
 Le noyau ne convertit aucun taux et ne lit pas n_a : les montants lui arrivent
 en u.m. par pas, convertis par les blocs.
@@ -378,7 +381,7 @@ class GrandLivre:
     def _phase_courante(self) -> str:
         """Phase ouverte aux propositions ; refus si le pas est arrêté ou clos."""
         if self._arrete:
-            raise RefusDeProposition("grand livre arrêté par un diagnostic : aucun appel admis",
+            raise RefusDeProposition("grand livre arrêté par un diagnostic : aucune écriture admise",
                                      t=self._t)
         if self._clos or self._rang == len(PHASES):
             raise RefusDeProposition("pas déjà clos : aucune phase ouverte", t=self._t)
@@ -751,7 +754,9 @@ class GrandLivre:
     # élémentaires exécutés depuis l'ouverture du pas (x d'un terme, c·x d'un
     # mouvement sur un poste), dans l'ordre canonique d'exécution (phases, puis
     # lignes du catalogue, termes, postes) ; recalculés des montants exécutés du
-    # pas et du catalogue, hors de l'état.
+    # pas et du catalogue, hors de l'état. Seule exception, la porte d'une
+    # contrepartie de règlement : F y reçoit en plus les stocks d'ouverture de ses
+    # moyens de paiement, que S_ℓ ne couvre pas toujours (`_flux_porte`, #328).
     # ------------------------------------------------------------------
 
     def _lignes_executees(self) -> list[tuple[Ligne, Mapping[str, float]]]:
@@ -836,13 +841,17 @@ class GrandLivre:
         """Porte ΔM (rang 0) ou ΔH (rang 1) d'une ligne : Σ |x| de ses termes si sa signature
         sur la porte n'est pas nulle, plus Σ |c·x| de ses mouvements sur les postes de la
         porte ; contrepartie de règlement : Σ |c·x| des mouvements sur ses moyens de paiement
-        depuis l'ouverture du pas, jusqu'à la clôture contrôlée."""
+        depuis l'ouverture du pas, jusqu'à la clôture contrôlée, plus la valeur absolue de leurs
+        positions d'ouverture. Cette porte lit la variation des positions, dont l'arrondi est à
+        l'échelle des stocks ; S_ℓ, plus petit S des secteurs de la ligne, ne les contient pas
+        tous : S^H ne contient pas D_F à la ligne 17 (#328)."""
         ligne = self._ligne_de_la_phase(objet[1])
         f = 0.0
         if ligne.contrepartie:
             flux = self._flux_des_postes()
+            ouverture = self._ouverture
             for terme in ligne.termes:
-                f += flux[terme.poste_regle]
+                f += flux[terme.poste_regle] + abs(ouverture[terme.poste_regle])
             return f
         montants = self._executes[ligne.identifiant]
         signature_non_nulle = ligne.signature[rang] != 0
@@ -939,7 +948,8 @@ class GrandLivre:
         return montant
 
     def position(self, poste: str) -> float:
-        """Position courante : ouverture plus lignes exécutées des phases closes."""
+        """Position courante : ouverture plus lignes exécutées, celles des phases closes ; après un
+        arrêt à la clôture, celles de la phase arrêtée comprises."""
         return self._positions[poste]
 
     def ouverture(self, poste: str) -> float:

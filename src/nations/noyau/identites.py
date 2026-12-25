@@ -150,7 +150,9 @@ def dans_la_tolerance(residu: float, echelle: float, epsilon: float, flux_bruts:
     ADR 0017, points 1 à 4. S est l'échelle de bilan de l'identité, évaluée à
     l'ouverture du pas ; F, les flux bruts de l'identité, somme des valeurs
     absolues des montants élémentaires exécutés depuis l'ouverture du pas qui
-    entrent dans l'un ou l'autre de ses membres. Évaluation en deux temps :
+    entrent dans l'un ou l'autre de ses membres, augmentée, pour la porte d'une
+    contrepartie de règlement, des stocks d'ouverture de ses moyens de paiement,
+    que S n'y couvre pas toujours (#328). Évaluation en deux temps :
     |r| ≤ ε × S d'abord ; si ce test échoue, et seulement alors,
     `flux_bruts(objet)` calcule F et le test devient |r| ≤ ε × (S + F). F ≥ 0
     et l'arrondi est monotone : le verdict est exactement celui de la forme
@@ -335,7 +337,8 @@ def verifier_reserves_cloture(reserves: float, echelle_banque: float, *, t: int)
 def verifier_caisse(positions: Mapping[str, float], echelles: Mapping[str, float],
                     epsilon: float, *, t: int, phase: str, positions_debut: Mapping[str, float],
                     mouvements_par_ligne: Mapping[str, Mapping[str, float]]) -> None:
-    """Lecture nette : x_p + ε × S_p ≥ 0 pour chaque payeur non bancaire p, en fin de phase.
+    """Lecture nette : x_p + ε × S_p ≥ 0 pour chaque payeur non bancaire p, à l'ouverture du pas
+    (`phase` = "0") et en fin de phase.
 
     p parcourt ménages (D_H), entreprises (D_F) et État (M^G), dans l'ordre de
     `MOYENS_LECTURE_NETTE` ; S_p est l'échelle du bilan du payeur, évaluée à
@@ -358,7 +361,8 @@ def verifier_caisse(positions: Mapping[str, float], echelles: Mapping[str, float
             if moyen in mouvements and controle_de_signe(mouvements[moyen], DEBIT, epsilon,
                                                          echelle_payeur))
         raise DefautComptable(
-            "moyen de paiement d'un payeur non bancaire négatif en fin de phase",
+            "moyen de paiement d'un payeur non bancaire négatif "
+            + ("à l'ouverture du pas" if phase == "0" else "en fin de phase"),
             t=t, phase=phase, regle=CAISSE.nom, secteur=payeur, moyen=moyen,
             position_debut=positions_debut[moyen] / echelle_payeur,
             position_fin=position / echelle_payeur,
