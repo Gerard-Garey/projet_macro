@@ -1033,6 +1033,7 @@ Les chiffres nouveaux de cet avis viennent des mêmes scripts. Ce sont des résu
    - Il signale ainsi le coût d'une désinflation future, avec un ratio de sacrifice de 2,1 point-années (l. 541).
    - Nom proposé : « écart d'ancrage des anticipations ».
    - C-c est à écarter au socle (§ 7.V).
+   - *Annotation du 25/12/2026 (#308 ; M48).* Avis rendu pour une anticipation lente (un cinquième de l'écart par an). Depuis M37 et M38, elle rattrape environ un cinquième de l'écart par mois : l'indicateur suit l'inflation avec quelques tours de retard et n'annonce plus le coût d'une désinflation. À renommer ou à descendre dans la fiche détaillée au J4 (#81) ; entre l'écart du niveau des prix et l'écart du taux neutre, garder plutôt le premier.
 4. **Taux directeur négatif sans plancher : lisible, avec mention ; accord pour la lecture (b).**
    - À π\* = 2 %, il faut une dépense publique −10 % pendant 12 tours pour descendre à −0,10 %, pendant 3 tours.
    - À π\* = 0 %, une dépense −5 % suffit : minimum −0,52 %, 8 tours.
