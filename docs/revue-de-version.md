@@ -2,7 +2,7 @@
 
 > *Tenu par la session principale (IA).* Fichier temporaire, retiré avant le handoff de fin de branche (`docs/agents/revue-de-version.md`, étape 9).
 >
-> **Étape en cours** : 8, seconde séance, à ouvrir ; étape 7 faite le 24/12/2026 ; étape 6 faite le 24/12/2026 (corrections poussées et auditées, sauf ce qui attend l'étape 9 : spécification, ADR, #315). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
+> **Étape en cours** : 9, corrections et clôture ; étape 8 faite le 25/12/2026 (seconde séance close) ; étape 7 faite le 24/12/2026 ; étape 6 faite le 24/12/2026 (corrections poussées et auditées, sauf ce qui attend l'étape 9 : spécification, ADR, #315). Une session qui reprend refait l'export de l'étape 1, qui est hors du dépôt (corps et commentaires des PR et des issues : avant le 06/12/2026, les passations sont en commentaire de PR).
 
 ## 1. Périmètre
 
@@ -1156,14 +1156,14 @@ Première séance : 42 constats, réunis des 59 constats des relecteurs (étape 
 | CV-40 | 1 | `architect` | décision à reconfirmer | normale | Le PDF de la spécification fait 91 % du poids du dépôt | « Une fois par branche (Recommandé) » : décision renversée, corriger (24/12/2026) | issue : PDF recommité une fois par branche, avec le dernier commit de documentation (CONVENTIONS.md § 7, skill `compiler-doc`), CI de compilation inchangée (étape 6) ; ADR 0004, point 2, annoté (étape 9) — **#314** |
 | CV-41 | 1 | `architect` | décision à reconfirmer | normale | La première revue de version est beaucoup plus lourde que ce que sa règle annonçait | « Mesurer, puis filtrer (Recommandé) » : procédure à adapter (24/12/2026) | à la clôture (étape 9) : coût réel relevé, puis filtre de l'inventaire (résultat, contrat entre modules, règle permanente) et seuils fixés dans `docs/agents/revue-de-version.md` ; ADR 0020 annoté — **#315** |
 | CV-42 | 1 | `architect` | décision à reconfirmer ; issues : #11, #14 | normale | Deux questions sur la protection du dépôt attendent une réponse depuis fin septembre | « À la main, fichier aligné (Recommandé) » : corriger (24/12/2026) | #11 (règle : dépendances Python mises à jour à la main une fois par version, avec tableau avant / après) et #14 (option ajoutée à `.github/ruleset-main.json`), à fermer par la branche, étape 6 |
-| CV-43 | 2 | `audit` (lots 2, 5, 8), `macro`, `monnaie` | défaut, majeur | normale | L'état de départ dit « résolu » n'est pas toujours un équilibre, et rien ne le signale | | |
-| CV-44 | 2 | `audit` (lot 4) | défaut, majeur | normale | Des essais « sous choc » restent verts quand on retire le choc | | |
-| CV-45 | 2 | `audit` (lot 4), `macro` | décision à reconfirmer (verdict publié) | haute | Le critère 16 est dit « tenu » sous un placement raté de moitié, alors que le plafond qu'il éprouve n'y joue jamais | | |
-| CV-46 | 2 | `audit` (lot 4) | défaut, majeur | normale | Le banc d'essai accepte en silence des paramètres qui ne correspondent pas à l'état de départ | | |
-| CV-47 | 2 | `audit` (lot 1), `macro`, `monnaie` | décision à reconfirmer (M35, ADR 0017) | normale | Un contrôle comptable peut arrêter le moteur sur un simple arrondi, dans une économie presque effondrée | | |
-| CV-48 | 2 | `audit` (lot 7) | décision à reconfirmer | normale | Les alertes non bloquantes de la CI ne préviennent personne | | |
-| CV-49 | 2 | `audit` (lot 9) | décision à reconfirmer (portée de #301) | normale | Quelles valeurs mesurées relier automatiquement au texte de la spécification | | |
-| CV-50 | 2 | `audit` (lot 6), `monnaie` | décision à reconfirmer | normale | Le coût d'une désinflation est supposé ne pas dépendre de sa taille ; la mesure dit le contraire | | |
+| CV-43 | 2 | `audit` (lots 2, 5, 8), `macro`, `monnaie` | défaut, majeur | normale | L'état de départ dit « résolu » n'est pas toujours un équilibre, et rien ne le signale | « Corriger maintenant (Recommandé) » (25/12/2026) | corriger, étape 9 (cinq conditions) ; #226 récrite ; ADR 0015 annoté |
+| CV-44 | 2 | `audit` (lot 4) | défaut, majeur | normale | Des essais « sous choc » restent verts quand on retire le choc | « Contrôler tous les essais (Recommandé) » (25/12/2026) | corriger, étape 9, avec le défaut mineur 1 du lot 3 |
+| CV-45 | 2 | `audit` (lot 4), `macro` | décision à reconfirmer (verdict publié) | haute | Le critère 16 est dit « tenu » sous un placement raté de moitié, alors que le plafond qu'il éprouve n'y joue jamais | « Préciser le verdict (Recommandé) » (25/12/2026) | étape 9, `docwriter` : « tenu, non probant pour le délai de désactivation », ancien verdict gardé |
+| CV-46 | 2 | `audit` (lot 4) | défaut, majeur | normale | Le banc d'essai accepte en silence des paramètres qui ne correspondent pas à l'état de départ | « Étendre le refus (Recommandé) » (25/12/2026) | corriger, étape 9 |
+| CV-47 | 2 | `audit` (lot 1), `macro`, `monnaie` | décision à reconfirmer (M35, ADR 0017) | normale | Un contrôle comptable peut arrêter le moteur sur un simple arrondi, dans une économie presque effondrée | « Corriger la tolérance (Recommandé) » (25/12/2026) | corriger, étape 9 ; M35 et ADR 0017 amendés |
+| CV-48 | 2 | `audit` (lot 7) | décision à reconfirmer | normale | Les alertes non bloquantes de la CI ne préviennent personne | « Rouge, non requis (Recommandé) » (25/12/2026) | corriger, étape 9 : travail des empreintes rouge, non requis ; lecture des annotations dans `handoff.md` |
+| CV-49 | 2 | `audit` (lot 9) | décision à reconfirmer (portée de #301) | normale | Quelles valeurs mesurées relier automatiquement au texte de la spécification | « Verdicts + relevé (Recommandé) » (25/12/2026) | portée de #301 : solutions (a) et (b) |
+| CV-50 | 2 | `audit` (lot 6), `monnaie` | décision à reconfirmer | normale | Le coût d'une désinflation est supposé ne pas dépendre de sa taille ; la mesure dit le contraire | « Corriger la phrase (Recommandé) » (25/12/2026) | étape 9, `docwriter` ; mesure versée à #325 |
 
 **Décompte de la première séance (24/12/2026)** : défauts nouveaux, 5 (CV-2, CV-8, CV-9, CV-10, CV-11), sous le seuil de dix : pas de plan de correction proposé à ce titre. Défauts déjà connus, hors du seuil : 6 (CV-4 et CV-12 à CV-16), dont deux remis à plus tard (CV-13, CV-15). Aucun défaut infirmé. Corrections retenues : au-delà de dix. Défauts à corriger, 9 (CV-2, CV-4, CV-8 à CV-12, CV-14, CV-16) ; décisions renversées ou corrigées, 8 au moins (CV-6, CV-7, CV-25, CV-28, CV-37 à CV-40). Alerte signalée ; réponse du mainteneur (24/12/2026) : « Continuer ici, deux à part (Recommandé) ». Pas de plan de correction : corrections, audit et seconde séance sur cette branche ; CV-6 et CV-7 dans une branche séparée, avant le cadrage de la version 2.
 
@@ -2218,7 +2218,7 @@ Décision du mainteneur (24/12/2026) : « Corriger, trier le reste (Recommandé)
 
 ### Défauts mineurs de l'étape 7
 
-Tels que rendus par `audit`, le 24/12/2026 ; suite à décider en seconde séance.
+Tels que rendus par `audit`, le 24/12/2026 ; décision du mainteneur (25/12/2026) : « Corriger, trier le reste (Recommandé) », comme à la première séance ; une issue sur cette branche pour les retouches et les outils qui peuvent conclure à tort, une autre pour plus tard. Alerte des corrections retenues : « Continuer ici (Recommandé) ». Issues #226, #148, #223 et #325 : modifications approuvées. Surveillance de la PR : « Oui ».
 
 #### Lot 1, noyau et état
 
