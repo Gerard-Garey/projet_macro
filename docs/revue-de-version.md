@@ -2844,3 +2844,19 @@ En gras : au-dessus de la borne de 2,92 %.
 > Le ratio est mesuré pour une baisse d'un point depuis 2 %. Il croît faiblement avec la taille de la baisse et avec l'inflation de départ : la borne n'est vérifiée que pour ce choc, et la mesure par taille reste à publier (issue #325).
 
 La règle « au moins deux points » de Ball est citée d'après le dépôt ; je n'ai pas relu la source (#264).
+
+### Compléments de l'étape 9 (25/12/2026)
+
+Décision du mainteneur (25/12/2026, outil de questions), qui amende CV-43 : « Deux conditions exactes (Recommandé) ». Six conditions au lieu de cinq : la marge du plafond de E6 n'est exigée que si Tr > 0, et la caisse du Trésor en fin de phase 6 est une condition distincte.
+
+Avis de `macro` (deux lots de 20 000 tirages, condition levée, 6 pas, seuil 1e−8) : à Tr = 0 et marge de E6 négative, 345 états à caisse ≥ 0 tous stationnaires, 120 à caisse < 0 tous arrêtés ; à Tr > 0 et marge négative, 182 états, aucun stationnaire. Son avis du 24/12 (« tout état violant une des cinq conditions dérive ou s'arrête ») était vrai de son lot, faux en général.
+
+Textes pour `docwriter` (numéros de ligne à `e8fedc1`) :
+- **l. 3996**, fin de liste : « marge du plafond de E6 positive ou nulle si $\mathit{Tr} > 0$, et caisse du Trésor en fin de phase 6, $M^G + T_H + T_F - i_{\mathit{CB}} B/n_a - G - \mathit{Tr} \ge 0$ (\S\ref{sec:finances_publiques-conditions}) » ;
+- **l. 3670**, après « une dette brute négative, $B \ge 0$ » : « ; si des transferts sont visés ($\mathit{Tr} > 0$), une marge du plafond de E6 strictement négative, $M^G + T_H - i_{\mathit{CB}} B/n_a - G - \mathit{Tr}$ ; sans transferts, E6 verse zéro quelle que soit cette marge et n'est pas contraignante ; un compte du Trésor à découvert en fin de phase 6, $M^G + T_H + T_F - i_{\mathit{CB}} B/n_a - G - \mathit{Tr} \ge 0$ étant exigé, impôt des entreprises compris~\eqref{eq:noyau-caisse-nette} » ;
+- **l. 3498** : remplacer « inactive à l'état stationnaire, où le compte d'ouverture couvre largement les paiements nets de la phase 6 » par « inactive à l'état stationnaire, ce que vérifie une condition d'existence (\S\ref{sec:finances_publiques-conditions}) » ;
+- ADR 0015, point 8.1 : la même liste, à 16 conditions.
+
+Formes TeX cherchées par les tests de #226, dans le paragraphe « État initial du moteur », dans cet ordre, à la suite de `B_H = 0`, un seul renvoi de section par groupe : `$C \le D_H$`, `$I^{\mathrm{vol}} > 0$`, `$K > 0$`, `$D_F + \Delta L - \mathit{WB} \ge 0$`, puis les deux conditions ci-dessus ; les trois premières aussi dans leur section.
+
+#328, surface documentaire : `tab:flux-bruts` (ligne des contreparties, légende), l. 802 (« flux seuls »), l. 839 (S ≥ |x_t|), glossaire de F (l. 4969).

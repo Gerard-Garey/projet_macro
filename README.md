@@ -134,13 +134,29 @@ uv run python outils/mesures_publiees_241_252.py [--groupe a|b]
 
 Une ligne par chiffre : publié, mesuré, reproduit ou non, à l'arrondi publié ; lignes d'information « à publier », non comparées. Le pied donne deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (valeurs du groupe b, issues de LAPACK, à l'arrondi publié). Code de sortie 0 si tous les chiffres sont reproduits, 1 sinon, 2 si la mesure est interrompue (refus typé, ou exception non typée, trace sur la sortie d'erreur) ou un argument refusé. Les tests sont dans `tests/unitaires/test_mesures_publiees_241_252.py`.
 
-Relance d'un outil long et comparaison à ce que la spécification publie (issue #309) : code de sortie, et empreinte normalisée, lue dans la spécification, pour `mesures_longues`, `trajectoires_apres_choc` et `mesures_de_linearisation` ; l'empreinte brute de `forme_arithmetique_131`, comparable sur une même machine seulement, ne donne qu'une alerte ; `mesures_publiees_241_252` n'a pas d'empreinte publiée, son code de sortie seul est jugé :
+Sondes des chiffres publiés qui fondent une règle ou un verdict, réécrites d'après leur protocole (masquage et desserrement de la tolérance du noyau, rejeu exact, règle antérieure à M35, refus de crédit, formes de l'encaisse visée) ; issue #310, hors des batteries :
+
+```bash
+uv run python outils/sondes_publiees.py <sonde>|toutes [--processus N]
+```
+
+Codes de sortie : 0 si chaque verdict est tenu et chaque grandeur macroscopique comparée reproduite, 1 sinon, 2 si la mesure est interrompue ; les grandeurs de pur arrondi, propres à une machine, sont imprimées sans effet sur ce code. Les tests sont dans `tests/unitaires/test_sondes_publiees.py`.
+
+Plage admissible et sensibilité de long terme des leviers budgétaires (τ_H, θ_G, θ_Tr) : bornes et leur motif, variation de l'état d'arrivée par pas unitaire du levier, points d'illustration, décomposition du mouvement de la dette ; formes fermées seules, aucune trajectoire ; issue #299, hors des batteries :
+
+```bash
+uv run python outils/plage_des_leviers.py
+```
+
+Code de sortie 0, ou 1 si un contrôle n'est pas tenu. Les tests sont dans `tests/unitaires/test_plage_des_leviers.py`.
+
+Relance d'un outil long et comparaison à ce que la spécification publie (issue #309) : code de sortie, et empreinte normalisée, lue dans la spécification, pour `mesures_longues`, `trajectoires_apres_choc` et `mesures_de_linearisation` ; l'empreinte brute de `forme_arithmetique_131`, comparable sur une même machine seulement, ne donne qu'une alerte ; `mesures_publiees_241_252` n'a pas d'empreinte publiée, son code de sortie seul est jugé, comme pour `sondes_publiees` :
 
 ```bash
 uv run python outils/empreintes_publiees.py NOM     # nom de l'outil, sans .py
 ```
 
-Codes de sortie : 0 conforme, 1 écart, 2 non concluant (valeur introuvable ou ambiguë). Le workflow « Outils longs » (`.github/workflows/outils-longs.yml`), lancé à la demande, l'exécute pour les cinq outils, en parallèle ; ses travaux ne sont pas exigés pour fusionner. Les tests sont dans `tests/unitaires/test_empreintes_publiees.py`.
+Codes de sortie : 0 conforme, 1 écart, 2 non concluant (valeur introuvable ou ambiguë). Le workflow « Outils longs » (`.github/workflows/outils-longs.yml`), lancé à la demande, l'exécute pour les six outils, en parallèle ; ses travaux ne sont pas exigés pour fusionner. Les tests sont dans `tests/unitaires/test_empreintes_publiees.py`.
 
 Relevé du coût du noyau seul (C) et du socle complet, état initial compris (CT, critère G1), dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, date, commit, image, processeur (« non journalisé » si le journal ne le porte pas), C et CT avec leurs cinq répétitions par exécution, puis, pour chacun, minimum, médiane, maximum et rapport max / min, sur l'ensemble, par image et par processeur (médiane d'une classe de processeur à partir de trois exécutions) ; enfin max CT × 1,60 en regard de 52/12 ms, sans verdict ; refus (code 2) d'un journal incomplet ou ambigu, d'un coût qui n'est pas le minimum de ses cinq répétitions, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issues #105, #110 et #292. Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
@@ -192,7 +208,7 @@ bash outils/compiler_specification.sh             # passes XeLaTeX et contrôle 
 
 Le PDF est versionné et recommité une fois par branche, avec le dernier commit du `.tex` ; la procédure complète est la skill `compiler-doc` (`.claude/skills/compiler-doc/SKILL.md`).
 
-La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-26.04`, plateforme de référence des résultats (ADR 0003) ; cette image est épinglée et ne change que par une PR dédiée, avec tableau avant / après (#311). Le travail « Tests » répartit les tests sur un processus par cœur logique (pytest-xdist, #312), sauf les mesures de coût et de durée marquées `budget`, exécutées seules dans des étapes à part (les gardes de durée larges, de 5 à 30 s, restent réparties) ; un dépassement du seuil du coût du noyau seul y est une alerte, ceux du budget du socle complet (critère G1) et de la part d'un bloc (P57) un échec (#297). Un travail non bloquant compare les empreintes des bancs à leur référence et signale un écart par une alerte (#309). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon. Le travail « Tests » contrôle aussi, même après un test en échec, que la sortie du script d'état stationnaire est identique à l'octet à sa référence ; au lancement manuel, il publie en plus au journal les valeurs du critère H1 et cette sortie (`--publier`).
+La CI (`.github/workflows/ci.yml`) exécute à chaque PR, à chaque push sur `main` et au lancement manuel (`workflow_dispatch`) : contrôles du dépôt, tests, concordance et matrices strictes, compilation de la spécification, sur `ubuntu-26.04`, plateforme de référence des résultats (ADR 0003) ; cette image est épinglée et ne change que par une PR dédiée, avec tableau avant / après (#311). Le travail « Tests » répartit les tests sur un processus par cœur logique (pytest-xdist, #312), sauf les mesures de coût et de durée marquées `budget`, exécutées seules dans des étapes à part (les gardes de durée larges, de 5 à 30 s, restent réparties) ; un dépassement du seuil du coût du noyau seul y est une alerte, ceux du budget du socle complet (critère G1) et de la part d'un bloc (P57) un échec (#297). Un travail non requis compare les empreintes des bancs à leur référence et devient rouge sur un écart, sans empêcher la fusion (#309, #329) ; sa conclusion et les annotations de la CI se lisent avant tout handoff (`docs/agents/handoff.md`, « Lire la CI »). Sur une PR, les contrôles du dépôt portent aussi sur les mots-clés de fermeture, dans les messages de ses commits et dans son titre ; un titre modifié après le dernier passage n'est relu qu'au push suivant, à la réouverture ou à la sortie du brouillon. Le travail « Tests » contrôle aussi, même après un test en échec, que la sortie du script d'état stationnaire est identique à l'octet à sa référence ; au lancement manuel, il publie en plus au journal les valeurs du critère H1 et cette sortie (`--publier`).
 
 ## Façon de travailler
 
