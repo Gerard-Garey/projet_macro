@@ -31,11 +31,6 @@ POINTS_PI = (0.0, 0.02, 0.10)
 CONDITIONS_ATTENDUES = ("D1", "D2", "existence_dividende_banque", "Div_F", "theta_G", "marge_plafond_E1",
                         "B", "B_Bk", "B_CB", "B_H", "marge_plafond_H5", "I_vol", "K", "caisse_phase_4",
                         "marge_plafond_E6", "caisse_phase_6")
-# Conditions ajoutées par #226, que la spécification n'écrit pas encore : les tests liés au texte
-# sont en échec attendu strict jusqu'au commit `docs:` qui les y écrit.
-EN_ATTENTE_DU_TEXTE = pytest.mark.xfail(
-    strict=True, raises=AssertionError,
-    reason="#226 : six conditions d'existence à écrire dans la spécification")
 # Notation de chaque condition d'existence dans le paragraphe « État initial du moteur » de
 # `sec:calibration` : fragment TeX qui l'identifie dans la liste du résolveur (#175).
 NOTATION_DES_CONDITIONS = {
@@ -242,7 +237,6 @@ def test_liste_fermee_des_conditions_et_sections_de_la_specification():
     assert {c[2] for c in resolveur.CONDITIONS_D_EXISTENCE} <= labels
 
 
-@EN_ATTENTE_DU_TEXTE
 def test_sections_des_conditions_citees_par_la_specification():
     """Lien code ↔ spécification (#175) : le paragraphe « État initial du moteur » nomme chaque
     condition une fois, dans l'ordre de `CONDITIONS_D_EXISTENCE` ; un groupe qui cite une section
@@ -267,10 +261,7 @@ def test_toute_condition_est_classee_en_forme_ou_en_mots():
     assert not set(FORME_DANS_LA_SECTION) & set(CONDITIONS_EN_MOTS)
 
 
-@pytest.mark.parametrize("identifiant", [
-    pytest.param(i, marks=EN_ATTENTE_DU_TEXTE)
-    if i in ("marge_plafond_H5", "I_vol", "K", "caisse_phase_6") else i
-    for i in FORME_DANS_LA_SECTION])
+@pytest.mark.parametrize("identifiant", FORME_DANS_LA_SECTION)
 def test_la_section_citee_ecrit_la_condition(identifiant):
     """Lien code ↔ spécification (#181) : la section que cite `CONDITIONS_D_EXISTENCE` pour une
     condition écrit sa forme TeX (`FORME_DANS_LA_SECTION`)."""
