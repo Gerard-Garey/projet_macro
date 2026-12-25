@@ -2402,7 +2402,7 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:prix-conditions", "0,8"): _ENTREE_M,
     ("sec:prix-conditions", "96"): "borne de la bande de périodes exigée (critère), non une mesure",
     ("sec:prix-conditions", "1,7"): "écart de la période relevée à m = 0,6 à la borne de 96 tours (96 − 94,3)",
-    ("sec:menages-inflation", "0,93"): "effet d'un point de glissement sur le budget, non une valeur propre",
+    ("sec:menages-inflation", "1,04"): "effet d'un point de glissement sur le budget, non une valeur propre",
     ("sec:menages-inflation", "0,8"): "entrée de la maquette : θ_H (domaine de C26, `THETAS_M27`)",
     ("sec:menages-conditions", "0,8"): "entrée de la maquette : θ_H",
     ("sec:menages-conditions", "0,498"): "part d'une vente imprévue versée aux ménages, non remesurée ici (fiche 9)",
