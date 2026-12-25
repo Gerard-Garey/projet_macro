@@ -14,10 +14,13 @@ au texte par `tests/invariants/valeurs_liees.py`. Ni batterie, ni étape de la C
 
 **Comparaison**, ligne à ligne sous chaque titre : le texte entre les nombres est identique ; un
 nombre écrit avec un point ou un exposant ne diffère pas de plus d'une unité de sa dernière décimale,
-ce qui, sur une mantisse à deux chiffres, admet de 1 à 10 % d'écart (4 % sur 2,5e-5) ; un entier est
-identique. Un nombre d'au plus `ARRONDI` en valeur absolue des deux côtés est un résidu
-de double précision, admis sans comparaison. Limite déclarée : le pas où un résidu est le plus grand
-peut changer avec le processeur sans que rien d'autre ne change ; l'écart est alors listé.
+celle de l'écriture la plus fine des deux (« 0.5 » et « 0.499999 » sont égaux, « 0.5 » et « 1 » non) ;
+un entier est identique. Limites déclarées : sur une mantisse à deux chiffres, la règle admet de 1 à
+10 % d'écart (4 % sur 2,5e-5) ; le format `:g` supprime les zéros finals, et deux valeurs qui
+s'écrivent toutes deux court, « 0.5 » et « 0.6 », sont admises quoique publiées à six chiffres. Un nombre d'au plus
+`ARRONDI` en valeur absolue des deux côtés est un résidu de double précision, admis sans comparaison.
+Autre limite : le pas où un résidu est le plus grand peut changer avec le processeur sans que rien
+d'autre ne change ; l'écart est alors listé.
 
 Codes de sortie : 0 aucun écart (ou relevé écrit), 1 écarts, 2 journal ou relevé absent, illisible ou
 sans mesure, ou journal dont un test a échoué. Avec `--ecrire`, les titres retirés du relevé sont
@@ -91,7 +94,7 @@ def section(journal: str) -> str:
 
 
 def nombres_egaux(a: str, b: str) -> bool:
-    """Égalité à une unité de la dernière décimale près (règle du module)."""
+    """Égalité à une unité de la dernière décimale de l'écriture la plus fine (règle du module)."""
     if a == b:
         return True
     x, y = Decimal(a), Decimal(b)
@@ -99,7 +102,7 @@ def nombres_egaux(a: str, b: str) -> bool:
         return True
     if not re.search(r"[.e]", a) and not re.search(r"[.e]", b):
         return False
-    unite = max(Decimal(1).scaleb(d.as_tuple().exponent) for d in (x, y))
+    unite = min(Decimal(1).scaleb(d.as_tuple().exponent) for d in (x, y))
     return abs(x - y) <= unite
 
 
