@@ -30,7 +30,10 @@ MESURES = ("#87, titre", "  min 0.025151 (pas 12) ; résidu 3.1e-14 ; 93 lecture
 @pytest.mark.parametrize("a, b, egaux", [
     ("0.025151", "0.025152", True), ("0.025151", "0.025153", False), ("12", "13", False),
     ("3.1e-14", "-9.0e-16", True), ("1.0e-9", "1.2e-09", False), ("-2.65e-05", "2.65e-05", False),
-    ("0.0", "4.4e-16", True), ("1.0000", "1.0", True)])
+    ("0.0", "4.4e-16", True), ("1.0000", "1.0", True),
+    # Écritures `:g`, sans leurs zéros finals : l'unité est celle de l'écriture la plus fine.
+    ("0", "0.0239593", False), ("0.5", "1", False), ("0.5", "0.499999", True), ("1", "0.999999", True),
+    ("1e-05", "9.99999e-06", True), ("1e+06", "999999", True), ("0.5", "0.50002", False)])
 def test_tolerance(releve, a, b, egaux):
     assert releve.nombres_egaux(a, b) is egaux
     assert releve.lignes_egales(f"  x = {a} (pas 1)", f"  x = {b} (pas 1)") is egaux

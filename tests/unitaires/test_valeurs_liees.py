@@ -8,7 +8,10 @@ côté mesure est la fixture `publier` de `tests/invariants/conftest.py`.
 
 import functools
 import importlib.util
+import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -93,6 +96,22 @@ def test_lecture_d_une_phrase():
     assert _lue(("2,5",), (), hors) == [] and _lue(("4,13",), (), hors) == ["4,13"]
 
 
+def _valeurs_sans_phrase(lien):
+    """(label, valeur) des valeurs du lien qu'aucune phrase d'un texte à phrases ne porte."""
+    return [(label, v) for label, phrases in lien.textes if phrases for v in lien.valeurs
+            if not any(re.search(r"(?<![\d,])" + re.escape(v) + r"(?![\d]|,\d)", p.format(*lien.valeurs))
+                       for p in phrases)]
+
+
+def test_chaque_valeur_figure_dans_une_phrase():
+    """Une valeur mesurée qu'aucune phrase ne porte se périmerait dans le texte sans être vue."""
+    assert [(lien.fonction, d) for lien in registre.LIENS for d in _valeurs_sans_phrase(lien)] == []
+    lien = registre.Lien("f", "g", {}, "x", ("8,026", "16"), (("sec:s", ("+{0} au pas 160",)),))
+    assert _valeurs_sans_phrase(lien) == [("sec:s", "16")]
+    assert _valeurs_sans_phrase(lien._replace(textes=(("sec:s", ("+{0} au pas {1}",)),))) == []
+    assert _valeurs_sans_phrase(lien._replace(textes=(("sec:s", ()),))) == []
+
+
 def test_marques_de_republication_du_registre():
     """Chaque texte marqué périmé est un cas du registre."""
     assert A_REPUBLIER <= {cas.id for cas in _cas()}
@@ -122,3 +141,34 @@ def test_defauts_de_collecte():
                        ([bon._replace(echec_attendu=True)], "échec attendu")):
         defaut, = registre.defauts_de_collecte([lien], cas)
         assert motif in defaut
+
+
+def test_controle_de_collecte_saute_sous_lf(tmp_path):
+    """Un lien orphelin arrête une collecte normale (code 4) ; sous `--lf`, qui réduit le fichier à ses
+    derniers échecs (dossier en argument), les liens ne sont pas jugés et le test échoué est repris."""
+    dossier = "tests/invariants"
+    fichier = f"{dossier}/test_banque.py"
+    (tmp_path / "orphelin.py").write_text(
+        "import importlib.util, sys\n"
+        f"spec = importlib.util.spec_from_file_location('valeurs_liees', {registre.__file__!r})\n"
+        "sys.modules['valeurs_liees'] = m = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(m)\n"
+        "m.LIENS += (m.Lien('test_banque.py', 'test_orphelin', {}, 'x', ('1',), ()),)\n",
+        encoding="utf-8")
+
+    def collecter(*arguments):
+        return subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "--collect-only", "-o", f"cache_dir={tmp_path / 'cache'}",
+             *arguments], cwd=RACINE, check=False, capture_output=True, encoding="utf-8",
+            env=os.environ | {"PYTHONPATH": str(tmp_path), "PYTHONIOENCODING": "utf-8"})
+    normale = collecter(fichier)
+    assert normale.returncode == 0, normale.stdout + normale.stderr
+    refusee = collecter("-p", "orphelin", fichier)
+    assert refusee.returncode == 4 and "test_orphelin" in refusee.stderr, refusee
+    echoue = next(x for x in normale.stdout.splitlines() if x.startswith(f"{fichier}::"))
+    derniers = tmp_path / "cache" / "v" / "cache" / "lastfailed"
+    derniers.parent.mkdir(parents=True, exist_ok=True)
+    derniers.write_text(json.dumps({echoue: True}), encoding="utf-8")
+    reprise = collecter("--lf", dossier)
+    assert reprise.returncode == 0, reprise.stdout + reprise.stderr
+    assert [x for x in reprise.stdout.splitlines() if "::" in x] == [echoue]

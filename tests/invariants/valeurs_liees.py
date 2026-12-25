@@ -5,8 +5,8 @@ Une seule liste, lue des deux côtés :
 - **mesure** : la fixture `publier` (`conftest.py`) compare, à la fin de chaque test cité, la valeur
   qu'il a publiée au littéral du registre, à l'arrondi publié (`comparer` d'`outils/
   etat_stationnaire.py`) ; un écart, ou une ligne publiée introuvable, est une erreur du test. À la
-  collecte d'un fichier entier, un lien est refusé s'il ne désigne pas exactement un cas de test, si
-  ce test ne demande pas `publier`, ou s'il est marqué en échec attendu, ce qui masquerait l'écart ;
+  collecte d'un fichier entier (ni `::`, ni `--lf`), un lien est refusé s'il ne désigne pas exactement
+  un cas de test, si ce test ne demande pas `publier`, ou s'il est marqué en échec attendu, ce qui masquerait l'écart ;
 - **texte** : `tests/unitaires/test_valeurs_liees.py` cherche le littéral hors `\\barre{…}` dans la
   section nommée de la spécification, par les fonctions de lecture de `test_etat_stationnaire.py`.
 
@@ -29,9 +29,9 @@ Champs de `Lien` :
 - `echelle` : facteur de la mesure publiée au littéral (1e5 pour une mantisse de 10⁻⁵, 100 pour un
   pourcentage) ;
 - `textes` : (label de section ou de tableau, phrases). Sans phrase, chaque valeur se lit seule dans
-  la section ; avec phrases, chacune y figure, `{0}`, `{1}`… étant les valeurs : forme employée pour
-  un nombre court (un pas), qui se lirait n'importe où. Une phrase s'écrit sans « $ », avec « , »
-  pour « {,} » et une espace pour « \\, ».
+  la section ; avec phrases, chacune y figure, `{0}`, `{1}`… étant les valeurs, et chaque valeur
+  figure dans l'une d'elles : forme employée pour un nombre court (un pas), qui se lirait n'importe
+  où. Une phrase s'écrit sans « $ », avec « , » pour « {,} » et une espace pour « \\, ».
 """
 
 import re
@@ -209,8 +209,8 @@ LIENS = (
     *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
            r"part plafonnée maximale 1\.0+e\+00 \(pas (\d+)\)", (v,), (
                ("sec:finances_publiques-depense", (phrase,)), (_S, (phrase,))))
-      for theta, pi, v, phrase in ((0.3, 0.0, "6", "à l'un des pas {0} à 10 selon"),
-                                   (0.2, 0.10, "10", "à l'un des pas 6 à {0} selon"))),
+      for valeurs in (("6", "10"),) for phrase in ("à l'un des pas {} à {} selon".format(*valeurs),)
+      for theta, pi, v in ((0.3, 0.0, valeurs[0]), (0.2, 0.10, valeurs[1]))),
     Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.0},
          rf"part non versée maximale {NOMBRE} \(pas 12\)", ("0,0173",),
          _seules("sec:finances_publiques-transferts", _S)),
@@ -240,7 +240,8 @@ LIENS = (
          ("12", "15", "20"), (("sec:finances_publiques-depense", ("pas {0} et {1} à {2}",)),
                               ("sec:ecartees", ("pas {0} et {1} à {2}",)))),
     Lien(_COMPLET, _CLIQUET, {}, rf"\(b\) choc : .* minimal {NOMBRE} au pas (\d+)", ("8,026", "16"),
-         (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-6}}",)),), (1e6, 1.0)),
+         (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-6}} sous le choc, au pas {1}",)),),
+         (1e6, 1.0)),
     # Placement raté de moitié, caisse au retour
     *_aux_trois_cibles(_COMPLET, _PLACEMENT, rf"M\^G/M\^G\* = {NOMBRE}$",
                        ("0,991241", "0,972049", "0,891505"), _seules(_S)),
@@ -254,9 +255,9 @@ LIENS = (
            "surestime le moteur de {}, {} et {} points"))
       for pi, v in zip(CIBLES, valeurs)),
     *(Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": pi},
-           rf"−5 % .* taux directeur : .* au plus bas {NOMBRE} % au tour 15", (v,),
-           ((_S, ("minimum 2,00 et 10,01 %, au tour 15",)),))
-      for pi, v in ((0.02, "2,00"), (0.10, "10,01"))),
+           rf"−5 % .* taux directeur : .* au plus bas {NOMBRE} % au tour (\d+)", (v, "15"),
+           ((_S, ("minimum {} et {} %, au tour {{1}}".format(*valeurs),)),))
+      for valeurs in (("2,00", "10,01"),) for pi, v in zip(CIBLES[1:], valeurs, strict=True)),
     *_aux_trois_cibles(_COMPLET, _CAISSE, rf"moteur : .* − 1 = {NOMBRE} %", ("9,48", "13,35", "41,44"),
                        _seules(_S)),
     Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": 0.0},

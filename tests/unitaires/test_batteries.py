@@ -151,9 +151,28 @@ def script_de_l_etape(nom):
     return textwrap.dedent(re.search(r"^        run: \|\n((?:(?: {10}.*)?\n)+)", etape, re.M).group(1))
 
 
+def motif_de_saut(systeme, bash, environnement):
+    """Motif de saut des essais qui exécutent une étape : hors POSIX (faux `uv` en shell) ou sans
+    bash ; `None` sinon, et toujours dans GitHub Actions, où l'absence de bash est un échec."""
+    if environnement.get("GITHUB_ACTIONS") == "true" or (systeme == "posix" and bash):
+        return None
+    return f"étape de la CI non exécutable ici : système {systeme}, bash {bash or 'absent'}"
+
+
+def test_saut_des_etapes_sans_bash_jamais_en_ci():
+    assert motif_de_saut("posix", "/bin/bash", {}) is None
+    assert "absent" in motif_de_saut("posix", None, {})
+    assert "nt" in motif_de_saut("nt", "bash.exe", {})
+    assert motif_de_saut("posix", None, {"GITHUB_ACTIONS": "true"}) is None
+
+
 def executer_l_etape(nom, dossier, **environnement):
-    """Exécution de l'étape dans `dossier`, sous le shell de GitHub Actions (`bash -e`)."""
-    return subprocess.run([shutil.which("bash"), "-e", "-c", script_de_l_etape(nom)], cwd=dossier, check=False,
+    """Exécution de l'étape dans `dossier`, sous le shell de GitHub Actions (`bash -e`) ; sauté si
+    elle ne s'exécute pas ici (`motif_de_saut`)."""
+    bash = shutil.which("bash")
+    if motif := motif_de_saut(os.name, bash, os.environ):
+        pytest.skip(motif)
+    return subprocess.run([bash, "-e", "-c", script_de_l_etape(nom)], cwd=dossier, check=False,
                           capture_output=True, encoding="utf-8", env=os.environ | environnement)
 
 
@@ -185,16 +204,19 @@ def test_travail_des_empreintes_non_requis():
 
 def test_controle_des_fichiers_sensibles_echoue_si_git_echoue(tmp_path):
     """#331 : hors d'un dépôt, l'étape échoue au lieu de conclure « aucun fichier sensible » ; dans un
-    dépôt, elle passe sans fichier sensible et échoue avec un."""
+    dépôt, elle passe sans fichier sensible et échoue avec un, chemin accentué compris."""
     nom = "Aucun fichier sensible versionné"
     isole = {"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)}
     rendu = executer_l_etape(nom, tmp_path, **isole)
     assert rendu.returncode != 0 and nom not in rendu.stdout
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    for fichier, attendu in (("lisible.txt", 0), (".env", 1)):
+    for fichier, attendu in (("lisible.txt", 0), ("été.txt", 0), (".env", 1), ("clé.pem", 1),
+                             ("données/.env", 1)):
+        (tmp_path / fichier).parent.mkdir(exist_ok=True)
         (tmp_path / fichier).write_text("x", encoding="utf-8")
         subprocess.run(["git", "add", "-f", fichier], cwd=tmp_path, check=True)
         assert executer_l_etape(nom, tmp_path, **isole).returncode == attendu, fichier
+        subprocess.run(["git", "rm", "-q", "--cached", fichier], cwd=tmp_path, check=True)
 
 
 def test_image_et_environnement_epingles_dans_les_workflows():

@@ -692,7 +692,8 @@ def test_bornes_c_de_la_fiche_6_signe_et_delai(socle, pi, monkeypatch, publier):
 def test_arret_de_x4_seule_en_o2_fait_du_banc(socle, publier):
     """P141 (a), publié sans verdict : sur le banc X4 seule (émission d'essai figée aux montants
     du sentier), O2 arrête le noyau sur M^G < 0 en phase 5 (mesuré au rang 5 : sous G^plan ×
-    1,05, pas 3 à π* = 0 et 2 %, pas 9 à 10 % ; aucun arrêt sous × 1,01). Fait du banc, non du bloc 5 : X3 referme l'écart des paiements (précédent de
+    1,05, pas 3 à π* = 0 et 2 %, pas 9 à 10 % ; pas 3, 4 et 10 au moteur en vigueur ; aucun arrêt
+    sous × 1,01). Fait du banc, non du bloc 5 : X3 referme l'écart des paiements (précédent de
     P95), d'où le banc X4 + X3 des scénarios. Aucune assertion de verdict ; le test vérifie
     seulement que la mesure a été faite, sous le choc annoncé (#326)."""
     lignes = []

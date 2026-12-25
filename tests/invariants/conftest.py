@@ -156,8 +156,9 @@ def _valeurs_liees():
 def pytest_collection_modifyitems(config, items):
     """Chaque lien du registre désigne exactement un cas de test de son fichier, qui demande la
     fixture `publier` et n'est pas marqué en échec attendu (#301) : contrôlé avant tout filtre `-k`
-    ou `-m`, sur les fichiers collectés en entier."""
-    if any("::" in argument for argument in config.args):
+    ou `-m`, sur les fichiers collectés en entier. Sauté pour un test désigné par `::` et sous `--lf`,
+    qui réduit la collecte d'un fichier à ses derniers échecs avant ce contrôle."""
+    if any("::" in argument for argument in config.args) or config.getoption("lf", False):
         return
     registre = _valeurs_liees()
     dossier = Path(__file__).parent
