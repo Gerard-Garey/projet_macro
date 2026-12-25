@@ -220,6 +220,9 @@ def test_identite_de_volume_et_valorisation(trajectoires, socle, publier):
         cas[f"choc G × {facteur:g}"] = derouler(socle, sentier, 120,
                                                 chocs_des_plans=chocs_g(facteur, 1, 12),
                                                 **emploi_egal_a_la_demande(socle))
+        _, choque = cas[f"choc G × {facteur:g}"]
+        socle.controler_les_plans(sentier, [p["variables"] for p in choque.pas],
+                                  chocs_g(facteur, 1, 12))
     for nom, (initial, releve) in cas.items():
         volume, valeur = _identite_et_valorisation(initial, releve)
         assert volume <= SEUIL_IDENTITE and valeur <= SEUIL_VALORISATION, (nom, volume, valeur)

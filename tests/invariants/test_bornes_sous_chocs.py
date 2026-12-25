@@ -204,7 +204,7 @@ def theta_G_lu(socle, sentier, ouverture, p):
     `production_potentielle`), P_{t−1} lu sur le registre d'ouverture (`registre.dernier_prix`),
     π^{∗,pas}_t sur les grandeurs du pas ; sans dimension."""
     y_pot = bloc_9.production_potentielle(
-        ouverture.pr, socle.parametres_du_sentier(sentier).travail.U_eq, ouverture.N_pa)
+        ouverture.pr, sentier.par.U_eq, ouverture.N_pa)  # U^eq : table alignée sur le sentier
     return p["variables"]["G_vise"] / bloc_9.depense_visee(
         registre.dernier_prix(ouverture.registre_prix), p["grandeurs"]["pi_etoile_pas"], 1.0,
         y_pot)
@@ -1026,7 +1026,7 @@ def theta_Tr_lu(socle, sentier, ouverture, p):
     recalculés sur l'ouverture du pas par les fonctions du bloc 9 (`transferts_vises` à
     θ_Tr = 1, `production_potentielle`), comme `theta_G_lu` ; sans dimension."""
     y_pot = bloc_9.production_potentielle(
-        ouverture.pr, socle.parametres_du_sentier(sentier).travail.U_eq, ouverture.N_pa)
+        ouverture.pr, sentier.par.U_eq, ouverture.N_pa)  # U^eq : table alignée sur le sentier
     return p["variables"]["Tr_lev"] / bloc_9.transferts_vises(
         registre.dernier_prix(ouverture.registre_prix), p["grandeurs"]["pi_etoile_pas"], 1.0,
         y_pot)
@@ -1564,6 +1564,9 @@ NU_G_DE_ROBUSTESSE_219 = (1.1, 1.2)  # (iii bis), chacun depuis son état résol
 PAS_DU_PRIX_RELATIF_219 = (119, 719)  # (vi), ln(P/P_c)
 
 
+SEUIL_D_INJECTION_219 = 1e-12  # θ_G : relatif ; θ_Tr : absolu (fraction) ; ς_B au bit (#326)
+
+
 def _choc_219(theta_G_facteur=None, theta_Tr=None):
     """Table du bloc 9 modifiée aux pas 0 à 11 (θ_G × `theta_G_facteur`, θ_Tr = `theta_Tr`),
     table de calibration ensuite."""
@@ -1587,6 +1590,38 @@ SCENARIOS_219 = {
 }
 
 
+# Valeurs déclarées aux pas 0 à 11 : (facteur de θ_G, θ_Tr ou None pour la table, ς_B), écrites à
+# part du choc pour que le contrôle d'injection (#326) ne lise pas ce qu'il contrôle.
+DECLARES_219 = {
+    "T1 (θ_Tr = 0,3, ς_B = 0,95)": (1.0, 0.3, 0.95),
+    "T1' (θ_Tr = 0,1, ς_B = 1)": (1.0, 0.1, 1.0),
+    "T2 (θ_G × 0,5)": (0.5, None, 0.0),
+}
+
+
+def controle_d_injection_219(socle, sentier, scenario, initial, pas):
+    """Contrôle d'injection de C219 (#213, #326) à chaque pas déroulé, sur les valeurs telles que
+    consommées : θ_G lu par E1 (`theta_G_lu`), θ_Tr lu par E6 (`theta_Tr_lu`) et ς_B du pas égaux
+    aux valeurs de `DECLARES_219` aux pas 0 à 11, à la table et à 0 ensuite. Rend (injecté, défaut
+    ou None) ; injecté vaut None sans pas déroulé."""
+    if not pas:
+        return None, None
+    table = socle.parametres_du_sentier(sentier).finances_publiques
+    ouvertures = [initial] + [p["etat"] for p in pas[:-1]]
+    for o, p in zip(ouvertures, pas, strict=True):
+        facteur, theta_Tr, part = (DECLARES_219[scenario] if p["t"] in PAS_DU_CHOC
+                                   else (1.0, None, 0.0))
+        theta_Tr = table.theta_Tr if theta_Tr is None else theta_Tr
+        lus = (theta_G_lu(socle, sentier, o, p), theta_Tr_lu(socle, sentier, o, p),
+               p["variables"]["varsigma_B"])
+        # Écrit en `not (… <= seuil)` : un NaN lu est un défaut.
+        if not (abs(lus[0] / (table.theta_G * facteur) - 1.0) <= SEUIL_D_INJECTION_219
+                and abs(lus[1] - theta_Tr) <= SEUIL_D_INJECTION_219 and lus[2] == part):
+            return False, (f"pas {p['t']} : (θ_G, θ_Tr, ς_B) lus {lus}, déclarés "
+                           f"{(table.theta_G * facteur, theta_Tr, part)}")
+    return True, None
+
+
 def derouler_219(socle, sentier, scenario, nb_pas=NB_PAS_219):
     """Trajectoire de C219 : socle complet, bloc 9 réel composé sur la table du scénario,
     ς_B du scénario aux pas 0 à 11 et 0 ensuite : (relevé par phase, arrêt ou None)."""
@@ -1596,14 +1631,19 @@ def derouler_219(socle, sentier, scenario, nb_pas=NB_PAS_219):
 
 
 def juger_219(bornes, essai):
-    """Verdict de C219 sur un dictionnaire `essai` {"nb_pas", "arrete" (bool), "M_G_etoile_min"
-    (minimum de M^{G*} sur les pas déroulés, u.m., None sans pas), "critere_12" (None si tenu,
-    défaut sinon), "A_E1", "A_E6", "E6_sans_objet"}. Ordre : (i) aucun arrêt sur 120 pas ;
+    """Verdict de C219 sur un dictionnaire `essai` {"injecte" (True, False ou None), "nb_pas",
+    "arrete" (bool), "M_G_etoile_min" (minimum de M^{G*} sur les pas déroulés, u.m., None sans
+    pas), "critere_12" (None si tenu, défaut sinon), "A_E1", "A_E6", "E6_sans_objet"}. Ordre :
+    « NON MESURABLE (choc non injecté) » (contrôle du banc, #213) ; (i) aucun arrêt sur 120 pas ;
     (ii) M^{G*}_t ≥ 0 à chaque pas ; (iv) critère 12 à chaque pas ; (iii) A_E1 ⊂ [0 ; 12] et
     A_E6 ⊂ [0 ; 12] (sauf E6 « sans objet »), intervalles d'entiers consécutifs
-    (`bornes.intervalle_dans_la_fenetre`), d'où aucune réactivation dans [13 ; 119]. Rend (tête
-    du verdict, verdict passant, statuts {"E1", "E6"} de (iii))."""
+    (`bornes.intervalle_dans_la_fenetre`), d'où aucune réactivation dans [13 ; 119]. Si tous sont
+    tenus mais A_E1 = ∅, le critère écrit est tenu sans que le retour soit éprouvé : « tenu, non
+    probant », verdict non passant (#326, décision du mainteneur du 25/12/2026). Rend (tête du
+    verdict, verdict passant, statuts {"E1", "E6"} de (iii))."""
     statuts = {"E1": "non évalué", "E6": "non évalué"}
+    if essai["injecte"] is False:
+        return "NON MESURABLE (choc non injecté)", False, statuts
     if essai["arrete"] or essai["nb_pas"] < NB_PAS_219:
         return (f"NON TENU ((i) faux : arrêt ou trajectoire incomplète au pas {essai['nb_pas']})",
                 False, statuts)
@@ -1621,15 +1661,19 @@ def juger_219(bornes, essai):
     if "non tenu" in statuts.values():
         return ("NON TENU ((iii) faux : A_E1 ou A_E6 hors de [0 ; 12], non consécutif ou "
                 "réactivé dans [13 ; 119])", False, statuts)
+    if not essai["A_E1"]:
+        return ("tenu, non probant (plafond de E1 actif à aucun pas) ; verdict publié périmé, "
+                "rapport au mainteneur", False, statuts)
     return "tenu", True, statuts
 
 
 def test_juger_219_sur_des_essais_fabriques(bornes):
-    """Verdicts de C219 sur des essais écrits à la main : tenu ; E6 sans objet ; A vide ; A troué,
-    débordant au pas 13 ou réactivé : non tenu (iii) ; arrêt : (i) ; M^{G*} < 0 : (ii) ; critère
-    12 faux : (iv)."""
+    """Verdicts de C219 sur des essais écrits à la main : tenu ; E6 sans objet ; A_E6 vide : tenu ;
+    A_E1 vide : non probant, non passant ; choc non injecté : non mesurable ; A troué, débordant au
+    pas 13 ou réactivé : non tenu (iii) ; arrêt : (i) ; M^{G*} < 0 : (ii) ; critère 12 faux :
+    (iv)."""
     def essai(a1, a6, sans_objet=False, **autres):
-        return {"nb_pas": NB_PAS_219, "arrete": False, "M_G_etoile_min": 0.0,
+        return {"injecte": True, "nb_pas": NB_PAS_219, "arrete": False, "M_G_etoile_min": 0.0,
                 "critere_12": None, "A_E1": a1, "A_E6": a6, "E6_sans_objet": sans_objet,
                 **autres}
     assert juger_219(bornes, essai([1, 2, 3], [0, 1, 2]))[:2] == ("tenu", True)
@@ -1637,6 +1681,12 @@ def test_juger_219_sur_des_essais_fabriques(bornes):
                                                                       "E6": "sans objet"}
     assert juger_219(bornes, essai([], []))[2] == {"E1": "tenu (A_E1 vide)",
                                                    "E6": "tenu (A_E6 vide)"}
+    assert juger_219(bornes, essai([1], []))[:2] == ("tenu", True)
+    for a6 in ([], [1]):
+        tete, passe, _ = juger_219(bornes, essai([], a6))
+        assert tete.startswith("tenu, non probant") and not passe
+    assert juger_219(bornes, essai([1], [1], injecte=False))[:2] == (
+        "NON MESURABLE (choc non injecté)", False)
     for a in ([1, 3], [12, 13], [2, 3, 40]):
         assert juger_219(bornes, essai(a, []))[0].startswith("NON TENU ((iii)")
         assert juger_219(bornes, essai([], a))[0].startswith("NON TENU ((iii)")
@@ -1680,8 +1730,9 @@ def test_219_retour_apres_un_compte_du_tresor_vide(socle, bornes, scenario, pi, 
     Mise en œuvre : (iii) à ν_G = 1,15 (`socle.sentier(π*)`), (iii bis) à ν_G = 1,1 et 1,2
     (`socle.sentier(π*, nu_G=ν_G)`, état initial résolu à ce ν_G) ; sous (iii bis), le même
     jugement complet, (i), (ii) et (iv) compris, est appliqué. Activités par `plafonds_154`
-    (même η, mêmes définitions) ; critère 12 par `critere_12_154` (assertion captée) ; verdict
-    par `juger_219`. Le test par appel direct de (ii) et celui de (vii) sont dans
+    (même η, mêmes définitions) ; critère 12 par `critere_12_154` (assertion captée) ; contrôle
+    d'injection par `controle_d_injection_219`, publié s'il échoue ; verdict par `juger_219`, qui
+    échoue si le plafond de E1 n'est jamais actif (#326). Le test par appel direct de (ii) et celui de (vii) sont dans
     `tests/unitaires/test_finances_publiques.py`. Tout est publié avant l'assertion."""
     sentier = (socle.sentier(pi) if nu_G == NU_G_DE_REFERENCE_219
                else socle.sentier(pi, nu_G=nu_G))
@@ -1692,8 +1743,9 @@ def test_219_retour_apres_un_compte_du_tresor_vide(socle, bornes, scenario, pi, 
     mes = plafonds_154([(p["t"], p["variables"]) for p in pas])
     defaut_12, marges = critere_12_154(initial, releve)
     m_g_etoile_min = _min_publie((p["t"], p["variables"]["M_G_etoile"]) for p in pas)
+    injecte, defaut_d_injection = controle_d_injection_219(socle, sentier, scenario, initial, pas)
     tete, passe, statuts = juger_219(bornes, {
-        "nb_pas": len(pas), "arrete": arret is not None,
+        "injecte": injecte, "nb_pas": len(pas), "arrete": arret is not None,
         "M_G_etoile_min": None if m_g_etoile_min is None else m_g_etoile_min[1],
         "critere_12": defaut_12, "A_E1": mes["A_E1"], "A_E6": mes["A_E6"],
         "E6_sans_objet": mes["E6_sans_objet"]})
@@ -1730,8 +1782,10 @@ def test_219_retour_apres_un_compte_du_tresor_vide(socle, bornes, scenario, pi, 
                 "(iv) critère 12 : " + ("tenu à chaque pas déroulé ; marge minimale du payeur "
                                         "(position/S) : " + " ; ".join(
                                             f"{q} {x:.3e}" for q, x in marges.items())
-                                        if defaut_12 is None else f"NON TENU : {defaut_12}")])
-    assert passe, (scenario, pi, nu_G, tete, statuts)
+                                        if defaut_12 is None else f"NON TENU : {defaut_12}"),
+                *([] if defaut_d_injection is None
+                  else [f"contrôle d'injection : {defaut_d_injection}"])])
+    assert passe, (scenario, pi, nu_G, tete, statuts, defaut_d_injection)
 
 
 def _paiements_d_avant_m36(p):
@@ -1741,11 +1795,13 @@ def _paiements_d_avant_m36(p):
     return p["2"] + p["6"] + (p["11a"] + p["11b"] + p["11c"])
 
 
-# Cas de C219 (v) : (nom, choc de θ_G, nombre de pas).
+# Cas de C219 (v) : (nom, choc de θ_G, facteur déclaré de θ_G au pas t, nombre de pas).
 CAS_219_V = (
-    ("sans choc", lambda t, table: table, NB_PAS_LONG_219),
-    ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1), NB_PAS_219),
-    ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95), NB_PAS_219))
+    ("sans choc", lambda t, table: table, lambda t: 1.0, NB_PAS_LONG_219),
+    ("+10 % au tour 2", sc.choc_de_theta_G(1.10, debut=1, duree=1),
+     lambda t: 1.10 if t == 1 else 1.0, NB_PAS_219),
+    ("−5 % aux tours 1 à 12", sc.choc_de_theta_G(0.95),
+     lambda t: 0.95 if t in PAS_DU_CHOC else 1.0, NB_PAS_219))
 
 
 @pytest.mark.parametrize("pi, cas", [
@@ -1763,13 +1819,14 @@ def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, ca
     Le reste de (v), sortie d'`outils/etat_stationnaire.py` identique et empreintes des bancs sans
     choc (test zéro compris) inchangées, se mesure par script (`outils/empreintes_des_bancs.py
     --comparer`, principe 7 des workflows), hors de ce test."""
-    nom, modifier, nb_pas = cas
+    nom, modifier, declare, nb_pas = cas
     sentier = socle.sentier(pi)
     nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
     releve, arret = derouler_par_phase(socle, sentier, nb_pas,
                                        bloc_9=sc.bloc_9_compose(modifier))
     if arret is not None or len(releve.pas) != nb_pas:
         pytest.fail(f"{nom} : arrêt {arret!r}, {len(releve.pas)} pas sur {nb_pas}")
+    sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), releve.pas, declare)
     ecarts = [p["t"] for p in releve.pas
               if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
     min_interets = min(p["11a"] + p["11b"] + p["11c"] for p in releve.pas)
@@ -1809,6 +1866,8 @@ def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle
     releve, arret = derouler_par_phase(socle, sentier, NB_PAS_219,
                                        bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(facteur)))
     assert arret is None and len(releve.pas) == NB_PAS_219, repr(arret)
+    sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), releve.pas,
+                         lambda t: facteur if t in PAS_DU_CHOC else 1.0)
     ecarts = [p["t"] for p in releve.pas
               if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
     negatifs = [p["t"] for p in releve.pas
@@ -1828,7 +1887,8 @@ def test_219_taux_directeur_sous_t2_publie_sans_verdict(socle, pi, publier):
     720 pas, aux trois π* : pas où i_CB < 0 ; minimum de i_CB (par an) et son pas ; minimum du
     taux des dépôts i_D (par an, état de clôture du pas) et son pas ; ln(P/P_c) aux pas 119 et
     719, P indice des prix du pas (variable `P`), P_c celui du contrôle sans choc, même état
-    initial. Un arrêt est publié avec la partie déroulée ; aucune assertion sur les grandeurs."""
+    initial. Un arrêt est publié avec la partie déroulée ; aucune assertion sur les grandeurs, mais
+    le choc est contrôlé (#326)."""
     sentier = socle.sentier(pi)
     releve, arret = derouler_219(socle, sentier, "T2 (θ_G × 0,5)", NB_PAS_LONG_219)
     controle, arret_c = derouler_par_phase(socle, sentier, NB_PAS_LONG_219)
@@ -1855,3 +1915,6 @@ def test_219_taux_directeur_sous_t2_publie_sans_verdict(socle, pi, publier):
                 "min i_CB " + _min_ou_max_publie(i_cb_min, format_="+.6%") + " ; min i_D "
                 + _min_ou_max_publie(i_d_min, format_="+.6%"),
                 " ; ".join(prix)])
+    injecte, defaut = controle_d_injection_219(socle, sentier, "T2 (θ_G × 0,5)",
+                                               socle.etat_initial(sentier), pas)
+    assert injecte, defaut

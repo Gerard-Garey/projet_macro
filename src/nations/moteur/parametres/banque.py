@@ -2,10 +2,11 @@
 
 Contrat : ADR 0012, F1 et F2 ; ADR 0013, annotation du 14/11/2026, point 6
 (P96 ; synthèse du rang 1a de J3-c, § 6) ; spécification, `sec:banque` et
-`tab:calibration`. Valeurs indicatives égales aux valeurs par défaut de
+`tab:calibration`. Valeurs calibrées par la décision M34 sur les sources lues
+que portent leurs déclarations (#130), égales aux valeurs par défaut de
 `Parametres` de `outils/etat_stationnaire.py` (H3.3, égalité tenue par un test).
 Aucune unité nouvelle (P96). Posée au rang 3 de J3-c avec la table du bloc 8,
-avant le bloc qui la lit (#90, rang 5) ; calibration sur sources : #130.
+avant le bloc qui la lit (#90, rang 5).
 
 Domaines (point 6), refusés à toute construction de la table, jamais écrêtés :
 ϖ_L et ϖ_D finis, **sans condition de signe** (la condition d'existence du

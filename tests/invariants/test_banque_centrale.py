@@ -327,6 +327,8 @@ def test_bornes_depense_reduite_prescription_exacte(socle, pi, publier):
     pas, sans plancher ; aucun arrêt du noyau ; taux minimal publié."""
     sentier = socle.sentier(pi)
     _, releve = derouler(socle, sentier, 120, chocs_des_plans={"G_plan": _g_plan_reduit})
+    socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
+                              {"G_plan": _g_plan_reduit})
     assert all(p["variables"]["i_CB"] == p["variables"]["i_regle"] for p in releve.pas)
     minimum = min(p["variables"]["i_CB"] for p in releve.pas)
     publier(f"Bloc 8, G^plan −5 % aux tours 1 à 12, π* = {100 * pi:g} %, 120 pas "

@@ -92,7 +92,8 @@ lignes normalisées par `normaliser_lapack` (règle R271 étendue, P603, #277 : 
 chiffres significatifs ; t½/κ, κ_b, κ_c, et t½ et P d'une racine lue par `outils/linearisation.py`,
 à 3 ; derniers chiffres dépendants de LAPACK ; lignes de E-8b brutes). `--court` : essai de la chaîne
 sur des horizons fictifs (t½ = `T_DEMI_COURT` déclarée, sans lecture de racine), aucun verdict. Codes de
-sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Refus
+sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant ou arrêt ; sans `--strict`, 0. Une
+exception non typée sort en code 2, avec ou sans `--strict`. Refus
 d'argument ou de sélection (branche, π̄ ou choc inconnu, π̄ non numérique, choc (π*) demandé par
 `--chocs` avec un π̄ autre que 2 %, P546) : message sur la sortie d'erreur, code 2 avec ou sans
 `--strict`.
@@ -111,6 +112,7 @@ import re
 import shlex
 import sys
 import time
+import traceback
 import types
 from dataclasses import dataclass
 from pathlib import Path
@@ -1315,6 +1317,10 @@ def main(argv=None) -> int:
             ArretNoyau, ArretMoteur, MesureRefusee, rs.MesureRefusee) as exc:
         print(f"Verdict : non concluant (mesure interrompue : {type(exc).__name__} : {exc})")
         return 2 if "--strict" in argv else 0
+    except Exception as exc:  # noqa: BLE001 — une exception non typée sort en code 2, jamais en 1, « non tenu » (#331)
+        traceback.print_exc()
+        print(f"Verdict : non concluant (exception non typée : {type(exc).__name__} : {exc})")
+        return 2
     for ligne in lignes:
         print(ligne)
     print(f"(durée : {time.perf_counter() - debut:.1f} s, hors de la sortie hachée)", file=sys.stderr)

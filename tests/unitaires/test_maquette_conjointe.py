@@ -98,6 +98,7 @@ def test_deterministe(deux_executions):
     assert sorties[0] == sorties[1]
 
 
+@pytest.mark.budget  # seuil de durée : exécuté sans autre processus de test en CI (#312)
 def test_rapide(deux_executions):
     _, durees = deux_executions
     duree = max(durees)
@@ -146,7 +147,7 @@ def _lever_barres(ligne):
 
 
 def test_chaque_chiffre_releve_a_sa_ligne(maquette):
-    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les six
+    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les huit
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
     batterie."""
@@ -1052,6 +1053,54 @@ def test_frontiere_ou_aucune_echantillonne_l_interieur(maquette):
     assert all(b - a == pytest.approx(0.07, abs=1e-15) for a, b in zip(sorted(appels), sorted(appels)[1:]))
 
 
+def test_frontieres_publiees_refusent_un_passage_multiple(maquette, monkeypatch):
+    """#331 : chaque frontière du relevé et de `cas_partiels` lit les points intérieurs de son intervalle. Un rayon à
+    trois passages, que deux bornes encadrent, est refusé et jamais publié ; un rayon partout sous 1 est « sans
+    objet », avec sa cause (mutation : `frontiere`, qui ne lit que les bornes, à l'un des appels)."""
+    def triple(bas, haut):
+        return lambda x: 1 - 0.3 * math.cos(3 * math.pi * (x - bas) / (haut - bas) + 0.1)
+
+    caches = (maquette.phi_star, maquette.zeta_critique, maquette.zeta_bascule_c62)
+    psi = {"prix.frontiere_psi": maquette.BORNES_PSI, "prix.frontiere_psi.vitesses×2": maquette.BORNES_PSI_VITESSES_2}
+    zeta = {"c62.zeta_c.pi0.phi0": maquette.BORNES_ZETA, "fiches.socle.zeta_c.pi0.phi0": maquette.BORNES_ZETA,
+            "c62.zeta_bascule.pi0.02": maquette.BORNES_ZETA_C62}
+    phi = {f"finances.phi_star.pi{pi}": (0.0, 1.0) for pi in ("0.02", "0.1")}
+    lti = {c.ident: maquette.BORNES_LAMBDA_TI for c in maquette.releve()
+           if c.ident.startswith("investissement.frontiere_lambda_ti.")}
+    assert len(lti) == 5
+    lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
+    try:
+        for ident, bornes in (psi | zeta | phi | lti).items():
+            for rayon in (triple(*bornes), lambda x: 0.9):
+                for cache in caches:
+                    cache.cache_clear()
+                monkeypatch.setattr(maquette, "rayon_psi", lambda r=rayon, **_: r)
+                monkeypatch.setattr(maquette, "rayon_lambda_ti", lambda m, ans, r=rayon: r)
+                monkeypatch.setattr(maquette, "rayon_phi", lambda pi, x, r=rayon: r(x))
+                monkeypatch.setattr(maquette, "rayon_phi_zeta", lambda pi, phi, x, r=rayon: r(x))
+                monkeypatch.setattr(maquette, "rayon_zeta_c62", rayon)
+                (c,) = [c for c in maquette.releve() if c.ident == ident]
+                if rayon(bornes[1]) > 1:
+                    assert rayon(bornes[0]) < 1
+                    with pytest.raises(ValueError, match="3 passages de 1"):
+                        c.calcul()
+                else:
+                    x = maquette.evaluer(c, lignes, fiches)
+                    assert x["verdict"] == "sans objet" and "rayon sous 1 aux 11 points" in x["justification"], ident
+                    assert maquette.cas_partiels()  # frontière sans objet : aucune carte, aucune erreur
+        for bornes, nom, valeur in ((maquette.BORNES_PSI, "rayon_psi", lambda **_: triple(*maquette.BORNES_PSI)),
+                                    (maquette.BORNES_LAMBDA_TI, "rayon_lambda_ti",
+                                     lambda m, ans: triple(*maquette.BORNES_LAMBDA_TI))):
+            monkeypatch.setattr(maquette, nom, valeur)
+            with pytest.raises(ValueError, match="3 passages de 1"):
+                maquette.cas_partiels()
+            monkeypatch.setattr(maquette, nom, lambda *a, **k: lambda x: 0.9)
+    finally:
+        monkeypatch.undo()
+        for cache in caches:
+            cache.cache_clear()
+
+
 def test_marge_conjointe_est_une_frontiere(a_lambda_w_un):
     """À λ_w = 1 (`a_lambda_w_un`, avant #45), la frontière de la marge conjointe est dans `BORNES_MARGE` ; la
     bissection sur `BORNES_MARGE` = [1 ; 2,9] la rend égale, à 1e−12 près, à celle sur [1 ; 2], intervalle d'avant le
@@ -1205,8 +1254,8 @@ def _cle_partielle(maquette, nom, positionnels, nommes):
 def test_point_fixe_controle_sur_chaque_carte_partielle_publiee(maquette, monkeypatch, capsys):
     """#116 : le résidu du point fixe des maquettes `offre`, `investissement` et `menages` est contrôlé sur chaque
     carte dont un chiffre du relevé est publié, et sur elles seules (`cas_partiels`) : cartes appelées par le calcul
-    ou la cause de chaque chiffre, hors des pas intérieurs d'une bissection, dont seule la carte à la frontière
-    trouvée compte. Un résidu sur une seule de ces cartes remonte au contrôle et donne le code de sortie 2."""
+    ou la cause de chaque chiffre, hors des points d'une recherche de frontière (échantillon et bissection), dont
+    seule la carte à la frontière trouvée compte. Un résidu sur une seule de ces cartes remonte au contrôle et donne le code de sortie 2."""
     vues, en_bissection = set(), [False]
 
     def espion(nom):
@@ -1219,20 +1268,21 @@ def test_point_fixe_controle_sur_chaque_carte_partielle_publiee(maquette, monkey
         appel.__signature__ = inspect.signature(carte)
         return appel
 
-    frontiere = maquette.frontiere
+    frontiere_ou_aucune = maquette.frontiere_ou_aucune
 
     def frontiere_espionnee(rayon_de, bas, haut):
         en_bissection[0] = True
         try:
-            x = frontiere(rayon_de, bas, haut)
+            x = frontiere_ou_aucune(rayon_de, bas, haut)
         finally:
             en_bissection[0] = False
-        rayon_de(x)  # carte à la frontière publiée
+        if x is not None:
+            rayon_de(x)  # carte à la frontière publiée
         return x
 
     for nom in CARTES_PARTIELLES:
         monkeypatch.setattr(maquette, CARTES_PARTIELLES[nom], espion(nom))
-    monkeypatch.setattr(maquette, "frontiere", frontiere_espionnee)
+    monkeypatch.setattr(maquette, "frontiere_ou_aucune", frontiere_espionnee)
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     for c in maquette.releve():
         maquette.evaluer(c, lignes, fiches)

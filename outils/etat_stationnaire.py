@@ -75,7 +75,7 @@ Usage : `uv run python outils/etat_stationnaire.py [--nu-g-retenu X] [--json
 FICHIER]`. Codes de sortie : 0 si l'état se résout sur toute la grille et que
 le plus grand résidu des contrôles est ≤ 1e−12, quels que soient les écarts
 aux valeurs publiées (ils sont publiés, le visa relève du mainteneur) et les
-constats (q1, point de référence hors domaine) ; 1 sur un refus de domaine (`HorsDomaine`) ; 2 si le plus
+constats (q1 hors de n_a = 12, point de référence hors domaine) ; 1 sur un refus de domaine (`HorsDomaine`) ; 2 si le plus
 grand résidu dépasse 1e−12 (la sortie est alors publiée en entier).
 """
 
@@ -503,7 +503,23 @@ MESSAGES_DES_CONDITIONS = {
     "B_Bk": lambda v: f"B_Bk = {v!r} : titres de la banque ≥ 0 attendus (sec:finances_publiques-conditions)",
     "B_CB": lambda v: f"B_CB = {v!r} : titres de la banque centrale ≥ 0 attendus (sec:finances_publiques-conditions)",
     "B_H": lambda v: f"B_H = {v!r} : titres des ménages nuls attendus au socle (C42)",
+    "marge_plafond_H5": lambda v: (f"plafond de H5 : D_H − C = {v!r} < 0 : ≥ 0 attendu (budget des ménages non "
+                                   "contraint par leurs dépôts, sec:menages-conditions)"),
+    "I_vol": lambda v: (f"I_vol = {v!r} : investissement en volume > 0 attendu, d'où ti > 0 "
+                        "(sec:investissement-conditions)"),
+    "K": lambda v: f"K = {v!r} : capital comptable > 0 attendu (sec:investissement-conditions)",
+    "caisse_phase_4": lambda v: (f"caisse de la phase 4 : D_F + ΔL − WB = {v!r} < 0 : ≥ 0 attendu (dépôts des "
+                                 "entreprises sous la masse salariale, sec:cadre-caisse)"),
+    "marge_plafond_E6": lambda v: (f"plafond de E6 : M^G + T_H − i_CB B/n_a − G − Tr = {v!r} < 0 : ≥ 0 attendu "
+                                   "(transferts visés non couverts, sec:finances_publiques-conditions)"),
+    "caisse_phase_6": lambda v: (f"caisse de la phase 6 : M^G + T_H + T_F − i_CB B/n_a − G − Tr = {v!r} < 0 : ≥ 0 "
+                                 "attendu (compte du Trésor à découvert, sec:finances_publiques-conditions)"),
 }
+
+# Pas par an du moteur, égal à `PAS_PAR_AN` de `nations.moteur.parametres.cadre` (contrôlé par un test, le script
+# n'important pas le moteur) : hors de cette valeur, un point de la grille n'est
+# publié que pour la comparaison des périodicités, et la caisse de la phase 4 y est un constat (`_refuser`).
+N_A_DU_MOTEUR = 12
 
 
 def entrees_stationnaires(par: Parametres) -> resolveur.EntreesStationnaires:
@@ -530,11 +546,15 @@ def _refuser(conditions: tuple[resolveur.ConditionViolee, ...], par: Parametres,
     Au point de référence ν_G = 1, hors du domaine ν_G > 1 de la table, le plafond de E1 n'est pas un refus :
     sa marge est rendue (`marge_E1_montant`) et `calculer` publie le point comme constat déclaré, sans valeur
     d'état (décision de `macro`, option (b)). Ce cas reste dans le script (ADR 0015, point 6.3).
+    Hors de n_a = 12, la caisse de la phase 4 (q1, D_F + ΔL − WB ≥ 0) n'est pas un refus non plus (#226) : elle
+    porte sur la masse salariale d'un pas entier, et la restitution la publie en constat (« Constats de domaine »).
     """
     for condition in conditions:
         if condition.identifiant in ecartees:
             continue
         if condition.identifiant == "marge_plafond_E1" and par.nu_G == 1.0:
+            continue
+        if condition.identifiant == "caisse_phase_4" and par.n_a != N_A_DU_MOTEUR:
             continue
         raise HorsDomaine(MESSAGES_DES_CONDITIONS[condition.identifiant](condition.valeur))
 
@@ -580,9 +600,11 @@ def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L:
     personnes. `controler` : lever `HorsDomaine` sur les conditions des formes
     fermées (`resolveur.relever_conditions` : D1, D2, existence du dividende de
     la banque, Div_F ≥ 0, θ_G > 0, marge du plafond de E1 > 0 pour ν_G > 1,
-    B ≥ 0, B_Bk ≥ 0, B_CB ≥ 0, B_H = 0). Au point de référence ν_G = 1, le
-    plafond de E1 n'est pas un refus (`_refuser`) ; les autres conditions y
-    restent des refus. Un pôle exact (D1 = 0 ou D2 = 0) est refusé quel que soit
+    B ≥ 0, B_Bk ≥ 0, B_CB ≥ 0, B_H = 0, C ≤ D_H, I^vol > 0, K > 0, caisse
+    de la phase 4 ≥ 0 à n_a = 12, plafond de E6 si Tr > 0, caisse de la
+    phase 6 ≥ 0). Deux cas ne sont pas des refus (`_refuser`) : le plafond de
+    E1 au point de référence ν_G = 1, la caisse de la phase 4 hors de
+    n_a = 12. Un pôle exact (D1 = 0 ou D2 = 0) est refusé quel que soit
     `controler`. Deux changements de type hors domaine depuis l'extraction (#175,
     commit 1), déclarés : (i) au pôle exact sous `controler=False`, `HorsDomaine`
     au lieu de `ZeroDivisionError` ; (ii) sous `controler=True`, si D1 ≤ 0 (ou
@@ -2340,7 +2362,7 @@ VALEURS_CONTRE_EPREUVE: tuple[tuple[str, str, str, object, str], ...] = tuple(
      lambda c: c.v(nu=1.1)["multiplicateur_nu"], "N"),
 )
 
-# Catégorie D : mesure de #80 (lecture (α), n_a = 12, ν_G = 1).
+# Catégorie D : mesure de #80 (lecture (α), n_a = 12, ν_G = 1,15).
 VALEURS_PUBLIEES += tuple(
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", f"r̄_α à π* = {pub_pi} %, %", pub,
      (lambda c, pi=pi: 100 * c.alpha()["alpha"][pi]["r_alpha"]), "D")
@@ -2922,19 +2944,25 @@ def controles(e: dict[str, float], par: Parametres) -> dict[str, object]:
     return {"residus_regles": res, "matrices": mat, "routes_doubles": rd, "identites": identites, "pas": s}
 
 
+def _pire(*familles: dict[str, float]) -> float:
+    """Plus grand résidu des familles ; NaN dès qu'un résidu est NaN, que `max` ignore hors de la tête (#331)."""
+    valeurs_ = [v for famille in familles for v in famille.values()]
+    return math.nan if any(math.isnan(v) for v in valeurs_) else max(valeurs_)
+
+
 def max_controles(c: dict[str, object]) -> dict[str, float]:
-    """Plus grand résidu de chaque famille de contrôles du point."""
+    """Plus grand résidu de chaque famille de contrôles du point ; NaN si l'un d'eux est NaN (`plus_grand_residu`
+    en fait un échec)."""
     m = c["matrices"]
     return {
-        "règles (P2)": max(c["residus_regles"].values()),
-        "matrice des bilans, lignes et colonnes":
-            max(max(m["lignes_bilans"].values()), max(m["colonnes_bilans"].values())),
-        "matrice des flux, lignes": max(m["lignes_flux"].values()),
-        "matrice des flux, colonnes de secteur": max(m["secteurs_flux"].values()),
-        "valeurs nettes, stock contre flux": max(m["valeurs_nettes"].values()),
+        "règles (P2)": _pire(c["residus_regles"]),
+        "matrice des bilans, lignes et colonnes": _pire(m["lignes_bilans"], m["colonnes_bilans"]),
+        "matrice des flux, lignes": _pire(m["lignes_flux"]),
+        "matrice des flux, colonnes de secteur": _pire(m["secteurs_flux"]),
+        "valeurs nettes, stock contre flux": _pire(m["valeurs_nettes"]),
         "somme des valeurs nettes = K + IN": m["somme_valeurs_nettes"],
-        "routes doubles": max(c["routes_doubles"].values()),
-        "identités": max(c["identites"].values()),
+        "routes doubles": _pire(c["routes_doubles"]),
+        "identités": _pire(c["identites"]),
     }
 
 

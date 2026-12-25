@@ -5,8 +5,7 @@ Critères écrits avant l'essai (`docs/feuille-de-route.md` § 1, critères de #
 du rang 1a, P156 à P164 ; `sec:finances_publiques-conditions`), non déplacés :
 
 - **état stationnaire** (F2) : E1 à E13 par appel direct sur l'ouverture du script d'état
-  stationnaire, n_a ∈ {4 ; 12 ; 52} (n_a = 4 hors domaine, #87, point de robustesse de la forme
-  fermée), π* ∈ {0 ; 2 ; 10 %}, ν_G = 1,15 passé explicitement (défaut du script ν_G = 1, hors
+  stationnaire, n_a ∈ {4 ; 12 ; 52} (n_a = 4 dans le domaine à la calibration de M34, #87), π* ∈ {0 ; 2 ; 10 %}, ν_G = 1,15 passé explicitement (défaut du script ν_G = 1, hors
   domaine) : à 1e−10 relatif ; Y^HS_t/Y^HS_{t−1} = Γ̄, M^G* = ν_G PB, Em = γ̄ B ; nullités en
   absolu (T^cou, T_F, Tr, parts de E13) ;
 - **lecture nette** (engagement 4, F5) : épreuve à −1 ulp et à −0,5 ε S de E1 (G^plan = +0),
@@ -586,8 +585,7 @@ def _lignes_executees(*lignes):
 
 
 # Transcription de `tab:finances_publiques-phases`, siège par siège : (lectures, écritures de
-# variables du pas), telles que le tableau les donne une fois complété par le commit `docs:` de
-# #132 qui suit (écritures `G_vise` en phase 2 et `T_F` en phase 6, que le tableau omet). Sources :
+# variables du pas), telles que le tableau les donne. Sources :
 # OUVERTURE, REGISTRE, GRAND_LIVRE (montants exécutés, ou M^{G,8a} en 8 (b)), ou la phase de
 # l'écriture lue (« 0 » : grandeurs du moteur et entrées de scénario). Paramètres des tables :
 # non déclarés comme lectures. Phase 7, « ses calculs de la phase 2 » : T^cou (E12), et G^visé,
@@ -619,9 +617,8 @@ TABLEAU_DES_PHASES = {
     "8b": ({Lecture("1", "Pi_CB"), Lecture(GRAND_LIVRE, "M_G")}, {"perte_non_couverte"}),
 }
 # Écriture de chaque variable du pas dans la colonne « Le bloc écrit » du tableau (fragment
-# LaTeX ou libellé) ; `G_vise` et `T_F` : écritures à ajouter par `docwriter` ; `iB_BH`, `iB_BBk`
-# et `iB_BCB` (#150, point 1) : termes de E7, écrits en phase 2, à ajouter par `docwriter` au
-# rang 7 de la branche « forme du code ».
+# LaTeX ou libellé) ; `iB_BH`, `iB_BBk` et `iB_BCB` (#150, point 1) : termes de E7, écrits en
+# phase 2.
 ECRITURES_DU_TABLEAU = {
     "2": {"G_vise": "plan non plafonné", "G_plan": r"$G^{\mathrm{plan}}_t$",
           "T_cou": r"$T^{\mathrm{cou}}_t$", "T_H": r"$T_{H,t}$",
@@ -680,9 +677,7 @@ def test_declaration_conforme_a_tab_finances_publiques_phases():
                for lu in sieges["7"].lit if lu.source == GRAND_LIVRE)
 
 
-# Termes de E7 écrits en phase 2 (#150, point 1), que `tab:finances_publiques-phases` ne porte
-# qu'au passage de `docwriter` (rang 7 de la branche « forme du code ») : exclus du lien exact
-# ordinaire, contrôlés seuls en échec attendu strict.
+# Termes de E7 écrits en phase 2 (#150, point 1), contrôlés par leur propre test.
 TERMES_E7 = ("iB_BH", "iB_BBk", "iB_BCB")
 
 

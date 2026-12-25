@@ -15,7 +15,7 @@ pour chaque variable nouvelle.
 Ces mesures portent l'étiquette du socle (`socle_partiel.ETIQUETTE`) (réserve de
 `monnaie`) : le socle partiel ne vaut pas verdict de boucle conjointe. Tant
 qu'aucun bloc réel n'y est substitué, elles éprouvent le moteur (noyau,
-ordonnanceur, registre, schéma v4) sur le sentier, pas un bloc.
+ordonnanceur, registre, schéma d'état) sur le sentier, pas un bloc.
 
 Critères de #61 (feuille de route § 1, écrits avant l'essai) éprouvés ici :
 π*_{t+1} = π*_t exactement à levier fermé (bloc d'essai 8, BC4 ; M30 ; ADR 0013,
@@ -44,6 +44,7 @@ from nations.noyau.diagnostics import DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas, ObservateurNul
 from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
+from nations.scenarios import initial as initial_du_scenario
 
 N_A = PAS_PAR_AN.valeur
 NB_PAS = 720
@@ -135,7 +136,7 @@ def ecart(x, reference):
 def test_huit_blocs_d_essai_conformes_au_contrat(socle):
     """Un bloc d'essai par radical, sans attribut d'instance, un siège par étape où
     `tab:phases` le déclare ; toutes les lignes à proposant au socle proposées une fois ;
-    les quatorze variables d'état écrites chacune par son propriétaire ; l'assemblage les accepte."""
+    les variables d'état des blocs écrites chacune par son propriétaire ; l'assemblage les accepte."""
     sentier = socle.sentier(0.02)
     blocs = socle.blocs(sentier)
     assert [b.declaration.radical for b in blocs] == list(socle.RADICAUX)
@@ -260,6 +261,45 @@ VARIATIONS_DES_TABLES_7_ET_8 = (
     ("banque_centrale", "pi_etoile", "pi_cible", 0.05, 0.03),
     ("banque_centrale", "r_bar", "rbar", 0.015, 0.005),
 )
+# Les treize entrées du résolveur lues dans les tables des blocs 2 à 6 (#327), mêmes colonnes.
+VARIATIONS_DES_TABLES_2_A_6 = (
+    ("production", "g_pr", "g_pr", 0.015, 0.025),
+    ("production", "sigma", "sigma", 0.3, 0.2),
+    ("production", "kappa", "kappa", 2.2, 2.1),
+    ("travail", "g_N", "g_N", 0.005, 0.01),
+    ("travail", "U_eq", "U_eq", 0.06, 0.04),
+    ("prix", "mu_bar", "mu_bar", 0.5, 0.55),
+    ("menages", "nu_H", "nu_H", 1.05, 1.15),
+    ("investissement", "delta", "delta", 0.055, 0.045),
+    ("investissement", "tu_bar", "tu_bar", 0.82, 0.78),
+    ("investissement", "lv_etoile", "lv", 0.38, 0.42),
+    ("investissement", "nu_F", "nu_F", 0.09, 0.11),
+    ("investissement", "zeta", "zeta", 16.0, 4.0),
+    ("investissement", "eta_r", "eta_r", 2.5, 1.5),
+)
+VARIATIONS_DES_TABLES = VARIATIONS_DES_TABLES_7_ET_8 + VARIATIONS_DES_TABLES_2_A_6
+
+
+def test_garde_du_sentier_sur_toutes_les_entrees_du_resolveur(socle):
+    """#327 : la garde compare toute entrée de `scenarios.initial.ENTREES_DES_TABLES` ; les
+    variations d'essai couvrent toutes celles des blocs 2 à 6 (une entrée ajoutée au résolveur
+    fait échouer ce test) ; les vitesses et les gains des blocs 2 à 6 restent libres : une table
+    de l'appelant qui les varie seuls est gardée telle quelle."""
+    gardes = {(radical, champ) for radical, champs in socle.champs_du_sentier().items()
+              for champ in champs}
+    entrees = set(initial_du_scenario.ENTREES_DES_TABLES.values())
+    assert entrees <= gardes
+    blocs_2_a_6 = ("production", "travail", "prix", "menages", "investissement")
+    assert {(r, c) for r, c in gardes if r in blocs_2_a_6} \
+        == {(r, c) for r, c, *_ in VARIATIONS_DES_TABLES_2_A_6}
+    reference = PARAMETRES_DE_REFERENCE
+    libres = dataclasses.replace(
+        reference, **{r: varier(getattr(reference, r), **{
+            c: 1.1 * getattr(getattr(reference, r), c).valeur}) for r, c in (
+                ("production", "lambda_v"), ("travail", "lambda_w"), ("prix", "lambda_mu"),
+                ("menages", "lambda_H"), ("investissement", "lambda_ti"))})
+    rendus = socle.ordonnanceur(socle.sentier(0.02), libres).parametres
+    assert all(getattr(rendus, r) is getattr(libres, r) for r in blocs_2_a_6)
 
 
 def _sentier_varie(socle, nom, valeur):
@@ -268,11 +308,10 @@ def _sentier_varie(socle, nom, valeur):
     return socle.sentier(valeur) if nom == "pi_cible" else socle.sentier(0.02, **{nom: valeur})
 
 
-@pytest.mark.parametrize("radical, champ, nom, valeur, autre", VARIATIONS_DES_TABLES_7_ET_8)
-def test_tables_de_reference_des_blocs_7_et_8_alignees_sur_le_sentier(socle, radical, champ,
-                                                                      nom, valeur, autre):
-    """Réserve R1 de `monnaie`, étendue par décision du mainteneur (revue finale de J3-c) : sur
-    un sentier construit à un paramètre des blocs 7 ou 8 différent de la table de référence
+@pytest.mark.parametrize("radical, champ, nom, valeur, autre", VARIATIONS_DES_TABLES)
+def test_tables_de_reference_alignees_sur_le_sentier(socle, radical, champ, nom, valeur, autre):
+    """Réserve R1 de `monnaie`, étendue par décision du mainteneur (revue finale de J3-c, puis
+    #327) : sur un sentier construit à un paramètre des blocs 2 à 8 différent de la table de référence
     (ex. `sentier(0.02, varpi_L=0.03)`), la table de référence de son bloc est alignée sur le
     sentier (`varier(table, champ=valeur)`), l'autre table et les autres paramètres restent ceux
     de référence ; l'ordonnanceur porte la table alignée."""
@@ -286,11 +325,11 @@ def test_tables_de_reference_des_blocs_7_et_8_alignees_sur_le_sentier(socle, rad
     assert socle.ordonnanceur(sentier).parametres == attendu
 
 
-@pytest.mark.parametrize("radical, champ, nom, valeur, autre", VARIATIONS_DES_TABLES_7_ET_8)
+@pytest.mark.parametrize("radical, champ, nom, valeur, autre", VARIATIONS_DES_TABLES)
 def test_table_de_l_appelant_hors_du_sentier_refusee(socle, radical, champ, nom, valeur,
                                                      autre):
-    """Réserve R1 de `monnaie`, étendue par décision du mainteneur (revue finale de J3-c) : une
-    table des blocs 7 ou 8 passée par l'appelant n'est jamais alignée en silence ; refusée
+    """Réserve R1 de `monnaie`, étendue par décision du mainteneur (revue finale de J3-c, puis
+    #327) : une table des blocs 2 à 8 passée par l'appelant n'est jamais alignée en silence ; refusée
     (`TableHorsDuSentier`, le champ nommé) si un seul de ses paramètres diffère de la valeur
     avec laquelle le script a construit le sentier, que le sentier soit varié (table à une autre
     valeur) ou de référence (table variée seule) ; gardée telle quelle (même objet) si tous ses
@@ -471,7 +510,7 @@ def test_invariance_sous_100_des_variables_nouvelles(socle, publier):
 @pytest.mark.parametrize("pi", [0.0, 0.02, 0.10])
 def test_reprise_avec_les_blocs_reels(socle, pi):
     """D4, blocs réels (`blocs_reels` : blocs 2 à 8, le bloc 6 compris depuis #67) substitués à
-    leurs blocs d'essai : sauvegarde v4 rechargée, reprise à la frontière de tour des pas 1, 359 et 361
+    leurs blocs d'essai : sauvegarde rechargée, reprise à la frontière de tour des pas 1, 359 et 361
     (la reprise du bloc d'essai est au pas 360) : clôtures et états identiques au bit à ceux d'une
     trajectoire continue de 720 pas."""
     reels = socle.blocs_reels()

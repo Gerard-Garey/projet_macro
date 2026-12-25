@@ -4,14 +4,18 @@
 à chacune des 31 branches (29 de G et ζ ×0,5 et ×2) et à chacun des trois π̄, pire des deux
 régimes de l'emploi ; pire branche « vitesses ×0,5 » à π̄ = 0, ρ_c = 0,99882480 (mesure du
 rang 6, à λ_e = 0,2). Republié à λ_e = 0,30 (#163, visa du mainteneur du 02/12/2026) : « < 1 » à
-toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936 (publiée par
-`test_verdict_s1_sur_la_grille`).
+toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936. À λ_e = 2,5, table en
+vigueur (M38) : « < 1 » à toutes les branches ; pire branche des trois π̄, « λ_ti ×0,5 » à
+π̄ = 10 %, ρ_c = 0,99829056 (« η_r ×0,5 » à π̄ = 0 : 0,99820015), publiée par
+`test_verdict_s1_sur_la_grille`.
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
   stabilité du système commuté entre les deux, qui relève de F2 et de S2 ;
 - (b) la convergence est lente : demi-vies de λ* de 177,8 à 589,5 tours (environ 15 à 49 ans à
-  n_a = 12) ; aucun cycle n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours) ;
+  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5 (mesurées par le test) ; aucun cycle
+  n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
+  980 à 4036 à λ_e = 2,5) ;
 - (c) la nature de la racine dominante n'est pas robuste près d'une égalité des deux régimes ou
   d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 et
   2 %, vitesses ×2 à 10 %, η_r ×2, ζ ×0,5 à 0 et 2 %), λ* est publiée « nature non robuste,
@@ -219,13 +223,22 @@ def test_grille_g_recentree_sur_t1(maquette, socle, linearisation):
 
 def test_variation_inactive_refusee(socle, linearisation):
     """Le contrôle d'activité refuse une valeur relue différente de base × f : ζ ×2 au script
-    seul (table du bloc 6 non variée) ne passe pas."""
+    seul, tables de référence passées telles quelles à l'ordonnanceur, ne passe pas. Par
+    `parametres_du_sentier`, la table de référence est désormais alignée sur le sentier et la
+    variation est active ; une table de l'appelant qui garderait ζ de base est refusée (#327)."""
     base = socle.script().Parametres()
     sentier = socle.sentier(0.02, zeta=2.0 * base.zeta)
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), socle.parametres_du_sentier(sentier),
+    attendues = {("investissement", "zeta"): 16.0}
+    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), PARAMETRES_DE_REFERENCE,
                        socle.ENTREES_DU_SOCLE)
     with pytest.raises(linearisation.VariationInactive, match="zeta"):
-        linearisation.controler_activite(o.parametres, {("investissement", "zeta"): 16.0})
+        linearisation.controler_activite(o.parametres, attendues)
+    linearisation.controler_activite(socle.parametres_du_sentier(sentier), attendues)
+    sans_zeta = dataclasses.replace(PARAMETRES_DE_REFERENCE, investissement=varier(
+        PARAMETRES_DE_REFERENCE.investissement,
+        lambda_ti=2.0 * PARAMETRES_DE_REFERENCE.investissement.lambda_ti.valeur))
+    with pytest.raises(socle.TableHorsDuSentier, match="zeta"):
+        socle.parametres_du_sentier(sentier, sans_zeta)
 
 
 def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):

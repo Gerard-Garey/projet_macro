@@ -1,7 +1,9 @@
 """Paramètres du bloc 3, travail : λ_w, β, U^eq, λ_N, g_N.
 
 Contrat : ADR 0012, F1 et F2, et annotation du 13/11/2026, point 3 (P63, P65,
-P71) ; spécification, `sec:travail` et `tab:calibration`. Valeurs indicatives
+P71) ; spécification, `sec:travail` et `tab:calibration`. λ_w est fixée par la
+décision M34 sur sources lues ; β et λ_N portent les sources citées par
+`tab:calibration` ; β, indicative, et U^eq, hypothèse, restent à calibrer (#318). Valeurs
 égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py`,
 **g_N = 0**, valeur de l'état de référence (P63, égalité tenue par un test).
 g_pr et μ̄, lus par le bloc 3 (T3), ont leur seule maison dans les tables de
@@ -58,13 +60,16 @@ LAMBDA_W = Parametre(
 
 BETA = Parametre(
     "beta", "β", 2.0, "sans dimension",
-    "tab:calibration (indicative)",
+    "décision M25 ; élasticité d'environ −0,1 du salaire au chômage (Blanchflower et Oswald, 2005) "
+    "rapportée à U^eq = 5 % ; 1,4 avec l'élasticité de −0,07 corrigée du biais de publication "
+    "(méta-analyse de Nijkamp et Poot, 2005, citée par Blanchflower et Oswald) ; tab:calibration "
+    "(indicative ; calibration restante : #318)",
     ("eq:travail-salaire",),
     domaine("β > 0 (tab:calibration)", lambda x: x > 0.0))
 
 U_EQ = Parametre(
     "U_eq", "U^eq", 0.05, "fraction",
-    "tab:calibration (hypothèse) ; P71",
+    "tab:calibration (hypothèse ; calibration restante : #318) ; P71",
     ("eq:travail-salaire",),
     domaine("0 < U^eq < 1 (condition de conception et d'existence de l'état stationnaire, non "
             "domaine de définition : la borne N ≤ N^pa y est inactive avec une marge de U^eq ; "
@@ -72,6 +77,8 @@ U_EQ = Parametre(
 
 LAMBDA_N = Parametre(
     "lambda_N", "λ_N", 3.5, "par an, taux de flux",
+    "décision M25 ; retard de l'emploi établi (Ball, Leigh et Loungani, 2013 ; Abraham et Houseman, "
+    "1993 : demi-vie de 2,17 tours aux États-Unis) ; seuil de jouabilité de 2 à 4 tours ; "
     "tab:calibration ; unité P65",
     ("eq:travail-emploi",), vitesse(_N_A))
 

@@ -311,8 +311,8 @@ Seconde déclaration (2 (c), 7 (c)). Le test zéro définit le ratio « stock au
 
 | Poste | Ménages | Entreprises | Banque | Banque centrale | État | Σ ligne |
 |---|---|---|---|---|---|---|
-| Capital fixe p_K K | | +K | | | | +K |
-| Stocks p·IN | | +IN | | | | +IN |
+| Capital fixe p_K K (valeur comptable) | | +K | | | | +K |
+| Stocks p·IN (valeur comptable) | | +IN | | | | +IN |
 | Dépôts | +D_H | +D_F | −D | | | 0 |
 | Crédits | | −L | +L | | | 0 |
 | Titres publics | +B_H | | +B_Bk | +B_CB | −B | 0 |

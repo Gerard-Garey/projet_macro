@@ -27,7 +27,7 @@ Le point d'étape s'écrit dans la feuille de route là où il s'écrit toujours
 | 7. Audit de version | `audit` | Opus, jamais Fable | `xhigh`, passé à l'appel |
 | 7. Interface | `app-review`, si le projet a une interface | Sonnet (fiche) | `high` (fiche) |
 
-Les autres consultations de la branche (spécification et validation d'une correction, feuille de route, ADR, plan de correction) suivent `docs/agents/routage.md`. La règle vaut accord du mainteneur pour `coder-approfondi` en effort `high` à l'étape 2 ; cet emploi et la réponse sur Fable se notent d'une ligne dans la PR (`docs/agents/routage.md`, § 7 et § 10). Le brief d'un agent lui désigne ce document, l'étape, et `docs/revue-de-version.md`.
+Les autres consultations de la branche (spécification et validation d'une correction, feuille de route, ADR, plan de correction) suivent `docs/agents/routage.md`. La règle vaut accord du mainteneur pour `coder-approfondi` en effort `high` à l'étape 2 ; cet emploi et la réponse sur Fable se notent d'une ligne dans la PR (`docs/agents/routage.md`, § 7). Le brief d'un agent lui désigne ce document, l'étape, et `docs/revue-de-version.md`.
 
 ## Étapes
 
@@ -54,25 +54,31 @@ Créer `docs/revue-de-version.md` selon sa trame, rubrique 1 remplie, le commite
 
 Les inventaires sont menés séparément, lancés dans le même message ; aucun agent n'écrit dans le dépôt.
 
-- **Chaque `expert-approfondi`** recense les décisions prises hors du code : ADR, feuille de route (décisions M-n), corps des PR fusionnées (visas, tableaux avant / après, lignes d'escalade), issues fermées, handoffs successifs (`git log -p <départ>..origin/main -- docs/handoff.md`), documentation de fond, `docs/exigences.md`, et les règles du projet, où s'écrivent les décisions d'architecture et d'organisation (`git diff <départ>..origin/main -- CLAUDE.md CONTEXT.md .claude docs/agents .github` ; pour la première version, le diff depuis le premier commit du projet : une règle héritée du modèle n'entre que si elle a été modifiée). S'il y a plusieurs experts, chacun lit les sources de son domaine ; la session répartit entre eux les sources communes, chacune confiée à un seul, qui y recense toutes les décisions quel qu'en soit le domaine.
+- **Chaque `expert-approfondi`** recense les décisions prises hors du code : ADR, feuille de route (décisions M-n), corps des PR fusionnées (visas, tableaux avant / après, lignes d'escalade), issues fermées, handoffs successifs (`git log -p <départ>..origin/main -- docs/handoff.md`), documentation de fond, `docs/exigences.md`, et les règles du projet, où s'écrivent les décisions d'architecture et d'organisation (`git diff <départ>..origin/main -- CLAUDE.md CONTEXT.md .claude docs/agents .github` ; pour la première version, le diff depuis le premier commit du projet : une règle héritée du modèle n'entre que si elle a été modifiée). S'il y a plusieurs experts, chacun lit les sources de son domaine ; la session répartit entre eux les sources communes, chacune confiée à un seul, qui y recense les décisions structurantes quel qu'en soit le domaine. Si le volume dépasse ce qu'une consultation lit en entier, la session découpe par sources, sans échantillonner.
 - **`coder-approfondi`** recense les décisions inscrites dans le code et les tests : paramètres et valeurs par défaut, seuils et tolérances, choix d'algorithme ou de bibliothèque, formats de données et d'état, découpage en modules, cas écartés ou approchés, défauts connus codés en échec attendu, messages de commit qui justifient un choix. Mission de lecture seule.
 
-Une décision est **structurante** quand elle engage une méthode, un résultat, un contrat entre modules, l'architecture ou l'organisation du travail, et qu'y revenir plus tard coûterait. L'inventaire recense, il ne juge pas : toute décision structurante y entre, évidente ou discutable, prise par un agent ou par le mainteneur.
+**Ce qui entre à l'inventaire** (#315, mesure faite sur la revue de version 1 ; ADR 0020, annotation du 25/12/2026). Une décision est **structurante** quand y revenir plus tard coûterait et qu'elle engage au moins l'un de ces trois objets :
+
+1. un **résultat** : méthode, équation, calibration, seuil, tolérance, critère ou verdict publié ;
+2. un **contrat entre modules** : signature, unité, propriétaire, phase, format, architecture ;
+3. une **règle permanente** : ce qui oblige encore les agents ou le mainteneur après la branche où elle est née. Le registre des règles permanentes en est la source, quand il existe (#320).
+
+N'y entrent pas les décisions **de circonstance** (visa d'un rang, ordre ou périmètre d'une branche fusionnée, création d'une issue, réponse à un incident clos), les décisions **remplacées** (seule la dernière entre) et les **détails d'exécution** d'un outil ou d'un test qui ne portent aucun verdict. Chaque agent donne le **nombre** de décisions écartées par motif, sans les lister ; un doute fait entrer la décision. Le filtre porte sur l'objet, jamais sur l'évidence ni sur l'auteur : l'inventaire recense, il ne juge pas, et une décision du mainteneur y entre comme celle d'un agent.
 
 Chaque agent rend la liste de ce qu'il a lu, et une ligne par décision : énoncé en une phrase ; auteur (mainteneur, agent nommé, inconnu) ; date, SHA ou PR ; endroit où elle est consignée (ADR, M-n, PR, issue, `fichier:ligne`) ou « nulle part » ; domaine (fond et expert concerné, architecture, organisation, code, interface) ; ce qu'elle engage.
 
 La session principale réunit les listes dans la rubrique 2 du fichier : elle dédoublonne (une décision vue de plusieurs côtés fait une ligne citant toutes ses sources), numérote D-1, D-2…, garde tout, et attribue chaque décision à un relecteur : fond → l'expert concerné ; architecture et organisation → `architect` ; code → `audit`, et aussi l'expert quand la décision pèse sur un résultat (tolérance, seuil, valeur par défaut) ; interface → `app-review`.
 
-**Fait quand** chaque source ci-dessus figure dans la liste de lecture d'un des agents et que chaque décision a son relecteur.
+**Fait quand** chaque source ci-dessus figure dans la liste de lecture d'un des agents, que chaque décision a son relecteur et que l'inventaire est comparé au plafond de volume (« Seuil »).
 
 ### 3. Arrêt : inventaire et modèle
 
-Présenter l'inventaire au mainteneur (une phrase par décision, groupées par relecteur) et lui poser deux questions, avec l'outil de questions :
+Présenter l'inventaire au mainteneur (une phrase par décision, groupées par relecteur, avec le nombre de décisions écartées par motif) et lui poser deux questions, avec l'outil de questions ; une troisième si le plafond de volume est dépassé (« Seuil ») :
 
 1. **Manque-t-il une décision ?** Celles qu'il ajoute entrent dans le fichier.
 2. **Fable pour la relecture de fond ?** La session le propose à chaque revue de version, en disant qu'il est le plus approprié à cette relecture, qu'Opus reste le défaut, et que l'effort est `xhigh` dans les deux cas. La réponse vaut pour toute la relecture de fond de cette revue — consultations de l'étape 4, leurs relances, consultations complémentaires demandées en séance —, hors du plafond de trois consultations Fable par branche (`docs/agents/routage.md`, § 5.2).
 
-**Fait quand** les deux réponses sont notées dans le fichier (rubrique 1) et dans la PR.
+**Fait quand** les réponses sont notées dans le fichier (rubrique 1) et dans la PR.
 
 ### 4. Relire le fond
 
@@ -81,7 +87,7 @@ Une consultation par relecteur, toutes lancées dans le même message, en effort
 - **chaque expert** lit en entier la théorie de la version dans son domaine (documentation de fond, `docs/exigences.md`, sources qui font foi, ADR de fond) et examine chaque décision qui lui est attribuée ;
 - **`architect-approfondi`** examine les décisions d'architecture et d'organisation, les ADR correspondants et les invariants de `CLAUDE.md`, « Architecture ». Il rend un rapport et n'écrit aucun fichier à cette étape.
 
-Chaque relecteur rend ce que décrit « Ce que rend un relecteur ». Si le volume dépasse ce qu'une consultation lit en entier, la session découpe par thème (une consultation par thème, mêmes réglages) ; elle n'échantillonne pas. Un rapport incomplet appelle une relance ciblée (`docs/agents/routage.md`, § 5.1). La session reporte les constats dans la rubrique 3 du fichier, numérotés CV-1, CV-2…, les verdicts dans la rubrique 2, les défauts mineurs dans la rubrique 4. Un même défaut relevé par plusieurs relecteurs, ou deux avis contraires sur une même décision, font **un seul** constat de version, qui expose tous les avis et garde la nature et l'importance les plus fortes (défaut plutôt que décision à reconfirmer, haute plutôt que normale) : le mainteneur tranche en séance, sans consultation supplémentaire d'office.
+Chaque relecteur rend ce que décrit « Ce que rend un relecteur ». Si le volume dépasse ce qu'une consultation lit en entier, la session découpe par thème (une consultation par thème, mêmes réglages) ; elle n'échantillonne pas. Le brief demande au relecteur d'écrire ses verdicts et ses constats dans un fichier du scratchpad au fur et à mesure : à la revue de version 1, deux relecteurs ont atteint leur plafond de tours sans rapport. Un rapport incomplet appelle une relance ciblée (`docs/agents/routage.md`, § 5.1). La session reporte les constats dans la rubrique 3 du fichier, numérotés CV-1, CV-2…, les verdicts dans la rubrique 2, les défauts mineurs dans la rubrique 4. Un même défaut relevé par plusieurs relecteurs, ou deux avis contraires sur une même décision, font **un seul** constat de version, qui expose tous les avis et garde la nature et l'importance les plus fortes (défaut plutôt que décision à reconfirmer, haute plutôt que normale) : le mainteneur tranche en séance, sans consultation supplémentaire d'office.
 
 **Fait quand** chaque décision attribuée à un expert ou à `architect` porte un verdict, et que chaque rapport liste ce qui a été lu.
 
@@ -117,7 +123,7 @@ Comme l'étape 5, pour les constats de l'étape 7. Le décompte du seuil cumule 
 
 1. Corrections retenues à la seconde séance : comme à l'étape 6.
 2. `docwriter`, en un passage, puis validation de son diff par `expert` (règle 9).
-3. `architect` reporte les décisions des deux séances dans la feuille de route (M-n), consigne par un ADR ou une décision M-n toute décision structurante confirmée que l'inventaire donnait consignée « nulle part », annote ou remplace les ADR des décisions renversées, et note la version « revue faite (PR #n), close à la fusion ». Ce qui est remis à plus tard devient une issue, créée avec l'accord du mainteneur.
+3. `architect` reporte les décisions des deux séances dans la feuille de route (M-n), consigne par un ADR ou une décision M-n toute décision structurante confirmée que l'inventaire donnait consignée « nulle part », annote ou remplace les ADR des décisions renversées, et note la version « revue faite (PR #n), close à la fusion ». Ce qui est remis à plus tard devient une issue, créée avec l'accord du mainteneur. Il relève aussi le **coût de la revue** (`bash .claude/outils/bilan_journal.sh`, consultations par étape, part des décisions qui ont mené à un constat) dans la feuille de route, section « Versions », en disant ce que le journal ne couvre pas.
 4. Revue finale complète (règle 10) de **ce qui suit la tête auditée** : `git diff <tête auditée>..HEAD`, par `audit` en effort `high` et `/code-review`, et par `app-review` si l'interface a été corrigée depuis. Si les commits qui suivent la tête auditée ne touchent que `docs/revue-de-version.md` et `docs/feuille-de-route.md`, l'audit de version en tient lieu.
 5. Retirer le fichier : `git rm docs/revue-de-version.md`, commit `docs:`. La CI refuse une PR sortie du brouillon qui le contient encore.
 6. « Sortir du brouillon » de `docs/agents/handoff.md`, dont le handoff de fin de branche. La sortie du brouillon relance la CI : la session ne rend la main qu'une fois ce second passage vert.
@@ -171,9 +177,17 @@ Un terme technique s'explique à son premier emploi ; une décision se redit en 
 
 ## Seuil
 
-Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. **Au-delà de dix** (**À ADAPTER**), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
+| Seuil | Valeur | Moment | Effet |
+|---|---|---|---|
+| Volume de l'inventaire | **200 décisions** | étape 3 | la session le signale et demande au mainteneur s'il garde tout, ou ce qu'il écarte |
+| Défauts nouveaux, deux séances cumulées | **plus de 10** | fin de chaque séance | plan de correction proposé |
+| Corrections retenues, deux séances cumulées | **plus de 10** | fin de chaque séance | alerte : la session demande si un plan est voulu |
 
-**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (**À ADAPTER**) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
+Le plafond de volume vient de la revue de version 1 : une consultation de relecture de fond y a examiné 55 décisions en moyenne (659 en 12) ; 200 décisions tiennent donc en quatre consultations, une par relecteur. Rien n'est écarté d'office : le mainteneur décide.
+
+Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. N'y entre pas non plus un défaut **déjà connu**, c'est-à-dire suivi par une issue ouverte avant l'ouverture de la revue : ces défauts sont listés à part et soumis au mainteneur comme les autres. Un défaut trouvé pendant la revue compte, même si une issue est créée pour lui ensuite. **Au-delà de dix**, la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
+
+**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
 
 ## Plan de correction
 

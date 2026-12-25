@@ -212,7 +212,9 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
     N_suivant : emploi N_t écrit en phase 4 (personnes) ; N^pa : population active d'ouverture du
     pas (personnes) ; rapport sans dimension ; f* est déterminé à chaque π* sur ses propres
     trajectoires ; verdict à π* = 2 % seulement, 0 et 10 % publiés sans verdict. Ligne non
-    probante : test vert qui publie le constat (aucun verdict « tenu »)."""
+    probante à π* = 2 % : le constat est publié, puis le test échoue, le verdict publié « tenu,
+    probant » étant périmé (avis de `macro` du 25/12/2026, #326 ; le critère écrit ne change pas) ;
+    à 0 et 10 %, constat publié, test vert."""
     par_f = dimensionnement_e2[pi]
     f_etoile = _f_etoile(par_f)
     titre = (f"I1-e2, borne N ≤ N^pa sous θ_G × f aux tours 1 à 12, π* = {100 * pi:g} % "
@@ -224,6 +226,9 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
              "pas 0 à 11) ; renvoi au jalon J4 (#53) à décider par le mainteneur"
              if pi == 0.02 else "publié sans verdict (π* ≠ 2 %) : aucun f n'active la borne aux "
              "pas 0 à 11"), *lignes])
+        if pi == 0.02:
+            pytest.fail("verdict publié « tenu, probant » périmé : ligne non probante ; republier et "
+                        "soumettre au mainteneur le renvoi à #53")
         return
     releve, arret, actifs, _ = par_f[f_etoile]
     tenu = (arret is None and len(releve.pas) == NB_PAS
@@ -271,7 +276,8 @@ def test_decompte_des_changements_de_signe_sur_des_suites_synthetiques():
 def alternance(socle, sentier, parametres=None):
     """Choc θ_G × 1,01 au seul pas 0 contre le contrôle apparié (mêmes tables), 13 pas (0 à 12) :
     (a_t, b_t) pour t ∈ [1 ; 12], a_t = ln p_t − ln p^c_t, b_t = (ln p_t − ln p_{t−1}) −
-    (ln p^c_t − ln p^c_{t−1}) ; p = indice des prix du pas (phase 5) ; et l'arrêt éventuel."""
+    (ln p^c_t − ln p^c_{t−1}) ; p = indice des prix du pas (phase 5) ; et l'arrêt éventuel. Choc
+    contrôlé à chaque pas, à chaque π* (#326)."""
     nb_pas = PAS_DE_L_ALTERNANCE[-1] + 1
     c, arret_c = derouler_sans_arret(socle, sentier, nb_pas, parametres=parametres)
     s, arret = derouler_sans_arret(
@@ -279,6 +285,8 @@ def alternance(socle, sentier, parametres=None):
         bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(FACTEUR_E3, duree=1)))
     if arret_c is not None or arret is not None:
         return None, None, arret_c or arret
+    sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), s.pas,
+                         lambda t: FACTEUR_E3 if t == 0 else 1.0)
     ln_s = [math.log(p["variables"]["p"]) for p in s.pas]
     ln_c = [math.log(p["variables"]["p"]) for p in c.pas]
     a = [ln_s[t] - ln_c[t] for t in PAS_DE_L_ALTERNANCE]
@@ -352,6 +360,10 @@ def test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense(socle, pi, publ
     else:
         tete = "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
                                                       else "hors du critère")
+    if b is not None:
+        negatif = next((t for t, x in zip(PAS_DE_L_ALTERNANCE, b) if x < -SEUIL_DE_SIGNE), None)
+        lignes.append("calibration : premier terme négatif de b_t "
+                      + ("à aucun pas" if negatif is None else f"au pas {negatif}"))
     publier(f"I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = {100 * pi:g} % "
             f"({sc.ETIQUETTE} ; table T1 ; {SOURCE})", [
                 tete + " ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, "
@@ -411,7 +423,8 @@ def test_persistance_sur_des_suites_synthetiques():
 def persistance_e4(socle):
     """π* → nom du choc → (relevé du choc, relevé du contrôle, arrêt du choc, arrêt du
     contrôle) : socle complet, 720 pas, contrôle apparié sans choc ; (G) θ_G × 1,01 aux pas 0 à
-    11, (Tr) θ_Tr = 0,01 · θ_G aux pas 0 à 11."""
+    11, (Tr) θ_Tr = 0,01 · θ_G aux pas 0 à 11. θ_G et θ_Tr lus contrôlés à chaque pas, à chaque π*
+    (#326) : θ_Tr/θ_G = Tr^lev/G^visé."""
     rendus = {}
     for pi in POINTS_PI:
         sentier = socle.sentier(pi)
@@ -420,6 +433,12 @@ def persistance_e4(socle):
         for nom, modifier in (("G", sc.choc_de_theta_G(FACTEUR_E4)), ("Tr", choc_de_transferts())):
             s, arret = derouler_sans_arret(socle, sentier, NB_PAS,
                                            bloc_9=sc.bloc_9_compose(modifier))
+            sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), s.pas,
+                                 lambda t, g=nom == "G": FACTEUR_E4 if g and t in PAS_DU_CHOC_E4 else 1.0)
+            for p in s.pas:
+                part = PART_DES_TRANSFERTS if nom == "Tr" and p["t"] in PAS_DU_CHOC_E4 else 0.0
+                lue = p["variables"]["Tr_lev"] / p["variables"]["G_vise"]
+                assert abs(lue - part) <= sc.SEUIL_D_INJECTION, ("θ_Tr non injecté", nom, p["t"], lue)
             rendus[pi][nom] = (s, c, arret, arret_c)
     return rendus
 

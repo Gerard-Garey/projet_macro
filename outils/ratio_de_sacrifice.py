@@ -70,8 +70,9 @@ et ×2, contrôles R0 à R4 exigés sur chaque branche ; mode identifié D5, |λ
 sans seuil : SR_Y^Ball aux mêmes branches ; si une branche dépasse la borne, le verdict tenu se publie
 « tenu, non robuste à <branche> ». C6, publié sans seuil : t_c en tours, en regard des 2 à 29 trimestres de
 Ball (1994, tableau 5.1, p. 167), k_O, les quatre grandeurs de `jeu`. À π̄₀ = 10 %, les mêmes grandeurs
-sont publiées sans verdict. Hypothèse déclarée : le ratio est supposé invariant à Δ (Ball exige une
-baisse d'au moins 2 points).
+sont publiées sans verdict. Portée déclarée : le ratio est mesuré pour une baisse d'un point ; il croît
+faiblement avec la taille de la baisse et avec l'inflation de départ, la borne n'est vérifiée que pour ce
+choc, et la mesure par taille reste à publier (#325 ; Ball exige une baisse d'au moins 2 points).
 
 **Mode identifié D5** : racine réelle positive restante (hors racines déclarées) de plus grand module
 (règle d'identification de l'outil, déclarée : à la calibration indicative, elle rend les trois valeurs de

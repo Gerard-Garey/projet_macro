@@ -2,7 +2,8 @@
 
 Contrat : ADR 0012, C1. Module feuille de `etat/` (ADR 0012, annotation du
 13/11/2026, point 1.5) : les modules de déclarations par radical
-(`nations.etat.production`, `.travail`, `.prix`, `.banque_centrale`) et
+(`nations.etat.production`, `.travail`, `.prix`, `.menages`,
+`.investissement`, `.banque`, `.banque_centrale`, `.finances_publiques`) et
 `nations.etat.schema`, qui les assemble, l'importent sans cycle. La forme de
 `VariableEtat` et d'`Invariance` est celle du schéma v1, inchangée ;
 `nations.etat.schema` les réexporte.

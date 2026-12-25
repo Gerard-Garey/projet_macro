@@ -55,13 +55,18 @@ racine complexe est 2π/|arg λ| tours ; la demi-vie d'une racine de module
 inférieur à 1 est ln 0,5/ln |λ| tours. Une frontière de stabilité est
 cherchée par bissection déterministe (`ITERATIONS_BISSECTION` pas) sur un
 intervalle encadrant déclaré, le rayon y changeant de côté de 1 une seule
-fois (contrôlé aux bornes). Coude de la règle d'emploi T4 : à l'état
+fois, contrôlé aux bornes et à neuf points intérieurs (`frontiere_ou_aucune`) ;
+seuls les seuils de l'instabilité 18 (`seuil_18`) ne lisent que les bornes, un
+test y contrôlant les points intérieurs. Coude de la règle d'emploi T4 : à l'état
 stationnaire, N* égale la rétention, et les deux régimes de l'emploi sont
 linéarisés séparément (hausse : N = N* ; baisse : N = rétention), comme le
 fait la spécification ; N ≥ N* donne y = y* dans les deux (N5). Les autres
 bornes (min et max) sont inactives à l'état stationnaire et gardées telles
-quelles dans les cartes, sauf le plancher de B6 dans la configuration
-« fiche » des variantes de F (deux branches, ci-dessous) ; un coude franchi
+quelles dans les cartes, sauf deux : le plancher de B6 dans la configuration
+« fiche » des variantes de F (deux branches, ci-dessous) ; et, dans la carte
+du socle, la borne technique y ≤ pr N de N5, omise (y = y*) : au plein emploi
+(N = N^pa < N*), la carte s'écarte du moteur, sans effet sur la linéarisation
+à l'état stationnaire, où N < N^pa. Un coude franchi
 se lit sur l'écart des jacobiennes avant et arrière (`TOL_COUDE`).
 
 **Maquettes.** Les chiffres cités ont été mesurés sur des maquettes dont les
@@ -763,7 +768,7 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         N = min(N_pa, N)
         U = 1 - N / N_pa  # T5
         WB = W * N  # T6
-        y = y_star
+        y = y_star  # N5 sans min(y* ; pr N) : écart au moteur au plein emploi seulement (docstring du module)
         tu = y / (s["K_vol"] / (n * par.kappa))  # N11
         # Phase 5 : prix (P1 à P4), ventes (N6, N7), acheteurs (H6, S5, E2), N1, N8 à N10, S6.
         xi = 1 - s["IN_vol"] / IN_star  # P1
@@ -1161,12 +1166,13 @@ def rayon_phi(pi: float, phi: float) -> float:
 
 
 @lru_cache(maxsize=None)
-def phi_star(pi: float) -> float:
-    """Couverture minimale qui stabilise : φ où la lecture (c) passe 1, bissection sur [0 ; 1]."""
-    return frontiere(lambda phi: rayon_phi(pi, phi), 0.0, 1.0)
+def phi_star(pi: float) -> float | None:
+    """Couverture minimale qui stabilise : φ où la lecture (c) passe 1, bissection sur [0 ; 1] ; sans objet (None) si
+    elle reste sous 1 (`frontiere_ou_aucune`)."""
+    return frontiere_ou_aucune(lambda phi: rayon_phi(pi, phi), 0.0, 1.0)
 
 
-# Intervalle encadrant de ζ_c, ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 0 (contrôlé par `frontiere`) : fiche de
+# Intervalle encadrant de ζ_c, ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 0 (contrôlé par `frontiere_ou_aucune`) : fiche de
 # calibration, § 7.7, ζ mesuré de 2 à 20, explosive à ζ = 2 et stable à ζ = 8 de la table (#116).
 BORNES_ZETA = (2.0, 8.0)
 
@@ -1180,9 +1186,10 @@ def rayon_phi_zeta(pi: float, phi: float, zeta: float) -> float:
 
 
 @lru_cache(maxsize=None)
-def zeta_critique(pi: float) -> float:
-    """ζ où la lecture (c) passe 1 sous φ = 0 (pire des deux régimes), bissection sur `BORNES_ZETA`."""
-    return frontiere(lambda z: rayon_phi_zeta(pi, 0.0, z), *BORNES_ZETA)
+def zeta_critique(pi: float) -> float | None:
+    """ζ où la lecture (c) passe 1 sous φ = 0 (pire des deux régimes), bissection sur `BORNES_ZETA` ; sans objet (None)
+    si elle reste sous 1 (`frontiere_ou_aucune`)."""
+    return frontiere_ou_aucune(lambda z: rayon_phi_zeta(pi, 0.0, z), *BORNES_ZETA)
 
 
 def racine_dominante(par) -> complex:
@@ -1190,20 +1197,22 @@ def racine_dominante(par) -> complex:
     return max((lectures(par, regime) for regime in ("hausse", "baisse")), key=lambda x: x.rayon_c).suivante
 
 
-@lru_cache(maxsize=None)
-def zeta_bascule_c62() -> float:
-    """ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 2 %, ϑ = 0,10, ν_H = 1 an et λ_w = 1 (C62 ligne (b)), le reste à la
-    table de `BASE` ; bissection sur [2 ; 20]. Chaque jeu évalué est contrôlé par `es.controler_domaine` après le
-    remplacement (#234, point 5)."""
-    par = replace(parametres_socle(0.02), phi=0.0, vartheta=0.10, nu_H=1.0, lambda_w=1.0)
+BORNES_ZETA_C62 = (2.0, 20.0)
+
+
+def rayon_zeta_c62(zeta: float) -> float:
+    """Lecture (c), pire des deux régimes, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, à ζ donné ; jeu contrôlé par
+    `es.controler_domaine` après le remplacement (#234, point 5)."""
+    par = replace(parametres_socle(0.02), phi=0.0, vartheta=0.10, nu_H=1.0, lambda_w=1.0, zeta=zeta)
     es.controler_domaine(par)
+    return rayon_c(par)
 
-    def rayon_de(z: float) -> float:
-        jeu = replace(par, zeta=z)
-        es.controler_domaine(jeu)
-        return rayon_c(jeu)
 
-    return frontiere(rayon_de, 2.0, 20.0)
+@lru_cache(maxsize=None)
+def zeta_bascule_c62() -> float | None:
+    """ζ où la lecture (c) passe 1 sous φ = 0 à π̄ = 2 %, ϑ = 0,10, ν_H = 1 an et λ_w = 1 (C62 ligne (b)), le reste à la
+    table de `BASE` ; bissection sur `BORNES_ZETA_C62` ; sans objet (None) si elle reste sous 1 (`frontiere_ou_aucune`)."""
+    return frontiere_ou_aucune(rayon_zeta_c62, *BORNES_ZETA_C62)
 
 
 def argument_dominant(par) -> float:
@@ -1382,10 +1391,14 @@ def cas_controles() -> tuple[tuple[str, object, str, str, str, str], ...]:
                 for r in regimes]
     for pi in (0.02, 0.10):
         for phi in PHI_TABLE + (phi_star(pi),):
+            if phi is None:  # frontière sans objet : aucune carte à contrôler
+                continue
             cas += [(f"φ = {phi:g}, π̄ = {pi:g}", replace(parametres_socle(pi), phi=phi), r, "regle", "F", "regle")
                     for r in regimes]
     for pi, zeta in ((0.02, 2.0), (0.02, 20.0), (0.10, 2.0), (0.10, 20.0), (0.0, zeta_critique(0.0)), (0.0, 2.0),
                      (0.0, BASE.zeta)):
+        if zeta is None:  # frontière sans objet
+            continue
         cas += [(f"φ = 0, ζ = {zeta:g}, π̄ = {pi:g}", replace(parametres_socle(pi), phi=0.0, zeta=zeta), r, "regle", "F",
                  "regle") for r in regimes]
     # Frontière sans objet (None : aucun passage de 1 dans `BORNES_MARGE`) : aucune carte à contrôler.
@@ -1431,6 +1444,19 @@ def residu_cas_controles() -> float:
 
 
 MAQUETTES_PARTIELLES = ("offre", "investissement", "menages")
+# Intervalles encadrants des frontières des maquettes partielles.
+BORNES_PSI, BORNES_PSI_VITESSES_2 = (10.0, 20.0), (2.0, 8.0)  # ψ_ξ, vitesses de la table et λ_v, λ_IN × 2
+BORNES_LAMBDA_TI = (0.005, 0.5)
+
+
+def rayon_psi(**vitesses: float) -> Callable[[float], float]:
+    """Rayon de la maquette `offre` sous P1 à P3, m = 0,8, en fonction de ψ_ξ."""
+    return lambda p: spectre(carte_offre(0.8, "regle", **vitesses, psi_xi=p)).rayon
+
+
+def rayon_lambda_ti(m: float, ans: float) -> Callable[[float], float]:
+    """Rayon de la maquette `investissement`, propension m et `ans` années de capital, en fonction de λ_ti."""
+    return lambda l: spectre(carte_investissement(m, ans, l)).rayon
 
 
 def cas_partiels() -> tuple[tuple[str, tuple, dict[str, object]], ...]:
@@ -1455,16 +1481,18 @@ def cas_partiels() -> tuple[tuple[str, tuple, dict[str, object]], ...]:
         cas += [("offre", (m, "regle"), {})] + [("offre", (m, "regle"), kw) for kw in prix]
         cas += [("offre", (m, "regle", True), {})] + [("offre", (m, "regle", True), kw) for kw in salaires]
     cas += [("offre", (0.6, "marge", True), {}), ("offre", (0.8, "regle"), {"psi_xi": 10.0})]
-    for kw, bornes in (({}, (10.0, 20.0)), (_vitesses_offre(2.0), (2.0, 8.0))):
-        psi = frontiere(lambda p, kw=kw: spectre(carte_offre(0.8, "regle", **kw, psi_xi=p)).rayon, *bornes)
-        cas.append(("offre", (0.8, "regle"), {**kw, "psi_xi": psi}))
+    for kw, bornes in (({}, BORNES_PSI), (_vitesses_offre(2.0), BORNES_PSI_VITESSES_2)):
+        psi = frontiere_ou_aucune(rayon_psi(**kw), *bornes)
+        if psi is not None:
+            cas.append(("offre", (0.8, "regle"), {**kw, "psi_xi": psi}))
     # Investissement : λ_ti de la table, ÷2 et ×2, et frontières en λ_ti (sec:investissement-conditions).
     for lti in (BASE.lambda_ti, BASE.lambda_ti / 2, BASE.lambda_ti * 2):
         cas += [("investissement", (m, 2.0, lti), {}) for m in (0.6, 0.7, 0.8)]
     for ans, ms in ((2.0, (0.6, 0.7, 0.8)), (3.0, (0.6, 0.7))):
         for m in ms:
-            lti = frontiere(lambda l, m=m, ans=ans: spectre(carte_investissement(m, ans, l)).rayon, 0.005, 0.5)
-            cas.append(("investissement", (m, ans, lti), {}))
+            lti = frontiere_ou_aucune(rayon_lambda_ti(m, ans), *BORNES_LAMBDA_TI)
+            if lti is not None:
+                cas.append(("investissement", (m, ans, lti), {}))
     # Ménages : lectures, deux θ_H, deux régimes ; résultat au coût moyen ; frontières sans objet en ν_H et h ; n_a = 4
     # (sec:menages-conditions, sec:menages-inflation, tab:instabilites, sec:changements-v3x).
     for th in (0.8, 1.0):
@@ -1695,11 +1723,13 @@ def releve() -> list[Chiffre]:
                         _extremes(lambda m, kw=kw: spectre(carte_offre(m, "regle", **kw)).periode, M4, quel),
                         motif=f"{periodes[0]} à {periodes[1]}")
     ajouter("prix.frontiere_psi", "13{,}0", "frontière", "offre", "ψ_ξ où le rayon passe 1, m = 0,8",
-            lambda: frontiere(lambda p: spectre(carte_offre(0.8, "regle", psi_xi=p)).rayon, 10.0, 20.0))
+            lambda: frontiere_ou_aucune(rayon_psi(), *BORNES_PSI),
+            cause=_cause_sans_frontiere("ψ_ξ, m = 0,8", rayon_psi(), *BORNES_PSI))
     ajouter("prix.frontiere_psi.vitesses×2", "4{,}875", "frontière", "offre",
             "ψ_ξ où le rayon passe 1, m = 0,8, λ_v et λ_IN × 2",
-            lambda: frontiere(lambda p: spectre(carte_offre(0.8, "regle", **_vitesses_offre(2.0),
-                                                            psi_xi=p)).rayon, 2.0, 8.0))
+            lambda: frontiere_ou_aucune(rayon_psi(**_vitesses_offre(2.0)), *BORNES_PSI_VITESSES_2),
+            cause=_cause_sans_frontiere("ψ_ξ, m = 0,8, λ_v et λ_IN × 2", rayon_psi(**_vitesses_offre(2.0)),
+                                        *BORNES_PSI_VITESSES_2))
     ajouter("prix.rayon.psi10.m0.8", "0,9949", "rayon", "offre", "ψ_ξ = 10, m = 0,8",
             _r(lambda: carte_offre(0.8, "regle", psi_xi=10.0)))
 
@@ -1861,9 +1891,10 @@ def releve() -> list[Chiffre]:
         for m, pub in zip(ms, pubs):
             ajouter(f"investissement.frontiere_lambda_ti.{ans:g}ans.m{m}", pub, "frontière", "investissement",
                     f"λ_ti où le rayon passe 1, {ans:g} ans de capital, m = {m}",
-                    lambda m=m, ans=ans: frontiere(lambda l: spectre(carte_investissement(m, ans, l)).rayon,
-                                                   0.005, 0.5),
-                    ou=("sec:investissement-conditions", "tab:calibration") if ans == 2.0 else None)
+                    lambda m=m, ans=ans: frontiere_ou_aucune(rayon_lambda_ti(m, ans), *BORNES_LAMBDA_TI),
+                    ou=("sec:investissement-conditions", "tab:calibration") if ans == 2.0 else None,
+                    cause=_cause_sans_frontiere(f"λ_ti, {ans:g} ans de capital, m = {_virgule(m)}",
+                                                rayon_lambda_ti(m, ans), *BORNES_LAMBDA_TI))
     ajouter("investissement.racine_lente", "0{,}99255", "rayon", "forme fermée",
             "(1 − δ/n_a)/[(1 + g)^{1/n_a}(1 + π̄)^{1/n_a}], π̄ = 2 % (non une maquette)",
             lambda: (1 - BASE.delta / 12) / (_cadre(BASE)["Gam"]))
@@ -1969,7 +2000,7 @@ def releve() -> list[Chiffre]:
                 f"1 − racine réelle de la lecture (c), en 10^-{exposant}",
                 lambda f_aI=f_aI, exposant=exposant: _mise_a_echelle(ecart_racine_reelle(f_aI), exposant),
                 motif=pub.replace(",", "{,}") + f" \\cdot 10^{{-{exposant}}}", ou=socle_bc)
-    # Module de la paire complexe, non le rayon (c) : celui-ci est porté par une racine réelle (0,999994).
+    # Module de la paire complexe, non le rayon (c) : celui-ci est porté par une racine réelle (0,999992).
     ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse.paire", "0,9747", "racine", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, régime de hausse, π̄ = 2 % : module de la plus grande "
             "paire complexe du spectre restreint à la variété des identités",
@@ -1984,7 +2015,9 @@ def releve() -> list[Chiffre]:
     for pi, pub in ((0.02, "0,244"), (0.10, "0,604")):
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
-                lambda pi=pi: phi_star(pi), ou=impots + ecartees + fiche9 + calib + socle_fp)
+                lambda pi=pi: phi_star(pi), ou=impots + ecartees + fiche9 + calib + socle_fp,
+                cause=_cause_sans_frontiere(f"φ, pire des deux régimes, π̄ = {pi:.0%}",
+                                            lambda phi, pi=pi: rayon_phi(pi, phi), 0.0, 1.0))
     table_phi = {0.02: ("1,000968", "1,000569", "0,999976", "0,998997", "0,997027"),
                  0.10: ("1,009982", "1,008316", "1,005752", "1,000715", "0,997449")}
     for pi, pubs in table_phi.items():
@@ -2036,10 +2069,13 @@ def releve() -> list[Chiffre]:
     # 7,74 à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), inchangé à λ_e = 2,5 (M38, #258).
     ajouter("c62.zeta_bascule.pi0.02", "7{,}74", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
-            "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp)
+            "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp,
+            cause=_cause_sans_frontiere("ζ, jeu de C62, pire des deux régimes", rayon_zeta_c62, *BORNES_ZETA_C62))
+    cause_zeta_c = _cause_sans_frontiere("ζ, φ = 0, π̄ = 0, pire des deux régimes",
+                                         lambda z: rayon_phi_zeta(0.0, 0.0, z), *BORNES_ZETA)
     ajouter("c62.zeta_c.pi0.phi0", "3{,}66", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes (deux décimales)",
-            lambda: zeta_critique(0.0), ou=socle_fp)
+            lambda: zeta_critique(0.0), ou=socle_fp, cause=cause_zeta_c)
 
     # Instabilité 18 et variantes écartées de F (#280 ; P617 amendée par P636) : calculs de `calculs_18`. Une borne de
     # plage se cherche par la plage entière, telle qu'écrite : ses deux bornes ne se lisent que l'une avec l'autre.
@@ -2126,7 +2162,8 @@ def releve() -> list[Chiffre]:
                 "décimales", _r(lambda th=th, regime=regime: carte_menages(th, regime, "a_entretien")), ou=ou)
     ajouter("fiches.socle.zeta_c.pi0.phi0", "3,6605", "frontière", "socle",
             f"ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes, bissection sur "
-            f"[{_virgule(BORNES_ZETA[0])} ; {_virgule(BORNES_ZETA[1])}]", lambda: zeta_critique(0.0), ou=calib)
+            f"[{_virgule(BORNES_ZETA[0])} ; {_virgule(BORNES_ZETA[1])}]", lambda: zeta_critique(0.0), ou=calib,
+            cause=cause_zeta_c)
     ajouter("fiches.socle.argument.phi0.pi0.02", "0,0909", "argument", "socle",
             "|arg λ| en degrés de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
             lambda: argument_dominant(replace(parametres_socle(0.02), phi=0.0)), ou=calib + socle_fp)
@@ -2365,7 +2402,7 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:prix-conditions", "0,8"): _ENTREE_M,
     ("sec:prix-conditions", "96"): "borne de la bande de périodes exigée (critère), non une mesure",
     ("sec:prix-conditions", "1,7"): "écart de la période relevée à m = 0,6 à la borne de 96 tours (96 − 94,3)",
-    ("sec:menages-inflation", "0,93"): "effet d'un point de glissement sur le budget, non une valeur propre",
+    ("sec:menages-inflation", "1,04"): "effet d'un point de glissement sur le budget, non une valeur propre",
     ("sec:menages-inflation", "0,8"): "entrée de la maquette : θ_H (domaine de C26, `THETAS_M27`)",
     ("sec:menages-conditions", "0,8"): "entrée de la maquette : θ_H",
     ("sec:menages-conditions", "0,498"): "part d'une vente imprévue versée aux ménages, non remesurée ici (fiche 9)",

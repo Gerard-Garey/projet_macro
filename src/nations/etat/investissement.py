@@ -51,7 +51,8 @@ VARIABLES = (
 
 # Domaines au chargement : nom → (condition en clair, prédicat de la condition).
 DOMAINES = {
-    "ti": ("ti > 0 (S3 : I^{vol,plan} ≥ 0 par la forme ; S6 : forme exponentielle)",
+    "ti": ("ti > 0 (S3 : I^{vol,plan} ≥ 0 par la forme ; S6 : forme exponentielle,"
+           " un sous-dépassement est refusé, #143)",
            lambda x: x > 0.0),
     "y_m1": ("y_{t−1} ≥ 0 (S3 : I^{vol,plan} ≥ 0 par la forme)", lambda x: x >= 0.0),
 }

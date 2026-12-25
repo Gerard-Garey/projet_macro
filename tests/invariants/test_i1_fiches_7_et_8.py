@@ -93,7 +93,8 @@ def _choc_de_taux_e7(socle, phi):
     tables = (socle.parametres_du_sentier(sentier) if phi == 1.0
               else sc._sous_phi_nul(socle, sentier))
     assert tables.finances_publiques.phi == phi
-    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables)
+    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                       () if phi == 1.0 else ("phi",))
     if arret is None:
         sc._verifier_l_injection(c, s, socle.etat_initial(sentier), delta,
                                  tables.banque_centrale.a_pi)
@@ -305,7 +306,10 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
 # ==========================================================================
 
 PI_RELEVEE = 0.03  # π*_0 de la marche (E-8a), fraction par an
-H_E8A = 10_900  # 40 demi-vies de 272,50 tours
+# Horizon du critère, non déplacé : 40 demi-vies de 272,50 tours à son écriture ; la demi-vie
+# dominante à π* = 3 % vaut 230,95 tours à la calibration en vigueur (mesure du 24/12/2026, #316),
+# soit 47 demi-vies.
+H_E8A = 10_900
 H_PRIME_E8A = H_E8A - 1_362  # contrôle d'arrivée
 FENETRE = 12  # moyennes sur [H − 12 ; H − 1]
 RECUL_C = 60  # m_{H−60}
@@ -417,7 +421,8 @@ def test_e8a_cible_relevee(cible_relevee, socle, publier):
     """E-8a (fiche 8, cible relevée ; critère écrit avant l'essai, historique, partie J,
     `17c26c2`, jugé après #131, classé (F) sous (A) et (L), `bafd335` : (d) jugée telle
     qu'écrite) : marche π*_0 = 0,03 dans l'état d'ouverture du pas 0 (BC4 la reconduit), contre
-    le contrôle apparié π*_0 = 0,02. Horizon H = 10 900 pas (40 demi-vies de 272,50 tours).
+    le contrôle apparié π*_0 = 0,02. Horizon H = 10 900 pas (40 demi-vies de 272,50 tours
+    à l'écriture du critère ; voir `H_E8A`).
     Moyennes sur [H − 12 ; H − 1] :
     - (a) |(π̄_choc − π̄_c) − 0,01| ≤ 1e−6, π̄ = P_t/P_{t−12} − 1 (fraction par an) ;
     - (b) |U_choc − U_c| ≤ 1e−6 (fraction de N^pa) ;

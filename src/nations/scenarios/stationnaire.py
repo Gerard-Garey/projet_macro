@@ -106,7 +106,7 @@ class EntreesStationnaires:
     tau_F: float  # τ_F, taux de l'impôt des entreprises, fraction de l'assiette
     theta_Tr: float  # θ_Tr, transferts, fraction de la production potentielle
     phi: float  # φ, couverture des intérêts, sans dimension, {0 ; 1}
-    nu_G: float  # ν_G, compte du Trésor visé, multiple des paiements bruts d'un pas
+    nu_G: float  # ν_G, compte du Trésor visé, multiple des paiements dus d'un pas (E8, M36)
     p_0: float  # normalisation du prix, u.m. par u.v.
     pr_0: float  # normalisation de la productivité, u.v. par personne et par pas
     N_pa_0: float  # population active, personnes
@@ -318,6 +318,13 @@ CONDITIONS_D_EXISTENCE: tuple[tuple[str, str, str], ...] = (
     ("B_Bk", "B_Bk ≥ 0", "sec:finances_publiques-conditions"),
     ("B_CB", "B_CB ≥ 0", "sec:finances_publiques-conditions"),
     ("B_H", "B_H = 0", "sec:finances_publiques-stationnaire"),
+    ("marge_plafond_H5", "D_H − C ≥ 0", "sec:menages-conditions"),
+    ("I_vol", "I^vol > 0", "sec:investissement-conditions"),
+    ("K", "K > 0", "sec:investissement-conditions"),
+    ("caisse_phase_4", "D_F + ΔL − WB ≥ 0", "sec:cadre-caisse"),
+    ("marge_plafond_E6", "Tr = 0 ou M^G + T_H − i_CB B/n_a − G − Tr ≥ 0",
+     "sec:finances_publiques-conditions"),
+    ("caisse_phase_6", "M^G + T_H + T_F − i_CB B/n_a − G − Tr ≥ 0", "sec:finances_publiques-conditions"),
 )
 _SECTIONS = {identifiant: section for identifiant, _, section in CONDITIONS_D_EXISTENCE}
 
@@ -389,6 +396,11 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     r̄).rho_L` (Δϱ = 0). Aucune condition d'existence n'est jugée ici (`relever_conditions`),
     sauf un pôle exact (D1 = 0 ou D2 = 0), où les formes ne sont pas définies :
     `EtatStationnaireInexistant`. Em ≤ 0 n'est pas une condition : Em = γ̄ B a le signe de γ̄.
+
+    **L'appel direct, sans `relever_conditions`, ne garantit pas l'existence de l'état rendu** (#226) :
+    les formes supposent toute borne inactive et ne le vérifient pas. En particulier, les deux branches
+    de l'encaisse supposent B > 0 et M^G > 0, acquis seulement sous θ_G > 0, D2 > 0 et B ≥ 0, que
+    relève `relever_conditions` ; sans ce relevé, l'état rendu peut porter M^G ≤ 0 ou B < 0.
     """
     n = entrees.pas_par_an
     f = facteurs(n, entrees.g_pr, entrees.g_N, entrees.pi_etoile)
@@ -517,14 +529,25 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
 def relever_conditions(etat: EtatStationnaire) -> tuple[ConditionViolee, ...]:
     """Conditions d'existence violées par l'état `etat`, dans l'ordre de `CONDITIONS_D_EXISTENCE`.
 
-    Rend un n-uplet vide si l'état existe. Aucune condition n'est écartée ici (le point de
-    référence ν_G = 1 du script, où le plafond de E1 est publié en constat, est traité par le
-    script). B_Bk ≥ 0, B_CB ≥ 0 et B_H = 0 sont inatteignables sous θ_CB ∈ [0 ; 1] et B ≥ 0 :
-    ils gardent les formes contre une modification ultérieure de l'ordre triangulaire.
+    Rend un n-uplet vide si l'état existe. Aucune condition n'est écartée ici : les deux exceptions
+    du script (E1 à ν_G = 1, caisse de la phase 4 hors de n_a = 12) sont chez lui.
+    B_Bk ≥ 0, B_CB ≥ 0 et B_H = 0 sont inatteignables sous θ_CB ∈ [0 ; 1] et B ≥ 0 : ils gardent les
+    formes contre une modification ultérieure de l'ordre triangulaire.
+
+    Les six dernières (#226) : aucune borne du pas n'est contraignante (budget des ménages, H5 ;
+    transferts, E6), chaque variable est dans son domaine (I^vol > 0, d'où ti > 0 ; K > 0) et les
+    dépôts des entreprises couvrent la masse salariale en fin de phase 4 (#87). Le plafond de
+    E6 ne peut être contraignant que si des transferts sont visés ; la caisse du Trésor en fin de phase
+    6, impôt des entreprises compris, est une condition distincte.
     """
     # Inégalité large pour Div_F, comme l'existence du dividende de la banque : Div_F = 0 est
     # encore un état stationnaire, le plancher max(0, ·) de F3 y est atteint sans être
-    # contraignant (réponse (b) de `macro`, rang 7 de #84).
+    # contraignant (réponse (b) de `macro`, rang 7 de #84). De même pour H5, E6 et les caisses des
+    # phases 4 et 6 (#226) : à l'égalité, le minimum rend encore la valeur visée.
+    marge_H5 = etat.D_H - etat.C
+    caisse_4 = etat.D_F + etat.dL - etat.WB
+    marge_E6 = etat.M_G + etat.T_H - etat.interets - etat.G - etat.Tr
+    caisse_6 = marge_E6 + etat.T_F
     releves = (
         ("D1", etat.D1, not etat.D1 > 0),
         ("D2", etat.D2, not etat.D2 > 0),
@@ -536,6 +559,12 @@ def relever_conditions(etat: EtatStationnaire) -> tuple[ConditionViolee, ...]:
         ("B_Bk", etat.B_Bk, not etat.B_Bk >= 0),
         ("B_CB", etat.B_CB, not etat.B_CB >= 0),
         ("B_H", etat.B_H, etat.B_H != 0.0),
+        ("marge_plafond_H5", marge_H5, not marge_H5 >= 0),
+        ("I_vol", etat.I_vol, not etat.I_vol > 0),
+        ("K", etat.K, not etat.K > 0),
+        ("caisse_phase_4", caisse_4, not caisse_4 >= 0),
+        ("marge_plafond_E6", marge_E6, not (etat.Tr == 0 or marge_E6 >= 0)),
+        ("caisse_phase_6", caisse_6, not caisse_6 >= 0),
     )
     return tuple(_violee(identifiant, valeur) for identifiant, valeur, violee in releves if violee)
 

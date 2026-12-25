@@ -24,6 +24,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nations.moteur.parametres.cadre import PAS_PAR_AN
+
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "outils" / "etat_stationnaire.py"
 TOL = 1e-12
@@ -616,38 +618,42 @@ def test_em_negatif_n_est_pas_un_refus(stationnaire, base):
 
 @pytest.mark.parametrize("champ, valeur", [("lv", 0.0), ("tau_H", 0.0)])
 def test_bords_fermes_du_domaine_sans_exception(stationnaire, base, champ, valeur):
-    """lv* = 0 et τ_H = 0 (domaine fermé) : calcul complet sans exception ; rapports sans objet publiés tels. Le bord
-    τ_H = 0 est construit à ν_H = 1 (avant M34, #62) : à ν_H = 1,1, la lecture (α) de #80 n'a plus de racine sur
-    [−60 % ; 100 %] à π* = 10 %, n_a = 52 (θ_G* ≈ 0,0056 ; `test_bord_tau_H_nul_refuse_par_la_lecture_alpha`)."""
-    if champ == "tau_H":
-        base = replace(base, nu_H=stationnaire.ENTREES_D_ORIGINE["nu_H"])
+    """lv* = 0 et τ_H = 0 (domaine fermé) : calcul sans exception ; rapports sans objet publiés tels. À τ_H = 0, l'état
+    se résout et tient ses contrôles à ν_G = 1,15, mais la colonne de référence ν_G = 1, sans marge sur les paiements
+    dus, laisse le compte du Trésor à découvert en fin de phase 6 (#226) : `calculer` la refuse, motif nommé."""
     variante = replace(base, **{champ: valeur})
+    if champ == "tau_H":
+        for p in points(stationnaire, variante, stationnaire.NU_G_RETENU):
+            e = stationnaire.etat_stationnaire(p)
+            c = stationnaire.max_controles(stationnaire.controles(e, p))
+            assert stationnaire.plus_grand_residu({"controles": {0: c}}) <= TOL
+            assert math.isnan(stationnaire.valeurs(e, p)["D_H_sur_T_H"])
+        with pytest.raises(stationnaire.HorsDomaine, match=r"colonne ν_G = 1\.0, .* : caisse de la phase 6"):
+            stationnaire.calculer(variante)
+        return
     r = stationnaire.calculer(variante)
     assert stationnaire.plus_grand_residu(r) <= TOL
     tampon = io.StringIO()
     stationnaire.afficher(r, tampon)
     assert "sans objet" in tampon.getvalue()
     for v in r["grille"].values():
-        if champ == "lv":
-            assert math.isnan(v["roe"]) and math.isnan(v["existence_Bk"]) and math.isnan(v["E_sur_L"])
-        else:
-            assert math.isnan(v["D_H_sur_T_H"])
-    if champ == "lv":
-        e = stationnaire.etat_stationnaire(variante)
-        assert e["L"] == 0.0 and e["E_Bk"] == 0.0 and e["existence_Bk_montant"] > 0
+        assert math.isnan(v["roe"]) and math.isnan(v["existence_Bk"]) and math.isnan(v["E_sur_L"])
+    e = stationnaire.etat_stationnaire(variante)
+    assert e["L"] == 0.0 and e["E_Bk"] == 0.0 and e["existence_Bk_montant"] > 0
 
 
 def test_bord_tau_H_nul_refuse_par_la_lecture_alpha(stationnaire, base):
     """τ_H = 0 à la table calibrée (ν_H = 1,1, #62) : l'état stationnaire se résout aux neuf points de la grille, mais
     la lecture (α) de #80 (C51) n'a aucune racine sur [−60 % ; 100 %] à π* = 10 %, n_a = 52 (F(r̄) < 0 sur tout le
-    balayage) : `calculer` refuse par `HorsDomaine`, motif nommé, sans valeur silencieuse. À ν_H = 1, la racine
-    existe (r̄_α ≈ 27,4 %)."""
+    balayage) : `mesure_alpha` refuse par `HorsDomaine`, motif nommé, sans valeur silencieuse. À ν_H = 1, la racine
+    existe (r̄_α ≈ 27,4 %). `calculer` refuse avant, sur la colonne ν_G = 1 (caisse de la phase 6, #226 ;
+    `test_bords_fermes_du_domaine_sans_exception`) : la mesure est appelée directement."""
     variante = replace(base, tau_H=0.0)
     assert variante.nu_H == 1.1
     for p in points(stationnaire, variante, stationnaire.NU_G_RETENU):
         stationnaire.etat_stationnaire(p)
     with pytest.raises(stationnaire.HorsDomaine, match=r"lecture \(α\), π\* = 0\.1, n_a = 52 : 0 racine"):
-        stationnaire.calculer(variante)
+        stationnaire.mesure_alpha(replace(variante, nu_G=stationnaire.NU_G_RETENU), 0.10, 52)
     origine = replace(variante, nu_H=stationnaire.ENTREES_D_ORIGINE["nu_H"], nu_G=stationnaire.NU_G_RETENU)
     assert round(stationnaire.mesure_alpha(origine, 0.10, 52)["r_alpha"], 3) == 0.274
 
@@ -1320,6 +1326,87 @@ def test_normalisations_hors_borne_refusees(stationnaire, base, champs):
         stationnaire.controler_domaine(replace(base, **champs))
 
 
+# --- Conditions d'existence de #226 dans le script -------------------------------------
+
+
+def test_n_a_du_moteur_egal_a_la_table_du_cadre(stationnaire):
+    """`N_A_DU_MOTEUR`, recopié dans le script qui n'importe pas le moteur, égale `PAS_PAR_AN` du cadre."""
+    assert stationnaire.N_A_DU_MOTEUR == PAS_PAR_AN.valeur
+
+
+@pytest.mark.parametrize("n_a", [4, 12, 52])
+def test_caisse_de_la_phase_4_refusee_a_n_a_12_seulement(stationnaire, base, n_a):
+    """#226 : D_F + ΔL − WB < 0 est un refus à n_a = 12, le pas du moteur ; hors de n_a = 12, l'état est rendu et la
+    marge négative y est un constat (« Constats de domaine »). ν_F = 0,01 an, sous ν_F,min à chaque n_a (0,0116 an
+    à n_a = 52)."""
+    p = replace(base, nu_G=stationnaire.NU_G_RETENU, nu_F=0.01, n_a=n_a)
+    e = stationnaire.etat_stationnaire(p, controler=False)
+    v = stationnaire.valeurs(e, p)
+    assert v["caisse_DF4"] < 0 and v["nu_F_min"] > p.nu_F
+    if n_a == 12:
+        for refuser in (stationnaire.etat_stationnaire, lambda q: stationnaire.controler_etat(e, q)):
+            with pytest.raises(stationnaire.HorsDomaine, match="caisse de la phase 4"):
+                refuser(p)
+    else:
+        assert stationnaire.etat_stationnaire(p) == e
+        stationnaire.controler_etat(e, p)
+
+
+@pytest.mark.parametrize("nu_G", [1.0, 1.0001])
+def test_plafond_de_E6_et_caisse_de_la_phase_6(stationnaire, base, nu_G):
+    """#226 : à τ_H = 0 et π* = 10 %, la marge du plafond de E6 est négative. À τ_F = 0,2, l'impôt des entreprises
+    tient la caisse du Trésor : sans transferts, le plafond n'est pas contraignant et l'état est rendu, contrôles tenus ;
+    à θ_Tr = 0,02, il l'est, refus sur E6. À τ_F = 0, sans transferts, refus sur la caisse de la phase 6. Aucune
+    exception au point de référence ν_G = 1."""
+    p = replace(base, tau_H=0.0, tau_F=0.2, pi_cible=0.10, nu_G=nu_G)
+    assert p.theta_Tr == 0.0
+    e = stationnaire.etat_stationnaire(p)
+    assert e["M_G"] + e["T_H"] - e["interets"] - e["G"] < 0
+    c = stationnaire.max_controles(stationnaire.controles(e, p))
+    assert stationnaire.plus_grand_residu({"controles": {0: c}}) <= TOL
+    with pytest.raises(stationnaire.HorsDomaine, match="plafond de E6"):
+        stationnaire.etat_stationnaire(replace(p, theta_Tr=0.02))
+    with pytest.raises(stationnaire.HorsDomaine, match="caisse de la phase 6"):
+        stationnaire.etat_stationnaire(replace(p, tau_F=0.0))
+
+
+# --- Résidu NaN (#331) -------------------------------------------------------------------
+
+
+def test_un_residu_nan_est_un_echec_quelle_que_soit_sa_place(stationnaire, base):
+    """`max` ignore un NaN hors de la tête : `max_controles` rend NaN pour la famille dès qu'un de ses résidus l'est,
+    et `plus_grand_residu` l'infini. NaN injecté dans chaque résidu de chaque famille, un à la fois."""
+    p = replace(base, nu_G=stationnaire.NU_G_RETENU)
+    c = stationnaire.controles(stationnaire.etat_stationnaire(p), p)
+    temoin = stationnaire.max_controles(c)
+    assert stationnaire.plus_grand_residu({"controles": {0: temoin}}) <= TOL
+    familles = [c["residus_regles"], c["routes_doubles"], c["identites"],
+                *(c["matrices"][k] for k in ("lignes_bilans", "colonnes_bilans", "lignes_flux", "secteurs_flux",
+                                             "valeurs_nettes"))]
+    injections = 0
+    for famille in familles:
+        for cle, valeur in famille.items():
+            famille[cle] = math.nan
+            m = stationnaire.max_controles(c)
+            famille[cle] = valeur
+            assert sum(math.isnan(x) for x in m.values()) == 1, cle
+            assert stationnaire.plus_grand_residu({"controles": {0: m}}) == math.inf, cle
+            injections += 1
+    assert injections > 50
+    assert stationnaire.max_controles(c) == temoin
+
+
+def test_un_residu_nan_donne_le_code_2(stationnaire, monkeypatch, capsys):
+    """De bout en bout : NaN dans BC2 et BC3 du pas évalué ; `main` publie « NON TENU » et rend 2 (« tenu », code 0,
+    avant la correction)."""
+    vrai = stationnaire.un_pas
+    monkeypatch.setattr(stationnaire, "un_pas",
+                        lambda o, par: vrai(o, par) | {"pi_e_1": math.nan, "r_hat_1": math.nan})
+    assert stationnaire.main([]) == 2
+    sortie = capsys.readouterr()
+    assert "NON TENU" in sortie.out and "Résidu non tenu" in sortie.err
+
+
 @pytest.mark.parametrize("champs", [
     {"p_0": 1e50, "pr_0": 1e50}, {"p_0": 1e-50, "pr_0": 1e-50}, {"p_0": 1e100}, {"N_pa_0": 1e-100},
     {"p_0": 1e100, "pr_0": 1e-100, "N_pa_0": 1e100}, {"p_0": 1e34, "pr_0": 1e33, "N_pa_0": 1e33},
@@ -1987,6 +2074,7 @@ def test_alpha_et_fermeture_lisent_la_valeur_retenue(stationnaire, base, resulta
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="#80 : critère 13 de la fiche 8, défaut connu du socle (M32) ; C30, conversion linéaire, écarts nominaux",
 )
 def test_superneutralite_taux_neutre(resultat):
@@ -1995,6 +2083,7 @@ def test_superneutralite_taux_neutre(resultat):
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="#80 : critère 13 de la fiche 8, défaut connu du socle (M32) ; C30, conversion linéaire, écarts nominaux",
 )
 def test_superneutralite_allocations(stationnaire, resultat):

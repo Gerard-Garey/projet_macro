@@ -1,8 +1,8 @@
 """Paramètres du bloc 2, production : λ_v, λ_IN, σ, g_pr, κ.
 
 Contrat : ADR 0012, F1 et F2, et annotation du 13/11/2026, point 3 (P63, P65,
-P70) ; spécification, `sec:production` et `tab:calibration`. Valeurs
-indicatives égales aux valeurs par défaut de `Parametres` de
+P70) ; spécification, `sec:production` et `tab:calibration`. λ_v,
+λ_IN, σ et κ restent sans source lue (#318 ; κ : #164). Valeurs égales aux valeurs par défaut de `Parametres` de
 `outils/etat_stationnaire.py` (P63, égalité tenue par un test) ; valeurs par
 archétype dans `scenarios/` (J3-e). g_pr a sa seule maison ici ; le bloc 3 la
 lit dans cette table, par la vue (point 3.3).
@@ -48,12 +48,13 @@ DBL_MIN = sys.float_info.min
 
 LAMBDA_V = Parametre(
     "lambda_v", "λ_v", 3.0, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65 ; domaine strict P70",
+    "tab:calibration (indicative, inchangée par M34 ; calibration restante : #318) ; unité P65 ; "
+    "domaine strict P70",
     ("eq:production-ventes-anticipees",), vitesse_stricte(_N_A))
 
 LAMBDA_IN = Parametre(
     "lambda_IN", "λ_IN", 1.5, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) ; unité P65",
     ("eq:production-visee",), vitesse(_N_A))
 
 SIGMA = Parametre(
@@ -61,7 +62,8 @@ SIGMA = Parametre(
     # égale au bit à la valeur par défaut du script (P63) ; aucun littéral de n_a hors de
     # `cadre` (#102).
     "sigma", "σ", 0.11666666666666665, "années",
-    "tab:calibration (indicative) : 1,4 pas de ventes à n_a = 12 ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) : 1,4 pas de ventes à "
+    "n_a = 12 ; unité P65",
     ("eq:production-stock-cible",),
     # σ sous-normal (1e−320) : admis par la table jusqu'à #125, point 6 (ξ infini au premier pas,
     # mesure de l'issue ; refusé depuis par `EchelleNonRepresentable` à la résolution de l'état).
@@ -78,7 +80,7 @@ G_PR = Parametre(
 
 KAPPA = Parametre(
     "kappa", "κ", 1.6, "années",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318, #164) ; unité P65",
     ("eq:production-capacite",),
     # κ sous-normal : 1/κ infini (1e−320, #113) ou 1/κ fini mais état non représentable
     # (5,6e−309, #125, point 6) ; κ ≥ DBL_MIN garde 1/κ fini (1/DBL_MIN ≈ 4,49e307).

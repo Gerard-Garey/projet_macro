@@ -3,8 +3,8 @@ bloc: calibration du socle (fiche transverse T1)
 module: transverse : valeurs et sources des tables de src/nations/moteur/parametres/ ; défauts d'outils/etat_stationnaire.py
 expert pilote: macro (#92, #55, #62, #45) | monnaie (#130 ; #143 avec macro)
 experts consultés: monnaie (#55, #45) ; macro (#130) ; jeu
-statut: en instruction
-décision: M34 (réservée au rang 2, P206) | —
+statut: décidée (M34)
+décision: M34 (17/11/2026) ; λ_e : M37 et M38
 issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes)
 ---
 
@@ -1182,7 +1182,7 @@ Minimum et maximum mensuels 2003–2024 (pondéré) : −1,29 et 2,77 points. Fa
 **Écarts : ϖ_L = 0,02 et ϖ_D = 0,01, inchangés, désormais sourcés.**
 - ϖ_L = 0,02 : moyenne 2003–2024 de l'écart du coût composite de l'emprunt des SNF au taux du jour le jour, 2,09 points ; arrondie au point entier. Stable entre régimes (1,5 à 2,2). **Vérifiée.**
 - ϖ_D = 0,01 : moyenne des fenêtres de **taux positifs comparables à l'état de référence** (0,85 avant la crise ; 1,93 en 2022–2024). Valeur ronde dans cette plage. La moyenne longue (−0,05) n'est pas retenue : elle mêle un régime de taux négatifs que le modèle n'a pas. **Choix déclaré, source lue, fenêtre contestée.**
-- Motif supplémentaire : l'égalité ϖ_D = r̄ = 0,01 rend i_D nul à π̄ = 0. Les tests de stationnarité classent cette nullité en arithmétique exacte (`sec:calibration`, verdicts P94). Garder les deux valeurs évite de toucher cette liste.
+- Motif supplémentaire : l'égalité ϖ_D = r̄ = 0,01 rend i_D nul à π̄ = 0. Les tests de stationnarité classent cette nullité en arithmétique exacte (`sec:calibration`, verdicts P94). Garder les deux valeurs évite de toucher cette liste. *(Annotation du 24/12/2026, #316 : c'est un motif de commodité, non un motif de calibration.)*
 
 **ϑ proposé : 0,15.** C'est le ratio CET1 moyen des établissements importants du MSU, 2015T3–2024T4 (14,75 %), arrondi. Motifs :
 - c'est la seule mesure lue dont le dénominateur coïncide avec celui du modèle, sous les pondérations de Bâle 1988 (lues) ;

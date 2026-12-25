@@ -1,9 +1,9 @@
 """Paramètres du bloc 4, prix : μ̄, λ_μ, ψ_ξ.
 
 Contrat : ADR 0012, F1 et F2, et annotation du 13/11/2026, point 3 (P63, P65,
-P71) ; spécification, `sec:prix` et `tab:calibration`. Valeurs indicatives
-égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py`
-(P63, égalité tenue par un test). μ̄ a sa seule maison ici ; le bloc 3 la lit
+P71) ; spécification, `sec:prix` et `tab:calibration`. μ̄ est fixée par la
+décision M34 sur sources lues ; λ_μ et ψ_ξ restent indicatifs (#318). Valeurs égales aux
+valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (P63, égalité tenue par un test). μ̄ a sa seule maison ici ; le bloc 3 la lit
 dans cette table, par la vue (ω* = 1/(1 + μ̄), T3 ; point 3.3).
 
 Domaines (point 3.2), refusés à toute construction de la table, jamais écrêtés :
@@ -48,12 +48,12 @@ MU_BAR = Parametre(
 
 LAMBDA_MU = Parametre(
     "lambda_mu", "λ_μ", 1.2, "par an, taux de flux",
-    "tab:calibration (indicative) ; unité P65",
+    "tab:calibration (indicative ; calibration restante : #318) ; unité P65",
     ("eq:prix-marge",), vitesse(_N_A))
 
 PSI_XI = Parametre(
     "psi_xi", "ψ_ξ", 0.5, "sans dimension",
-    "tab:calibration (indicative)",
+    "tab:calibration (indicative ; calibration restante : #318)",
     ("eq:prix-marge",),
     domaine("ψ_ξ ≥ 0 (tab:calibration)", lambda x: x >= 0.0))
 

@@ -10,8 +10,8 @@ au socle et au J3, leur valeur à levier fermé (« suivre la règle ») est un 
 table, sur le précédent de π* (BC4). Leur passage en commandes du joueur relève du J4 (G4),
 sans drapeau de mode : seule la source de la valeur change.
 
-**Valeurs indicatives** (H3.3) : celles de `Parametres` de `outils/etat_stationnaire.py`, sauf
-deux, déclarées :
+**Valeurs** (H3.3) : celles de `Parametres` de `outils/etat_stationnaire.py`, sauf deux, déclarées
+ci-dessous ; seul τ_H reste indicatif, sa calibration restant à faire (#318) :
 
 - **ν_G = 1,15**, valeur retenue (décision du mainteneur du 05/10/2026, #84) : le défaut du
   script, ν_G = 1, est le point de référence de la forme fermée, hors du domaine ν_G > 1 ;
@@ -67,7 +67,7 @@ THETA_TR = Parametre(
 
 TAU_H = Parametre(
     "tau_H", "τ_H", 0.25, "fraction",
-    "tab:calibration (indicative) ; M33",
+    "tab:calibration (indicative ; calibration restante : #318) ; M33",
     ("eq:finances_publiques-impot-menages",),
     domaine("0 ≤ τ_H < 1 (sec:finances_publiques-conditions)", lambda x: 0.0 <= x < 1.0))
 

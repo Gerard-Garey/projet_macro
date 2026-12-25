@@ -18,8 +18,8 @@ un contrôle apparié sans choc, à chaque π*.
   Σ[ln(1 + π_{t−1}) − ln(1 + π*_t)] à 1e−12 sur tout l'horizon (BC2 en log, P415,
   #131 ; identité écrite avant l'essai sous BC2 arithmétique, Σ(π_{t−1} − π*_t),
   même seuil) ; π^e > −1 à chaque ouverture ; aucun arrêt du noyau.
-- **Sur 720 pas** (λ_e de la table : 0,2 à l'écriture du critère, 0,30 depuis la calibration de
-  #163, lu dans la table hors de `LAMBDAS`) : V1, π^e_{t+1} = (1 − c) π^e_t
+- **Sur 720 pas** (λ_e de la table : 0,2 à l'écriture du critère, 2,5 depuis la décision M38,
+  #163 et #244, lu dans la table hors de `LAMBDAS`) : V1, π^e_{t+1} = (1 − c) π^e_t
   + c π_{t−1}, implémentation de référence du test, à 1e−15 ; V2, délai de deux
   tours : si P diffère du contrôle pour la première fois au pas k, π^e
   d'ouverture ne s'écarte de (1 − c)^t Δ qu'au pas k + 2 (à 1e−15 jusqu'au pas
@@ -98,7 +98,7 @@ DEBUT_V6 = 600
 FENETRE_C = range(2148, 2160)
 PAS_DES_SIGNES = 24
 # Variantes de (c), de D2 et de D3, écrites avant l'essai et étiquetées par leur λ_e ; λ_e de la table
-# (0,30 depuis la calibration de #163, rang 4) est lu hors de cette liste (décision du mainteneur du
+# (2,5 depuis la décision M38 ; #163, #244) est lu hors de cette liste (décision du mainteneur du
 # 01/12/2026) : il porte V1 à V6, (a), le contrôle prospectif et D3 « à la calibration ».
 LAMBDAS = (0.1, 0.2, 0.4)
 LAMBDA_DE_LA_TABLE = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
@@ -163,7 +163,7 @@ class Serie:
     """Observateur d'essai compact : par pas t, grandeurs de l'état t + 1 et variables du pas."""
 
     ETAT = ("pi_e", "U", "W", "v_e", "r_hat_etoile", "pi_etoile", "Res", "L_CB")
-    PAS = ("p", "P", "i_CB", "i_regle", "y")
+    PAS = ("p", "P", "i_CB", "i_regle", "y", "G_plan")
 
     def __init__(self):
         self.valeurs = {nom: [] for nom in self.ETAT + self.PAS + ("glissement",)}
@@ -215,6 +215,14 @@ def executer(socle, pi, lambda_e, nb_pas, choc_pi_e0=0.0, choc_g=False):
     return Essai(initial, serie, arret)
 
 
+def controler_pi_e0(pi_e_1, initial_sans_choc, delta, lambda_e):
+    """Contrôle d'injection (#326) du choc sur π^e_0 : π^e écrit au pas 0 égal à BC3 sur l'anticipation
+    choquée, (1 − c)(π^e_0 + Δ) + c π_{−1}, c = λ_e/n_a, π^e_0 et π_{−1} de l'état sans choc."""
+    c, r = lambda_e / N_A, initial_sans_choc.registre_prix
+    attendu = (1.0 - c) * (initial_sans_choc.pi_e + delta) + c * (r[0] / r[N_A] - 1.0)
+    assert abs(pi_e_1 - attendu) <= SEUIL_BC3, ("choc de π^e_0 non injecté", pi_e_1, attendu)
+
+
 @pytest.fixture(scope="module")
 def bancs(socle):
     """(π*, λ_e, essai) → Essai : contrôle et chocs ± 1 point de π^e_0 sur 2 160 pas à chaque λ_e
@@ -237,6 +245,15 @@ def bancs(socle):
                     socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_pi_e0=CHOCS[nom][0])
         rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"] = executer(
             socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_g=True)
+        # Contrôles d'injection (#326).
+        for (pi_, lam, nom), essai in rendus.items():
+            if pi_ == pi and nom in CHOCS_DE_PI_E:
+                controler_pi_e0(essai["pi_e"][0], rendus[pi, lam, CONTROLE].initial, CHOCS[nom][0], lam)
+        socle.controler_les_plans(
+            socle.sentier(pi, lambda_e=LAMBDA_DE_LA_TABLE),
+            [{"G_plan": x}
+             for x in rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"]["G_plan"]],
+            {"G_plan": _g_plan_accru})
     return rendus
 
 
@@ -539,10 +556,10 @@ def cout_en_chomage(essai, controle, delta, nb_pas):
     return s_u / delta, s_y / delta
 
 
-# Mention du coût publié (décision M34, 17/11/2026) : λ_w est calibrée (0,18, #45), λ_e, a_π et a_I
-# ne le sont pas (#163, avant la démonstration J4) ; le coût, × 5,6 à λ_e = 0,2 (2,45 → 13,6
-# années-point par point), n'est pas un résultat calibré.
-NON_CALIBRE = "non calibré, #163"
+# Mention du coût publié : λ_w (0,18, M34, #45) et λ_e de la table (2,5, M38, #163) sont calibrées ;
+# β, qui entre dans la valeur analytique, a_π et a_I restent indicatifs (#318). M34 a multiplié le
+# coût par 5,6 à λ_e = 0,2 (2,45 → 13,6 années-point par point).
+RESERVE_DE_CALIBRATION = "λ_w et λ_e de la table calibrées ; β, a_π et a_I indicatifs, #318"
 
 
 def cout_analytique(pi, lambda_e):
@@ -557,8 +574,8 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
     chômage par point de π^e_0, écart au contrôle apparié, aux λ_e de `LAMBDAS_DE_D3` (variantes
     de `LAMBDAS` et λ_e de la table, « à la calibration », décision du mainteneur du 01/12/2026) et
     aux trois π*, sur 720 pas, et sur 2 160 pas à λ_e = 0,1 (troncature) ; valeur analytique
-    1/(λ_e λ_w β (1 + π*)) à côté ; variante en production réalisée N5. Publié « non calibré,
-    #163 » (M34 : λ_e, a_π et a_I non calibrés)."""
+    1/(λ_e λ_w β (1 + π*)) à côté ; variante en production réalisée N5. Publié avec
+    `RESERVE_DE_CALIBRATION` (β, a_π et a_I indicatifs, #318)."""
     for pi in socle.POINTS_PI:
         lignes = []
         for lam in LAMBDAS_DE_D3:
@@ -583,7 +600,7 @@ def test_publie_cout_en_chomage_d_un_choc_d_anticipations(bancs, socle, publier)
                     f"{production['π^e_0 − 1 point']:.4f}")
         publier(f"Coût en chômage d'un choc d'anticipations de ± 1 point (D3), années-point de "
                 f"chômage par point de π^e_0, écart au contrôle apparié, π* = {100 * pi:g} % "
-                f"({NON_CALIBRE} ; {ETIQUETTE_SANS_TAUX} ; {ETIQUETTE})",
+                f"({RESERVE_DE_CALIBRATION} ; {ETIQUETTE_SANS_TAUX} ; {ETIQUETTE})",
                 lignes + ["sans seuil ; 720 pas tronquent la queue à λ_e = 0,1"])
 
 
@@ -669,6 +686,10 @@ def test_x3_emission_selon_e8_a_e11(socle, pi, choc, publier):
     initial = socle.etat_initial(sentier, choc_pi_e0=delta)
     releve = ReleveX3()
     socle.derouler(initial, 36, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, choc_g), releve)
+    socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
+                              {"G_plan": _g_plan_accru if choc_g else lambda t: 1.0})
+    controler_pi_e0(releve.pas[0]["etat"].pi_e, socle.etat_initial(sentier), delta,
+                    LAMBDA_DE_LA_TABLE)
     nu_g, varsigma = sentier.par.nu_G, sentier.par.varsigma_B
     ouvertures = [initial] + [p["etat"] for p in releve.pas[:-1]]
     pire = 0.0
@@ -751,6 +772,8 @@ def test_x3_un_meme_em_par_pas_pour_19a_bc_et_19a_banque(socle, monkeypatch):
     releve_x3 = ReleveX3()
     socle.derouler(socle.etat_initial(sentier), 36,
                    ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, True), releve_x3)
+    socle.controler_les_plans(sentier, [p["variables"] for p in releve_x3.pas],
+                              {"G_plan": _g_plan_accru})
     assert sorted(appels) == list(range(36))
     varsigma = sentier.par.varsigma_B
     for t, p in enumerate(releve_x3.pas):

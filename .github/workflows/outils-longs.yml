@@ -1,0 +1,62 @@
+name: Outils longs
+
+# Lancement à la demande seulement (#309, décision du mainteneur du
+# 24/12/2026) : aucun de ces travaux n'est un contrôle requis du ruleset de
+# main, aucune PR ne les attend. Chacun relance un outil hors des batteries et
+# le compare à ce que la spécification publie (outils/empreintes_publiees.py :
+# ce qui est jugé, ce qui est seulement publié). GitHub ne propose le
+# lancement manuel d'un workflow qu'une fois son fichier présent sur main.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: outils-longs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Même environnement que ci.yml, à tenir identique : un test le contrôle.
+  UV_VERSION: "0.12.20"
+  UV_MANAGED_PYTHON: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+
+jobs:
+  outil:
+    name: "Outil long : ${{ matrix.outil }}"
+    # Plateforme de référence, même image que ci.yml (ADR 0003).
+    runs-on: ubuntu-26.04
+    # mesures_longues : 877 à 1 058 s publiées, sur un processus.
+    timeout-minutes: 60
+    strategy:
+      # Outils indépendants, en parallèle ; un écart n'arrête pas les autres.
+      fail-fast: false
+      matrix:
+        outil:
+          - mesures_longues
+          - trajectoires_apres_choc
+          - mesures_de_linearisation
+          - forme_arithmetique_131
+          - mesures_publiees_241_252
+          - sondes_publiees
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Installer uv
+        run: |
+          set -euo pipefail
+          curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Environnement verrouillé
+        run: uv sync --locked
+      - name: Image de l'exécuteur
+        run: |
+          set -euo pipefail
+          echo "ImageOS=${ImageOS:-?} ImageVersion=${ImageVersion:-?}"
+          lscpu
+      - name: Relancer l'outil et comparer à la valeur publiée
+        run: uv run --locked python outils/empreintes_publiees.py ${{ matrix.outil }}

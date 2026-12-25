@@ -94,7 +94,7 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
   bissection.
 
 **Configurations de la boucle conjointe.** `socle` : paramètres de
-`Parametres` (écarts ϖ_L, ϖ_D du bloc banque, ϑ = 0,1, τ_H = 0,25) ;
+`Parametres` (écarts ϖ_L, ϖ_D du bloc banque, ϑ = 0,15, τ_H = 0,25) ;
 `fiche` : hypothèses de la fiche § 3.N, i_L = i_D = 3 % (ϖ = 0 et r̄ tel
 que i_CB = 3 %), sans fonds propres bancaires (ϑ = 0, la banque ne verse
 alors rien) et sans impôt (τ_H = τ_F = 0) ; le reste de la maquette de la
@@ -652,7 +652,9 @@ def seuil_lambda_ti(par: Parametres, m: float) -> float | None:
 
 def config_fiche(par: Parametres) -> Parametres:
     """Hypothèses de la boucle conjointe de la fiche § 3.N : i_L = i_D = 3 %, sans banque ni impôt."""
-    return replace(par, varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0,
+    # ν_G = 1,15 (valeur retenue), non le point de référence ν_G = 1 : sans impôt, le compte du Trésor y est à découvert
+    # en fin de phase 6 et l'état stationnaire n'existe pas (#226). La boucle conjointe ne lit pas ν_G.
+    return replace(par, varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0, nu_G=ES.NU_G_RETENU,
                    rbar=1.03 / (1 + par.pi_cible) - 1)
 
 
@@ -841,6 +843,8 @@ def _f(x, chiffres=6) -> str:
 def afficher(r: dict[str, object], sortie=None) -> None:
     sortie = sys.stdout if sortie is None else sortie
     print("Contre-épreuve indépendante de la fiche 6 (#66) : publié, remesuré, écart", file=sortie)
+    print("Configuration « fiche » : valeurs publiées à la calibration indicative de la fiche, remesurées à la table en "
+          "vigueur (`Parametres`).", file=sortie)
     print(file=sortie)
     print("| Grandeur | Publié | Remesuré | Écart | Concorde | Source |", file=sortie)
     print("|---|---|---|---|---|---|", file=sortie)

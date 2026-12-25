@@ -153,7 +153,7 @@ def test_lambda_w_calibree_dans_la_fourchette_des_sources_lues(stationnaire):
 
 # (facteur des vitesses, valeur propre de W, de N publiée, demi-vie de N publiée, demi-vie de W)
 # Valeur propre de W à λ_w = 0,18 (M34, #45) : 0,985 / 0,9925 / 0,97 ; la fiche 3 publie 0,91667 /
-# 0,95833 / 0,83333 à λ_w = 1 jusqu'au passage de `docwriter` (règle 9). Demi-vie de W, ln 2 /
+# 0,95833 / 0,83333, à λ_w = 1. Demi-vie de W, ln 2 /
 # −ln(1 − λ_w/n_a) : 45,86 / 92,07 / 22,76 tours (7,97 / 16,29 / 3,80 à λ_w = 1 ;
 # `docs/blocs/calibration.md` § 6.4.3).
 VARIANTES = [

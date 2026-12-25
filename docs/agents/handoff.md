@@ -24,7 +24,7 @@ La commande `/handoff` du plugin `mattpocock-skills` (et tout skill de passation
    - **Aucun travail n'est relancé** une fois la rédaction commencée : une tâche nouvelle, même petite, va en rubrique 1 pour la session suivante.
    - **Le mainteneur n'est plus sollicité** : de « rédige le handoff » jusqu'au commit du handoff, la session ne lui pose aucune question et n'attend aucun visa ni aucune décision. Un point qui en demande un arrête la tâche concernée (ni commit, ni contournement) ; il va en rubrique 3, avec ce qu'il faut pour le reprendre (travail non commité déposé en commentaire de la PR, ou décrit en rubrique 2).
 2. **Commiter et pousser ce qui peut l'être.** Le handoff décrit des commits faits ; un travail qui ne peut pas être commité (en attente de visa) est décrit en rubrique 2, avec ce qu'il faut pour le refaire : en session cloud, il disparaît avec le conteneur.
-3. **Mesurer l'état** : la tête (`git rev-parse --short HEAD`, le dernier commit avant celui du handoff), les batteries de `CLAUDE.md`, « Commandes », sur cette tête (ou la raison de ne pas les lancer), la CI de cette tête (`gh api repos/Gerard-Garey/projet_macro/commits/<SHA>/check-runs`), et le compteur Fable de la branche (`docs/agents/routage.md`, § 5.2).
+3. **Mesurer l'état** : la tête (`git rev-parse --short HEAD`, le dernier commit avant celui du handoff), les batteries de `CLAUDE.md`, « Commandes », sur cette tête (ou la raison de ne pas les lancer), la CI de cette tête (`gh api repos/Gerard-Garey/projet_macro/commits/<SHA>/check-runs`), **alertes comprises** (« Lire la CI »), et le compteur Fable de la branche (`docs/agents/routage.md`, § 5.2).
 4. **Réécrire `docs/handoff.md` en entier**, selon la trame et les règles de rédaction.
 5. **Commiter ce fichier seul**, domaine `docs:` (par exemple « docs: handoff de fin de branche <branche> »), et pousser. C'est le dernier commit de la session. `docs/handoff.md` n'est pas de la documentation de fond : le commit n'est pas un passage de `docwriter` (règle 9) et n'est pas soumis à l'expert pilote.
 6. **Donner dans la réponse** le chemin du fichier et le SHA de son commit.
@@ -37,10 +37,23 @@ En fin de branche de travail, dans cet ordre :
 1. revue finale complète et ses corrections (règle 10) ;
 2. handoff de fin de branche (« Écrire ») ;
 3. `git fetch origin <branche>`, puis `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 : le dernier commit poussé, tête de la PR, ne modifie que `docs/handoff.md`. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script ;
-4. CI verte sur ce commit ;
+4. CI verte sur ce commit, alertes lues (« Lire la CI ») ;
 5. sortie du brouillon par la session, ce qui relance la CI : une fois ce second passage vert, elle rend la main au mainteneur pour la fusion.
 
 Tout commit postérieur au handoff le périme, avant la sortie du brouillon comme après : une correction est d'abord revue sur son diff (règle 10), puis les étapes 2 à 4 sont reprises ; une fusion de `main` après un correctif rapide reprend directement aux étapes 2 à 4. La session ne rend la main au mainteneur qu'une fois le handoff redevenu le dernier commit.
+
+## Lire la CI
+
+Trois signaux ne bloquent pas la fusion et passeraient inaperçus (#329) : le travail « Empreintes des bancs », non requis, qui devient rouge quand une trajectoire change ; son annotation « warning », travail vert, quand seules les grandeurs d'ouverture changent (code 3, écart à déclarer) ; l'annotation « warning » du coût du noyau seul, dans le travail « Tests », qui reste vert. Avant tout handoff et avant la sortie du brouillon, lire la conclusion de **tous** les travaux, puis les annotations de ceux qui en portent :
+
+```bash
+gh api 'repos/Gerard-Garey/projet_macro/commits/<SHA>/check-runs?per_page=100' --jq '.check_runs[]|[.id,.name,.conclusion,.output.annotations_count]|@tsv'
+gh api repos/Gerard-Garey/projet_macro/check-runs/<ID>/annotations --jq '.[]|[.annotation_level,.title,.message]|@tsv'
+```
+
+L'avertissement de dépréciation de Node.js 20 (`actions/checkout`), présent sur chaque travail, est connu et s'ignore (#332).
+
+Un écart d'empreintes, un écart d'ouverture ou un dépassement du noyau est expliqué (changement voulu, visé, ou autre processeur) dans la PR et dans la rubrique 2 du handoff ; inexpliqué, c'est une régression : la branche ne sort pas du brouillon.
 
 ## Lire
 

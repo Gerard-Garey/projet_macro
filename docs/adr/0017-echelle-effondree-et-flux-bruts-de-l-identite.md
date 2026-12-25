@@ -253,3 +253,22 @@ Conditions des mesures, sauf mention contraire : code à `773d34c`, Python 3.12.
 **Ce que l'annotation ne règle pas** : le coût du noyau seul en CI, jugé par la campagne de dix exécutions de #228 (P631).
 
 Décisions liées : M35, P631, P632 (`docs/feuille-de-route.md` § 4). Issue : #228.
+
+### Annotation du 25/12/2026 (revue de version 1, PR #298 ; points 2, 3, 5 et 17.4, Contexte point 2 ; #328, #310, M45)
+
+Rédigée par `architect`. Le point 1 consigne une décision du mainteneur du 25/12/2026, « Corriger la tolérance (Recommandé) », qui **amende M35** sur S1 (a) pour une identité ; `macro` et `monnaie` s'accordent. Le texte accepté n'est pas réécrit.
+
+1. **Porte d'une contrepartie de règlement (lignes 17, 20 et 22) : les stocks d'ouverture entrent dans F.**
+   - *Fait*. La condition de réouverture est rencontrée : à D_H = 1e−5, D_F = 2 et des salaires de 1e−5, le pas s'arrêtait à la ligne 17 sur un résidu de 6,55e−17 dont la valeur exacte est nulle.
+   - *Cause* : la prémisse du point 2, « S les couvre déjà (S_s ≥ |x_t| pour tout poste x du bilan s) », reprise au point 5 (« avec S ≥ |x_t| »). Elle vaut quand S est l'échelle d'un bilan qui contient tous les postes lus. La ligne 17 lit D_H et D_F ensemble et se juge au plus petit S des secteurs ; S^H ne contient pas D_F. Les lignes 20 et 22 n'ont qu'un moyen de paiement, présent dans les deux bilans : la règle y est la même, par unité de forme.
+   - *Règle* (`51a963a`). Au tableau du point 3, F de cette porte se lit : Σ |c·x| des mouvements sur ses moyens de paiement depuis l'ouverture du pas, jusqu'à la clôture contrôlée, **plus la valeur absolue de leurs positions d'ouverture**. Les autres identités gardent F en flux seuls ; ε, S, l'évaluation en deux temps et le caractère relatif de la tolérance sont inchangés.
+   - *Mesures* (`monnaie`, avant le code ; sondes hors dépôt). Trois lots de tirages : 973, 1 106 et 1 003 arrêts sur arrondi sous l'ancienne règle, aucun sous la nouvelle. Prix : le seuil du second temps de cette porte est multiplié par 1,5 en médiane à la référence. À D_H = 1 et D_F = 2, un mouvement de D_F non routé de 1e−11 u.m. arrête toujours le pas (test).
+   - *Effet* : aucun résultat ne change, F ne servant qu'à la décision d'arrêt (empreintes des bancs identiques).
+   - *Options écartées* : juger moyen par moyen (elle laisse passer une erreur de 1e−9 u.m., que les deux autres formes arrêtent) ; déclarer la limite (un défaut comptable resterait affiché sur une économie sans erreur).
+2. **Contexte, point 2 : sondes versées** (#310). Les mesures du rang 1a, « non versées au dépôt », sont réécrites d'après leur protocole dans `outils/sondes_publiees.py`. Les verdicts et les 1 440 pas rejoués sont retrouvés. À corriger à la lecture :
+   - « 180 000 instances » : la reconstitution en compte **397 440** (392 196 au moteur en vigueur, trois configurations s'arrêtant avant le pas 120) ; la composition du premier décompte n'était pas décrite ;
+   - « 0,073 à 0,119 sur la famille de #195 » : **non retrouvé, la définition d'origine est perdue**. L'intervalle « 0,157 à 0,198 » est retrouvé (0,1574 à 0,1976), mais sous une définition reconstituée. L'argument à citer est la borne du point 5, tenue sur chaque instance, à 0,226 fois au plus (0,242 au moteur en vigueur).
+3. **Point 17.4 : critère non tenu à θ_Tr = 0,4.** Le critère demande que le banc de #195 se déroule sans arrêt, ou qu'un arrêt restant ait un résidu exact non nul. Depuis le calage de λ_e (M37, M38), ses configurations à θ_Tr = 0,4 s'arrêtent aux pas 114, 113 et 114 (π\* = 0, 2 et 10 %) : la part d'investissement `ti` tombe à zéro et le bloc investissement refuse le pas (#247). Cet arrêt est hors de la famille de #195 et n'est pas un arrêt d'identité ; il n'a donc pas de résidu. Le critère, lu à la lettre, n'est pas tenu à θ_Tr = 0,4 ; les tests le gardent en échec attendu strict. La partie propre au noyau l'est : aucune instance hors tolérance, aucun résidu exact non nul.
+4. **Conditions de réouverture** : inchangées.
+
+Décisions liées : M35, amendée par M45. Issues : #328, #310, #247.

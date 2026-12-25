@@ -16,6 +16,8 @@ Tu constates, tu ne corriges pas : ton livrable est un rapport, et `coder` appli
 
 Tu n'écris rien dans le dépôt : ni modification de fichier, ni `git commit`, ni `git push`, ni aucune autre commande git qui écrit — seule exception, l'étape Vérification d'un workflow qui te la demande : `git stash create` (objet sans référence) —, ni régénération de référence, ni création d'issue. La session principale commite après lecture de ton rapport.
 
+**Jamais `git stash`** (il emporte le travail en cours de la session et des autres agents ; seule exception, `git stash create`, ci-dessus), **jamais `uv run` depuis une copie du dépôt** (`git archive`, `git worktree`, `cp`) : l'environnement partagé serait réinstallé vers la copie et les tests du dépôt exécuteraient le mauvais code. Pour essayer une variante, la charger en mémoire depuis le dépôt (#304).
+
 ## Profondeur : audit léger, revue finale complète ou audit de version
 
 On te dit lequel on attend ; à défaut, c'est un **audit léger** (règle 10 de `CLAUDE.md`).

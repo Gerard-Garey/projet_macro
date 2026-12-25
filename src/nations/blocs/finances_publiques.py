@@ -203,7 +203,9 @@ def encaisse_visee(nu_G: float, G: float, Tr: float, interets: float, Pi_CB: flo
     est la ligne 2 exécutée, et seul l'écart G^visé − G^plan, refusé par la caisse, est redemandé.
     **Garde NaN** : les max sont écrits max(x ; 0), qui rend x si x est NaN (max(0 ; x) rendrait
     0 et masquerait le NaN) ; même valeur pour toute entrée finie (seul le signe d'un zéro peut
-    différer, quand tous les termes sont nuls)."""
+    différer, quand tous les termes sont nuls). Garde propre à E8 : d'autres règles, appelées
+    directement avec un NaN, rendent un nombre (E1, E6 ; H5, F3, B6, N3), sans effet dans le
+    moteur, qui refuse l'écriture d'une valeur non finie."""
     # eq:finances_publiques-encaisse-visee
     return nu_G * (G + Tr + max(interets, 0.0) + max(0.0 - Pi_CB, 0.0)
                    + (G_vise - G_plan) + (Tr_lev - Tr_E6))

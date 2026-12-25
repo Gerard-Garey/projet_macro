@@ -684,6 +684,19 @@ def test_refus_d_argument_sort_avec_le_code_2(ml, capsys):
         assert sel.pis and sel.chocs
 
 
+def test_exception_non_typee_sort_avec_le_code_2(ml, monkeypatch, capsys):
+    """#331 : une exception non typée en cours de mesure est « non concluant », code 2, avec ou sans
+    `--strict`, jamais le code 1 (« non tenu ») de l'interpréteur ; sa trace est gardée. Mutation tuée :
+    clause `except Exception` retirée."""
+    def panne(argv):
+        raise KeyError("clé absente")
+    monkeypatch.setattr(ml, "executer", panne)
+    for argv in ([], ["--strict"]):
+        assert ml.main(argv) == 2
+        rendu = capsys.readouterr()
+        assert "non concluant" in rendu.out and "KeyError" in rendu.out and "Traceback" in rendu.err
+
+
 def test_abreviation_de_strict_refusee(ml, capsys):
     """Options exactes (important de `/code-review`, revue finale du rang 8) : `--stri` ou `--str`
     est un refus d'argparse (code 2), jamais lu comme `--strict` par `executer` alors que `main`

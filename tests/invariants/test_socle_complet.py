@@ -187,17 +187,30 @@ def blocs(socle, bloc_9=None, bloc_6=None):
     return tuple(substituts.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
 
 
-def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None):
-    tables = socle.parametres_du_sentier(sentier) if parametres is None else parametres
+def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desaccord=(),
+              etat_resolu=True):
+    """Ordonnanceur du socle complet. Les tables `parametres` passent par la garde du banc
+    (`socle.parametres_du_sentier`, #327), `desaccord` nommant les champs qui s'écartent exprès du
+    sentier ; `etat_resolu` faux : l'état d'ouverture n'est pas celui du sentier, la garde est sans
+    objet."""
+    if parametres is None:
+        tables = socle.parametres_du_sentier(sentier)
+    elif etat_resolu:
+        tables = socle.parametres_du_sentier(sentier, parametres, desaccord)
+    else:
+        assert not desaccord, "dérogation sans objet : état d'ouverture donné par l'appelant"
+        tables = parametres
     return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6), tables, socle.ENTREES_DU_SOCLE)
 
 
 def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
-             varsigma_B=None, varsigma_L=None, observateur=None):
+             varsigma_B=None, varsigma_L=None, observateur=None, desaccord=()):
     """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
     (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
-    t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon."""
-    o = assembler(socle, sentier, bloc_9, parametres, bloc_6)
+    t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon. Sans `initial`, l'état est
+    celui du sentier et une table désaccordée est refusée, sauf champs nommés par `desaccord`
+    (`assembler`) ; avec `initial`, l'accord de l'état et des tables revient à l'appelant."""
+    o = assembler(socle, sentier, bloc_9, parametres, bloc_6, desaccord, initial is None)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
     for _ in range(nb_pas):
@@ -218,6 +231,36 @@ def choc_de_theta_G(facteur, debut=0, duree=TOURS_DU_CHOC):
     return modifier
 
 
+SEUIL_D_INJECTION = 1e-12  # relatif, |θ_G lu/θ_G déclaré − 1| (contrôle du banc, #213, #326)
+
+
+def controler_theta_G(socle, sentier, initial, pas, facteur):
+    """Contrôle d'injection (#213, #326) : θ_G lu par E1, G_vise/(P_{t−1}(1 + π^{∗,pas}_t) y^pot_t),
+    égal à θ_G de la table × `facteur(t)` à chaque pas relevé ; un choc de dépense absent fait
+    échouer l'essai."""
+    tables = socle.parametres_du_sentier(sentier)
+    ouvertures = [initial] + [p["etat"] for p in pas[:-1]]
+    for o, p in zip(ouvertures, pas, strict=True):
+        y_pot = bloc_9.production_potentielle(o.pr, tables.travail.U_eq, o.N_pa)
+        a_la_table = bloc_9.depense_visee(
+            registre.dernier_prix(o.registre_prix), p["grandeurs"]["pi_etoile_pas"],
+            tables.finances_publiques.theta_G, y_pot)
+        lu = p["variables"]["G_vise"] / a_la_table
+        assert abs(lu / facteur(p["t"]) - 1.0) <= SEUIL_D_INJECTION, (
+            "choc de θ_G non injecté", p["t"], lu, facteur(p["t"]))
+
+
+def controler_varsigma_B(pas, part):
+    """Contrôle d'injection (#213, #326) : ς_B lue au pas t égale à `part(t)` au bit, et la banque
+    souscrit (1 − ς_B)(Em − ΔB^prim_CB) (E11, ligne 19a-banque exécutée) ; un placement raté absent
+    ou sans effet fait échouer l'essai."""
+    for p in pas:
+        v, attendue = p["variables"], part(p["t"])
+        assert v["varsigma_B"] == attendue, ("ς_B non injectée", p["t"], v["varsigma_B"])
+        assert p["19a-banque"] == (1.0 - attendue) * (v["Em"] - p["19a-BC"]), (
+            "placement raté sans effet", p["t"])
+
+
 @pytest.fixture(scope="module")
 def banc(socle):
     """π* → (sentier, état initial, relevé) : 720 pas sans choc du socle complet."""
@@ -227,6 +270,25 @@ def banc(socle):
         _, releve = derouler(socle, sentier, NB_PAS)
         rendus[pi] = (sentier, socle.etat_initial(sentier), releve)
     return rendus
+
+
+def test_derouler_refuse_une_table_desaccordee_de_l_etat_de_depart(socle):
+    """#327 : sans état d'ouverture de l'appelant, une table désaccordée du sentier est refusée, sauf
+    champ nommé ; une dérogation ne couvre que son champ, et une dérogation sans objet est refusée."""
+    sentier = socle.sentier(0.02)
+    tables = socle.parametres_du_sentier(sentier)
+    marge = dataclasses.replace(tables, prix=varier(tables.prix, mu_bar=0.5))
+    phi_nul = _sous_phi_nul(socle, sentier)
+    for parametres, champ in ((marge, "mu_bar"), (phi_nul, "phi")):
+        with pytest.raises(socle.TableHorsDuSentier, match=champ):
+            derouler(socle, sentier, 1, parametres=parametres)
+    derouler(socle, sentier, 1, parametres=phi_nul, desaccord=("phi",))
+    with pytest.raises(socle.TableHorsDuSentier, match="mu_bar"):
+        derouler(socle, sentier, 1, desaccord=("phi",),
+                 parametres=dataclasses.replace(phi_nul, prix=marge.prix))
+    for desaccord in (("phi",), ("mu_bar",), ("inconnu",)):
+        with pytest.raises(AssertionError, match="sans objet"):
+            derouler(socle, sentier, 1, parametres=tables, desaccord=desaccord)
 
 
 def _positions(etat):
@@ -698,6 +760,7 @@ def test_cas_a_la_main_depense_accrue_de_dix_pour_cent(socle, publier):
     sentier = socle.sentier(0.02, theta_CB=0.5)
     o = socle.etat_initial(sentier)
     f, r = derouler(socle, sentier, 1, bloc_9=bloc_9_compose(choc_de_theta_G(1.10, 0, 1)))
+    controler_theta_G(socle, sentier, o, r.pas, lambda t: 1.10)
     p, v = r.pas[0], r.pas[0]["variables"]
     tables = socle.parametres_du_sentier(sentier).finances_publiques
     s_g = idt.echelle_bilan(_positions(o), "etat")
@@ -791,16 +854,26 @@ def test_caisse_sur_le_moteur(socle, pi, publier):
     à π̄ ∈ {0 ; 2 %}, +60 % à 10 %, tours 1 à 12) : G^plan = max(0 ; M^G_t) exactement au tour du
     choc, noyau sans arrêt, plafond levé sous 12 tours, sans réactivation."""
     sentier = socle.sentier(pi)
+    initial = socle.etat_initial(sentier)
     lignes = []
-    for nom, modifier in (("+10 % au tour 2", choc_de_theta_G(1.10, debut=1, duree=1)),
-                          ("−5 % aux tours 1 à 12", choc_de_theta_G(0.95))):
+    for nom, modifier, declare in (
+            ("+10 % au tour 2", choc_de_theta_G(1.10, debut=1, duree=1),
+             lambda t: 1.10 if t == 1 else 1.0),
+            ("−5 % aux tours 1 à 12", choc_de_theta_G(0.95),
+             lambda t: 0.95 if t < TOURS_DU_CHOC else 1.0)):
         _, r = derouler(socle, sentier, 120, bloc_9=bloc_9_compose(modifier))
+        controler_theta_G(socle, sentier, initial, r.pas, declare)
         assert not any(_actif(p) for p in r.pas), nom
         pire = max(abs(p["2"] / p["variables"]["G_vise"] - 1.0) for p in r.pas)
         assert pire <= SEUIL_FLUX, nom
         lignes.append(f"{nom} : aucun rationnement ; max |G/G^demandée − 1| = {pire:.1e}")
+    # Taux directeur sous −5 % (dernière trajectoire), sans verdict : `sec:finances_publiques-conditions`.
+    i_CB = [p["variables"]["i_CB"] for p in r.pas]
+    bas = min(range(len(i_CB)), key=i_CB.__getitem__)
+    lignes.append(f"{nom}, taux directeur : {100 * i_CB[TOURS_DU_CHOC - 1]:.5f} % au tour "
+                  f"{TOURS_DU_CHOC}, au plus bas {100 * i_CB[bas]:.5f} % au tour {bas + 1} ; pas où il "
+                  f"est négatif : {[t for t, x in enumerate(i_CB) if x < 0.0] or 'aucun'}")
     facteur = AU_DELA_DE_LA_MARGE[pi]
-    initial = socle.etat_initial(sentier)
     _, r = derouler(socle, sentier, 120, bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
     assert len(r.pas) == 120
     premier = r.pas[0]
@@ -827,24 +900,29 @@ def test_caisse_retour_apres_moins_cinq_pour_cent_publie_a_52(socle, pi, publier
     n_a = 12, elle est publiée contre la marge mesurée sur le moteur au pas 12,
     M^G_12/G^demandée_12 − 1, qui en donne l'erreur."""
     es = socle.script()
-    lignes = []
+    lignes, statiques = [], {}
     for n_a in (12, 52):
         par = dataclasses.replace(es.Parametres(), pi_cible=pi, n_a=n_a, nu_G=socle.NU_G)
         e = es.etat_stationnaire(par)
         M_G_retour = par.nu_G * (e["PB"] - 0.05 * e["G"])
         vise = e["Gam"] * e["G"]
         servi = bloc_9.plan_de_depense(M_G_retour, vise)
+        statiques[n_a] = M_G_retour / vise - 1
         lignes.append(f"n_a = {n_a} (appel direct de E1, forme statique approchée) : h_ret = "
                       f"{100 * (M_G_retour / vise - 1):.2f} % ; G^plan/G^demandée au retour = "
                       f"{servi / vise:.12f}")
     sentier = socle.sentier(pi)
     _, r = derouler(socle, sentier, TOURS_DU_CHOC + 1,
                     bloc_9=bloc_9_compose(choc_de_theta_G(0.95)))
+    controler_theta_G(socle, sentier, socle.etat_initial(sentier), r.pas,
+                      lambda t: 0.95 if t < TOURS_DU_CHOC else 1.0)
     M_G_12 = r.pas[TOURS_DU_CHOC - 1]["etat"].M_G
     v = r.pas[TOURS_DU_CHOC]["variables"]
     lignes.append(f"n_a = 12, moteur : M^G_12/G^demandée_12 − 1 = "
                   f"{100 * (M_G_12 / v['G_vise'] - 1):.2f} % ; G^plan/G^demandée au pas 12 = "
                   f"{v['G_plan'] / v['G_vise']:.12f}")
+    lignes.append(f"forme statique − moteur, n_a = 12 : "
+                  f"{100 * (statiques[12] - (M_G_12 / v['G_vise'] - 1)):.2f} point")
     publier(f"Caisse, retour après 12 tours à −5 %, π̄ = {100 * pi:g} % (n_a = 52 publié par "
             f"appel direct ; {ETIQUETTE} pour n_a = 12 ; sans verdict)", lignes)
 
@@ -1116,7 +1194,7 @@ def test_theta_H_aux_deux_sens(socle, pi, publier):
     - **part d'une vente imprévue** qui atteint les ménages : ΔDiv_F/ΔG au tour n = 5 (ligne 14
       sur ligne 2, dépense θ_G × 1,01 au seul tour n contre le contrôle apparié, moteur) ;
       repère de la maquette (fiche 9, § 3.C-4) : 0,4983 ;
-    - **au sens de la l. 1543** (ΔYD/Δ(p·y), production marginale non vendue), par appel direct
+    - **sur une production non vendue** (ΔYD/Δ(p·y), production marginale invendue), par appel direct
       de F3 et de H7 sur les montants du tour n du contrôle : Δy = 1e−3 y, ΔWB = UC Δy, Δ(p·y)
       = p Δy, ΔL = 0 (F2 finance la masse salariale d'une production invendue sur le
       dividende) ; F3 recalculé égal au bit à la ligne 14 avant la variation ; repère : 0 sous
@@ -1143,12 +1221,12 @@ def test_theta_H_aux_deux_sens(socle, pi, publier):
     varies = {**montants, "5": montants["5"] + delta_WB,
               "14": montants["14"] + (div_varie - pb["14"])}
     yd_varie = bloc_5.revenu_disponible(tuple(varies[ligne] for ligne in LIGNES_DU_REVENU))
-    theta_1543 = (yd_varie - yd) / (v["p"] * delta_y)
+    theta_invendu = (yd_varie - yd) / (v["p"] * delta_y)
     publier(f"θ_H (C52), π* = {100 * pi:g} % ({ETIQUETTE} ; sans verdict)", [
         f"part de la vente imprévue ΔDiv_F/ΔG au tour {n} (moteur) : {theta_vente:.4f} "
         "(repère de la maquette : 0,4983)",
-        f"θ_H au sens de la l. 1543, ΔYD/Δ(p·y) par appel direct de F3 et H7 : "
-        f"{theta_1543:.2e} (ΔWB/Δ(p·y) = {delta_WB / (v['p'] * delta_y):.4f}, ΔDiv_F/Δ(p·y) = "
+        f"θ_H sur une production non vendue, ΔYD/Δ(p·y) par appel direct de F3 et H7 : "
+        f"{theta_invendu:.2e} (ΔWB/Δ(p·y) = {delta_WB / (v['p'] * delta_y):.4f}, ΔDiv_F/Δ(p·y) = "
         f"{(div_varie - pb['14']) / (v['p'] * delta_y):.4f} ; repère : 0 sous C-HS)"])
 
 
@@ -1397,14 +1475,21 @@ def test_bornes_plafond_desactive_sous_douze_tours(socle, nom, choc, publier):
     commence au premier pas où le choc atteint E1, celui du choc pour la dépense (θ_G lu en
     phase 2 du tour même), le suivant pour le placement (ς_B agit en phase 7, M^G est lu en
     phase 2 du tour suivant) ; la dépense doublée active le plafond (au-delà de la marge de
-    caisse, P158) ; aucun arrêt du noyau."""
+    caisse, P158) ; aucun arrêt du noyau. Contrôle d'injection de chaque choc (#326), sans exiger
+    que le placement raté de moitié active le plafond : il ne l'active à aucun pas (CV-45, avis de
+    `macro` du 25/12/2026), et le délai est éprouvé sous un placement raté en totalité (#154)."""
     sentier = socle.sentier(0.02)
+
+    def part(t):
+        return 0.5 if t < TOURS_DU_CHOC else 0.0
     if choc == "placement":
-        _, r = derouler(socle, sentier, 120,
-                        varsigma_B=lambda t: 0.5 if t < TOURS_DU_CHOC else 0.0)
+        _, r = derouler(socle, sentier, 120, varsigma_B=part)
+        controler_varsigma_B(r.pas, part)
         premier = 1
     else:
         _, r = derouler(socle, sentier, 120, bloc_9=bloc_9_compose(choc_de_theta_G(2.0)))
+        controler_theta_G(socle, sentier, socle.etat_initial(sentier), r.pas,
+                          lambda t: 2.0 if t < TOURS_DU_CHOC else 1.0)
         premier = 0
         assert any(_actif(p) for p in r.pas)
     actifs = [p["t"] for p in r.pas if _actif(p)]
@@ -1420,6 +1505,9 @@ def test_bornes_plafond_desactive_sous_douze_tours(socle, nom, choc, publier):
 # Placement raté (ς_B = 1) aux pas 5 à 7, θ_Tr composé à tous les pas : #153, critère 1.
 PAS_DU_PLACEMENT_RATE_153 = (5, 6, 7)
 NB_PAS_153 = 36
+# Compte du Trésor vidé (#326) : S^CB de clôture du dernier pas du placement raté, rapportée à S^CB
+# de l'état initial. Mesuré le 25/12/2026 : 2,0e−4 à 2,3e−3 avec le choc, 2,1 à 2,8 sans.
+SEUIL_DU_TRESOR_VIDE_153 = 1e-2
 # P432 (30/11/2026), correction prospective : publié avec le cas π* = 10 %, θ_Tr = 0,3.
 SANS_OBJET_153 = (
     "sous-critère « montant de la ligne 20 nul au pas 7, phase 6 » : sans objet depuis P415 et "
@@ -1447,7 +1535,9 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
     À l'ancienne règle (échelle nulle sans repli), seul le cas 10 %, θ_Tr = 0,3 s'arrête dans ce banc
     (mesuré par `audit`, mutant « repli absent ») : les deux autres cas sont un contrôle
     « sans arrêt », pas un témoin de régression ; l'arrêt au pas 8 que l'issue cite pour
-    2 %, θ_Tr = 0,3 venait d'une configuration de J3-d2 non reproduite à cette tête."""
+    2 %, θ_Tr = 0,3 venait d'une configuration de J3-d2 non reproduite à cette tête.
+    Contrôle du choc (#326) : ς_B et θ_Tr lus à chaque pas (θ_Tr/θ_G = Tr^lev/G^visé), et S^CB à la
+    clôture du pas 7 sous `SEUIL_DU_TRESOR_VIDE_153` fois celle de l'état initial."""
     controles = []
     origine = idt.verifier_identites
 
@@ -1458,11 +1548,25 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
         return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
     monkeypatch.setattr(idt, "verifier_identites", espion)
     sentier = socle.sentier(pi)
+
+    def part(t):
+        return 1.0 if t in PAS_DU_PLACEMENT_RATE_153 else 0.0
     etat, r = derouler(
         socle, sentier, NB_PAS_153, observateur=ReleveParPhase(),
         bloc_9=bloc_9_compose(lambda t, table: varier(table, theta_Tr=theta_Tr)),
-        varsigma_B=lambda t: 1.0 if t in PAS_DU_PLACEMENT_RATE_153 else 0.0)
+        varsigma_B=part)
     assert etat.t == NB_PAS_153
+    controler_varsigma_B(r.pas, part)
+    theta_G = socle.parametres_du_sentier(sentier).finances_publiques.theta_G
+    for p in r.pas:
+        theta_Tr_lu = theta_G * p["variables"]["Tr_lev"] / p["variables"]["G_vise"]
+        assert abs(theta_Tr_lu / theta_Tr - 1.0) <= SEUIL_D_INJECTION, (
+            "θ_Tr non injecté", p["t"], theta_Tr_lu)
+    s_cb_vide, s_cb_initiale = (
+        idt.echelle_bilan(_positions(x), "banque_centrale")
+        for x in (r.pas[PAS_DU_PLACEMENT_RATE_153[-1]]["etat"], socle.etat_initial(sentier)))
+    assert s_cb_vide <= SEUIL_DU_TRESOR_VIDE_153 * s_cb_initiale, (
+        "compte du Trésor non vidé", s_cb_vide, s_cb_initiale)
     ouverture_7 = _positions(r.pas[6]["etat"])
     s_cb = idt.echelle_bilan(ouverture_7, "banque_centrale")
     attendue = min(idt.echelle_bilan(ouverture_7, "banque"), s_cb)
@@ -1477,6 +1581,42 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
         f"(min(S^Bk, S^CB) = {attendue:.3e}, S^CB = {s_cb:.3e}), "
         f"|résidu|/S = {abs(porte[0]) / porte[1]:.2e}"]
         + ([SANS_OBJET_153] if (pi, theta_Tr) == (0.10, 0.3) else []))
+
+
+# --------------------------------------------------------------------------
+# Positivité des titres de la banque sous un excédent public durable (#148)
+# --------------------------------------------------------------------------
+
+NB_PAS_148 = 48  # quatre ans : un an de marge après le passage sous zéro (tour 37, 24/12/2026)
+FACTEUR_148 = 0.5  # θ_G × 0,5 à tous les pas
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError,
+    reason="#148 : B_Bk ≥ 0 déclarée sans contrôle (sec:finances_publiques-conditions) ; arrêt typé "
+           "ou mécanisme à trancher avant l'ouverture des leviers du J4 (CV-15, 24/12/2026)")
+def test_titres_de_la_banque_jamais_negatifs_sous_un_excedent_public_durable(socle):
+    """Propriété attendue (#148 ; `sec:finances_publiques-conditions`) : quand un excédent durable
+    fait racheter la dette, aucun état rendu par le moteur ne porte un encours de titres de la
+    banque négatif, qu'un mécanisme borne le rachat ou qu'un arrêt typé, qui nomme les titres,
+    refuse le pas. Scénario : π* = 0, dépense visée divisée par deux à tous les pas. Zéro lu
+    relativement à l'échelle du bilan de la banque, −ε S^Bk.
+
+    Seule la violation de la propriété vaut échec attendu (`AssertionError`) : un scénario sans
+    rachat net, ou un arrêt d'une autre cause, est un échec franc (`pytest.fail`)."""
+    sentier, releve, arret = socle.sentier(0.0), Releve(), None
+    try:
+        derouler(socle, sentier, NB_PAS_148, observateur=releve,
+                 bloc_9=bloc_9_compose(choc_de_theta_G(FACTEUR_148, duree=NB_PAS_148)))
+    except (ArretNoyau, ArretMoteur) as e:
+        arret = e
+    if arret is not None and "B_Bk" not in f"{arret} {vars(arret)}":
+        pytest.fail(f"arrêt sans rapport avec les titres de la banque : {arret!r}")
+    if not any(p["variables"]["Em"] < 0.0 for p in releve.pas):
+        pytest.fail("scénario sans rachat net : la propriété n'est pas éprouvée")
+    negatifs = [(p["t"], p["etat"].B_Bk) for p in releve.pas
+                if p["etat"].B_Bk < -EPS * idt.echelle_bilan(_positions(p["etat"]), "banque")]
+    assert not negatifs, f"premier encours négatif (pas, B_Bk) : {negatifs[0]}"
 
 
 # --------------------------------------------------------------------------
@@ -1529,17 +1669,17 @@ HAUSSE_DE_TAUX = 0.01
 PAS_DE_P36 = 35  # tour 36 = pas 35 (tour k = pas k − 1, `sec:cadre-calendrier`)
 
 
-def _hausse_de_taux_d_un_point(socle, sentier, tables):
+def _hausse_de_taux_d_un_point(socle, sentier, tables, desaccord=()):
     """Contrôle et trajectoire choquée, mêmes tables, depuis `socle.etat_initial`, sur
     `PAS_DE_P36` + 1 pas ; injection par composition sur l'état d'ouverture : r̂* += Δ à
     l'ouverture du pas 0, retiré à l'ouverture du pas 12, Δ = 0,01/(1 + π*), d'où +0,01 exact
     sur (1 + r̂*)(1 + π*) dans BC1. BC2 étant additive en r̂*, la composante Δ se conserve sous
-    l'action intégrale, qui n'est pas réinitialisée. Rend (relevé du contrôle, relevé du choc,
-    Δ, arrêt du choc ou None)."""
+    l'action intégrale, qui n'est pas réinitialisée. `desaccord` : comme `derouler`. Rend (relevé du
+    contrôle, relevé du choc, Δ, arrêt du choc ou None)."""
     initial = socle.etat_initial(sentier)
     delta = HAUSSE_DE_TAUX / (1.0 + initial.pi_etoile)
-    _, c = derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables)
-    o = assembler(socle, sentier, parametres=tables)
+    _, c = derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables, desaccord=desaccord)
+    o = assembler(socle, sentier, parametres=tables, desaccord=desaccord)
     s = Releve()
     etat, arret = initial, None
     try:
@@ -1588,7 +1728,8 @@ def test_p36_d_une_hausse_de_taux_aux_deux_valeurs_de_phi(socle, pi, publier):
     for phi, tables in ((1.0, socle.parametres_du_sentier(sentier)),
                         (0.0, _sous_phi_nul(socle, sentier))):
         assert tables.finances_publiques.phi == phi
-        c, s, delta, arret = _hausse_de_taux_d_un_point(socle, sentier, tables)
+        c, s, delta, arret = _hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                        () if phi == 1.0 else ("phi",))
         if arret is not None:
             assert phi == 0.0, arret  # sous φ = 1, un arrêt n'est pas une mesure admise
             mesures[phi] = None
@@ -1751,11 +1892,14 @@ def test_reprise_exacte_sous_phi_nul_et_placement_rate(socle):
         return 0.3 if 10 <= t <= 40 else 0.0
     continu = Empreinte()
     fin, _ = derouler(socle, sentier, 60, parametres=tables, varsigma_B=part,
-                      observateur=continu)
+                      observateur=continu, desaccord=("phi",))
+    # Contrôle d'injection (#326) : ς_B du pas, sur la trajectoire continue.
+    assert [dict(e.variables_du_pas)["varsigma_B"] for e in continu.evenements
+            if type(e) is FinDePas] == [part(t) for t in range(60)]
     for k in (1, 30):
         avant, apres = Empreinte(), Empreinte()
         milieu, _ = derouler(socle, sentier, k, parametres=tables, varsigma_B=part,
-                             observateur=avant)
+                             observateur=avant, desaccord=("phi",))
         document = sauvegarder([milieu])
         assert b'"version": 5' in document and b'"Y_HS_m1"' in document
         repris, = charger(document)
@@ -1785,14 +1929,14 @@ def _ecarts_apparies_sous_phi_nul(socle, sentier, facteurs, nb_pas):
     appariés au même contrôle sans choc sous φ = 0, déroulé une fois (déterministe : un contrôle
     par passage donnerait la même série au bit) : liste de (Δi_CB, arrêt publié)."""
     tables = _sous_phi_nul(socle, sentier)
-    _, c = derouler(socle, sentier, nb_pas, parametres=tables)
+    _, c = derouler(socle, sentier, nb_pas, parametres=tables, desaccord=("phi",))
     assert [p["t"] for p in c.pas] == list(range(len(c.pas)))
     rendus = []
     for facteur in facteurs:
         s = Releve()
         arret = f"aucun arrêt sur {nb_pas} pas"
         try:
-            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s,
+            derouler(socle, sentier, nb_pas, parametres=tables, observateur=s, desaccord=("phi",),
                      bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
         except (RefusDuMoteur, DefautComptable) as refus:
             # Divergence de la boucle sous φ = 0 (régime explosif déclaré, `sec:finances_
@@ -1802,6 +1946,8 @@ def _ecarts_apparies_sous_phi_nul(socle, sentier, facteurs, nb_pas):
         # Rang k de la série = pas t = k de la trajectoire choquée (tour k + 1, `sec:cadre-
         # calendrier`) : les deux trajectoires partent de l'état initial, pas 0 (#171, n°4).
         assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
+        controler_theta_G(socle, sentier, socle.etat_initial(sentier), s.pas,
+                          lambda t, f=facteur: f if t < TOURS_DU_CHOC else 1.0)
         rendus.append(([b["variables"]["i_CB"] - a["variables"]["i_CB"]
                         for a, b in zip(c.pas, s.pas)], arret))
     return rendus
@@ -2295,7 +2441,8 @@ def endettement_sous_varpi_L(socle):
     choquees = dataclasses.replace(tables, banque=varier(tables.banque, varpi_L=VARPI_L_CHOQUE))
     initial = socle.etat_initial(sentier)
     releve = ReleveDeL_Endettement(initial)
-    derouler(socle, sentier, NB_PAS_DE_L_ENDETTEMENT, parametres=choquees, observateur=releve)
+    derouler(socle, sentier, NB_PAS_DE_L_ENDETTEMENT, parametres=choquees, observateur=releve,
+             desaccord=("varpi_L",))
     return sentier, tables, releve
 
 
@@ -2869,7 +3016,7 @@ def test_131_c1_rattrapage_partiel_puis_changement_de_signe(mesure_131, c11_131,
     - P3, arrivée (C11, réassertée sur les mêmes données) : |L̄_[H−12 ; H−1] + δ/a_I| ≤ ε_L = 4e−8.
 
     λ_e est figé à 0,2 par le banc de #131 (`mesure_131`, `c11_131`), non lu dans la table : le
-    recalage de λ_e pour #163 (0,30 puis 2,7 sous Ball, 1994 ; PR #240) ne change pas ce test, et
+    recalage de λ_e (0,30 puis 2,7 pour #163, puis 2,5 par M38, en vigueur) ne change pas ce test, et
     les propriétés P1 à P3 à la valeur de la table n'y sont pas mesurées. Dépend de a_I (table) : un
     échec après recalibration de a_I est un changement de résultat à rapporter, pas un test à
     ajuster."""

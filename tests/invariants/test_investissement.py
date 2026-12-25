@@ -435,6 +435,14 @@ def test_refus_de_credit(socle, publier):
                   f"({effets[creux]:+.1%}) ; |ΔDiv_F/ΔL_base| ≤ {pire:.1%} des pas {queue[0]} à "
                   f"{queue[-1]}")
     lignes.append(f"bornes actives (pas) : {actifs}")
+    # Plan d'investissement (S4) rapporté à la base : effet indirect, par la demande des ménages.
+    ecart_plan = [b["variables"]["I_plan"] / a["variables"]["I_plan"] - 1.0
+                  for a, b in zip(base.pas, refus.pas, strict=True)]
+    haut = max(range(levee, 24), key=lambda t: ecart_plan[t])
+    loin = max(queue, key=lambda t: abs(ecart_plan[t]))
+    lignes.append(f"plan d'investissement I^plan/base − 1, au plus haut après la levée (pas 12 à 23) : "
+                  f"{100 * ecart_plan[haut]:+.4f} % au pas {haut} ; au plus en valeur absolue sur les pas "
+                  f"24 à 39 : {100 * abs(ecart_plan[loin]):.4f} % au pas {loin}")
     publier(f"Fiche 7, refus de crédit ς_L = 0,5 aux tours 1 à 12 ({ETIQUETTES} ; montants "
             "sans verdict)", lignes)
     fin = max(TOURS_DU_REFUS)
@@ -450,6 +458,9 @@ def test_reprise_exacte_sous_refus_de_credit(socle):
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels())
     continu = Releve()
     fin_continue = socle.derouler(socle.etat_initial(sentier), 24, o, continu, _refus)
+    # Contrôle d'injection (#326) : ς_L lue à chaque pas, crédit servi sous la demande au tour 1.
+    assert [p["variables"]["varsigma_L"] for p in continu.pas] == [_refus(t) for t in range(24)]
+    assert continu.pas[0]["18"] < continu.pas[0]["variables"]["Delta_L_d"]
     milieu = socle.derouler(socle.etat_initial(sentier), 6, o, Releve(), _refus)
     repris, = charger(sauvegarder([milieu]))
     assert repris == milieu
@@ -712,8 +723,7 @@ def test_vitesses_de_la_fiche_6(socle, publier):
     tours 1 à 12 (plan du bloc d'essai 9), taux exogène (blocs 7 et 8 d'essai), prix endogènes
     (P123), π* = 2 % ; branches λ_ti × 0,5 et × 2 ; écart relatif entre branches de K/Y (ii), tu,
     I/PIB, L/K, D_F/(12 PIB) et distribution au plus 1e−6 après 6 480 pas. Horizon corrigé de
-    façon prospective par décision du mainteneur du 17/11/2026 (rang 7, λ_w = 0,18 : branche lente
-    λ_w × 0,5) ; ancien verdict publié : échec à 2 160 pas (4,1e−6 sur K/Y). Écarts à 720 et à
+    façon prospective par décision du mainteneur du 17/11/2026 (rang 7, λ_w = 0,18) ; ancien verdict publié : échec à 2 160 pas (4,1e−6 sur K/Y). Écarts à 720 et à
     2 160 pas publiés sans verdict (critère d'origine ; P123)."""
     sentier = socle.sentier(0.02)
     reels = sans(socle, "banque", "banque_centrale")
@@ -726,6 +736,8 @@ def test_vitesses_de_la_fiche_6(socle, publier):
         initial, releve = derouler(socle, sentier, HORIZONS_DES_VITESSES[-1], reels=reels,
                                    parametres=parametres,
                                    chocs_des_plans={"G_plan": _hausse_de_g_pendant_12_tours})
+        socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
+                                  {"G_plan": _hausse_de_g_pendant_12_tours})
         branches.append({h: _ratios_de_la_fiche_6(releve, initial, h - 1)
                          for h in HORIZONS_DES_VITESSES})
     lignes = []

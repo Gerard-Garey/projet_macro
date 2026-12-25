@@ -14,18 +14,35 @@ import ast
 import dataclasses
 import inspect
 import math
+import random
 import sys
 from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
 
+from nations.blocs.banque import Banque
+from nations.blocs.banque_centrale import BanqueCentrale
+from nations.blocs.finances_publiques import FinancesPubliques
+from nations.blocs.investissement import Investissement
+from nations.blocs.menages import Menages
+from nations.blocs.prix import Prix
+from nations.blocs.production import Production
+from nations.blocs.travail import Travail
 from nations.etat import schema
 from nations.moteur.diagnostics import DefautDeDeclaration
+from nations.moteur.ordonnanceur import (
+    DeclarationDesEntrees,
+    EntreesDuTour,
+    assembler,
+    executer_pas,
+)
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE as REFERENCE
+from nations.moteur.phases import PHASES
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
+from nations.observation.observateur import ObservateurNul
 from nations.scenarios import initial
 from nations.scenarios import stationnaire as resolveur
 
@@ -212,6 +229,143 @@ def test_condition_d_existence_violee_refusee(variations, attendu):
     with pytest.raises(resolveur.EtatStationnaireInexistant) as refus:
         resoudre(tables(**variations))
     assert tuple(c.identifiant for c in refus.value.conditions) == attendu
+
+
+# Frontière de chaque condition de #226, trouvée par bissection sur un paramètre des tables :
+# (tables, frontière du paramètre varié, condition). L'état existe au-dessus, non au-dessous.
+FRONTIERES = {
+    "marge_plafond_H5": (lambda x: tables(menages={"nu_H": x}, investissement={"lv_etoile": 0.15}),
+                         0.0831957019329743),
+    "I_vol": (lambda x: tables(production={"g_pr": -0.03}, banque_centrale={"pi_etoile": 0.0},
+                               investissement={"delta": x, "lv_etoile": 0.0}),
+              12 * (1 - 0.97 ** (1 / 12))),
+    "K": (lambda x: tables(production={"g_pr": 0.0}, banque_centrale={"pi_etoile": -0.03},
+                           investissement={"delta": x, "lv_etoile": 0.0}),
+          12 * (1 - 0.97 ** (1 / 12))),
+    "caisse_phase_4": (lambda x: tables(investissement={"nu_F": x}), 0.0501397860939451),
+    "marge_plafond_E6": (lambda x: tables(
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.02},
+        banque_centrale={"pi_etoile": 0.10}), 1.0096388916720553),
+    "caisse_phase_6": (lambda x: tables(
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.0, "theta_Tr": 0.0},
+        banque_centrale={"pi_etoile": 0.10}), 1.0096388916720558),
+}
+
+
+@pytest.mark.parametrize("identifiant", FRONTIERES)
+def test_condition_d_existence_des_deux_cotes_de_sa_frontiere(identifiant):
+    """#226, critère 1 : à 1e−6 relatif au-dessus de la frontière, l'état est rendu ; à 1e−6
+    au-dessous, `EtatStationnaireInexistant` nomme la condition, et elle seule. Paramètres variés :
+    ν_H (C ≤ D_H), δ (I^vol > 0 sous g_pr = −3 % ; K > 0 sous π* = −3 %), ν_F (caisse de la phase 4),
+    ν_G (plafond de E6, à θ_Tr = 0,02 et τ_F = 0,2 ; caisse de la phase 6, sans transferts ni impôt
+    des entreprises)."""
+    construire, frontiere = FRONTIERES[identifiant]
+    assert resoudre(construire(frontiere * (1 + 1e-6))).etat.t == 0
+    with pytest.raises(resolveur.EtatStationnaireInexistant, match=identifiant) as refus:
+        resoudre(construire(frontiere * (1 - 1e-6)))
+    assert tuple(c.identifiant for c in refus.value.conditions) == (identifiant,)
+
+
+def _tables_tirees(rng):
+    """Tables tirées dans leur domaine, une fois sur deux près des bords des conditions de #226 ; les
+    bords fermés (lv*, θ_Tr, τ_H, τ_F nuls ; θ_CB et φ à 0 ou 1) sont tirés avec une probabilité
+    non nulle. `None` si une table refuse le tirage."""
+    u = rng.uniform
+    v = {
+        "production": {"lambda_v": u(0.5, 11), "lambda_IN": u(0.2, 12), "sigma": u(0.02, 0.5),
+                       "g_pr": u(-0.03, 0.06), "kappa": u(0.5, 4)},
+        "travail": {"lambda_w": u(0.05, 3), "beta": u(0.2, 5), "U_eq": u(0.01, 0.3),
+                    "lambda_N": u(0.5, 12), "g_N": u(-0.02, 0.03)},
+        "prix": {"mu_bar": u(0.1, 1.5), "lambda_mu": u(0.2, 12), "psi_xi": u(0, 2)},
+        "menages": {"nu_H": u(0.05, 2), "lambda_H": u(0.05, 0.49)},
+        "investissement": {"delta": u(0.01, 0.15), "tu_bar": u(0.5, 1.2),
+                           "lambda_ti": u(0.005, 0.2), "eta_r": u(0, 10), "zeta": u(0, 20),
+                           "lv_etoile": rng.choice([0.0, u(0, 0.9)]), "nu_F": u(0.05, 0.6)},
+        "banque": {"varpi_L": u(-0.01, 0.06), "varpi_D": u(-0.01, 0.04), "vartheta": u(0.02, 0.4)},
+        "banque_centrale": {"a_pi": u(0.1, 1.4), "a_I": u(0.05, 1), "lambda_e": u(0.1, 12),
+                            "theta_CB": rng.choice([0.0, u(0, 1), 1.0]),
+                            "pi_etoile": u(-0.03, 0.2), "r_bar": u(-0.045, 0.06)},
+        "finances_publiques": {"nu_G": u(1.01, 1.6), "theta_Tr": rng.choice([0.0, u(0, 0.25)]),
+                               "tau_H": u(0, 0.6), "tau_F": rng.choice([0.0, u(0, 0.5)]),
+                               "phi": rng.choice([0.0, 1.0])},
+    }
+    if rng.random() < 0.5:
+        v["menages"]["nu_H"] = u(0.02, 0.3)
+        v["finances_publiques"].update(nu_G=u(1.0001, 1.1), theta_Tr=rng.choice([0.0, u(0, 0.4)]),
+                                       tau_H=rng.choice([0.0, u(0, 0.2)]))
+        v["banque_centrale"]["pi_etoile"] = u(-0.04, 0.6)
+    try:
+        return tables(**v)
+    except (DefautDeDeclaration, ValueError):
+        return None
+
+
+def _ecart_au_sentier(rendu, nb_pas):
+    """Plus grand écart relatif des variables de l'état à leur sentier de croissance après `nb_pas`
+    pas du socle complet sans choc ; dénominateur plancher : 1e−6 fois le capital pour un montant
+    ou un volume, 1e−3 pour un taux (une variable du sentier peut être nulle)."""
+    p, depart = rendu.parametres, rendu.etat
+    f_pr, f_N, f_P = ((1 + x) ** (1 / 12) for x in (
+        p.production.g_pr.valeur, p.travail.g_N.valeur, p.banque_centrale.pi_etoile.valeur))
+    G_r, Gamma = f_pr * f_N, f_pr * f_N * f_P
+    facteurs = {"v_e": G_r, "IN_vol": G_r, "pr": f_pr, "K_vol": G_r, "W": f_pr * f_P, "U": 1.0,
+                "N": f_N, "N_pa": f_N, "mu_tilde": 1.0, "i_L": 1.0, "i_D": 1.0, "pi_e": 1.0,
+                "r_hat_etoile": 1.0, "pi_etoile": 1.0, "YD_m1": Gamma, "ti": 1.0, "y_m1": G_r,
+                "T_F_m1": Gamma, "varrho_bar_L": 1.0, "Y_HS_m1": Gamma}
+    assert set(facteurs) == {v.nom for v in schema.VARIABLES_DES_BLOCS}
+    facteurs |= dict.fromkeys(cat.NOMS_POSTES, Gamma)
+    taux = {"i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "varrho_bar_L"}
+    ordonnanceur = assembler(
+        PHASES, (Production(), Travail(), Prix(), Menages(), Investissement(), Banque(),
+                 BanqueCentrale(), FinancesPubliques()),
+        p, DeclarationDesEntrees(("varsigma_L", "varsigma_B"), ()))
+    entrees = EntreesDuTour((("varsigma_L", 0.0), ("varsigma_B", 0.0)), ())
+    etat = depart
+    for _ in range(nb_pas):
+        etat = executer_pas(etat, entrees, ordonnanceur, ObservateurNul())
+    pire = 0.0
+    for nom, facteur in facteurs.items():
+        attendu = getattr(depart, nom) * facteur ** nb_pas
+        plancher = 1e-3 if nom in taux else 1e-6 * depart.K * facteur ** nb_pas
+        pire = max(pire, abs(getattr(etat, nom) - attendu) / max(abs(attendu), plancher))
+    return pire
+
+
+def test_tout_etat_accepte_reste_sur_son_sentier():
+    """#226, critère 2 : sur 3 000 tables tirées à graine fixe dans leur domaine, bords compris, tout
+    état accepté reste sur son sentier à 1e−8 près après 6 pas, sans arrêt du moteur ni du noyau ;
+    aucun refus n'est d'un autre type. Le lot n'est pas vide : états acceptés, et refus où chacune
+    des conditions de #226 est relevée, comptés."""
+    rng = random.Random(226)
+    acceptes, relevees = 0, dict.fromkeys(FRONTIERES, 0)
+    for i in range(3000):
+        parametres = _tables_tirees(rng)
+        if parametres is None:
+            continue
+        try:
+            rendu = resoudre(parametres)
+        except resolveur.EtatStationnaireInexistant as refus:
+            for condition in refus.conditions:
+                if condition.identifiant in relevees:
+                    relevees[condition.identifiant] += 1
+            continue
+        acceptes += 1
+        assert _ecart_au_sentier(rendu, 6) <= 1e-8, i
+    assert acceptes >= 300
+    assert all(n >= 5 for n in relevees.values()), relevees
+
+
+def test_marge_de_E6_negative_sans_transferts_admise_si_la_caisse_tient():
+    """#226, critère 5 : à θ_Tr = 0, le plafond de E6 n'est pas contraignant ; un état dont la marge est
+    négative mais la caisse du Trésor ≥ 0 en fin de phase 6, grâce à l'impôt des entreprises, est
+    admis et reste sur son sentier à 1e−8 près après 6 pas."""
+    parametres = tables(
+        finances_publiques={"nu_G": 1.005, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.0},
+        banque_centrale={"pi_etoile": 0.10})
+    e = initial.resolution(parametres, initial.NORMALISATION_DE_REFERENCE).etat
+    marge = e.M_G + e.T_H - e.interets - e.G - e.Tr
+    assert e.Tr == 0.0 and marge < 0.0 <= marge + e.T_F
+    assert _ecart_au_sentier(resoudre(parametres), 6) <= 1e-8
 
 
 def test_l_etat_sans_credit_est_rendu():

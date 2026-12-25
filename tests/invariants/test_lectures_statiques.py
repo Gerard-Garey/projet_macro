@@ -144,7 +144,7 @@ CONVERSIONS = "nations.moteur.conversions"
 # que par la vue (`vue.parametres.cadre`), et un taux ne se convertit que par ces deux fonctions.
 NOMS_DE_CONVERSIONS = frozenset({"par_pas", "facteur_par_pas", "TauxDeFlux", "TauxDeCroissance"})
 IMPORTATIONS_ADMISES = {
-    # Annotations différées, sans effet à l'exécution (les trois blocs).
+    # Annotations différées, sans effet à l'exécution (tous les blocs).
     "__future__": frozenset({"annotations"}),
     # La déclaration d'un bloc : ses trois classes et les trois sources d'une lecture autres
     # qu'une étape (ADR 0012, B2, B3). Ni les fonctions de l'ordonnanceur
@@ -1234,8 +1234,8 @@ def test_liste_des_natifs_complete():
 
 
 def test_les_blocs_du_moteur_passent_la_liste_blanche():
-    """Test positif : chaque module de `src/nations/blocs/` (les blocs 2 à 4 aujourd'hui, sans
-    liste figée), tel qu'il est, passe le contrôle ; toutes ses importations sont dans la liste
+    """Test positif : chaque module de `src/nations/blocs/` (les blocs 2 à 9, sans liste
+    figée), tel qu'il est, passe le contrôle ; toutes ses importations sont dans la liste
     blanche."""
     assert modules_de_blocs()
     for chemin in modules_de_blocs():

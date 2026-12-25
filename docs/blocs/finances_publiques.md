@@ -3,7 +3,7 @@ bloc: État et dette
 module: src/nations/blocs/finances_publiques.py
 expert pilote: macro
 experts consultés: monnaie (placement de la dette et prime : frontière dette publique) ; jeu
-statut: spécifiée (04/10/2026)
+statut: implémentée (J3-d2, 15/11/2026)
 décision: M33 (04/10/2026)
 issue: #73
 ---
@@ -1544,7 +1544,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 4. **Barème et taux apparent** sur deux lignes ; T9 en ligne propre, en % du PIB.
 5. **Dépense demandée, exécutée et causes de l'écart** (trésorerie, prix, non servi), avec les volumes de C et de I.
 6. **Infobulle de la dette** quand le ratio baisse alors que l'encours monte ; un archétype à π̄ = 10 % dans le scénario O2 du J4.
-7. **Aide** : une dépense permanente non financée entretient l'inflation et le taux (réponse 6) ; une relance est suivie d'un contrecoup au tour 18 ; un taux tenu bas réduit la consommation (fiche 8, condition 8).
+7. **Aide** : une dépense permanente non financée entretient l'inflation et le taux (réponse 6) ; une relance est suivie d'un contrecoup au tour 18 *(Annotation du 24/12/2026, #316 : valeur de maquette ; sur le moteur, creux au tour 23, −0,79 % après +5 % de dépense pendant 12 tours)* ; un taux tenu bas réduit la consommation (fiche 8, condition 8).
 8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)) :
 
    | Levier | Indicateur | Délai | Contrepartie |
@@ -1606,6 +1606,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 - **Motifs** : le mainteneur a retenu la recommandation de `macro`, à laquelle `monnaie` (§ 6) et `jeu` (§ 7, sous deux conditions, toutes deux retenues) se rangent. Motifs dans ses propres mots : à compléter par le mainteneur s'il le souhaite.
 - **Conditions et réserves** : réserves du § 5 ; C51 à C56 ; C57 et C58 intégrées ; C59 à C63 (`monnaie`, C62 amendée) ; conditions 1 à 9 de `jeu`.
 - **Ce qui est écarté et pourquoi** : A (instable dans la boucle conjointe), B (dette ancre du taux réel), C-WB (traîne de 36,7 point-années), C-Y (impôt sur les intérêts nominaux), D (arrivée réglée par un gain), E comme valeur par défaut (divergence), F (instabilité 4 réintroduite par le budget), V (J6).
+  - *Annotation du 25/12/2026 (#299 ; revue de version 1, CV-1 ; décision M33 inchangée).* **Le motif d'écart de l'option D est corrigé.** « Arrivée réglée par un gain » ne la départage pas de l'option retenue : sous C-HS, la couverture des intérêts reste elle aussi non nulle après un choc permanent (0,28 % du PIB après +1 % de dépense, mesuré sur le moteur ; spécification, `sec:finances_publiques-impots`), et l'arrivée y dépend de φ. Ce qui distingue D dans les mesures de cette fiche est la **dépendance du taux réel neutre à la cible d'inflation** : à π\* = 3 %, −0,24 à −0,66 % selon φ_b (§ 3.D, point 4), contre 0,8788 % sous C-HS (§ 3.C, point 4 ; 0,932 % à la table T1, `tests/references/etat_stationnaire.txt`), pour 1 % à la cible de 2 %. En sens inverse, D amortit la réponse du taux à une dépense permanente (+64 à +35 points de base pour +1 %, § 3.D, point 4). Les chiffres de D sont ceux de la maquette, à l'ancienne calibration, non remesurés à la table T1. L'option D n'est donc pas écartée pour toujours : elle est à réinstruire avant le cadrage de la version 2, avec une consommation sensible au taux et un capital utile à la production (M40, #317).
 
 ## 9. Conséquences de la décision
 
@@ -1957,8 +1958,8 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
    - Les trois causes sont le plafond de trésorerie (E1, phase 2), le prix (G^plan/p_t contre le volume visé) et la part non servie (N6, phase 5).
    - Elles s'affichent avec les volumes de C et de I.
 6. **Infobulle de la dette** quand le ratio baisse alors que l'encours monte ; un archétype à π̄ = 10 % dans le scénario O2 du J4.
-7. **Aide.** Elle dit qu'une dépense permanente non financée entretient l'inflation et le taux (§ 7, réponse 6), qu'une relance est suivie d'un contrecoup au tour 18, et qu'un taux tenu bas réduit la consommation (fiche 8, condition 8).
-8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)). Il est repris tel quel du § 7 dans l'encadré `joueur` de `sec:finances_publiques`, complété par la ligne « Couverture des intérêts » et par la contrepartie de la dépense : « émission et dépôts des entreprises au tour n ; aucun rationnement de trésorerie hors placement raté ».
+7. **Aide.** Elle dit qu'une dépense permanente non financée entretient l'inflation et le taux (§ 7, réponse 6), qu'une relance est suivie d'un contrecoup au tour 18 *(annotation du 24/12/2026, #316 : creux au tour 23 sur le moteur)*, et qu'un taux tenu bas réduit la consommation (fiche 8, condition 8).
+8. **Tableau levier → indicateur → délai → contrepartie** (critère 17 (c)). Il est repris tel quel du § 7 dans l'encadré `joueur` de `sec:finances_publiques`, complété par la ligne « Couverture des intérêts » et par la contrepartie de la dépense : « émission et dépôts des entreprises au tour n ; aucun rationnement de trésorerie hors placement raté ». *(Annotation du 24/12/2026, #316 : vrai sous la hausse maximale servie en un tour, 20,52 % à π\* = 2 % ; au-delà, le plafond de caisse est actif au tour 1.)*
 9. **Fenêtre longue** (après G −5 % permanente : consommation à −2,92 % au tour 600, +0,02 % au tour 120). **Réponse de `macro` : comportement à déclarer.**
    - *Hypothèse de mécanisme*, chiffrée à la main, non remesurée.
    - Sous la fermeture monétaire, une baisse permanente de G abaisse r̄ : de l'ordre de −4,8 points si la réponse est linéaire, d'après +96 pb par point de G (§ 3.C-4).
@@ -2172,7 +2173,7 @@ Encadrés `proposee` citant M33, sans label (§ 9.1). Les numéros de ligne sont
 **Autres tables et sections** :
 - **`sec:ecartees`**, nouvelle sous-section « État et dette (décision M33) », après la l. 2647 :
   - A (instable dans la boucle conjointe) ; B (dette ancre du taux réel, historique, drapeaux) ;
-  - C-WB, C-Y, C-Yhi ; D (arrivée réglée par un gain) ;
+  - C-WB, C-Y, C-Yhi ; D (arrivée réglée par un gain) *(motif corrigé le 25/12/2026, § 8 : dépendance du taux réel neutre à la cible d'inflation)* ;
   - E comme valeur par défaut ; F (instabilité 4 par le budget) ; L ; V (J6) ;
   - φ continu ; m = 1 (cliquet) ; encaisse de niveau fixe ;
   - variante de propriété des lignes 19a ; i_B (ii), (iii) et (β).

@@ -16,6 +16,7 @@ import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
 _MESURES = pytest.StashKey[list]()
+_REUSSI = pytest.StashKey[bool]()
 
 
 def _charger(nom, chemin):
@@ -146,20 +147,85 @@ def pytest_configure(config):
     config.stash[_MESURES] = []
 
 
+def _valeurs_liees():
+    """Registre `tests/invariants/valeurs_liees.py` (#301)."""
+    return _charger("valeurs_liees", Path(__file__).with_name("valeurs_liees.py"))
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """Chaque lien du registre désigne exactement un cas de test de son fichier, qui demande la
+    fixture `publier` et n'est pas marqué en échec attendu (#301) : contrôlé avant tout filtre `-k`
+    ou `-m`, sur les fichiers collectés en entier. Sauté pour un test désigné par `::` et sous `--lf`,
+    qui réduit la collecte d'un fichier à ses derniers échecs avant ce contrôle."""
+    if any("::" in argument for argument in config.args) or config.getoption("lf", False):
+        return
+    registre = _valeurs_liees()
+    dossier = Path(__file__).parent
+    defauts = registre.defauts_de_collecte(registre.LIENS, [
+        registre.Cas(i.path.name, getattr(i, "originalname", None) or i.name,
+                     i.callspec.params if hasattr(i, "callspec") else {},
+                     "publier" in getattr(i, "fixturenames", ()),
+                     i.get_closest_marker("xfail") is not None)
+        for i in items if i.path.parent == dossier])
+    if defauts:
+        raise pytest.UsageError("valeurs_liees.py (#301) : " + " ; ".join(defauts))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Note si le corps du test a réussi : lu par la fixture `publier` à sa fermeture."""
+    rapport = yield
+    if rapport.when == "call":
+        item.stash[_REUSSI] = rapport.passed
+    return rapport
+
+
 @pytest.fixture
 def publier(request):
-    """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session."""
+    """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session. À la fin
+    du test, chaque valeur du registre `valeurs_liees.py` qui le désigne est comparée à ce qu'il a
+    publié (#301) ; un écart est une erreur, distincte du verdict du test. Un test lié qui réussit
+    sans rien publier est une erreur aussi ; échoué ou sauté avant de publier, il est déjà rapporté."""
+    publiees = []
+
     def inscrire(titre, lignes):
-        request.config.stash[_MESURES].append((titre, tuple(lignes)))
-    return inscrire
+        publiees.extend((titre, *lignes))
+        request.config.stash[_MESURES].append((request.path.name, titre, tuple(lignes)))
+    yield inscrire
+    registre = _valeurs_liees()
+    parametres = request.node.callspec.params if hasattr(request.node, "callspec") else {}
+    liens = [lien for lien in registre.LIENS
+             if registre.designe(lien, request.path.name, request.node.originalname, parametres)]
+    if not liens or not (publiees or request.node.stash.get(_REUSSI, False)):
+        return
+    comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
+    defauts = [d for lien in liens for d in registre.ecarts(lien, publiees, comparer)]
+    if defauts:
+        pytest.fail("valeurs publiées dans la spécification à republier (#301, "
+                    "tests/invariants/valeurs_liees.py) : " + " ; ".join(defauts), pytrace=False)
+
+
+def pytest_sessionfinish(session):
+    """Tests répartis sur plusieurs processus (pytest-xdist, #312) : chaque processus de test remet
+    ses mesures publiées au processus principal, seul à écrire le résumé."""
+    if hasattr(session.config, "workeroutput"):
+        session.config.workeroutput["mesures_publiees"] = session.config.stash[_MESURES]
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    """Processus principal : reçoit les mesures d'un processus de test qui se termine."""
+    node.config.stash[_MESURES].extend(getattr(node, "workeroutput", {}).get("mesures_publiees", ()))
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
-    mesures = config.stash.get(_MESURES, [])
+    # Par module de test : même ordre sur un processus ou plusieurs (tri stable).
+    mesures = sorted(config.stash.get(_MESURES, []), key=lambda mesure: mesure[0])
     if not mesures:
         return
     terminalreporter.section("Mesures publiées (#98)")
-    for titre, lignes in mesures:
+    for _, titre, lignes in mesures:
         terminalreporter.write_line(titre)
         for ligne in lignes:
             terminalreporter.write_line(f"  {ligne}")

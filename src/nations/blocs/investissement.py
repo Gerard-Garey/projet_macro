@@ -28,13 +28,16 @@ pas des moyens de paiement et sont lus tels quels.
 
 **Plans dans leur domaine par la forme** (point 4 ; P120) : I^{vol,plan} ≥ 0 tient par S3
 (ti > 0 et y_{t−1} ≥ 0, domaines de l'état ; exponentielle positive), I^plan ≥ 0 par S4
-(P_{t−1} > 0, domaine du registre ; 1 + π^{∗,pas} > 0) ; ti_{t+1} > 0 par la forme exponentielle
-de S6 ; ces bornes (b) se lisent « pour toute entrée dans le domaine déclaré » (P139 : domaines
-de l'état et de la table, 0 ≤ η_r, ζ ≤ 20). En double précision, `math.exp` lève
-`OverflowError` au-delà d'un argument d'environ 709 (S2, S3, S6) : le moteur la traduit en
-`DepassementNumerique`, refus typé qui nomme le pas, l'étape et le bloc (P139) ; un
-sous-dépassement rend 0, dans le domaine du plan, et un ti_{t+1} nul est refusé par le domaine
-de l'état. **K ≥ 0** (point 3 ; P80) : la ligne 8 s'écrit c K_t, c = δ/n_a converti par `par_pas`,
+(P_{t−1} > 0, domaine du registre ; 1 + π^{∗,pas} > 0) ; ces deux bornes se lisent « pour toute
+entrée dans le domaine déclaré » (P139 : domaines de l'état et de la table, 0 ≤ η_r, ζ ≤ 20).
+**ti_{t+1} > 0 n'en est pas une** (#143, lecture corrigée le 15/11/2026) : l'exponentielle de S6
+est positive en arithmétique exacte, mais sous-dépasse dans le domaine déclaré ; composée avec
+S2, elle rend une part nulle dès Δϱ = ϱ_L − ϱ̄_L ≈ 1,65 par an à ζ = 8 (3,31 à ζ = 4 ; 0,66 à
+ζ = 20 ; au point du sentier résolu à π* = 2 %, `sec:investissement-part`), refusée par le
+domaine de l'état (ti > 0). En double précision, `math.exp` lève `OverflowError` au-delà d'un
+argument d'environ 709 (S2, S3, S6) : le moteur la traduit en `DepassementNumerique`, refus typé
+qui nomme le pas, l'étape et le bloc (P139) ; un sous-dépassement de S3 rend 0, dans le domaine
+du plan. **K ≥ 0** (point 3 ; P80) : la ligne 8 s'écrit c K_t, c = δ/n_a converti par `par_pas`,
 sur K d'ouverture, si bien que K_{t+1} = fl(fl(K_t + I_t) − fl(c K_t)) ≥ 0 par monotonie de
 l'arrondi (c < 1 par le domaine de δ, I_t ≥ 0 par S4 et N6).
 
@@ -122,7 +125,8 @@ def investissement_execute(p: float, I_vol: float) -> float:
 
 def part_visee_suivante(ti: float, lambda_ti_pas: float, tu: float, tu_etoile: float) -> float:
     """S6 : ti_{t+1} = ti_t exp[(λ_ti/n_a)(tu_t − tu*_t)], fraction ; `lambda_ti_pas` = λ_ti/n_a,
-    converti par `par_pas` ; > 0 par la forme exponentielle."""
+    converti par `par_pas` ; ≥ 0 en double précision : nulle par sous-dépassement dès
+    ϱ_L − ϱ̄_L ≈ 1,65 par an à ζ = 8 (#143), et alors refusée par le domaine de l'état."""
     # eq:investissement-part-visee
     return ti * math.exp(lambda_ti_pas * (tu - tu_etoile))
 
