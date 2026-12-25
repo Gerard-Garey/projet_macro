@@ -83,8 +83,9 @@ jobs:
         run: |
           set -euo pipefail
           # Affectation seule : un échec de git arrête l'étape, il n'est pas lu
-          # comme « aucun fichier ».
-          liste="$(git ls-files)"
+          # comme « aucun fichier ». Sans core.quotePath=false, git met entre
+          # guillemets un chemin accentué, que le motif ne reconnaît plus.
+          liste="$(git -c core.quotePath=false ls-files)"
           if printf '%s\n' "$liste" | grep -E '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_rsa.*|id_ed25519.*|settings\.local\.json|CLAUDE\.local\.md)$'; then
             echo "::error::fichier sensible versionné (voir la liste ci-dessus)"; exit 1
           fi
