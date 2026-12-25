@@ -146,12 +146,55 @@ def pytest_configure(config):
     config.stash[_MESURES] = []
 
 
+def _valeurs_liees():
+    """Registre `tests/invariants/valeurs_liees.py` (#301)."""
+    return _charger("valeurs_liees", Path(__file__).with_name("valeurs_liees.py"))
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """Chaque lien du registre désigne exactement un cas de test de son fichier (#301) : contrôlé
+    avant tout filtre `-k` ou `-m`, sur les fichiers collectés en entier."""
+    if any("::" in argument for argument in config.args):
+        return
+    registre = _valeurs_liees()
+    dossier = Path(__file__).parent
+    cas = [(i.path.name, getattr(i, "originalname", None) or i.name,
+            i.callspec.params if hasattr(i, "callspec") else {})
+           for i in items if i.path.parent == dossier]
+    fichiers = {fichier for fichier, _, _ in cas}
+    defauts = [(lien.fichier, lien.fonction, lien.cas, n) for lien in registre.LIENS
+               if lien.fichier in fichiers
+               and (n := sum(registre.designe(lien, *c) for c in cas)) != 1]
+    if defauts:
+        raise pytest.UsageError("valeurs_liees.py : lien sans cas de test unique (fichier, "
+                                f"fonction, cas, nombre trouvé) : {defauts}")
+
+
 @pytest.fixture
 def publier(request):
-    """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session."""
+    """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session. À la fin
+    du test, chaque valeur du registre `valeurs_liees.py` qui le désigne est comparée à ce qu'il a
+    publié (#301) ; un écart est une erreur, distincte du verdict du test."""
+    publiees = []
+
     def inscrire(titre, lignes):
+        publiees.extend((titre, *lignes))
         request.config.stash[_MESURES].append((request.path.name, titre, tuple(lignes)))
-    return inscrire
+    yield inscrire
+    if not publiees:
+        return  # échec avant toute publication : déjà rapporté par le test
+    registre = _valeurs_liees()
+    parametres = request.node.callspec.params if hasattr(request.node, "callspec") else {}
+    liens = [lien for lien in registre.LIENS
+             if registre.designe(lien, request.path.name, request.node.originalname, parametres)]
+    if not liens:
+        return
+    comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
+    defauts = [d for lien in liens for d in registre.ecarts(lien, publiees, comparer)]
+    if defauts:
+        pytest.fail("valeurs publiées dans la spécification à republier (#301, "
+                    "tests/invariants/valeurs_liees.py) : " + " ; ".join(defauts), pytrace=False)
 
 
 def pytest_sessionfinish(session):

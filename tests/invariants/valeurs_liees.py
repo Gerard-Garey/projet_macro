@@ -1,0 +1,250 @@
+"""Registre des valeurs mesurées liées au texte de la spécification (#301 ; décision CV-49 du
+mainteneur du 25/12/2026, « Verdicts + relevé »).
+
+Une seule liste, lue des deux côtés :
+- **mesure** : la fixture `publier` (`conftest.py`) compare, à la fin de chaque test cité, la valeur
+  qu'il a publiée au littéral du registre, à l'arrondi publié (`comparer` d'`outils/
+  etat_stationnaire.py`) ; un écart, ou une ligne publiée introuvable, est une erreur du test. À la
+  collecte d'un fichier entier, un lien qui ne désigne pas exactement un cas de test est refusé ;
+- **texte** : `tests/unitaires/test_valeurs_liees.py` cherche le littéral hors `\\barre{…}` dans la
+  section nommée de la spécification, par les fonctions de lecture de `test_etat_stationnaire.py`.
+
+**Portée** : les seules valeurs qui portent un verdict ou une phrase ; les autres « Mesures
+publiées » sont comparées par `outils/releve_des_mesures.py`. **Exclus** : les résidus d'arrondi,
+qui changent avec le processeur.
+
+**Republier** : corriger ici le littéral et dans le texte la valeur, dans un même commit de
+republication (`CLAUDE.md`, « Git et GitHub »).
+
+Champs de `Lien` :
+- `fichier`, `fonction`, `cas` : le test qui mesure (`cas` : ses paramètres, sous-ensemble) ;
+- `motif` : expression régulière d'une seule ligne publiée par ce test, titre compris, un groupe par
+  valeur ;
+- `valeurs` : littéraux dans l'écriture du texte (virgule décimale, signe « - » d'une valeur
+  négative), mantisse seule pour une puissance de dix ;
+- `echelle` : facteur de la mesure publiée au littéral (1e5 pour une mantisse de 10⁻⁵, 100 pour un
+  pourcentage) ;
+- `textes` : (label de section ou de tableau, phrases). Sans phrase, chaque valeur se lit seule dans
+  la section ; avec phrases, chacune y figure, `{0}`, `{1}`… étant les valeurs : forme employée pour
+  un nombre court (un pas), qui se lirait n'importe où. Une phrase s'écrit sans « $ », avec « , »
+  pour « {,} » et une espace pour « \\, ».
+"""
+
+import re
+from typing import NamedTuple
+
+
+class Lien(NamedTuple):
+    fichier: str
+    fonction: str
+    cas: dict
+    motif: str
+    valeurs: tuple[str, ...]
+    textes: tuple[tuple[str, tuple[str, ...]], ...]
+    echelle: float | tuple[float, ...] = 1.0
+
+
+NOMBRE = r"([-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?)"  # nombre décimal publié par un test
+CIBLES = (0.0, 0.02, 0.10)
+
+
+def _aux_trois_cibles(fichier, fonction, motif, valeurs, textes, echelle=1.0, **cas):
+    """Un lien par cible π* ∈ {0 ; 2 ; 10 %}, une valeur chacun."""
+    return [Lien(fichier, fonction, {**cas, "pi": pi}, motif, (v,), textes, echelle)
+            for pi, v in zip(CIBLES, valeurs, strict=True)]
+
+
+def _seules(*labels):
+    return tuple((label, ()) for label in labels)
+
+
+_BORNES, _COMPLET = "test_bornes_sous_chocs.py", "test_socle_complet.py"
+_I1, _J3D1 = "test_i1_fiches_2_a_5_et_9.py", "test_stationnarite_j3d1.py"
+_MENAGES, _INVEST = "test_menages.py", "test_investissement.py"
+_BOUCLE = "test_boucle_t3_bc3.py"
+
+_T87 = "test_87_depots_des_entreprises_par_phase_sous_chocs"
+_T154 = "test_154_plafond_de_E1_et_rationnement_par_E6_sous_un_placement_rate"
+_T219 = "test_219_retour_apres_un_compte_du_tresor_vide"
+_T219_VI = "test_219_taux_directeur_sous_t2_publie_sans_verdict"
+_CLIQUET = "test_cliquet_de_l_encaisse_egale_a_un_pas_de_paiements"
+_CAISSE = "test_caisse_retour_apres_moins_cinq_pour_cent_publie_a_52"
+_E2 = "test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue"
+_E3 = "test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense"
+_E4 = "test_i1_e4_persistance_comptee_depuis_le_pic"
+_CANAUX = "test_propension_et_canaux_du_budget_a_la_calibration"
+_S = "sec:finances_publiques-conditions"
+
+LIENS = (
+    # Caisse des entreprises et dépôts par phase (#87)
+    *_aux_trois_cibles(_BORNES, _T87, rf"min_t m_t = .* = {NOMBRE} \(pas 12, phase 4\)",
+                       ("0,025151", "0,031579", "0,053165"), _seules("sec:cadre-caisse"),
+                       scenario="θ_G × 0,95 (demande autonome −5 %)"),
+    # Borne N ≤ N^pa (#114, I1-e2 ; #154)
+    Lien(_I1, _E2, {"pi": 0.02}, r"f = 1\.20 : .* actif aux pas (\d+) à (\d+) ", ("4", "12"), (
+        ("sec:travail-conditions", ("active aux pas {0} à {1} à \\pi^\\ast = 2 %",)),
+        ("tab:criteres-j3", ("à \\pi^\\ast = 2 %, la borne est active aux pas {0} à {1} et ne se "
+                             "réactive pas",)),
+        ("tab:instabilites", ("la borne est active aux pas {0} à {1} et ne se réactive pas",)))),
+    *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
+           r"dans le contrôle aux pas (\d+) à (\d+) \(\d+ pas\)$", v,
+           (("sec:travail-emploi", (phrase,)),))
+      for theta, v, phrase in (
+          (0.1, ("4", "22"), "aux pas {0} à {1} pour \\theta_{{\\mathit{{Tr}}}} = 0,1"),
+          (0.2, ("3", "23"), "{0} à {1} pour 0,2"), (0.3, ("2", "26"), "{0} à {1} pour 0,3"))
+      for pi in CIBLES),
+    # Alternance (I1-e3) : verdict de la calibration et variantes de vitesse
+    *(Lien(_I1, _E3, {"pi": 0.02}, rf"^\s*{nom} : changements de signe \(a\) 0, \(b\) (\d+) ", (v,),
+           (("tab:criteres-j3", (phrase,)),))
+      for nom, v, phrase in ((r"λ_v × 2", "4", "{0} sous \\lambda_v"),
+                             (r"λ_IN × 2", "2", "{0} sous \\lambda_{{\\mathit{{IN}}}}"),
+                             (r"λ_v et λ_IN × 2", "6", "{0} sous les deux ensemble"),
+                             (r"ψ_ξ × 2", "1", "{0} sous \\psi_\\xi"))),
+    # Persistance (I1-e4)
+    *(Lien(_I1, _E4, {"pi": 0.02, "choc": choc}, rf"de \|e_t\|/pic : {NOMBRE}", (v,),
+           _seules("sec:menages-conditions", "tab:criteres-j3"))
+      for choc, v in (("G", "0,172"), ("Tr", "0,205"))),
+    # Bloc ménages : propension, canaux du budget, vitesses, dépôts
+    Lien(_MENAGES, _CANAUX, {}, rf"à l'impact : {NOMBRE} \(θ_H = 0,8\) ; {NOMBRE} \(θ_H = 1\)",
+         ("0,4487", "0,5609"), _seules("sec:production-conditions", "sec:menages-conditions")),
+    Lien(_MENAGES, _CANAUX, {}, rf"à long terme, i_D = 3 % : {NOMBRE} \(θ_H = 0,8\) ; {NOMBRE} ",
+         ("0,7914", "0,9892"), _seules("sec:production-conditions", "sec:menages-conditions")),
+    Lien(_MENAGES, _CANAUX, {}, rf"revenu disponible {NOMBRE} % ; budget {NOMBRE} %",
+         ("1,077", "0,664"), _seules("sec:menages-conditions")),
+    Lien(_MENAGES, _CANAUX, {}, rf"glissement \+ 1 point, .* réduit de {NOMBRE} % du revenu", ("1,04",),
+         (("sec:menages-inflation", ("environ {0} % du revenu disponible du mois",)),)),
+    Lien(_MENAGES, _CANAUX, {}, rf"cible − 1 point : budget {NOMBRE} %", ("0,575",),
+         _seules("tab:menages-restitution", "sec:investissement-conditions")),
+    Lien(_MENAGES, "test_vitesses_publication_du_verdict_relatif", {},
+         rf"π\* = 2%, 720 pas : .*tours\) {NOMBRE} rel\..* {NOMBRE} abs\. \(critère",
+         ("6,4", "2,7"), (("sec:menages-conditions", ("{0} \\cdot 10^{{-8}}", "{1} \\cdot 10^{{-9}}")),),
+         (1e8, 1e9)),
+    Lien(_J3D1, "test_bornes_d_de_la_fiche_5_en_o2", {"pi": 0.0},
+         rf"G\^plan × 1,05 .* de D_H/D_H d'ouverture = {NOMBRE} ", ("0,998044",),
+         _seules("sec:menages-conditions")),
+    *(Lien(_J3D1, "test_arret_de_x4_seule_en_o2_fait_du_banc", {},
+           rf"π\* = {pi} %, G\^plan × 1,05 .* : arrêt au pas (\d+) :", (v,),
+           (("sec:menages-conditions", (phrase,)),))
+      for pi, v, phrase in ((0, "3", "au pas {0} à \\pi^\\ast = 0"), (2, "4", "au pas {0} à 2 %"),
+                            (10, "10", "au pas {0} à 10 %"))),
+    # Bloc investissement
+    Lien(_INVEST, "test_refus_de_credit", {},
+         rf"plan d'investissement .* : {NOMBRE} % au pas (\d+) ; .* : {NOMBRE} % au pas (\d+)",
+         ("0,63", "15", "0,19", "27"), (("sec:investissement-financement", (
+             "+{0} % sur les 12 pas qui suivent la levée (pas 12 à 23, au pas {1})",
+             "{2} % en valeur absolue sur les pas 24 à 39 (au pas {3})")),)),
+    Lien(_INVEST, "test_formes_fermees_sous_un_ecart_de_taux_permanent", {},
+         rf"λ_ti × 1\.0 : .* contre {NOMBRE} \(.* contre {NOMBRE} \(",
+         ("0,8666296541", "1,8462326928"), _seules("sec:investissement-conditions")),
+    Lien(_INVEST, "test_hors_cible_durable", {}, rf"tu {NOMBRE} contre .* ; x {NOMBRE} contre",
+         ("1,5076949162", "1,0612226538"), _seules("sec:investissement-conditions")),
+    Lien(_INVEST, "test_vitesses_de_la_fiche_6", {}, rf"6480 pas : K/Y \(ii\) {NOMBRE} ;", ("5,1",),
+         (("sec:investissement-conditions", ("{0} \\cdot 10^{{-8}}",)),), 1e8),
+    Lien(_INVEST, "test_vitesses_de_la_fiche_6", {}, rf"2160 pas : .* tu {NOMBRE} ;", ("4,2",),
+         (("sec:investissement-conditions", ("{0} \\cdot 10^{{-6}}",)),), 1e6),
+    Lien(_INVEST, "test_seuils_d1_et_d2_en_equilibre_partiel", {}, rf"rapport = {NOMBRE}$",
+         ("1,507",), (("sec:investissement-conditions",
+                       ("rapport du tour 120 au tour 12 de {0}",)),)),
+    Lien(_J3D1, "test_bornes_c_de_la_fiche_6_signe_et_delai", {"pi": 0.02},
+         rf"min_t \(I\^plan/I\^plan_c − 1\) = -{NOMBRE}", ("2,0",),
+         (("sec:investissement-conditions", ("ne baisse que de {0} % au plus",)),), 100.0),
+    Lien(_INVEST, "test_refus_de_credit", {},
+         rf"pas 12 : .* ΔDiv_F/ΔL_base = {NOMBRE}% ; .* = {NOMBRE}%", ("96,0", "80,3"),
+         _seules("sec:banque-offre")),
+    Lien(_INVEST, "test_refus_de_credit", {}, rf"creux de ΔDiv_F/ΔL_base au pas (\d+) \({NOMBRE}%\)",
+         ("16", "-8,2"), (("sec:banque-offre", ("{1} % (pas {0})",)),)),
+    # Blocs banque, et banque centrale et anticipations
+    Lien("test_banque.py", "test_bornes_plancher_inactif_publie", {"scenario": "taux nul"},
+         rf"Div/Π au plus bas {NOMBRE} au pas 1 ", ("0,7240",), _seules("sec:banque-conditions")),
+    Lien("test_banque.py", "test_bornes_plancher_inactif_publie", {"scenario": "taux + 5 points"},
+         rf"Div/Π au plus bas {NOMBRE} au pas 13 ", ("0,6660",), _seules("sec:banque-conditions")),
+    Lien("test_banque_centrale.py", "test_bornes_depense_reduite_prescription_exacte", {"pi": 0.0},
+         rf"taux directeur minimal {NOMBRE} %", ("0,503917",),
+         _seules("sec:banque_centrale-conditions")),
+    Lien(_BOUCLE, "test_v5_moyennes_des_pas_660_a_719_dans_les_bandes", {"pi": 0.02},
+         rf"π\^e_0 \+ 1 point : .* B8 -{NOMBRE} ;", ("2,65",),
+         (("sec:banque_centrale-conditions", ("{0} \\cdot 10^{{-5}} point",)),), 1e5),
+    Lien(_BOUCLE, "test_v6_decroissance_des_ecarts_au_controle", {"pi": 0.02},
+         rf"π\^e_0 \+ 1 point : .* x4 \(ln p\) {NOMBRE}", ("4,28",),
+         (("sec:banque_centrale-conditions", ("{0} \\cdot 10^{{-4}}",)),), 1e4),
+    # Finances publiques : plafond de E1 et rationnement par E6 (#154)
+    *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
+           r"part plafonnée maximale 1\.0+e\+00 \(pas (\d+)\)", (v,), (
+               ("sec:finances_publiques-depense", (phrase,)), (_S, (phrase,))))
+      for theta, pi, v, phrase in ((0.3, 0.0, "6", "à l'un des pas {0} à 10 selon"),
+                                   (0.2, 0.10, "10", "à l'un des pas 6 à {0} selon"))),
+    Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.0},
+         rf"part non versée maximale {NOMBRE} \(pas 12\)", ("0,0173",),
+         _seules("sec:finances_publiques-transferts", _S)),
+    Lien(_BORNES, _T154, {"theta_Tr": 0.3, "part": 1.0, "pi": 0.10},
+         rf"part non versée maximale {NOMBRE} \(pas 12\)", ("0,6212",),
+         _seules("sec:finances_publiques-transferts", _S)),
+    Lien(_BORNES, _T154, {"theta_Tr": 0.1, "part": 1.0, "pi": 0.10},
+         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-24,0",), _seules(_S), 100.0),
+    Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.10},
+         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-25,5",), _seules(_S), 100.0),
+    # Cliquet à ν_G = 1
+    Lien(_COMPLET, _CLIQUET, {}, r"actif aux pas \[(\d+), (\d+), 16, 17, 18, 19, (\d+)\]",
+         ("12", "15", "20"), (("sec:finances_publiques-depense", ("pas {0} et {1} à {2}",)),
+                              ("sec:ecartees", ("pas {0} et {1} à {2}",)))),
+    Lien(_COMPLET, _CLIQUET, {}, rf"\(b\) choc : .* minimal {NOMBRE} au pas (\d+)", ("8,026", "16"),
+         (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-6}}",)),), (1e6, 1.0)),
+    # Caisse au retour
+    *_aux_trois_cibles(_COMPLET, _CAISSE, rf"moteur : .* − 1 = {NOMBRE} %", ("9,48", "13,35", "41,44"),
+                       _seules(_S)),
+    Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": 0.0},
+         rf"−5 % .* taux directeur : {NOMBRE} % au tour 12, au plus bas {NOMBRE} % au tour (\d+)",
+         ("0,23", "0,0066", "15"),
+         ((_S, ("{0} % par an au tour 12", "{1} % au plus bas, au tour {2}")),)),
+    # Retour après un compte du Trésor vidé (C219)
+    *(Lien(_BORNES, _T219, {"scenario": scenario, "pi": pi, "nu_G": 1.15},
+           r"max\(0 ; i_CB B/n_a\) (\d+) pas", (v,),
+           ((_S, ("{}, {} et {} sous ({})".format(*valeurs, scenario.split()[0]),)),))
+      for scenario, valeurs in (("T1 (θ_Tr = 0,3, ς_B = 0,95)", ("16", "10", "0")),
+                                ("T1' (θ_Tr = 0,1, ς_B = 1)", ("16", "10", "3")),
+                                ("T2 (θ_G × 0,5)", ("110", "19", "2")))
+      for pi, v in zip(CIBLES, valeurs)),
+    Lien(_BORNES, _T219_VI, {"pi": 0.0}, r"pas où i_CB < 0 : (\d+) à (\d+), (\d+) à (\d+) \((\d+) pas\)",
+         ("4", "27", "34", "235", "226"), ((_S, ("aux pas {0} à {1} et {2} à {3} ({4} pas",)),)),
+    Lien(_BORNES, _T219_VI, {"pi": 0.02}, r"pas où i_CB < 0 : (\d+) à (\d+) \(", ("6", "24"),
+         ((_S, ("aux pas {0} à {1} à 2 %",)),)),
+    Lien(_BORNES, _T219_VI, {"pi": 0.10}, r"pas où i_CB < 0 : (\d+) à (\d+) \(2 pas\)", ("14", "15"),
+         ((_S, ("aux pas {0} et {1} à 10 %",)),)),
+    *_aux_trois_cibles(_BORNES, _T219_VI, rf"min i_CB {NOMBRE}%", ("-9,43", "-7,67", "-0,285"),
+                       _seules(_S)),
+    # Pays joué sous φ = 0
+    Lien(_COMPLET, "test_temps_de_doublement_sous_phi_nul", {"pi": 0.10},
+         r"pas t = (\d+), tour (\d+) ", ("220", "221"),
+         ((_S, ("au pas {0}, soit le tour {1}",)),)),
+    Lien(_COMPLET, "test_temps_de_doublement_sous_phi_nul", {"pi": 0.10}, r"^\s*arrêt au pas (\d+) :",
+         ("575",), (("tab:chantiers", ("au pas {0}",)),)),
+    Lien(_COMPLET, "test_temps_de_doublement_en_regime_lineaire", {"pi": 0.10},
+         r"^\s*arrêt au pas (\d+) :", ("1 501",), (("tab:chantiers", ("au pas {0}",)),)),
+)
+
+
+def mesures(lien, lignes):
+    """Valeurs publiées du lien, mises à l'échelle du littéral ; `ValueError` si son motif ne se lit
+    pas dans exactement une ligne de `lignes`."""
+    lues = [m.groups() for ligne in lignes if (m := re.search(lien.motif, ligne))]
+    if len(lues) != 1 or len(lues[0]) != len(lien.valeurs):
+        raise ValueError(f"motif {lien.motif!r} lu dans {len(lues)} lignes publiées, une attendue")
+    echelles = lien.echelle if isinstance(lien.echelle, tuple) else (lien.echelle,) * len(lien.valeurs)
+    return [float(x) * e for x, e in zip(lues[0], echelles, strict=True)]
+
+
+def ecarts(lien, lignes, comparer):
+    """Défauts du lien sur les lignes publiées par son test : liste de textes, vide si chaque mesure
+    égale son littéral à l'arrondi publié (`comparer` d'`outils/etat_stationnaire.py`)."""
+    try:
+        lues = mesures(lien, lignes)
+    except ValueError as defaut:
+        return [str(defaut)]
+    return [f"mesuré {x:.12g}, publié {v} ({', '.join(s for s, _ in lien.textes)})"
+            for v, x in zip(lien.valeurs, lues, strict=True) if not comparer(v.replace(" ", ""), x)[2]]
+
+
+def designe(lien, fichier, fonction, parametres):
+    """Vrai si le lien désigne ce cas de test."""
+    return (lien.fichier, lien.fonction) == (fichier, fonction) and all(
+        nom in parametres and parametres[nom] == valeur for nom, valeur in lien.cas.items())

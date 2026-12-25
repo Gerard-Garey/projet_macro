@@ -435,6 +435,14 @@ def test_refus_de_credit(socle, publier):
                   f"({effets[creux]:+.1%}) ; |ΔDiv_F/ΔL_base| ≤ {pire:.1%} des pas {queue[0]} à "
                   f"{queue[-1]}")
     lignes.append(f"bornes actives (pas) : {actifs}")
+    # Plan d'investissement (S4) rapporté à la base : effet indirect, par la demande des ménages.
+    ecart_plan = [b["variables"]["I_plan"] / a["variables"]["I_plan"] - 1.0
+                  for a, b in zip(base.pas, refus.pas, strict=True)]
+    haut = max(range(levee, 24), key=lambda t: ecart_plan[t])
+    loin = max(queue, key=lambda t: abs(ecart_plan[t]))
+    lignes.append(f"plan d'investissement I^plan/base − 1, au plus haut après la levée (pas 12 à 23) : "
+                  f"{100 * ecart_plan[haut]:+.4f} % au pas {haut} ; au plus en valeur absolue sur les pas "
+                  f"24 à 39 : {100 * abs(ecart_plan[loin]):.4f} % au pas {loin}")
     publier(f"Fiche 7, refus de crédit ς_L = 0,5 aux tours 1 à 12 ({ETIQUETTES} ; montants "
             "sans verdict)", lignes)
     fin = max(TOURS_DU_REFUS)

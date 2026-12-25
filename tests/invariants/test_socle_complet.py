@@ -835,6 +835,12 @@ def test_caisse_sur_le_moteur(socle, pi, publier):
         pire = max(abs(p["2"] / p["variables"]["G_vise"] - 1.0) for p in r.pas)
         assert pire <= SEUIL_FLUX, nom
         lignes.append(f"{nom} : aucun rationnement ; max |G/G^demandée − 1| = {pire:.1e}")
+    # Taux directeur sous −5 % (dernière trajectoire), sans verdict : `sec:finances_publiques-conditions`.
+    i_CB = [p["variables"]["i_CB"] for p in r.pas]
+    bas = min(range(len(i_CB)), key=i_CB.__getitem__)
+    lignes.append(f"{nom}, taux directeur : {100 * i_CB[TOURS_DU_CHOC - 1]:.5f} % au tour "
+                  f"{TOURS_DU_CHOC}, au plus bas {100 * i_CB[bas]:.5f} % au tour {bas + 1} ; pas où il "
+                  f"est négatif : {[t for t, x in enumerate(i_CB) if x < 0.0] or 'aucun'}")
     facteur = AU_DELA_DE_LA_MARGE[pi]
     _, r = derouler(socle, sentier, 120, bloc_9=bloc_9_compose(choc_de_theta_G(facteur)))
     assert len(r.pas) == 120

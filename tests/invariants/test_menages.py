@@ -367,6 +367,58 @@ def test_impots_doubles_sur_le_socle(socle, publier):
         f"{attendu:.6g}, écart relatif {ecart(baisse, attendu):.1e} (seuil 1e−12)"])
 
 
+def test_propension_et_canaux_du_budget_a_la_calibration(socle, publier):
+    """Valeurs du texte à la calibration, par appel direct de H2 à H4 (`sec:menages-conditions`,
+    `sec:menages-inflation` ; #301), π* = 2 % :
+    - propension de la demande des ménages à la production, m_H = α_Y θ_H (1 + g)^{1/n_a} à
+      l'impact, θ_H (1 − γ^e V_H/YD)/(1 − i_D V_H/(n_a YD)) à long terme, V_H/YD de l'état
+      stationnaire de Haig-Simons ;
+    - un point de taux des dépôts sur le revenu disponible du mois, puis sur le budget du suivant ;
+    - forme écartée (richesse visée sur le revenu nominal) : effet d'un point de glissement ;
+    - baisse d'un point de la cible, états d'ouverture fixés.
+    Propriétés : 0 < m_H < 1, long terme au-dessus de l'impact ; hausse des intérêts et baisse de
+    la cible relèvent le budget, hausse du glissement le réduit dans la forme écartée."""
+    e, o = socle.sentier(0.02).e, socle.sentier(0.02).o
+    nu, lam = TABLE.nu_H, par_pas(TABLE.lambda_H)
+    f_g, gamma_pas = (1.02 ** (1 / N_A)), e["Gam"] - 1.0
+
+    def budget(YD, V, pi):
+        """C^règle (H2 à H4), D_H = V, B_H = 0."""
+        pis = (1.0 + pi) ** (1 / N_A) - 1.0
+        gam = f_g * (1.0 + pis)
+        YD_e = bloc.revenu_attendu(gam, YD)
+        return bloc.plan_de_la_regle(YD_e, gam - 1.0, V, 0.0, lam,
+                                     bloc.richesse_visee(nu, N_A, YD_e, pis, V, 0.0))
+    YD, V = o["YD_m1"], o["D_H"]
+    impact = (budget(2.0 * YD, V, 0.02) - budget(YD, V, 0.02)) / YD / 1.02 ** (1 / N_A)
+    V_sur_YD = nu * N_A / (1.0 + nu * N_A * (1.02 ** (1 / N_A) - 1.0))
+
+    def long_terme(i_D):
+        return (1.0 - gamma_pas * V_sur_YD) / (1.0 - i_D * V_sur_YD / N_A)
+    assert 0.0 < impact < long_terme(0.0) < long_terme(0.03) < 1.0
+    interets = 0.01 * e["D_H"] / N_A
+    base = budget(e["YD"], e["D_H"] * e["Gam"], 0.02)
+    canal = budget(e["YD"] + interets, e["D_H"] * e["Gam"] + interets, 0.02) / base - 1.0
+    cible = budget(YD, V, 0.01) / budget(YD, V, 0.02) - 1.0
+
+    def nominale(glissement, V_n):
+        """Budget pour un revenu disponible de 1, richesse visée ν_H n_a YD^e."""
+        gam = (1.02 * (1.0 + glissement)) ** (1 / N_A)
+        return gam - (gam - 1.0) * V_n - lam * (nu * N_A * gam - V_n)
+    V_n = nu * N_A * (1.02 * 1.02) ** (1 / N_A)
+    glissement = nominale(0.03, V_n) - nominale(0.02, V_n)
+    assert canal > 0.0 and cible > 0.0 and glissement < 0.0
+    publier("Bloc 5, propension et canaux du budget à la calibration (appel direct, π* = 2 %)", [
+        f"propension à l'impact : {0.8 * impact:.6f} (θ_H = 0,8) ; {impact:.6f} (θ_H = 1)",
+        *(f"propension à long terme, i_D = {nom} : {0.8 * long_terme(i):.6f} (θ_H = 0,8) ; "
+          f"{long_terme(i):.6f} (θ_H = 1)" for nom, i in (("0", 0.0), ("3 %", 0.03))),
+        f"taux des dépôts + 1 point : revenu disponible {100 * interets / e['YD']:.5f} % ; budget "
+        f"{100 * canal:.5f} %",
+        f"glissement + 1 point, richesse visée nominale (forme écartée) : budget réduit de "
+        f"{-100 * glissement:.5f} % du revenu disponible du mois",
+        f"cible − 1 point : budget {100 * cible:.5f} %"])
+
+
 # --------------------------------------------------------------------------
 # Vitesses, sous C2 (critère 4 ; réserve 2 ; P123 ; P130)
 # --------------------------------------------------------------------------

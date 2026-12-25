@@ -673,7 +673,8 @@ def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
     le sentier (`varier`, paramètres du script) ; une table de l'appelant est gardée telle quelle,
     et refusée (`TableHorsDuSentier`) si un de ses paramètres diffère de celui du sentier : jamais
     écrasée en silence. Un paramètre hors de `champs_du_sentier` (vitesse, gain) est libre. Sans
-    écart, `parametres` est rendu tel quel."""
+    écart, `parametres` est rendu tel quel. Limite déclarée : `derouler` de `test_socle_complet.py`
+    assemble les tables qu'il reçoit (`parametres`) sans passer par cette garde."""
     theta_G = resolu(sentier).parametres.finances_publiques.theta_G
     alignees = {}
     for radical, noms in champs_du_sentier().items():
