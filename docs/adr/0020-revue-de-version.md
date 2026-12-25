@@ -164,3 +164,27 @@ Les raisons sont celles affichées ou données pendant l'entretien ; « sans rai
   - **projets déjà créés depuis le modèle** : la règle ne les atteint pas ; leur alignement se fait à la main, hors de ce dépôt.
 
 Issues : aucune (branche `claude/revue-de-version`, ouverte sur instruction du mainteneur).
+
+## Annotations
+
+### Annotation du 25/12/2026 (première revue réelle, version 1, PR #298 ; CV-41, décision M51 du mainteneur ; #315)
+
+Rédigée par `architect`. Le texte ci-dessus n'est pas réécrit. L'ADR prévoyait que seuils, découpage et réglages seraient revus « après la première revue réelle » ; décision du mainteneur du 24/12/2026 : « Mesurer, puis filtrer (Recommandé) ».
+
+1. **Coût mesuré** (`.claude/outils/bilan_journal.sh`, relevé du 25/12/2026 à 10 h 40 UTC, étape 9 en cours) : 61 sous-agents, 10 reprises, 1 907 appels au modèle, 59,7 heures cumulées de durée d'agent, dont 21,5 sur Fable.
+
+   | Étape | Sous-agents | Appels | Durée cumulée | Contexte final le plus grand (jetons) |
+   |---|---|---|---|---|
+   | 1 à 3 : inventaire (14 consultations), réunion des listes (6), essai de #264 et points d'étape (3) | 23 | 261 | 15,0 h | 864 096 |
+   | 4 : relecture de fond (Fable) | 12 | 857 | 21,5 h | 700 630 |
+   | 6 : corrections de fond | 9 | 145 | 11,7 h | 443 290 |
+   | 7 : audit de version et questions aux experts | 11 | 514 | 7,4 h | 840 434 |
+   | 9 : corrections, en cours | 6 | 130 | 4,2 h | 367 732 |
+
+   **Non couvert par ce relevé** : la session principale ; les jetons consommés, dont ceux de sortie (le journal ne donne que le contexte au dernier appel) ; l'effort appliqué ; le temps du mainteneur ; les sous-agents postérieurs au relevé (`architect`, `docwriter`, validations, revue finale). Les agents tournant en parallèle, la durée cumulée n'est pas une durée écoulée ; celle d'une reprise comprend l'attente. Deux relances notées dans la PR (`macro`, étape 4) ne figurent pas comme reprises au journal.
+2. **Rendement.** Sur 703 décisions inventoriées, 116 ont mené à un constat de version (16 %) : 45 sur 244 pour `macro`, 16 sur 112 pour `monnaie`, 11 sur 54 pour `jeu`, 36 sur 204 pour `architect`, 8 sur 89 pour `audit`. Les autres sont confirmées, sauf une, caduque. En tout, 50 constats, dont 8 défauts nouveaux et 6 déjà connus ; aucun infirmé. Le tri préalable aurait donc surtout écarté des confirmations en une ligne ; **ce qu'il aurait fait perdre n'est pas mesuré**.
+3. **Inventaire filtré** (complète le point 5 et la mise en œuvre a). N'y entrent que les décisions qui engagent un résultat, un contrat entre modules ou une règle permanente. Les décisions de circonstance, remplacées ou d'exécution restent dehors ; leur nombre est donné par motif, et la question « Manque-t-il une décision ? » demeure. « L'inventaire recense, sans trier » se lit : sans juger du bien-fondé.
+4. **Seuils fixés** (points 18 et 26). Plus de dix défauts nouveaux : plan de correction proposé ; plus de dix corrections retenues : alerte. Ces valeurs ne sont plus « de départ ». À cette revue, le premier n'a pas été atteint (8) ; le second l'a été aux deux séances, et le mainteneur a choisi chaque fois de continuer sur la branche. S'y ajoute un **plafond de volume** de 200 décisions à l'étape 3, déduit du point 1 : une consultation de relecture de fond a examiné 55 décisions en moyenne (659 en 12). Au-delà, le mainteneur décide ; rien n'est écarté d'office. *Valeur choisie par `architect`, non soumise séparément au mainteneur.*
+5. **Leçon de conduite.** Deux relecteurs ont atteint leur plafond de tours sans rendre de rapport : le brief demande désormais des sorties écrites au fur et à mesure.
+
+Texte appliqué : `docs/agents/revue-de-version.md`, étapes 2 à 4 et 9, « Seuil ». Glossaire : `CONTEXT.md`, « Décision structurante » et « Inventaire ». Issue : #315.
