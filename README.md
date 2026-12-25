@@ -158,6 +158,15 @@ uv run python outils/empreintes_publiees.py NOM     # nom de l'outil, sans .py
 
 Codes de sortie : 0 conforme, 1 écart, 2 non concluant (valeur introuvable ou ambiguë). Le workflow « Outils longs » (`.github/workflows/outils-longs.yml`), lancé à la demande, l'exécute pour les six outils, en parallèle ; ses travaux ne sont pas exigés pour fusionner. Les tests sont dans `tests/unitaires/test_empreintes_publiees.py`.
 
+Relevé versionné des « Mesures publiées » des tests d'invariants (`outils/mesures_publiees.txt`), à comparer après un changement de calibration ou de règle : il liste les mesures qui ont bougé ; celles qui portent un verdict ou une phrase de la spécification sont, elles, liées au texte par les tests (`tests/invariants/valeurs_liees.py`) ; issue #301, hors des batteries :
+
+```bash
+uv run pytest -q tests/invariants -n auto --dist loadfile -m "not budget" > journal.txt
+uv run python outils/releve_des_mesures.py journal.txt [--ecrire]
+```
+
+Codes de sortie : 0 aucun écart, 1 écarts listés, 2 journal ou relevé illisible. Les tests sont dans `tests/unitaires/test_releve_des_mesures.py`.
+
 Relevé du coût du noyau seul (C) et du socle complet, état initial compris (CT, critère G1), dans des journaux bruts du job « Tests » de la CI (un fichier `run_<run>_job_<job>.txt` par job, ou un répertoire de tels fichiers) : run, date, commit, image, processeur (« non journalisé » si le journal ne le porte pas), C et CT avec leurs cinq répétitions par exécution, puis, pour chacun, minimum, médiane, maximum et rapport max / min, sur l'ensemble, par image et par processeur (médiane d'une classe de processeur à partir de trois exécutions) ; enfin max CT × 1,60 en regard de 52/12 ms, sans verdict ; refus (code 2) d'un journal incomplet ou ambigu, d'un coût qui n'est pas le minimum de ses cinq répétitions, de commits différents, de deux journaux au même run ; bibliothèque standard seulement ; issues #105, #110 et #292. Pour une exécution déclenchée par `pull_request`, le commit relevé est le commit de fusion (`refs/pull/N/merge`), non la tête de la branche :
 
 ```bash
