@@ -27,7 +27,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 - étape 6, corrections de fond : faite, tête auditée `a170cbe` ;
 - étape 7, audit de version : faite, 71 équations sur 71 conformes, 8 constats ;
 - étape 8, seconde séance : close le 25/12/2026 (CV-43 à CV-50) ; huit défauts nouveaux en tout, sous le seuil de dix : pas de plan de correction (M52) ;
-- **étape 9, corriger et clore : en cours**. Corrections commitées ; spécification validée ; restent la revue finale depuis `a170cbe`, le handoff et la sortie du brouillon ;
+- **étape 9, corriger et clore : en cours**. Corrections commitées ; spécification validée ; revue finale faite ; restent le handoff et la sortie du brouillon ;
 - hors étapes : #264, réserve « citations non relues » maintenue (P654).
 
 ## 2. Branches suivantes
@@ -52,7 +52,7 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 
 ## 3. Issues hors plan
 
-*Relevé du 25/12/2026* : **96 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 62 du 24/12/2026, qui fixent les défauts déjà connus de la revue (P655, P659), et les 34 qu'elle a créées (#299 à #332). La fusion de la PR #298 en fermera 29 (§ 1) ; il en restera 67, qui ont chacune leur ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
+*Relevé du 25/12/2026* : **97 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 62 du 24/12/2026, qui fixent les défauts déjà connus de la revue (P655, P659), et les 35 qu'elle a créées (#299 à #333). La fusion de la PR #298 en fermera 29 (§ 1) ; il en restera 68, qui ont chacune leur ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -105,6 +105,7 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | avant les leviers du J4 (M41) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai |
 | #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | en tête du J4 ; J4 (M49) | ADR d'`architect` ; ↔ #222 |
+| #333 | Marge de caisse des ménages sous choc ; propension totale | J4, avant les leviers | `macro` |
 | #325, #332 | Défauts mineurs différés, première et seconde séance | au fil de l'eau (M52) ; points datés dans chaque issue | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
@@ -327,7 +328,7 @@ Texte : historique, partie T (copié sans modification de la tête à `5bf7538`)
 **Points ouverts au 25/12/2026** :
 - **AMD EPYC 7763, proche du seuil du noyau seul** : 0,4881 ms pour 0,5 le 25/12/2026 (exécution 51765132287). Un dépassement est publié, sans blocage ni relance qui l'efface (M47, P631). Job « Tests » : 7 min 18 s sur ce processeur, loin des 15 min de P360 ;
 - versions (M39) : avant la fin de J6, source des volumes 1 et 2 du cours (J8), rangés dans `archive/`, que M6 supprime ;
-- **branches distantes `claude/bold-maxwell-ptoa7q` et `claude/peaceful-goodall-w7l75q`**, à supprimer par le mainteneur ;
+- **branche distante `claude/bold-maxwell-ptoa7q`**, à supprimer par le mainteneur ;
 - #14 : la liste de contournement du ruleset reste à vérifier par le mainteneur sur GitHub, l'API ne la montrant pas ;
 - « Outils longs » : à lancer une première fois sur GitHub après la fusion, son fichier devant être dans `main` ;
 - instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
