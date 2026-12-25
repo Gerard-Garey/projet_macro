@@ -16,6 +16,7 @@ import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
 _MESURES = pytest.StashKey[list]()
+_REUSSI = pytest.StashKey[bool]()
 
 
 def _charger(nom, chemin):
@@ -153,42 +154,49 @@ def _valeurs_liees():
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
-    """Chaque lien du registre désigne exactement un cas de test de son fichier (#301) : contrôlé
-    avant tout filtre `-k` ou `-m`, sur les fichiers collectés en entier."""
+    """Chaque lien du registre désigne exactement un cas de test de son fichier, qui demande la
+    fixture `publier` et n'est pas marqué en échec attendu (#301) : contrôlé avant tout filtre `-k`
+    ou `-m`, sur les fichiers collectés en entier."""
     if any("::" in argument for argument in config.args):
         return
     registre = _valeurs_liees()
     dossier = Path(__file__).parent
-    cas = [(i.path.name, getattr(i, "originalname", None) or i.name,
-            i.callspec.params if hasattr(i, "callspec") else {})
-           for i in items if i.path.parent == dossier]
-    fichiers = {fichier for fichier, _, _ in cas}
-    defauts = [(lien.fichier, lien.fonction, lien.cas, n) for lien in registre.LIENS
-               if lien.fichier in fichiers
-               and (n := sum(registre.designe(lien, *c) for c in cas)) != 1]
+    defauts = registre.defauts_de_collecte(registre.LIENS, [
+        registre.Cas(i.path.name, getattr(i, "originalname", None) or i.name,
+                     i.callspec.params if hasattr(i, "callspec") else {},
+                     "publier" in getattr(i, "fixturenames", ()),
+                     i.get_closest_marker("xfail") is not None)
+        for i in items if i.path.parent == dossier])
     if defauts:
-        raise pytest.UsageError("valeurs_liees.py : lien sans cas de test unique (fichier, "
-                                f"fonction, cas, nombre trouvé) : {defauts}")
+        raise pytest.UsageError("valeurs_liees.py (#301) : " + " ; ".join(defauts))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Note si le corps du test a réussi : lu par la fixture `publier` à sa fermeture."""
+    rapport = yield
+    if rapport.when == "call":
+        item.stash[_REUSSI] = rapport.passed
+    return rapport
 
 
 @pytest.fixture
 def publier(request):
     """Inscrit une mesure publiée : (titre, lignes de texte), écrite au résumé de session. À la fin
     du test, chaque valeur du registre `valeurs_liees.py` qui le désigne est comparée à ce qu'il a
-    publié (#301) ; un écart est une erreur, distincte du verdict du test."""
+    publié (#301) ; un écart est une erreur, distincte du verdict du test. Un test lié qui réussit
+    sans rien publier est une erreur aussi ; échoué ou sauté avant de publier, il est déjà rapporté."""
     publiees = []
 
     def inscrire(titre, lignes):
         publiees.extend((titre, *lignes))
         request.config.stash[_MESURES].append((request.path.name, titre, tuple(lignes)))
     yield inscrire
-    if not publiees:
-        return  # échec avant toute publication : déjà rapporté par le test
     registre = _valeurs_liees()
     parametres = request.node.callspec.params if hasattr(request.node, "callspec") else {}
     liens = [lien for lien in registre.LIENS
              if registre.designe(lien, request.path.name, request.node.originalname, parametres)]
-    if not liens:
+    if not liens or not (publiees or request.node.stash.get(_REUSSI, False)):
         return
     comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
     defauts = [d for lien in liens for d in registre.ecarts(lien, publiees, comparer)]

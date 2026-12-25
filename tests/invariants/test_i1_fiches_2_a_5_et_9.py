@@ -357,6 +357,10 @@ def test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense(socle, pi, publ
     else:
         tete = "publié sans verdict (π* ≠ 2 %) : " + ("dans le critère" if tenu
                                                       else "hors du critère")
+    if b is not None:
+        negatif = next((t for t, x in zip(PAS_DE_L_ALTERNANCE, b) if x < -SEUIL_DE_SIGNE), None)
+        lignes.append("calibration : premier terme négatif de b_t "
+                      + ("à aucun pas" if negatif is None else f"au pas {negatif}"))
     publier(f"I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = {100 * pi:g} % "
             f"({sc.ETIQUETTE} ; table T1 ; {SOURCE})", [
                 tete + " ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, "

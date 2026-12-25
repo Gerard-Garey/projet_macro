@@ -66,6 +66,10 @@ A_REPUBLIER = frozenset((
     "sec:travail-emploi : aux pas 4 à 22 pour \\theta_{\\mathit{Tr}} = 0,1",
     "sec:travail-emploi : 3 à 23 pour 0,2",
     "sec:travail-emploi : 2 à 26 pour 0,3",
+    "tab:criteres-j3 : 0,966151",
+    "tab:criteres-j3 : 0,982287",
+    "tab:criteres-j3 : 0,998406",
+    "tab:criteres-j3 : négative à partir du pas 7",
     "tab:criteres-j3 : 4 sous \\lambda_v",
     "tab:criteres-j3 : 2 sous \\lambda_{\\mathit{IN}}",
     "tab:criteres-j3 : 6 sous les deux ensemble",
@@ -78,6 +82,7 @@ A_REPUBLIER = frozenset((
     "sec:menages-conditions : 0,4487 ; 0,5609",
     "sec:production-conditions : 0,7914 ; 0,9892",
     "sec:menages-conditions : 0,7914 ; 0,9892",
+    "sec:menages-conditions : 0,7658 ; 0,9573",
     "sec:menages-conditions : 1,077 ; 0,664",
     "sec:menages-inflation : environ 1,04 % du revenu disponible du mois",
     "tab:menages-restitution : 0,575",
@@ -99,6 +104,8 @@ A_REPUBLIER = frozenset((
     "sec:banque-conditions : 0,6660",
     "sec:banque_centrale-conditions : 0,503917",
     "sec:banque_centrale-conditions : 2,65 \\cdot 10^{-5} point",
+    "sec:banque_centrale-conditions : 1,80 \\cdot 10^{-6} point",
+    "sec:banque_centrale-conditions : d'au plus 2,3 \\cdot 10^{-11} (à \\lambda_e = 0,4)",
     "sec:banque_centrale-conditions : 4,28 \\cdot 10^{-4}",
     "sec:finances_publiques-depense : à l'un des pas 6 à 10 selon",
     "sec:finances_publiques-conditions : à l'un des pas 6 à 10 selon",
@@ -108,9 +115,22 @@ A_REPUBLIER = frozenset((
     "sec:finances_publiques-conditions : 0,6212",
     "sec:finances_publiques-conditions : -24,0",
     "sec:finances_publiques-conditions : -25,5",
+    "sec:finances_publiques-depense : atteint au plus 0,023, 0,080 et 0,393 à \\theta_{\\mathit{Tr}} = "
+    "0",
+    "sec:finances_publiques-depense : 0,517, 0,575 et 0,912 à \\theta_{\\mathit{Tr}} = 0,1",
+    "sec:finances_publiques-depense : 0,048027",
+    "sec:finances_publiques-depense : 1,000, 1,568, 1,944, 2,130, 2,183 et 2,166 \\cdot 10^{-3} ; "
+    "0,016, 0,030, 0,008, 0,461, 1,180 et 1,970 \\cdot 10^{-3}",
     "sec:finances_publiques-depense : pas 12 et 15 à 20",
     "sec:ecartees : pas 12 et 15 à 20",
     "sec:finances_publiques-depense : +8,026 \\cdot 10^{-6}",
+    "sec:finances_publiques-conditions : 0,991241",
+    "sec:finances_publiques-conditions : 0,972049",
+    "sec:finances_publiques-conditions : 0,891505",
+    "sec:finances_publiques-conditions : 10,25, 14,79 et 44,07 % à n_a = 12",
+    "sec:finances_publiques-conditions : 10,30, 14,81 et 43,92 % à n_a = 52",
+    "sec:finances_publiques-conditions : surestime le moteur de 0,8, 1,4 et 2,6 points",
+    "sec:finances_publiques-conditions : minimum 2,00 et 10,01 %, au tour 15",
     "sec:finances_publiques-conditions : 9,48",
     "sec:finances_publiques-conditions : 13,35",
     "sec:finances_publiques-conditions : 41,44",
@@ -178,3 +198,17 @@ def test_ecart_a_l_arrondi_publie():
     assert len(registre.ecarts(lien, ["x -2.67e-05 au pas 5"], comparer)) == 2
     assert len(registre.ecarts(lien, ["y"], comparer)) == 1
     assert len(registre.ecarts(lien, ["x nan au pas 4"], comparer)) == 1
+
+
+def test_defauts_de_collecte():
+    """Un lien est refusé sans cas unique, vers un test qui ne publie pas ou en échec attendu ; un
+    fichier non collecté n'est pas jugé."""
+    lien = registre.Lien("f", "g", {"pi": 0.02}, "x", ("1",), (("sec:s", ()),))
+    bon = registre.Cas("f", "g", {"pi": 0.02, "n": 1}, True, False)
+    assert registre.defauts_de_collecte([lien], [bon, bon._replace(parametres={"pi": 0.0})]) == []
+    assert registre.defauts_de_collecte([lien], [bon._replace(fichier="h")]) == []
+    for cas, motif in (([bon, bon], "2 cas"), ([bon._replace(fonction="h")], "0 cas"),
+                       ([bon._replace(publie=False)], "publier"),
+                       ([bon._replace(echec_attendu=True)], "échec attendu")):
+        defaut, = registre.defauts_de_collecte([lien], cas)
+        assert motif in defaut

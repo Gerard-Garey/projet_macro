@@ -868,13 +868,14 @@ def test_caisse_retour_apres_moins_cinq_pour_cent_publie_a_52(socle, pi, publier
     n_a = 12, elle est publiée contre la marge mesurée sur le moteur au pas 12,
     M^G_12/G^demandée_12 − 1, qui en donne l'erreur."""
     es = socle.script()
-    lignes = []
+    lignes, statiques = [], {}
     for n_a in (12, 52):
         par = dataclasses.replace(es.Parametres(), pi_cible=pi, n_a=n_a, nu_G=socle.NU_G)
         e = es.etat_stationnaire(par)
         M_G_retour = par.nu_G * (e["PB"] - 0.05 * e["G"])
         vise = e["Gam"] * e["G"]
         servi = bloc_9.plan_de_depense(M_G_retour, vise)
+        statiques[n_a] = M_G_retour / vise - 1
         lignes.append(f"n_a = {n_a} (appel direct de E1, forme statique approchée) : h_ret = "
                       f"{100 * (M_G_retour / vise - 1):.2f} % ; G^plan/G^demandée au retour = "
                       f"{servi / vise:.12f}")
@@ -888,6 +889,8 @@ def test_caisse_retour_apres_moins_cinq_pour_cent_publie_a_52(socle, pi, publier
     lignes.append(f"n_a = 12, moteur : M^G_12/G^demandée_12 − 1 = "
                   f"{100 * (M_G_12 / v['G_vise'] - 1):.2f} % ; G^plan/G^demandée au pas 12 = "
                   f"{v['G_plan'] / v['G_vise']:.12f}")
+    lignes.append(f"forme statique − moteur, n_a = 12 : "
+                  f"{100 * (statiques[12] - (M_G_12 / v['G_vise'] - 1)):.2f} point")
     publier(f"Caisse, retour après 12 tours à −5 %, π̄ = {100 * pi:g} % (n_a = 52 publié par "
             f"appel direct ; {ETIQUETTE} pour n_a = 12 ; sans verdict)", lignes)
 

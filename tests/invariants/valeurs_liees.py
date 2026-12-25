@@ -5,13 +5,17 @@ Une seule liste, lue des deux côtés :
 - **mesure** : la fixture `publier` (`conftest.py`) compare, à la fin de chaque test cité, la valeur
   qu'il a publiée au littéral du registre, à l'arrondi publié (`comparer` d'`outils/
   etat_stationnaire.py`) ; un écart, ou une ligne publiée introuvable, est une erreur du test. À la
-  collecte d'un fichier entier, un lien qui ne désigne pas exactement un cas de test est refusé ;
+  collecte d'un fichier entier, un lien est refusé s'il ne désigne pas exactement un cas de test, si
+  ce test ne demande pas `publier`, ou s'il est marqué en échec attendu, ce qui masquerait l'écart ;
 - **texte** : `tests/unitaires/test_valeurs_liees.py` cherche le littéral hors `\\barre{…}` dans la
   section nommée de la spécification, par les fonctions de lecture de `test_etat_stationnaire.py`.
 
 **Portée** : les seules valeurs qui portent un verdict ou une phrase ; les autres « Mesures
-publiées » sont comparées par `outils/releve_des_mesures.py`. **Exclus** : les résidus d'arrondi,
-qui changent avec le processeur.
+publiées » que cite la spécification sont suivies par le seul relevé, `outils/releve_des_mesures.py`,
+qui ne lit pas le texte. **Exclus** : les résidus d'arrondi,
+qui changent avec le processeur. **Limite déclarée** : une valeur sans phrase est cherchée dans toute
+sa section et une seule occurrence suffit ; une répétition restée périmée ailleurs dans la section
+n'est pas vue.
 
 **Republier** : corriger ici le littéral et dans le texte la valeur, dans un même commit de
 republication (`CLAUDE.md`, « Git et GitHub »).
@@ -54,6 +58,16 @@ def _aux_trois_cibles(fichier, fonction, motif, valeurs, textes, echelle=1.0, **
             for pi, v in zip(CIBLES, valeurs, strict=True)]
 
 
+class Cas(NamedTuple):
+    """Cas de test collecté, tel que le contrôle de collecte le lit."""
+
+    fichier: str
+    fonction: str
+    parametres: dict
+    publie: bool  # demande la fixture `publier`
+    echec_attendu: bool  # porte une marque `xfail`
+
+
 def _seules(*labels):
     return tuple((label, ()) for label in labels)
 
@@ -72,8 +86,19 @@ _CAISSE = "test_caisse_retour_apres_moins_cinq_pour_cent_publie_a_52"
 _E2 = "test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue"
 _E3 = "test_i1_e3_alternance_etendue_apres_une_impulsion_de_depense"
 _E4 = "test_i1_e4_persistance_comptee_depuis_le_pic"
+_ARRIVEE = "test_c_arrivee_independante_de_la_vitesse"
+_PLACEMENT = "test_placement_rate_de_moitie_sur_un_tour"
 _CANAUX = "test_propension_et_canaux_du_budget_a_la_calibration"
 _S = "sec:finances_publiques-conditions"
+
+# Cliquet : croissances de la dépense visée et marges du pas précédent, pas 15 à 20, en 10⁻³.
+_CROISSANCES = ("1,000", "1,568", "1,944", "2,130", "2,183", "2,166")
+_MARGES = ("0,016", "0,030", "0,008", "0,461", "1,180", "1,970")
+
+
+def _suite(valeurs):
+    return ", ".join(valeurs[:-1]) + f" et {valeurs[-1]} \\cdot 10^{{{{-3}}}}"
+
 
 LIENS = (
     # Caisse des entreprises et dépôts par phase (#87)
@@ -93,7 +118,12 @@ LIENS = (
           (0.1, ("4", "22"), "aux pas {0} à {1} pour \\theta_{{\\mathit{{Tr}}}} = 0,1"),
           (0.2, ("3", "23"), "{0} à {1} pour 0,2"), (0.3, ("2", "26"), "{0} à {1} pour 0,3"))
       for pi in CIBLES),
+    *(Lien(_I1, _E2, {"pi": 0.02}, rf"f = {f} : .* sur les pas 0 à 11 = {NOMBRE}", (v,),
+           _seules("tab:criteres-j3"))
+      for f, v in ((r"1\.05", "0,966151"), (r"1\.10", "0,982287"), (r"1\.15", "0,998406"))),
     # Alternance (I1-e3) : verdict de la calibration et variantes de vitesse
+    Lien(_I1, _E3, {"pi": 0.02}, r"calibration : premier terme négatif de b_t au pas (\d+)", ("7",),
+         (("tab:criteres-j3", ("négative à partir du pas {0}",)),)),
     *(Lien(_I1, _E3, {"pi": 0.02}, rf"^\s*{nom} : changements de signe \(a\) 0, \(b\) (\d+) ", (v,),
            (("tab:criteres-j3", (phrase,)),))
       for nom, v, phrase in ((r"λ_v × 2", "4", "{0} sous \\lambda_v"),
@@ -109,6 +139,8 @@ LIENS = (
          ("0,4487", "0,5609"), _seules("sec:production-conditions", "sec:menages-conditions")),
     Lien(_MENAGES, _CANAUX, {}, rf"à long terme, i_D = 3 % : {NOMBRE} \(θ_H = 0,8\) ; {NOMBRE} ",
          ("0,7914", "0,9892"), _seules("sec:production-conditions", "sec:menages-conditions")),
+    Lien(_MENAGES, _CANAUX, {}, rf"à long terme, i_D = 0 : {NOMBRE} \(θ_H = 0,8\) ; {NOMBRE} ",
+         ("0,7658", "0,9573"), _seules("sec:menages-conditions")),
     Lien(_MENAGES, _CANAUX, {}, rf"revenu disponible {NOMBRE} % ; budget {NOMBRE} %",
          ("1,077", "0,664"), _seules("sec:menages-conditions")),
     Lien(_MENAGES, _CANAUX, {}, rf"glissement \+ 1 point, .* réduit de {NOMBRE} % du revenu", ("1,04",),
@@ -164,6 +196,12 @@ LIENS = (
     Lien(_BOUCLE, "test_v5_moyennes_des_pas_660_a_719_dans_les_bandes", {"pi": 0.02},
          rf"π\^e_0 \+ 1 point : .* B8 -{NOMBRE} ;", ("2,65",),
          (("sec:banque_centrale-conditions", ("{0} \\cdot 10^{{-5}} point",)),), 1e5),
+    Lien(_BOUCLE, "test_v5_moyennes_des_pas_660_a_719_dans_les_bandes", {"pi": 0.0},
+         rf"π\^e_0 \+ 1 point : .* B3 {NOMBRE} ;", ("1,80",),
+         (("sec:banque_centrale-conditions", ("{0} \\cdot 10^{{-6}} point",)),), 1e6),
+    Lien(_BOUCLE, _ARRIVEE, {"pi": 0.0}, rf"λ_e = 0\.4, π\^e_0 \+ 1 point : .* W {NOMBRE} ;", ("2,3",),
+         (("sec:banque_centrale-conditions",
+           ("d'au plus {0} \\cdot 10^{{-11}} (à \\lambda_e = 0,4)",)),), 1e11),
     Lien(_BOUCLE, "test_v6_decroissance_des_ecarts_au_controle", {"pi": 0.02},
          rf"π\^e_0 \+ 1 point : .* x4 \(ln p\) {NOMBRE}", ("4,28",),
          (("sec:banque_centrale-conditions", ("{0} \\cdot 10^{{-4}}",)),), 1e4),
@@ -183,13 +221,42 @@ LIENS = (
          rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-24,0",), _seules(_S), 100.0),
     Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.10},
          rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-25,5",), _seules(_S), 100.0),
+    *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
+           rf"part plafonnée maximale {NOMBRE} \(pas 12\)", (v,),
+           (("sec:finances_publiques-depense", (phrase.format(*valeurs),)),))
+      for theta, valeurs, phrase in (
+          (0.0, ("0,023", "0,080", "0,393"),
+           "atteint au plus {}, {} et {} à \\theta_{{{{\\mathit{{{{Tr}}}}}}}} = 0"),
+          (0.1, ("0,517", "0,575", "0,912"), "{}, {} et {} à \\theta_{{{{\\mathit{{{{Tr}}}}}}}} = 0,1"))
+      for pi, v in zip(CIBLES, valeurs)),
     # Cliquet à ν_G = 1
+    Lien(_COMPLET, _CLIQUET, {}, rf"part plafonnée maximale {NOMBRE} au pas 12", ("0,048027",),
+         _seules("sec:finances_publiques-depense")),
+    *(Lien(_COMPLET, _CLIQUET, {},
+           rf"pas actif {t} : croissance de G\^visé {NOMBRE} ; .* − 1 {NOMBRE}$", (croissance, marge),
+           (("sec:finances_publiques-depense", (_suite(_CROISSANCES), _suite(_MARGES))),), 1e3)
+      for t, croissance, marge in zip(range(15, 21), _CROISSANCES, _MARGES, strict=True)),
     Lien(_COMPLET, _CLIQUET, {}, r"actif aux pas \[(\d+), (\d+), 16, 17, 18, 19, (\d+)\]",
          ("12", "15", "20"), (("sec:finances_publiques-depense", ("pas {0} et {1} à {2}",)),
                               ("sec:ecartees", ("pas {0} et {1} à {2}",)))),
     Lien(_COMPLET, _CLIQUET, {}, rf"\(b\) choc : .* minimal {NOMBRE} au pas (\d+)", ("8,026", "16"),
          (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-6}}",)),), (1e6, 1.0)),
-    # Caisse au retour
+    # Placement raté de moitié, caisse au retour
+    *_aux_trois_cibles(_COMPLET, _PLACEMENT, rf"M\^G/M\^G\* = {NOMBRE}$",
+                       ("0,991241", "0,972049", "0,891505"), _seules(_S)),
+    *(Lien(_COMPLET, _CAISSE, {"pi": pi}, motif, (v,), ((_S, (phrase.format(*valeurs),)),))
+      for motif, valeurs, phrase in (
+          (rf"n_a = 12 \(appel direct.* h_ret = {NOMBRE} %", ("10,25", "14,79", "44,07"),
+           "{}, {} et {} % à n_a = 12"),
+          (rf"n_a = 52 \(appel direct.* h_ret = {NOMBRE} %", ("10,30", "14,81", "43,92"),
+           "{}, {} et {} % à n_a = 52"),
+          (rf"forme statique − moteur, n_a = 12 : {NOMBRE} point", ("0,8", "1,4", "2,6"),
+           "surestime le moteur de {}, {} et {} points"))
+      for pi, v in zip(CIBLES, valeurs)),
+    *(Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": pi},
+           rf"−5 % .* taux directeur : .* au plus bas {NOMBRE} % au tour 15", (v,),
+           ((_S, ("minimum 2,00 et 10,01 %, au tour 15",)),))
+      for pi, v in ((0.02, "2,00"), (0.10, "10,01"))),
     *_aux_trois_cibles(_COMPLET, _CAISSE, rf"moteur : .* − 1 = {NOMBRE} %", ("9,48", "13,35", "41,44"),
                        _seules(_S)),
     Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": 0.0},
@@ -248,3 +315,22 @@ def designe(lien, fichier, fonction, parametres):
     """Vrai si le lien désigne ce cas de test."""
     return (lien.fichier, lien.fonction) == (fichier, fonction) and all(
         nom in parametres and parametres[nom] == valeur for nom, valeur in lien.cas.items())
+
+
+def defauts_de_collecte(liens, cas):
+    """Liens des fichiers collectés qui ne désignent pas exactement un cas, ou dont le cas ne demande
+    pas `publier` ou est marqué en échec attendu : liste de textes, vide si tout est en ordre."""
+    fichiers = {c.fichier for c in cas}
+    rendus = []
+    for lien in liens:
+        if lien.fichier not in fichiers:
+            continue
+        nom = f"{lien.fichier}::{lien.fonction} {lien.cas}"
+        designes = [c for c in cas if designe(lien, c.fichier, c.fonction, c.parametres)]
+        if len(designes) != 1:
+            rendus.append(f"{nom} : {len(designes)} cas de test, un attendu")
+        elif not designes[0].publie:
+            rendus.append(f"{nom} : ne demande pas la fixture `publier`")
+        elif designes[0].echec_attendu:
+            rendus.append(f"{nom} : marqué en échec attendu, l'écart serait masqué")
+    return rendus

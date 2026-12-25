@@ -52,12 +52,20 @@ def test_compare_apres_ecriture(releve, tmp_path, capsys):
         entree.write_text(journal(*MESURES).replace(avant, apres), encoding="utf-8")
         assert releve.main([str(entree)], cible) == 1
         assert "- " in capsys.readouterr().out
+    entree.write_text(journal(*MESURES[:2]), encoding="utf-8")
+    assert releve.main([str(entree), "--ecrire"], cible) == 0
+    assert "retiré du relevé : Titre B" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("texte", ["", "3 passed in 1s", journal(), journal("  x = 1"),
-                                   journal("A", "A"), journal(*MESURES, fin="")])
+                                   journal("A", "A"), journal(*MESURES, fin=""),
+                                   journal(*MESURES, fin="1 failed, 3 passed in 1s"),
+                                   journal(*MESURES, fin="=== 3 passed, 1 error in 1s ==="),
+                                   journal(*MESURES, fin="= short test summary info =\nERROR x\n"
+                                                         "3 passed, 2 errors in 1s")])
 def test_journal_illisible(releve, tmp_path, texte):
-    """Journal vide, sans section, sans mesure, sans titre, à titre répété ou tronqué : code 2."""
+    """Journal vide, sans section, sans mesure, sans titre, à titre répété, tronqué ou d'une
+    exécution en échec : code 2."""
     entree = tmp_path / "journal.txt"
     entree.write_text(texte, encoding="utf-8")
     assert releve.main([str(entree), "--ecrire"], tmp_path / "releve.txt") == 2
