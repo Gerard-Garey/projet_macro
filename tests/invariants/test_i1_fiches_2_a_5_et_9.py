@@ -212,7 +212,9 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
     N_suivant : emploi N_t écrit en phase 4 (personnes) ; N^pa : population active d'ouverture du
     pas (personnes) ; rapport sans dimension ; f* est déterminé à chaque π* sur ses propres
     trajectoires ; verdict à π* = 2 % seulement, 0 et 10 % publiés sans verdict. Ligne non
-    probante : test vert qui publie le constat (aucun verdict « tenu »)."""
+    probante à π* = 2 % : le constat est publié, puis le test échoue, le verdict publié « tenu,
+    probant » étant périmé (avis de `macro` du 25/12/2026, #326 ; le critère écrit ne change pas) ;
+    à 0 et 10 %, constat publié, test vert."""
     par_f = dimensionnement_e2[pi]
     f_etoile = _f_etoile(par_f)
     titre = (f"I1-e2, borne N ≤ N^pa sous θ_G × f aux tours 1 à 12, π* = {100 * pi:g} % "
@@ -224,6 +226,9 @@ def test_i1_e2_borne_de_l_emploi_sous_une_depense_accrue(dimensionnement_e2, bor
              "pas 0 à 11) ; renvoi au jalon J4 (#53) à décider par le mainteneur"
              if pi == 0.02 else "publié sans verdict (π* ≠ 2 %) : aucun f n'active la borne aux "
              "pas 0 à 11"), *lignes])
+        if pi == 0.02:
+            pytest.fail("verdict publié « tenu, probant » périmé : ligne non probante ; republier et "
+                        "soumettre au mainteneur le renvoi à #53")
         return
     releve, arret, actifs, _ = par_f[f_etoile]
     tenu = (arret is None and len(releve.pas) == NB_PAS

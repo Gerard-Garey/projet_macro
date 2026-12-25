@@ -116,6 +116,13 @@ def _choc_de_g(facteur):
     return choc
 
 
+def controler_le_choc_de_g(socle, sentier, pas, facteur):
+    """Contrôle d'injection (#326) de G^plan × `facteur` aux tours 1 à 12
+    (`socle.controler_les_plans`)."""
+    socle.controler_les_plans(sentier, [p["variables"] for p in pas],
+                              {"G_plan": _choc_de_g(facteur)})
+
+
 def options_du_banc(socle, banc):
     """Options de `blocs` du banc nommé (`BANCS`)."""
     if banc == X4_X3:
@@ -329,7 +336,8 @@ def test_contre_epreuve_sans_x4(socle, publier):
     """Contre-épreuve d'`audit` (rang 5), publiée sans verdict : le relevé du critère « Branche »
     sur le banc sans X4 (X1, X2, émission aux montants du sentier). Les π* où il sort des seuils
     sont ceux où X4 discrimine sur 720 pas ; mesuré au rang 5 : π* = 10 % seul (dérive des
-    positions sans X4 de 8,6e−12 à 2 %, 3,7e−8 à 10 %)."""
+    positions sans X4 de 8,6e−12 à 2 %, 3,7e−8 à 10 % ; remesurée à la revue de version 1, 1,3e−11
+    et 1,3e−8)."""
     lignes, discrimine = [], []
     for pi in socle.POINTS_PI:
         sentier = socle.sentier(pi)
@@ -385,6 +393,11 @@ def test_nullites_calculees(socle, publier):
 # --------------------------------------------------------------------------
 
 
+# T^cou « loin de zéro » (#326), rapportée à S^G d'ouverture. Mesuré le 25/12/2026 : 4,0e−4 à 4,6e−4
+# sous le choc, au plus 1,3e−16 sans.
+SEUIL_T_COU = 1e-6
+
+
 def _assiette_de_reference(o):
     """Assiette de X4 sous la forme de la consigne : B_H + B_Bk + Res − L^CB (= B − M^G − E^CB
     par l'identité de la banque centrale)."""
@@ -396,14 +409,17 @@ def test_x4_egale_la_forme_de_reference_sous_un_choc(socle, pi, publier):
     """X4, sous G^plan × 0,95 aux tours 1 à 12 (T^cou loin de zéro) : à chaque pas, la ligne 7
     exécutée vaut T_H du sentier + T^cou au bit, T_F du sentier au bit ; T^cou égale la forme de
     référence φ (i_CB − i_ref) (B_H + B_Bk + Res − L^CB)/n_a (maquette de `macro`) à 1e−12 près
-    de max_t |T^cou|."""
+    de max_t |T^cou|. Choc contrôlé (#326) : G^plan lu, et max_t |T^cou|/S^G au-dessus de
+    `SEUIL_T_COU` (sans choc, T^cou est un arrondi)."""
     sentier = socle.sentier(pi)
     initial, releve = derouler(socle, sentier, 120, options_du_banc(socle, X4_X3), ADVERSE[1])
     ouvertures = [initial] + [p["etat"] for p in releve.pas[:-1]]
     r_bar = sentier.par.rbar
     tcou = [p["variables"]["T_cou"] for p in releve.pas]
     echelle = max(abs(x) for x in tcou)
-    assert echelle > 0.0
+    controler_le_choc_de_g(socle, sentier, releve.pas, ADVERSE[1])
+    assert max(abs(x) / idt.echelle_bilan(_positions(o), "etat")
+               for x, o in zip(tcou, ouvertures, strict=True)) >= SEUIL_T_COU
     pire = 0.0
     for t, (o, p) in enumerate(zip(ouvertures, releve.pas)):
         i_ref = (1.0 + r_bar) * (1.0 + o.pi_etoile) - 1.0
@@ -450,7 +466,7 @@ def test_composition_de_x4_et_x3_independante_de_l_ordre(socle):
 
 def test_x4_refusee_sur_un_bloc_9_reel(socle):
     """Refus typé à l'assemblage (P124) : sous un bloc 9 « réel » (ici le bloc d'essai passé
-    dans `reels`, faute de bloc 9 réel en J3-d1), les options de X4 sont refusées
+    dans `reels` : ce banc partiel ne prend pas le bloc 9 réel, `socle.blocs_reels`), les options de X4 sont refusées
     (`OptionSansBlocDEssai`), jamais ignorées."""
     sentier = socle.sentier(0.02)
     bloc_9 = socle.classe_d_essai("finances_publiques", sentier)()
@@ -592,7 +608,8 @@ def test_bornes_d_de_la_fiche_5_en_o2(socle, pi, monkeypatch, publier):
     bornes du bloc 6 inactives (Div_F > 0, I^{vol,plan} > 0 ; constat m4 de l'audit du rang 5).
     Publiés sans verdict (P141 (c)) : min sur les phases 5 à 7 de D_H/D_H d'ouverture du pas,
     D_H en mois de consommation, et les pas de remboursement (ΔL^d < 0), mécanisme de F1 et non
-    borne, comme à la fiche 6 (c) (constat r1 de la revue finale d'`audit`, rang 7)."""
+    borne, comme à la fiche 6 (c) (constat r1 de la revue finale d'`audit`, rang 7). Choc de G^plan
+    contrôlé à chaque pas (#326)."""
     sentier = socle.sentier(pi)
     lignes = []
     for nom, facteur in O2.items():
@@ -602,6 +619,7 @@ def test_bornes_d_de_la_fiche_5_en_o2(socle, pi, monkeypatch, publier):
                                    facteur)
         monkeypatch.setattr(idt, "verifier_caisse", caisse.original)
         assert len(releve.pas) == NB_PAS
+        controler_le_choc_de_g(socle, sentier, releve.pas, facteur)
         assert caisse.minimums["D_H"] >= -EPS
         actives = bornes_actives(releve)
         remboursements = actives.pop("ΔL^d < 0")
@@ -635,6 +653,7 @@ def test_bornes_c_de_la_fiche_6_signe_et_delai(socle, pi, monkeypatch, publier):
     _, choc = derouler(socle, sentier, NB_PAS, options_du_banc(socle, X4_X3), ADVERSE[1])
     monkeypatch.setattr(idt, "verifier_caisse", caisse.original)
     assert len(choc.pas) == NB_PAS
+    controler_le_choc_de_g(socle, sentier, choc.pas, ADVERSE[1])
     i_c = [p["variables"]["I_plan"] for p in controle.pas]
     i_s = [p["variables"]["I_plan"] for p in choc.pas]
     premier = next(t for t, (a, b) in enumerate(zip(i_s, i_c)) if a != b)
@@ -675,7 +694,7 @@ def test_arret_de_x4_seule_en_o2_fait_du_banc(socle, publier):
     du sentier), O2 arrête le noyau sur M^G < 0 en phase 5 (mesuré au rang 5 : sous G^plan ×
     1,05, pas 3 à π* = 0 et 2 %, pas 9 à 10 % ; aucun arrêt sous × 1,01). Fait du banc, non du bloc 5 : X3 referme l'écart des paiements (précédent de
     P95), d'où le banc X4 + X3 des scénarios. Aucune assertion de verdict ; le test vérifie
-    seulement que la mesure a été faite."""
+    seulement que la mesure a été faite, sous le choc annoncé (#326)."""
     lignes = []
     for pi in socle.POINTS_PI:
         sentier = socle.sentier(pi)
@@ -689,6 +708,7 @@ def test_arret_de_x4_seule_en_o2_fait_du_banc(socle, publier):
                 issue = f"aucun arrêt sur {NB_PAS} pas"
             except DefautComptable as defaut:
                 issue = f"arrêt au pas {len(releve.pas)} : {defaut}"
+            controler_le_choc_de_g(socle, sentier, releve.pas, facteur)
             lignes.append(f"π* = {100 * pi:g} %, {nom} : {issue}")
     publier(f"Arrêt du banc X4 seule en O2, fait du banc sans verdict, P141 (a) "
             f"({BANCS[X4_SEULE]})", lignes)

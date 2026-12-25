@@ -530,7 +530,7 @@ def test_boucle_propre_module_inferieur_a_un(publier):
     11 % à 10 %) ; λ_H × 0,5 et × 2 (i_D = 3 %) publiés ; demi-vies publiées. Repères à ν_H = 1,1
     (M34, #62 ; § 5.5 de `docs/blocs/calibration.md`) : 0,96605, 0,96710, 0,96733 ; 0,98354 et
     0,93428 (cinq décimales) ; la fiche 5 publie ceux de ν_H = 1 (0,96612, 0,96706, 0,96727 ;
-    0,98352 et 0,93419) jusqu'au passage de `docwriter`."""
+    0,98352 et 0,93419)."""
     cas = {"i_D = 0, π* = 2 %": (0.0, 0.02, 0.4, 0.96605),
            "i_D = 3 %, π* = 2 %": (0.03, 0.02, 0.4, 0.96710),
            "i_D = 11 %, π* = 10 %": (0.11, 0.10, 0.4, 0.96733),

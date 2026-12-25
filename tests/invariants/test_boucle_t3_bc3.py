@@ -163,7 +163,7 @@ class Serie:
     """Observateur d'essai compact : par pas t, grandeurs de l'état t + 1 et variables du pas."""
 
     ETAT = ("pi_e", "U", "W", "v_e", "r_hat_etoile", "pi_etoile", "Res", "L_CB")
-    PAS = ("p", "P", "i_CB", "i_regle", "y")
+    PAS = ("p", "P", "i_CB", "i_regle", "y", "G_plan")
 
     def __init__(self):
         self.valeurs = {nom: [] for nom in self.ETAT + self.PAS + ("glissement",)}
@@ -237,6 +237,12 @@ def bancs(socle):
                     socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_pi_e0=CHOCS[nom][0])
         rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"] = executer(
             socle, pi, LAMBDA_DE_LA_TABLE, NB_PAS, choc_g=True)
+        # Contrôle d'injection (#326).
+        socle.controler_les_plans(
+            socle.sentier(pi, lambda_e=LAMBDA_DE_LA_TABLE),
+            [{"G_plan": x}
+             for x in rendus[pi, LAMBDA_DE_LA_TABLE, "G^plan × 1,01 aux tours 1 à 12"]["G_plan"]],
+            {"G_plan": _g_plan_accru})
     return rendus
 
 
@@ -669,6 +675,8 @@ def test_x3_emission_selon_e8_a_e11(socle, pi, choc, publier):
     initial = socle.etat_initial(sentier, choc_pi_e0=delta)
     releve = ReleveX3()
     socle.derouler(initial, 36, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, choc_g), releve)
+    socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
+                              {"G_plan": _g_plan_accru if choc_g else lambda t: 1.0})
     nu_g, varsigma = sentier.par.nu_G, sentier.par.varsigma_B
     ouvertures = [initial] + [p["etat"] for p in releve.pas[:-1]]
     pire = 0.0
@@ -751,6 +759,8 @@ def test_x3_un_meme_em_par_pas_pour_19a_bc_et_19a_banque(socle, monkeypatch):
     releve_x3 = ReleveX3()
     socle.derouler(socle.etat_initial(sentier), 36,
                    ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, True), releve_x3)
+    socle.controler_les_plans(sentier, [p["variables"] for p in releve_x3.pas],
+                              {"G_plan": _g_plan_accru})
     assert sorted(appels) == list(range(36))
     varsigma = sentier.par.varsigma_B
     for t, p in enumerate(releve_x3.pas):

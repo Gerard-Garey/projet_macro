@@ -68,14 +68,17 @@ d'essai de la linéarisation, où les positions ont des flux exogènes). **X4
 partielle de J3-d1, jamais dans le banc de P87 ; `composer` assemble X4 et X3
 sans dépendre de l'ordre.
 
-**Tables des blocs 7 et 8 (réserve R1 de `monnaie`, rang 4 de J3-c ; étendue
-par décision du mainteneur à la revue finale de J3-c)** : `ordonnanceur` aligne
-les tables de référence des blocs 7 et 8 sur les paramètres avec lesquels le
-script a construit le sentier (`parametres_du_sentier` ; ϖ_L, ϖ_D, ϑ, a_π, a_I,
-λ_e, θ_CB, π*, r̄), si bien que l'état initial (π*_0 = π̄ du script) égale la
-table à chaque π* ; une table des blocs 7 ou 8 passée par l'appelant n'est
-jamais écrasée : gardée si chacun de ces paramètres égale celui du sentier,
-refusée sinon (`TableHorsDuSentier`). La banque propose la ligne 21 sous la forme exacte de
+**Tables alignées sur le sentier (réserve R1 de `monnaie`, rang 4 de J3-c ;
+étendue aux blocs 7 et 8 à la revue finale de J3-c, au bloc 9 par #132, puis à
+toutes les tables par #327, décision du mainteneur du 25/12/2026)** :
+`ordonnanceur` aligne les tables de référence sur les paramètres avec lesquels
+le script a construit le sentier (`parametres_du_sentier` ; toute entrée du
+résolveur, `scenarios.initial.ENTREES_DES_TABLES`, plus a_π, a_I, λ_e et θ_G),
+si bien que l'état initial est celui de la table exécutée ; une table passée
+par l'appelant n'est jamais écrasée : gardée si chacun de ces paramètres égale
+celui du sentier, refusée sinon (`TableHorsDuSentier`). Les vitesses et les
+gains que le résolveur ne lit pas restent libres dans les tables des blocs 2 à
+6. La banque propose la ligne 21 sous la forme exacte de
 B7, −min(Res^{8b} ; L^CB), par la fonction du bloc 7 (`nations.blocs.banque.refinancement`),
 sur les positions lues au grand livre (le noyau arrête sur une
 poussière de réserves) ; l'État déclare le montant couvert de la ligne 16 si
@@ -606,9 +609,21 @@ if any(set(noms) != {f.name for f in fields(getattr(PARAMETRES_DE_REFERENCE, rad
 
 class TableHorsDuSentier(ValueError):
     """Refus explicite (réserve R1 de `monnaie`, étendue par décision du mainteneur à la revue
-    finale de J3-c) : une table du bloc 7 ou du bloc 8 passée par l'appelant porte un paramètre
-    (ϖ_L, ϖ_D, ϑ ; a_π, a_I, λ_e, θ_CB, π*, r̄) différent de la valeur avec laquelle le script a
-    construit le sentier."""
+    finale de J3-c, puis à toutes les tables, #327) : une table passée par l'appelant porte un
+    paramètre du sentier (`champs_du_sentier`) différent de la valeur avec laquelle le script a
+    construit le sentier ; l'état initial ne serait pas un équilibre de la table exécutée."""
+
+
+def champs_du_sentier() -> dict[str, dict[str, str]]:
+    """Paramètres que la garde compare au sentier : radical → {champ de la table: nom dans
+    `Parametres` du script}. Toutes les entrées du résolveur
+    (`scenarios.initial.ENTREES_DES_TABLES`, cadre compris ; #327), plus, pour les blocs 7 à 9,
+    ceux de `PARAMETRES_DES_TABLES_DU_SENTIER` qu'il ne lit pas (a_π, a_I, λ_e, et θ_G, résolu)."""
+    noms = script().CORRESPONDANCE_DES_ENTREES
+    champs = {radical: dict(table) for radical, table in PARAMETRES_DES_TABLES_DU_SENTIER.items()}
+    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+        champs.setdefault(radical, {})[champ] = noms[entree]
+    return champs
 
 
 def _valeur_de_champ(valeur) -> float:
@@ -650,21 +665,24 @@ def resolu(sentier: Sentier, *, identifiant: str = "A", graine: int = GRAINE) ->
 
 
 def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
-    """Réserve R1 de `monnaie`, étendue aux tables des blocs 7 et 8, puis du bloc 9 (#132) : les
-    tables `parametres`, dont celles des blocs 7 à 9 portent les valeurs avec lesquelles le script
-    a construit le sentier (`sentier.par`, `PARAMETRES_DES_TABLES_DU_SENTIER` ; θ_G résolu par
+    """Réserve R1 de `monnaie`, étendue aux tables des blocs 7 et 8, puis du bloc 9 (#132), puis à
+    toutes (#327) : les tables `parametres`, dont chaque paramètre de `champs_du_sentier` porte la
+    valeur avec laquelle le script a construit le sentier (`sentier.par` ; θ_G résolu par
     `scenarios.etat_initial` aux tables du sentier, `resolu`) ; π* du sentier est la valeur
     initiale de l'état π*_0. Table par table : une table de référence (inchangée) est alignée sur
     le sentier (`varier`, paramètres du script) ; une table de l'appelant est gardée telle quelle,
     et refusée (`TableHorsDuSentier`) si un de ses paramètres diffère de celui du sentier : jamais
-    écrasée en silence. Sans écart, `parametres` est rendu tel quel."""
+    écrasée en silence. Un paramètre hors de `champs_du_sentier` (vitesse, gain) est libre. Sans
+    écart, `parametres` est rendu tel quel."""
     theta_G = resolu(sentier).parametres.finances_publiques.theta_G
     alignees = {}
-    for radical, noms in PARAMETRES_DES_TABLES_DU_SENTIER.items():
+    for radical, noms in champs_du_sentier().items():
         table = getattr(parametres, radical)
         du_sentier = {champ: (theta_G if nom == THETA_G_DU_SENTIER
                               else getattr(sentier.par, nom)) for champ, nom in noms.items()}
         if table == getattr(PARAMETRES_DE_REFERENCE, radical):
+            if radical == "cadre":
+                continue  # n_a du sentier égal à celui du cadre : contrôlé par `tables_du_sentier`
             alignee = varier(table, **du_sentier)
             if alignee != table:
                 alignees[radical] = alignee
@@ -674,15 +692,15 @@ def parametres_du_sentier(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE):
                   if _valeur_de_champ(getattr(table, champ)) != valeur}
         if ecarts:
             raise TableHorsDuSentier(
-                f"table du bloc {radical} de l'appelant hors du sentier, (table, sentier) : "
+                f"table {radical} de l'appelant hors du sentier, (table, sentier) : "
                 + " ; ".join(f"{champ} = {a!r}, {b!r}" for champ, (a, b) in ecarts.items())
                 + " : refusée (R1), jamais alignée en silence")
     return replace(parametres, **alignees) if alignees else parametres
 
 
 def ordonnanceur(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE, **options):
-    """Ordonnanceur du socle partiel d'essai, aux tables de référence par défaut, les tables des
-    blocs 7 et 8 alignées sur le sentier ou refusées (R1, `parametres_du_sentier`)."""
+    """Ordonnanceur du socle partiel d'essai, aux tables de référence par défaut, les tables
+    alignées sur le sentier ou refusées (R1, `parametres_du_sentier`)."""
     return ordo.assembler(PHASES, blocs(sentier, **options),
                           parametres_du_sentier(sentier, parametres), ENTREES_DU_SOCLE)
 
@@ -723,6 +741,24 @@ def derouler(etat: EtatPays, nb_pas: int, o, observateur,
                    else entrees_du_tour(refus_de_credit(etat.t)))
         etat = ordo.executer_pas(etat, entrees, o, observateur)
     return etat
+
+
+# Seuil relatif du contrôle d'injection d'un choc de plan (#213, #326).
+SEUIL_D_INJECTION = 1e-12
+
+
+def controler_les_plans(sentier: Sentier, variables: Sequence[dict],
+                        facteurs: dict[str, Callable[[int], float]]) -> None:
+    """Contrôle d'injection (#213, #326) des chocs de plan (`chocs_des_plans`) : au pas t, chaque
+    plan de `facteurs` lu dans les variables du pas (`variables[t]`, à partir du pas 0) égale celui
+    du sentier × facteur(t). Un choc absent fait échouer l'essai (`AssertionError`), jamais
+    « tenu »."""
+    for t, v in enumerate(variables):
+        for plan, facteur in facteurs.items():
+            lu = v[plan] / sentier.valeur(plan, NOMINAL, t)
+            if not abs(lu / facteur(t) - 1.0) <= SEUIL_D_INJECTION:
+                raise AssertionError(f"choc de {plan} non injecté au pas {t} : facteur lu {lu!r}, "
+                                     f"déclaré {facteur(t)!r}")
 
 
 def valeur_d_ouverture(sentier: Sentier, nom: str, t: int, echelle: float = 1.0) -> float:
