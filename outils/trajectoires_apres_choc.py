@@ -873,7 +873,7 @@ def controle_iii(phi: float, valeur: float, nb_pas_total: list) -> tuple[bool, s
     socle, sc = m.socle, m.sc
     sentier = socle.sentier(PI)
     tables = socle.parametres_du_sentier(sentier) if phi == 1.0 else sc._sous_phi_nul(socle, sentier)
-    c, s, _, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables)
+    c, s, _, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables, () if phi == 1.0 else ("phi",))
     nb_pas_total.append((f"contrôle (iii) : banc de P_36, φ = {phi:g}", 8.0, len(c.pas) + len(s.pas)))
     if arret is not None:
         return False, f"banc : {arret}"
