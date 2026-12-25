@@ -105,7 +105,7 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | avant les leviers du J4 (M41) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai |
 | #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | en tête du J4 ; J4 (M49) | ADR d'`architect` ; ↔ #222 |
-| #333 | Marge de caisse des ménages sous choc ; propension totale | J4, avant les leviers | `macro` |
+| #333 | Marge de caisse sous choc ; propension totale | J4 | `macro` |
 | #325, #332 | Défauts mineurs différés, première et seconde séance | au fil de l'eau (M52) ; points datés dans chaque issue | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
