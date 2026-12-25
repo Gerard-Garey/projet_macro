@@ -602,9 +602,10 @@ class BanqueCentrale(_PseudoBloc):
         lecteur = self._lecteur(vue, "8a")
         i_cb = lecteur.pas("1", "i_CB")
         reserves = lecteur.position("Res")
-        # Écart déclaré à la spécification (lignes 12 et 13 de tab:matrice-flux,
-        # l. 365-366 et 506 ; refinancement et découvert, l. 502 et 2145 ; résultat
-        # de la banque, l. 2125), où la base est la position d'ouverture : ici, la
+        # Écart déclaré à la spécification (lignes 12 et 13 de tab:matrice-flux ;
+        # résultat de la banque centrale et découvert, sec:cadre-caisse ;
+        # refinancement, sec:banque-refinancement ; résultat de la banque,
+        # sec:banque-resultat), où la base est la position d'ouverture : ici, la
         # ligne 12 porte sur Res après la phase 7 (de signe quelconque) et la
         # ligne 13 sur L^CB augmenté du découvert de la phase 7. Motif : sous
         # Res_t·L^CB_t = 0 (B7), l'une des deux bases d'ouverture est nulle à

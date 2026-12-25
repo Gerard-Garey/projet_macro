@@ -75,8 +75,10 @@ def test_jugement(ep):
     ecarts, alertes = ep.juger("forme_arithmetique_131", A, brute, 0)
     assert not ecarts and "non jugée" in alertes[0]
     assert ep.juger("forme_arithmetique_131", A, brute, 2)[0]
-    assert ep.juger("mesures_publiees_241_252", None, "", 0) == ([], [])
-    assert ep.juger("mesures_publiees_241_252", None, "", 1)[0]
+    # Aucune empreinte publiée : le code seul est jugé.
+    for nom in ("mesures_publiees_241_252", "sondes_publiees"):
+        assert ep.juger(nom, None, "", 0) == ([], [])
+        assert ep.juger(nom, None, "", 1)[0] and ep.juger(nom, None, "", 2)[0]
     with pytest.raises(ep.NonConcluant):
         ep.juger("mesures_longues", A, "sortie coupée\n", 0)
 

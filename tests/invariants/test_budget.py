@@ -27,7 +27,10 @@
   ni le noyau, ni le registre, ni les blocs d'essai, ni l'observateur (nul) ;
   coût du chronomètre publié, non soustrait ; socle partiel d'essai, π* = 2 %,
   n_a = 12, ν_G = 1,15, 720 pas sans choc ; part = min sur 5 répétitions de
-  (Σ durées / 720), en ms par pas mensuel ; critère 0,48 ms, alerte non
+  (Σ durées / 720), en ms par pas mensuel ; critère 0,48 ms, arrondi par excès de
+  (52/12 − 0,5)/8 = 0,4792 : huit parts à 0,48 et le noyau à 0,5 font 4,34 ms,
+  au-dessus du budget de 4,333 ms, et le coût propre de l'ordonnanceur n'a pas de
+  part ; le budget du socle complet ci-dessus fait foi ; alerte non
   bloquante 0,2760 ms = (52/12/1,60 − 0,5)/8, verdict sur la plateforme de
   référence seulement ; projection cumulée publiée sans seuil : coût du noyau
   seul + Σ des parts mesurées + (8 − k) × 0,276, à comparer à 2,708 ms.

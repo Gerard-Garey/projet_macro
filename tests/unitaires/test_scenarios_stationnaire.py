@@ -29,7 +29,13 @@ POINTS_PI = (0.0, 0.02, 0.10)
 
 # Liste fermée des conditions d'existence, dans l'ordre du script (ADR 0015, point 8.1).
 CONDITIONS_ATTENDUES = ("D1", "D2", "existence_dividende_banque", "Div_F", "theta_G", "marge_plafond_E1",
-                        "B", "B_Bk", "B_CB", "B_H")
+                        "B", "B_Bk", "B_CB", "B_H", "marge_plafond_H5", "I_vol", "K", "caisse_phase_4",
+                        "marge_plafond_E6", "caisse_phase_6")
+# Conditions ajoutées par #226, que la spécification n'écrit pas encore : les tests liés au texte
+# sont en échec attendu strict jusqu'au commit `docs:` qui les y écrit.
+EN_ATTENTE_DU_TEXTE = pytest.mark.xfail(
+    strict=True, raises=AssertionError,
+    reason="#226 : six conditions d'existence à écrire dans la spécification")
 # Notation de chaque condition d'existence dans le paragraphe « État initial du moteur » de
 # `sec:calibration` : fragment TeX qui l'identifie dans la liste du résolveur (#175).
 NOTATION_DES_CONDITIONS = {
@@ -38,6 +44,9 @@ NOTATION_DES_CONDITIONS = {
     "Div_F": r"\mathit{Div}_F \ge 0", "theta_G": r"\theta_G > 0",
     "marge_plafond_E1": "marge du plafond de E1", "B": r"$B \ge 0$",
     "B_Bk": r"B_{\mathit{Bk}} \ge 0", "B_CB": r"B_{\mathit{CB}} \ge 0", "B_H": "B_H = 0",
+    "marge_plafond_H5": r"$C \le D_H$", "I_vol": r"$I^{\mathrm{vol}} > 0$", "K": r"$K > 0$",
+    "caisse_phase_4": r"$D_F + \Delta L - \mathit{WB} \ge 0$", "marge_plafond_E6": "marge du plafond de E6",
+    "caisse_phase_6": "caisse du Trésor en fin de phase 6",
 }
 # Forme TeX de chaque condition d'existence dans la section que cite `CONDITIONS_D_EXISTENCE`
 # (#181) : expression rationnelle cherchée dans le texte de la section, de son `\label{sec:…}`
@@ -51,14 +60,22 @@ FORME_DANS_LA_SECTION = {
     "B_Bk": r"(?<!\\Delta )B_\{\\mathit\{Bk\}(?:,0|,t|,t\+1)?\} \\ge 0",
     "B_CB": r"(?<!\\Delta )B_\{\\mathit\{CB\}(?:,0|,t|,t\+1)?\} \\ge 0",
     "B_H": r"(?<!\\Delta )B_(?:H|\{H,0\})(?: = [^$]*?)? = 0(?![\d{])",
+    "marge_plafond_H5": r"C \\le D_H",
+    "I_vol": r"I\^\{\\mathrm\{vol\}\} > 0",
+    "K": r"(?<![\w}])K > 0",
+    "caisse_phase_4": r"D_F \+ \\Delta L - \\mathit\{WB\} \\ge 0",
+    "caisse_phase_6": (r"M\^G \+ T_H \+ T_F - i_\{\\mathit\{CB\}\} B/n_a - G - \\mathit\{Tr\} "
+                       r"\\ge 0"),
 }
 # Conditions écrites en mots ou en montants dans leur section, sans forme TeX courte et stable :
 # D1 (« Son coefficient doit être strictement positif », puis la définition de D1), l'existence
 # du dividende de la banque (inégalité en montants sous « Condition d'existence ») et la marge du
-# plafond de E1 (« marge du plafond de E1 non strictement positive »).
-CONDITIONS_EN_MOTS = ("D1", "existence_dividende_banque", "marge_plafond_E1")
+# plafond de E1 (« marge du plafond de E1 non strictement positive ») ; de même celle de E6.
+CONDITIONS_EN_MOTS = ("D1", "existence_dividende_banque", "marge_plafond_E1", "marge_plafond_E6")
 # Identifiants dont le message `HorsDomaine` du script cite une section (#175).
-MESSAGES_AVEC_SECTION = ("existence_dividende_banque", "theta_G", "marge_plafond_E1", "B", "B_Bk", "B_CB")
+MESSAGES_AVEC_SECTION = ("existence_dividende_banque", "theta_G", "marge_plafond_E1", "B", "B_Bk", "B_CB",
+                         "marge_plafond_H5", "I_vol", "K", "caisse_phase_4", "marge_plafond_E6",
+                         "caisse_phase_6")
 
 
 def groupes_de_conditions_du_paragraphe():
@@ -225,11 +242,12 @@ def test_liste_fermee_des_conditions_et_sections_de_la_specification():
     assert {c[2] for c in resolveur.CONDITIONS_D_EXISTENCE} <= labels
 
 
+@EN_ATTENTE_DU_TEXTE
 def test_sections_des_conditions_citees_par_la_specification():
     """Lien code ↔ spécification (#175) : le paragraphe « État initial du moteur » nomme chaque
     condition une fois, dans l'ordre de `CONDITIONS_D_EXISTENCE` ; un groupe qui cite une section
     la cite seule, et c'est celle de chacune de ses conditions dans le code. Chaque groupe a son
-    renvoi : les dix conditions sont comparées (#181)."""
+    renvoi : les seize conditions sont comparées (#181)."""
     groupes = groupes_de_conditions_du_paragraphe()
     assert tuple(i for ids, _ in groupes for i in ids) == CONDITIONS_ATTENDUES
     sections = {identifiant: section for identifiant, _, section in resolveur.CONDITIONS_D_EXISTENCE}
@@ -239,19 +257,25 @@ def test_sections_des_conditions_citees_par_la_specification():
         for identifiant in identifiants:
             assert sections[identifiant] == renvois[0], identifiant
             comparees += 1
-    assert comparees == len(resolveur.CONDITIONS_D_EXISTENCE) == 10
+    assert comparees == len(resolveur.CONDITIONS_D_EXISTENCE) == 16
 
 
-def test_la_section_citee_ecrit_la_condition():
-    """Lien code ↔ spécification (#181) : la section que cite `CONDITIONS_D_EXISTENCE` pour une
-    condition écrit sa forme TeX (`FORME_DANS_LA_SECTION`) ; les conditions sans forme courte
-    (`CONDITIONS_EN_MOTS`) sont nommées, pour qu'une condition nouvelle soit classée."""
+def test_toute_condition_est_classee_en_forme_ou_en_mots():
+    """Les conditions sans forme TeX courte (`CONDITIONS_EN_MOTS`) sont nommées, pour qu'une
+    condition nouvelle soit classée."""
     assert set(FORME_DANS_LA_SECTION) | set(CONDITIONS_EN_MOTS) == set(CONDITIONS_ATTENDUES)
     assert not set(FORME_DANS_LA_SECTION) & set(CONDITIONS_EN_MOTS)
-    absentes = [(identifiant, section) for identifiant, _, section in resolveur.CONDITIONS_D_EXISTENCE
-                if identifiant in FORME_DANS_LA_SECTION
-                and not re.search(FORME_DANS_LA_SECTION[identifiant], texte_de_section(section))]
-    assert absentes == []
+
+
+@pytest.mark.parametrize("identifiant", [
+    pytest.param(i, marks=EN_ATTENTE_DU_TEXTE)
+    if i in ("marge_plafond_H5", "I_vol", "K", "caisse_phase_6") else i
+    for i in FORME_DANS_LA_SECTION])
+def test_la_section_citee_ecrit_la_condition(identifiant):
+    """Lien code ↔ spécification (#181) : la section que cite `CONDITIONS_D_EXISTENCE` pour une
+    condition écrit sa forme TeX (`FORME_DANS_LA_SECTION`)."""
+    [section] = [s for i, _, s in resolveur.CONDITIONS_D_EXISTENCE if i == identifiant]
+    assert re.search(FORME_DANS_LA_SECTION[identifiant], texte_de_section(section)), section
 
 
 def sections_de_conditions_qui_ecrivent(identifiant):
@@ -306,7 +330,8 @@ def test_encaisse_sous_la_forme_rd_de_e8_aux_deux_signes_de_i_cb(stationnaire, r
 def test_releve_dans_l_ordre_de_la_liste_sans_ecart(stationnaire):
     etat = etat_initial(entrees(stationnaire))
     toutes = etat._replace(D1=-1.0, D2=0.0, existence_Bk_montant=-1.0, Div_F=-5e-324, theta_G=0.0,
-                     marge_E1_montant=0.0, B=-1.0, B_Bk=-1.0, B_CB=-1.0, B_H=1.0)
+                     marge_E1_montant=0.0, B=-1.0, B_Bk=-1.0, B_CB=-1.0, B_H=1.0,
+                     C=1e9, I_vol=0.0, K=0.0, WB=1e9, G=1e9, Tr=1.0)
     releve = resolveur.relever_conditions(toutes)
     assert tuple(c.identifiant for c in releve) == CONDITIONS_ATTENDUES
     assert releve[3].valeur == -5e-324
@@ -317,6 +342,37 @@ def test_releve_dans_l_ordre_de_la_liste_sans_ecart(stationnaire):
     # Bornes larges et strictes : Div_F = 0 et existence = 0 admis ; θ_G = 0 et marge = 0 refusés.
     bornes = resolveur.relever_conditions(etat._replace(Div_F=0.0, existence_Bk_montant=0.0))
     assert bornes == ()
+
+
+def test_bornes_larges_et_strictes_des_six_conditions_de_226(stationnaire):
+    """#226 : C = D_H, D_F + ΔL = WB, Tr égal au plafond de E6 (à T_F = 1) et caisse nulle en fin
+    de phase 6 (T_F = 0, sans transferts) sont admis (inégalités larges : à l'égalité, le minimum
+    rend encore la valeur visée) ; I^vol = 0 et K = 0 sont refusés (strictes) ; un NaN est refusé
+    partout. Sans transferts, une marge de E6 négative n'est pas relevée si T_F la couvre."""
+    etat = etat_initial(entrees(stationnaire))
+    assert (etat.T_F, etat.Tr) == (0.0, 0.0)
+    avec_T_F = etat._replace(T_F=1.0)
+    disponible = etat.M_G + etat.T_H - etat.interets
+    egalites = {"marge_plafond_H5": (etat, "C", etat.D_H),
+                "caisse_phase_4": (etat, "WB", etat.D_F + etat.dL),
+                "marge_plafond_E6": (avec_T_F, "Tr", disponible - etat.G),
+                "caisse_phase_6": (etat, "G", disponible)}
+    for identifiant, (depart, champ, valeur) in egalites.items():
+        assert resolveur.relever_conditions(depart._replace(**{champ: valeur})) == ()
+        depassee = depart._replace(**{champ: valeur * (1 + 1e-12)})
+        [violee] = resolveur.relever_conditions(depassee)
+        assert violee.identifiant == identifiant and violee.valeur < 0.0
+        violees = resolveur.relever_conditions(depart._replace(**{champ: math.nan}))
+        assert identifiant in {c.identifiant for c in violees}
+    marge_negative = avec_T_F._replace(G=disponible + 0.5)
+    assert resolveur.relever_conditions(marge_negative) == ()
+    assert [c.identifiant for c in resolveur.relever_conditions(marge_negative._replace(Tr=0.1))] == [
+        "marge_plafond_E6"]
+    for champ in ("I_vol", "K"):
+        assert resolveur.relever_conditions(etat._replace(**{champ: 5e-324})) == ()
+        for valeur in (0.0, -1.0, math.nan):
+            [violee] = resolveur.relever_conditions(etat._replace(**{champ: valeur}))
+            assert violee.identifiant == champ
 
 
 def entrees_au_pole(nu_H, nu_G):

@@ -194,7 +194,7 @@ def prix_fige(outil, branche_prix_fige):
 
 
 def test_valeur_propre_decouplee_de_l_emploi_presente(prix_fige):
-    """1 − λ_N/n_a = 0,70833 en régime de baisse, à 1e−8 (spécification, l. 1586 et 1588)."""
+    """1 − λ_N/n_a = 0,70833 en régime de baisse, à 1e−8 (spécification, `sec:travail-conditions`)."""
     assert abs(prix_fige.lambda_N_connu - (1.0 - 3.5 / 12.0)) <= 1e-15
     assert prix_fige.regimes["baisse"].ecart_lambda_N <= 1e-8
     assert prix_fige.regimes["hausse"].ecart_lambda_N > 1e-3

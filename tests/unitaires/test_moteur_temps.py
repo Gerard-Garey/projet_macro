@@ -247,8 +247,10 @@ def test_conversions_seules_a_diviser_par_n_a_dans_le_moteur():
     """Aucune division ni puissance par `PAS_PAR_AN` ou `pas_par_an` hors des deux conversions.
 
     Contrôle textuel restreint à `src/nations/moteur/` (celui de tout `src/`
-    relève de #98) : toute opération `/`, `//` ou `**` dont un opérande
-    nomme n_a, hors de `par_pas` et `facteur_par_pas`, est un écart.
+    relève de #98) : toute opération `/`, `//` ou `**` dont l'opérande droit
+    nomme n_a (`PAS_PAR_AN`, `pas_par_an` ou `N_A`), hors de `par_pas` et
+    `facteur_par_pas`, est un écart. L'opérande gauche et l'alias `_N_A` ne
+    sont pas lus ici : `tests/invariants/test_conversion_unique.py` les couvre.
     """
     def nomme_n_a(noeud):
         # Un indice (`registre[PAS_PAR_AN.valeur]`) n'est pas un diviseur.

@@ -2,7 +2,7 @@
 
 Contrat : ADR 0012, B1 à B5, C1 à C3, E1 ; ADR 0009 (tests (1) à (4)) ;
 ADR 0011 (sous-phase 8 (b)) ; critères de #97 et leurs compléments du rang 1b
-(C97-1, C97-2, C97-4). Aucun bloc réel n'existe : des **blocs d'essai**
+(C97-1, C97-2, C97-4). Aucun bloc réel n'intervient : des **blocs d'essai**
 minimaux, définis ici, siègent sous les huit radicaux, proposent toutes les
 lignes à proposant du catalogue avec des montants tirés d'avance à graine
 explicite, et écrivent quelques variables du pas pour exercer les lectures.
@@ -1610,8 +1610,8 @@ def test_levier_lu_par_un_bloc_du_premier_groupe_refuse():
 def schema_avec_variables_de_bloc(monkeypatch):
     """Schéma d'essai : deux variables de bloc, l'une écrite en phase 1, l'autre en phase 9.
 
-    Aucun bloc n'a de variable d'état au J2 (ADR 0012, C1 ; G1 ouverte) : le
-    test étend le schéma le temps du test, sans toucher `etat/`.
+    Elles s'ajoutent aux variables des blocs réels (ADR 0012, C1) : le test
+    étend le schéma le temps du test, sans toucher `etat/`.
     """
     base = etat_initial()
     ajout = (

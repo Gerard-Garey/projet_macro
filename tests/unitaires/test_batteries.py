@@ -8,7 +8,12 @@ comparée aux autres ; chaque batterie doit aussi être exécutée en entier par
 CI, en une étape ou en étapes dont les sélections se complètent (#312).
 """
 
+import json
+import os
 import re
+import shutil
+import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -137,6 +142,59 @@ def test_etapes_des_batteries_sans_condition():
     for etape in etapes:
         conditions = re.findall(r"^\s*((?:if|continue-on-error):.*)$", etape, re.M)
         assert set(conditions) <= {"if: ${{ !cancelled() }}"}, etape
+
+
+def script_de_l_etape(nom):
+    """Commande `run: |` de l'étape `nom` de la CI, telle que l'exécuteur la reçoit."""
+    texte = CI.read_text(encoding="utf-8")
+    (etape,) = [e for e in re.split(r"^      - ", texte, flags=re.M) if e.startswith(f"name: {nom}\n")]
+    return textwrap.dedent(re.search(r"^        run: \|\n((?:(?: {10}.*)?\n)+)", etape, re.M).group(1))
+
+
+def executer_l_etape(nom, dossier, **environnement):
+    """Exécution de l'étape dans `dossier`, sous le shell de GitHub Actions (`bash -e`)."""
+    return subprocess.run([shutil.which("bash"), "-e", "-c", script_de_l_etape(nom)], cwd=dossier, check=False,
+                          capture_output=True, encoding="utf-8", env=os.environ | environnement)
+
+
+@pytest.mark.parametrize("code, attendu, annonce", [
+    (0, 0, None), (3, 0, "::warning"), (1, 1, "::error"), (2, 2, "::error"), (101, 101, "::error")])
+def test_ecart_d_empreintes_met_le_travail_au_rouge(tmp_path, code, attendu, annonce):
+    """#329 : le travail des empreintes échoue sur un écart (1), un arrêt ou un refus (2) et tout code
+    inattendu ; le code 3 reste une alerte."""
+    faux_uv = tmp_path / "uv"
+    faux_uv.write_text(f"#!/bin/sh\nexit {code}\n", encoding="utf-8")
+    faux_uv.chmod(0o755)
+    rendu = executer_l_etape("Empreintes comparées à la référence publiée", tmp_path,
+                             PATH=f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    assert rendu.returncode == attendu, rendu
+    assert re.findall(r"^::\w+", rendu.stdout, re.M) == ([annonce] if annonce else [])
+
+
+def test_travail_des_empreintes_non_requis():
+    """#329 : le travail des empreintes n'est pas un contrôle requis du ruleset, et aucun
+    `continue-on-error` ne masque son échec."""
+    regles = json.loads((RACINE / ".github" / "ruleset-main.json").read_text(encoding="utf-8"))
+    requis = {c["context"] for r in regles["rules"] if r["type"] == "required_status_checks"
+              for c in r["parameters"]["required_status_checks"]}
+    textes = travaux(CI.read_text(encoding="utf-8"))
+    noms = {cle: re.search(r"^    name: (.+)$", texte, re.M).group(1) for cle, texte in textes.items()}
+    assert requis and requis <= set(noms.values())
+    assert noms["empreintes"] not in requis and "continue-on-error" not in textes["empreintes"]
+
+
+def test_controle_des_fichiers_sensibles_echoue_si_git_echoue(tmp_path):
+    """#331 : hors d'un dépôt, l'étape échoue au lieu de conclure « aucun fichier sensible » ; dans un
+    dépôt, elle passe sans fichier sensible et échoue avec un."""
+    nom = "Aucun fichier sensible versionné"
+    isole = {"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)}
+    rendu = executer_l_etape(nom, tmp_path, **isole)
+    assert rendu.returncode != 0 and nom not in rendu.stdout
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    for fichier, attendu in (("lisible.txt", 0), (".env", 1)):
+        (tmp_path / fichier).write_text("x", encoding="utf-8")
+        subprocess.run(["git", "add", "-f", fichier], cwd=tmp_path, check=True)
+        assert executer_l_etape(nom, tmp_path, **isole).returncode == attendu, fichier
 
 
 def test_image_et_environnement_epingles_dans_les_workflows():

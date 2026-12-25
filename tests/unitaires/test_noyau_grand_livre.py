@@ -3,9 +3,9 @@
 Contrat : ADR 0012 (A2 à A8, points 8 et 9 décidés le 07/10/2026) ; critères
 du rang 1b de #95 et leur complément du point 8. Chaque test énonce une
 propriété (signe, identité, refus, égalité bit à bit), jamais une valeur à
-reproduire. Le schéma d'état (#96) et les paramètres typés (#97) n'existent
-pas encore : l'état d'ouverture et les tolérances sont des doubles minimaux,
-et les flux sont tirés par un générateur à graine explicite.
+reproduire. Le grand livre est éprouvé seul : ni le schéma d'état (#96) ni
+les paramètres typés (#97) n'interviennent, l'état d'ouverture et les
+tolérances sont des doubles minimaux, et les flux sont tirés par un générateur à graine explicite.
 """
 
 import ast
@@ -981,12 +981,6 @@ def test_banque_et_banque_centrale_exclues_de_la_lecture_nette():
 # --------------------------------------------------------------------------
 # Critère 13 : montant couvert de la ligne 16
 # --------------------------------------------------------------------------
-
-
-def jusqu_a_8b(e):
-    gl = ouvrir_pas(e, CADRE)
-    jusqu_a(gl, "8b", plan_nul() | {"16": None})
-    return gl
 
 
 def test_montant_couvert_refuse_hors_du_domaine():
@@ -2190,9 +2184,10 @@ def test_flux_bruts_des_portes_d_une_ligne_proposee(monkeypatch):
 def test_flux_bruts_des_portes_d_une_contrepartie(monkeypatch):
     """Porte d'une contrepartie de règlement (17, 20, 22) : Σ |c·x| des mouvements sur ses
     moyens de paiement depuis l'ouverture du pas, jusqu'à la clôture contrôlée (phase 6, puis
-    8 (c), sans mouvement nouveau)."""
+    8 (c), sans mouvement nouveau), plus la valeur absolue de leurs positions d'ouverture (#328) :
+    D_H = 600 et D_F = 400, Res = 50, M^G = 150."""
     releves = flux_releves(monkeypatch)
-    attendus = {"17": 5.0 + 2.75, "20": 4.75, "22": 4.75}
+    attendus = {"17": 5.0 + 2.75 + 600.0 + 400.0, "20": 4.75 + 50.0, "22": 4.75 + 150.0}
     for phase in ("6", "8c"):
         for ligne, f in attendus.items():
             objet = (None, ligne, None)
@@ -2226,7 +2221,7 @@ def test_contrepartie_au_detenteur_de_plus_petit_s(monkeypatch):
     (S^H < S^Bk). Par appel direct, S_ℓ = S^H dès que ΔD_H est non nul, min(S^F, S^Bk) sinon ;
     dans le grand livre, la somme de ligne et les deux portes de 17 sont contrôlées à S^H, et
     une erreur de 2 ε (S^H + F) sur sa porte ΔM l'arrête, F étant les mouvements de D_H et D_F
-    depuis l'ouverture."""
+    depuis l'ouverture, plus leurs positions d'ouverture sur les portes seules (#328)."""
     echelles = {"menages": 1e-3, "entreprises": 50.0, "banque": 40.0, "banque_centrale": 30.0,
                 "etat": 20.0}
     termes = [(t.secteur_plus, t.secteur_moins) for t in cat.LIGNE["17"].termes]
@@ -2252,12 +2247,87 @@ def test_contrepartie_au_detenteur_de_plus_petit_s(monkeypatch):
     assert {r for r, _, _ in du_6} == {idt.SOMME_LIGNE.nom, idt.VARIATION_MONNAIE.nom,
                                        idt.VARIATION_MONNAIE_CENTRALE.nom}
     assert all(s == gl.echelle("menages") for _, s, _ in du_6)
-    assert all(f == 0.75 for _, _, f in du_6)
+    f_porte = 0.75 + 1.0 + OUVERTURE["D_F"]
+    assert {r: f for r, _, f in du_6} == {idt.SOMME_LIGNE.nom: 0.75,
+                                          idt.VARIATION_MONNAIE.nom: f_porte,
+                                          idt.VARIATION_MONNAIE_CENTRALE.nom: f_porte}
     # Erreur injectée sur la porte ΔM de 17, par appel direct de la fonction de tolérance.
-    f = 0.75
+    f = f_porte
     s_h = gl.echelle("menages")
     assert not idt.dans_la_tolerance(2 * EPS * (s_h + f), s_h, EPS, lambda o: f, (None, "17", None))
     assert idt.dans_la_tolerance(0.5 * EPS * (s_h + f), s_h, EPS, lambda o: f, (None, "17", None))
+
+
+def test_arrondi_des_depots_des_entreprises_n_arrete_pas_la_ligne_17(monkeypatch):
+    """#328, critère 1 (écrit avant l'essai) : D_H = 1e−5, D_F = 2, salaires 1e−5 : le pas se
+    clôt. Le résidu exact de la porte ΔM de la ligne 17 est nul ; son arrondi, à l'échelle de
+    D_F, dépasse ε fois S^H augmentée des seuls mouvements (ancienne tolérance), que le relevé
+    constate : l'essai n'est pas vide."""
+    portes = []
+    origine = idt.verifier_identites
+
+    def espion(regle, residus, echelles, objets, epsilon, flux_bruts, *, t, phase):
+        if regle is idt.VARIATION_MONNAIE and phase == "4":
+            portes.extend((r, s) for r, s, o in zip(residus, echelles, objets, strict=True)
+                          if o[1] == "17")
+        return origine(regle, residus, echelles, objets, epsilon, flux_bruts, t=t, phase=phase)
+    monkeypatch.setattr(idt, "verifier_identites", espion)
+    plan = plan_nul()
+    plan["5"] = flux("5", 1e-5)
+    _, cloture = derouler(ouvrir_pas(etat(D_H=1e-5, D_F=2.0, B_H=0.0, L_CB=0.0), CADRE), plan)
+    assert cloture.variables["D_H"] == 2e-5
+    [(residu, s)] = portes
+    assert abs(residu) > EPS * (s + 2 * 1e-5)
+
+
+@pytest.mark.parametrize("ordre", range(-12, -2))
+def test_aucun_arret_sur_arrondi_a_la_ligne_17_a_bilan_des_menages_minuscule(ordre):
+    """#328 : D_H et le flux de l'ordre de 10^k fois D_F, k de −12 à −3, lignes 5 (salaires) et 1
+    (consommation) tour à tour : aucun arrêt (100 tirages par ordre, graine fixe)."""
+    rng = np.random.default_rng(328 - ordre)
+    for j in range(100):
+        w = 10.0 ** ordre * rng.uniform(1.0, 2.0)
+        e = etat(D_H=float(w * rng.uniform(0.5, 1.0)), D_F=float(rng.uniform(1.0, 2.0)), B_H=0.0,
+                 L_CB=0.0)
+        plan = plan_nul()
+        plan["51"[j % 2]] = flux("51"[j % 2], w * rng.uniform(0.1, 0.5))
+        derouler(ouvrir_pas(e, CADRE), plan)
+
+
+def test_mouvement_de_d_f_non_route_arrete_a_la_ligne_17(monkeypatch):
+    """#328, critère 2 (écrit avant l'essai) : à D_H = 1 et D_F = 2, un mouvement de D_F non
+    routé de 1e−11 u.m. (variation d'instrument fautive de la ligne 5) arrête sur la porte ΔM de
+    la ligne 17 : les stocks d'ouverture ajoutés à F ne masquent pas l'erreur."""
+    salaires = 1e-5
+    origine = cat.LIGNE["5"]
+    terme = dataclasses.replace(
+        origine.termes[0],
+        variations=origine.termes[0].variations + (("D_F", 1e-11 / salaires),))
+    faussee = dataclasses.replace(origine, termes=(terme,))
+    monkeypatch.setitem(gl_module.LIGNES_DE_LA_PHASE, "4", tuple(
+        faussee if l.identifiant == "5" else l for l in cat.LIGNES_DE_LA_PHASE["4"]))
+    plan = plan_nul()
+    plan["5"] = flux("5", salaires)
+    with pytest.raises(DefautComptable) as erreur:
+        derouler(ouvrir_pas(etat(D_H=1.0, D_F=2.0, B_H=0.0, L_CB=0.0), CADRE), plan)
+    assert (erreur.value.regle, erreur.value.ligne, erreur.value.phase) == (
+        idt.VARIATION_MONNAIE.nom, "17", "4")
+
+
+def test_defaut_de_caisse_nomme_l_ouverture_ou_la_fin_de_phase():
+    """Le message d'un moyen de paiement négatif dit « à l'ouverture du pas » en phase 0 (état
+    chargé) et « en fin de phase » à une clôture. Après l'arrêt, toute écriture est refusée ; les
+    lectures répondent, la position portant les lignes de la phase arrêtée."""
+    with pytest.raises(DefautComptable, match="négatif à l'ouverture du pas"):
+        ouvrir_pas(etat(D_H=-1.0), CADRE)
+    gl = ouvrir_pas(etat(D_H=1.0), CADRE)
+    plan = plan_nul()
+    plan["1"] = flux("1", 5.0)
+    with pytest.raises(DefautComptable, match="négatif en fin de phase"):
+        derouler(gl, plan)
+    with pytest.raises(RefusDeProposition, match="aucune écriture admise"):
+        gl.clore_phase("5")
+    assert gl.position("D_H") == -4.0
 
 
 # --------------------------------------------------------------------------

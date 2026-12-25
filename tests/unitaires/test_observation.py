@@ -2,7 +2,7 @@
 
 Contrat : ADR 0012, E1 et E2 ; critères de #96 et leur complément du rang 1b
 (aucun contrôle ne lit `observation/`, la reprise couvre le relevé). L'
-ordonnanceur (#97) n'existe pas encore : le pas d'essai ci-dessous en tient le
+ordonnanceur (#97) n'intervient pas : le pas d'essai ci-dessous en tient le
 rôle, avec des flux tirés par un générateur à graine explicite (graine du
 pays, t), si bien qu'un pas repris d'une sauvegarde tire les mêmes flux.
 """

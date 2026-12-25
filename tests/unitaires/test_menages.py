@@ -128,8 +128,7 @@ def test_coefficient_de_richesse_refuse_au_chargement_de_l_ensemble():
     refusé à la construction de l'ensemble ; 0,369 par an à la calibration (n_a fois le
     coefficient) ; frontière en π* entre 93,18 % (admis) et 93,19 % (refusé) à λ_H = 0,4,
     ν_H = 1,1 an (frontière mesurée à 93,1884 %), et entre 25,64 % et 25,65 % à λ_H = 0,2
-    (frontière mesurée à 25,6496 %). Avant M34 (#62), à ν_H = 1 : 0,368, 85,1175 % et 24,9425 %,
-    publiés par `sec:menages-conditions` jusqu'au passage de `docwriter` (règle 9)."""
+    (frontière mesurée à 25,6496 %). Avant M34 (#62), à ν_H = 1 : 0,368, 85,1175 % et 24,9425 %."""
     assert round(N_A * coefficient_de_richesse(PARAMETRES_DE_REFERENCE), 3) == 0.369
     p = PARAMETRES_DE_REFERENCE
 
@@ -236,7 +235,7 @@ def test_etat_stationnaire_par_appel_direct(stationnaire, pi, n_a):
     script (π̄ = π*, ν_G = 1,15), YD^e = YD, V* = V_H, C^règle = C^plan = C et
     V_H/(n_a YD^HS) = ν_H, à 1e−10 relatif ; valeurs de contrôle de V/(n_a YD) lues sur le
     script à ν_H = 1,1 (M34, #62 ; égales au § 5.5 de `docs/blocs/calibration.md` à la sixième
-    décimale ; la fiche 5 les publie à ν_H = 1 jusqu'au passage de `docwriter`)."""
+    décimale ; la fiche 5 les publie à ν_H = 1)."""
     par = dataclasses.replace(stationnaire.Parametres(), pi_cible=pi, n_a=n_a, nu_G=1.15)
     stationnaire.controler_domaine(par)
     e = stationnaire.etat_stationnaire(par)
