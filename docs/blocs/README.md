@@ -26,6 +26,8 @@ Conventions de nommage : modules en français, identifiants ASCII (`docs/exigenc
 |---|---|---|---|---|---|---|
 | T1 | Calibration du socle (#92, #55, #130, #62, #45) | `calibration.md` | valeurs et sources des tables de `src/nations/moteur/parametres/` ; défauts d'`outils/etat_stationnaire.py` | `macro` pour #92 (bloc 4), #55 (bloc 6), #62 (bloc 5), #45 (bloc 3) ; `monnaie` pour #130 (blocs 7 et 8) et l'instruction de #143 avec `macro` (P207) | `monnaie` (#55, frontière crédit ; #45, frontière inflation) ; `macro` (#130) ; `jeu` (#62, #45, lisibilité des niveaux) | **décidée (M34)**, 17/11/2026, sur la table calibrée entière ; λ_e recalé par M37 et M38 ; dix-sept paramètres restent sans source (#318) |
 
+**Revue de version 1** (24 et 25/12/2026, PR #298 ; M40 à M52, `docs/feuille-de-route.md` § 4) : M22 à M34, M36 à M38 et l'approche de chaque bloc sont maintenues ; M35 est amendée sur un point (M45). À instruire avant le cadrage de la version 2 : la fermeture après un choc budgétaire permanent, blocs 5, 6 et 9 (#317). Avant le cadrage du J4 : l'inflation que lisent ménages et entreprises, blocs 5 et 6 (#263). Avant les leviers du J4 : les deux réglages de la règle de taux, bloc 8 (#322).
+
 ## 2. Sujets frontière
 
 Trois sujets traversent plusieurs blocs et consultent les deux experts de fond (`CLAUDE.md`, « Experts de fond »). En cas de désaccord, les deux positions sont décrites dans la fiche et le mainteneur tranche.

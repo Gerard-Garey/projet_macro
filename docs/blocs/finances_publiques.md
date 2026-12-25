@@ -1606,6 +1606,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 - **Motifs** : le mainteneur a retenu la recommandation de `macro`, à laquelle `monnaie` (§ 6) et `jeu` (§ 7, sous deux conditions, toutes deux retenues) se rangent. Motifs dans ses propres mots : à compléter par le mainteneur s'il le souhaite.
 - **Conditions et réserves** : réserves du § 5 ; C51 à C56 ; C57 et C58 intégrées ; C59 à C63 (`monnaie`, C62 amendée) ; conditions 1 à 9 de `jeu`.
 - **Ce qui est écarté et pourquoi** : A (instable dans la boucle conjointe), B (dette ancre du taux réel), C-WB (traîne de 36,7 point-années), C-Y (impôt sur les intérêts nominaux), D (arrivée réglée par un gain), E comme valeur par défaut (divergence), F (instabilité 4 réintroduite par le budget), V (J6).
+  - *Annotation du 25/12/2026 (#299 ; revue de version 1, CV-1 ; décision M33 inchangée).* **Le motif d'écart de l'option D est corrigé.** « Arrivée réglée par un gain » ne la départage pas de l'option retenue : sous C-HS, la couverture des intérêts reste elle aussi non nulle après un choc permanent (0,28 % du PIB après +1 % de dépense, mesuré sur le moteur ; spécification, `sec:finances_publiques-impots`), et l'arrivée y dépend de φ. Ce qui distingue D dans les mesures de cette fiche est la **dépendance du taux réel neutre à la cible d'inflation** : à π\* = 3 %, −0,24 à −0,66 % selon φ_b (§ 3.D, point 4), contre 0,8788 % sous C-HS (§ 3.C, point 4 ; 0,932 % à la table T1, `tests/references/etat_stationnaire.txt`), pour 1 % à la cible de 2 %. En sens inverse, D amortit la réponse du taux à une dépense permanente (+64 à +35 points de base pour +1 %, § 3.D, point 4). Les chiffres de D sont ceux de la maquette, à l'ancienne calibration, non remesurés à la table T1. L'option D n'est donc pas écartée pour toujours : elle est à réinstruire avant le cadrage de la version 2, avec une consommation sensible au taux et un capital utile à la production (M40, #317).
 
 ## 9. Conséquences de la décision
 
@@ -2172,7 +2173,7 @@ Encadrés `proposee` citant M33, sans label (§ 9.1). Les numéros de ligne sont
 **Autres tables et sections** :
 - **`sec:ecartees`**, nouvelle sous-section « État et dette (décision M33) », après la l. 2647 :
   - A (instable dans la boucle conjointe) ; B (dette ancre du taux réel, historique, drapeaux) ;
-  - C-WB, C-Y, C-Yhi ; D (arrivée réglée par un gain) ;
+  - C-WB, C-Y, C-Yhi ; D (arrivée réglée par un gain) *(motif corrigé le 25/12/2026, § 8 : dépendance du taux réel neutre à la cible d'inflation)* ;
   - E comme valeur par défaut ; F (instabilité 4 par le budget) ; L ; V (J6) ;
   - φ continu ; m = 1 (cliquet) ; encaisse de niveau fixe ;
   - variante de propriété des lignes 19a ; i_B (ii), (iii) et (β).
