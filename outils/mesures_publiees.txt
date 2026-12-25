@@ -1416,14 +1416,17 @@ Caisse, retour après 12 tours à −5 %, π̄ = 0 % (n_a = 52 publié par appel
   n_a = 12 (appel direct de E1, forme statique approchée) : h_ret = 10.25 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 52 (appel direct de E1, forme statique approchée) : h_ret = 10.30 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 12, moteur : M^G_12/G^demandée_12 − 1 = 9.48 % ; G^plan/G^demandée au pas 12 = 1.000000000000
+  forme statique − moteur, n_a = 12 : 0.77 point
 Caisse, retour après 12 tours à −5 %, π̄ = 10 % (n_a = 52 publié par appel direct ; socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 pour n_a = 12 ; sans verdict)
   n_a = 12 (appel direct de E1, forme statique approchée) : h_ret = 44.07 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 52 (appel direct de E1, forme statique approchée) : h_ret = 43.92 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 12, moteur : M^G_12/G^demandée_12 − 1 = 41.44 % ; G^plan/G^demandée au pas 12 = 1.000000000000
+  forme statique − moteur, n_a = 12 : 2.64 point
 Caisse, retour après 12 tours à −5 %, π̄ = 2 % (n_a = 52 publié par appel direct ; socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 pour n_a = 12 ; sans verdict)
   n_a = 12 (appel direct de E1, forme statique approchée) : h_ret = 14.79 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 52 (appel direct de E1, forme statique approchée) : h_ret = 14.81 % ; G^plan/G^demandée au retour = 1.000000000000
   n_a = 12, moteur : M^G_12/G^demandée_12 − 1 = 13.35 % ; G^plan/G^demandée au pas 12 = 1.000000000000
+  forme statique − moteur, n_a = 12 : 1.44 point
 Capitalisation annuelle (C98-2)
   Σ des intérêts sur 12 pas / (i X) − 1 = -2.2e-16
   intérêt crédité dans l'encours : rendement annuel (D_F,12 / D_F,0 − 1) / ((1 + i/n_a)^n_a − 1) − 1 = -2.8e-14
@@ -1889,9 +1892,11 @@ I1-e2, borne N ≤ N^pa sous θ_G × f aux tours 1 à 12, π* = 2 % (socle compl
 I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = 0 % (socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 ; table T1 ; critères de `macro`, historique, partie J, complément du rang 1 de la ligne 14, `17c26c2`)
   publié sans verdict (π* ≠ 2 %) : dans le critère ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, termes de |x| > 1e−12
   calibration : changements de signe (a) 0, (b) 1 ; a_t = +1.059e-04 +2.154e-04 +2.904e-04 +3.321e-04 +3.501e-04 +3.535e-04 +3.487e-04 +3.397e-04 +3.295e-04 +3.196e-04 +3.112e-04 +3.047e-04 ; b_t = +1.059e-04 +1.095e-04 +7.501e-05 +4.169e-05 +1.805e-05 +3.399e-06 -4.871e-06 -8.926e-06 -1.026e-05 -9.870e-06 -8.436e-06 -6.422e-06 ; min |x| retenu 3.4e-06
+  calibration : premier terme négatif de b_t au pas 7
 I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = 10 % (socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 ; table T1 ; critères de `macro`, historique, partie J, complément du rang 1 de la ligne 14, `17c26c2`)
   publié sans verdict (π* ≠ 2 %) : dans le critère ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, termes de |x| > 1e−12
   calibration : changements de signe (a) 0, (b) 1 ; a_t = +1.062e-04 +2.155e-04 +2.904e-04 +3.321e-04 +3.501e-04 +3.535e-04 +3.487e-04 +3.397e-04 +3.294e-04 +3.195e-04 +3.111e-04 +3.047e-04 ; b_t = +1.062e-04 +1.093e-04 +7.494e-05 +4.166e-05 +1.806e-05 +3.403e-06 -4.880e-06 -8.946e-06 -1.028e-05 -9.893e-06 -8.456e-06 -6.437e-06 ; min |x| retenu 3.4e-06
+  calibration : premier terme négatif de b_t au pas 7
 I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = 2 % (socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 ; table T1 ; critères de `macro`, historique, partie J, complément du rang 1 de la ligne 14, `17c26c2`)
   verdict (calibration) : tenu ; seuil : au plus 2 changements de signe pour (a) et pour (b), pas 1 à 12, termes de |x| > 1e−12
   calibration : changements de signe (a) 0, (b) 1 ; a_t = +1.064e-04 +2.163e-04 +2.916e-04 +3.334e-04 +3.516e-04 +3.550e-04 +3.501e-04 +3.412e-04 +3.309e-04 +3.211e-04 +3.126e-04 +3.062e-04 ; b_t = +1.064e-04 +1.099e-04 +7.530e-05 +4.186e-05 +1.814e-05 +3.438e-06 -4.861e-06 -8.932e-06 -1.027e-05 -9.880e-06 -8.441e-06 -6.420e-06 ; min |x| retenu 3.4e-06
@@ -1899,6 +1904,7 @@ I1-e3, alternance étendue, θ_G × 1,01 au tour 1, π* = 2 % (socle complet : b
   λ_IN × 2 : changements de signe (a) 0, (b) 2 ; a_t = +1.064e-04 +2.136e-04 +2.806e-04 +3.116e-04 +3.198e-04 +3.161e-04 +3.075e-04 +2.981e-04 +2.900e-04 +2.845e-04 +2.819e-04 +2.822e-04 ; b_t = +1.064e-04 +1.072e-04 +6.699e-05 +3.102e-05 +8.207e-06 -3.721e-06 -8.604e-06 -9.416e-06 -8.019e-06 -5.533e-06 -2.620e-06 +3.351e-07 ; min |x| retenu 3.4e-07
   λ_v et λ_IN × 2 : changements de signe (a) 0, (b) 6 ; a_t = +1.340e-04 +2.057e-04 +2.841e-04 +2.958e-04 +3.136e-04 +3.055e-04 +3.071e-04 +3.003e-04 +3.018e-04 +3.016e-04 +3.075e-04 +3.138e-04 ; b_t = +1.340e-04 +7.177e-05 +7.834e-05 +1.169e-05 +1.787e-05 -8.085e-06 +1.532e-06 -6.774e-06 +1.513e-06 -1.757e-07 +5.825e-06 +6.320e-06 ; min |x| retenu 1.8e-07
   ψ_ξ × 2 : changements de signe (a) 0, (b) 1 ; a_t = +2.128e-04 +3.959e-04 +5.042e-04 +5.310e-04 +5.091e-04 +4.651e-04 +4.172e-04 +3.742e-04 +3.393e-04 +3.126e-04 +2.931e-04 +2.795e-04 ; b_t = +2.128e-04 +1.831e-04 +1.082e-04 +2.682e-05 -2.184e-05 -4.408e-05 -4.786e-05 -4.296e-05 -3.490e-05 -2.672e-05 -1.952e-05 -1.356e-05 ; min |x| retenu 1.4e-05
+  calibration : premier terme négatif de b_t au pas 7
 I1-e4, persistance, choc (G) aux tours 1 à 12, π* = 0 % (socle complet : blocs 2 à 9 réels, aucun bloc d'essai ; ν_G = 1,15 ; table T1 ; critères de `macro`, historique, partie J, complément du rang 1 de la ligne 14, `17c26c2`)
   publié sans verdict (π* ≠ 2 %) : dans le critère ; seuil : |e_t| ≤ pic/2 pour tout t ∈ [t_pic + 60 ; 719], e_t = y_t/y^c_t − 1
   t_pic = 7 ; pic = 3.387516e-03 (e_t_pic = +3.387516e-03) ; premier pas où |e_t| ≤ pic/2, compté après t_pic (t > t_pic) : 14 ; max sur t ≥ t_pic + 60 de |e_t|/pic : 0.172190

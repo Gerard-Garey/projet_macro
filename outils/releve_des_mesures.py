@@ -13,13 +13,15 @@ bougé, non si la spécification le cite : les valeurs qui portent un verdict ou
 au texte par `tests/invariants/valeurs_liees.py`. Ni batterie, ni étape de la CI.
 
 **Comparaison**, ligne à ligne sous chaque titre : le texte entre les nombres est identique ; un
-nombre écrit avec un point ou un exposant ne diffère pas de plus d'une unité de sa dernière décimale ;
-un entier est identique. Un nombre d'au plus `ARRONDI` en valeur absolue des deux côtés est un résidu
+nombre écrit avec un point ou un exposant ne diffère pas de plus d'une unité de sa dernière décimale,
+ce qui, sur une mantisse à deux chiffres, admet de 1 à 10 % d'écart (4 % sur 2,5e-5) ; un entier est
+identique. Un nombre d'au plus `ARRONDI` en valeur absolue des deux côtés est un résidu
 de double précision, admis sans comparaison. Limite déclarée : le pas où un résidu est le plus grand
 peut changer avec le processeur sans que rien d'autre ne change ; l'écart est alors listé.
 
 Codes de sortie : 0 aucun écart (ou relevé écrit), 1 écarts, 2 journal ou relevé absent, illisible ou
-sans mesure.
+sans mesure, ou journal dont un test a échoué. Avec `--ecrire`, les titres retirés du relevé sont
+affichés.
 """
 
 import argparse
@@ -34,6 +36,8 @@ ENTETE = ("# Relevé des « Mesures publiées » des tests d'invariants, écrit 
 ARRONDI = Decimal("1e-9")
 DEBUT = re.compile(r"^=+ Mesures publiées")
 FIN = re.compile(r"^(=|\d+ (passed|failed|skipped|xfailed|error))")
+BILAN = re.compile(r"\b\d+ (?:passed|failed|errors?|skipped|xfailed|xpassed)\b.* in \d")
+ECHEC = re.compile(r"\b\d+ (?:failed|errors?)\b")
 DUREE = re.compile(r"\b\d+(?:\.\d+)? s\b")
 COMMIT = re.compile(r"\bcommit [0-9a-f]{40}(?: \(arbre modifié\))?")
 NOMBRE = re.compile(r"(?<![\w.,])[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w]|[.,]\d)")
@@ -71,13 +75,18 @@ def section(journal: str) -> str:
     lignes = iter(journal.splitlines())
     if not any(DEBUT.match(ligne) for ligne in lignes):
         raise Illisible("section « Mesures publiées » absente du journal")
-    retenues = []
+    retenues, bilan = [], None
     for ligne in lignes:
-        if FIN.match(ligne):
-            break
-        retenues.append(ligne)
-    else:
+        if bilan is None and not FIN.match(ligne):
+            retenues.append(ligne)
+        elif BILAN.search(ligne):
+            bilan = ligne
+        elif bilan is None:
+            bilan = ""
+    if not bilan:
         raise Illisible("journal tronqué : bilan de pytest absent après les mesures")
+    if ECHEC.search(bilan):
+        raise Illisible(f"tests en échec, mesures incomplètes ou fausses : {bilan.strip('= ')}")
     return "\n".join(retenues)
 
 
@@ -131,6 +140,9 @@ def main(arguments: list[str] | None = None, releve: Path = RELEVE) -> int:
     try:
         mesures = lire(section(options.journal.read_text(encoding="utf-8")))
         if options.ecrire:
+            anciens = lire(releve.read_text(encoding="utf-8")) if releve.exists() else {}
+            for titre in sorted(anciens.keys() - mesures.keys()):
+                print(f"retiré du relevé : {titre}")
             releve.write_text("\n".join([ENTETE, *(x for titre in sorted(mesures)
                                                     for x in (titre, *mesures[titre]))]) + "\n",
                               encoding="utf-8")
