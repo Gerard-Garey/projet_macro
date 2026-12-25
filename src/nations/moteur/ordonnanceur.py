@@ -61,7 +61,7 @@ couches de la phase 9, écriture unique des variables d'état) ; ADR 0011
   (J3-d1), point 4 ; P120, P129, #124).
 - Le **domaine d'une entrée de scénario** est contrôlé par le moteur à sa
   publication en phase 0, pour les seuls noms de la liste fermée
-  `DOMAINES_DES_ENTREES` (ς_L dans [0 ; 1]) : refus par `EntreeHorsDomaine`,
+  `DOMAINES_DES_ENTREES` (ς_L et ς_B dans [0 ; 1]) : refus par `EntreeHorsDomaine`,
   jamais écrêtage (P138).
 - Un **dépassement de la double précision** (`OverflowError`) dans une méthode
   d'étape d'un bloc est traduit en `DepassementNumerique`, refus typé qui
@@ -285,7 +285,8 @@ class VariablesDuPas:
     d'écriture nomme le pas, l'étape et le bloc écrivain, que l'appelant passe toujours : la
     vue pour un bloc, le moteur pour lui-même (« 0 » pour les grandeurs calculées à
     l'ouverture et les entrées de scénario, « 1 » pour les leviers ; #137 ; ADR 0013,
-    annotation du 16/11/2026, point 6).
+    annotation du 16/11/2026, point 6). Le contrôle des entrées du tour, leviers compris (noms,
+    type, valeur finie), les précède et refuse sous l'étape « 0 » (`_verifier_entrees`).
     """
 
     __slots__ = ("_declares", "_t", "_valeurs")

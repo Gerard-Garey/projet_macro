@@ -1,8 +1,8 @@
 """Outils longs relancés et comparés aux empreintes publiées par la spécification (#309).
 
-**Objet.** Cinq outils vivent hors des batteries ; leurs verdicts sont publiés dans la spécification
-avec leur commande et l'empreinte SHA-256 de leur sortie. Ce script en relance un et compare ce
-qu'il rend à ce qui est publié, pour qu'un verdict périmé se voie. Le workflow
+**Objet.** Les outils longs d'`OUTILS` vivent hors des batteries ; leurs verdicts fondent des textes
+publiés, la spécification donnant pour certains l'empreinte SHA-256 de leur sortie. Ce script en
+relance un et compare ce qu'il rend à ce qui est publié, pour qu'un verdict périmé se voie. Le workflow
 `.github/workflows/outils-longs.yml`, lancé à la demande, l'exécute pour chaque outil d'`OUTILS`.
 
 **Valeur attendue.** Elle est lue dans la spécification, dans le paragraphe qui publie la commande
@@ -19,7 +19,9 @@ ou plusieurs valeurs distinctes lues est un refus (code 2), jamais une comparais
 - `forme_arithmetique_131.py` n'a qu'une empreinte **brute**, « comparable sur une même machine
   seulement » : une différence est une alerte, pas un écart ;
 - `mesures_publiees_241_252.py` n'a **aucune empreinte publiée** : il compare lui-même chaque
-  chiffre à la valeur publiée et rend 1 si l'un n'est pas reproduit ; son code le juge.
+  chiffre à la valeur publiée et rend 1 si l'un n'est pas reproduit ; son code le juge ;
+- `sondes_publiees.py` (toutes les sondes) n'en a pas non plus : il rend 1 si un verdict n'est pas
+  tenu ou une grandeur macroscopique pas reproduite ; son code le juge.
 
 **Usage.**
 
@@ -73,6 +75,7 @@ OUTILS = {
     "mesures_de_linearisation": Outil(("--strict",), 1, NORMALISEE),
     "forme_arithmetique_131": Outil(("--strict",), 0, BRUTE),
     "mesures_publiees_241_252": Outil((), 0, None),
+    "sondes_publiees": Outil(("toutes",), 0, None),
 }
 
 

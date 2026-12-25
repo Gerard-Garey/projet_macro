@@ -33,8 +33,10 @@ décident les seuls verdicts et grandeurs macroscopiques.
 - `rejeu-exact` (« Fondement des tolérances ») : douze configurations (banc de #195 : ς_B = 1 aux pas 5
   à 7, θ_Tr ∈ {0,35 ; 0,4} ; volet 2 de #154 : ς_B = 1 aux pas 0 à 11, θ_Tr ∈ {0,2 ; 0,3}), 120 pas ;
   chaque pas est rejoué depuis l'ouverture réelle avec les montants exécutés, par une écriture unique
-  (`rejouer`) en flottant, en `fractions.Fraction` et en décompte d'opérandes. Verdicts : rejeu flottant
-  égal au bit aux résidus et aux clôtures du noyau, aucun résidu exact non nul, erreur sous la borne.
+  (`rejouer`) en flottant, en `fractions.Fraction` et en décompte d'opérandes. Verdicts : 120 pas clos
+  et rejoués sans arrêt dans chaque configuration, sauf, sur le banc en vigueur, celles d'`ARRETS_CONNUS`,
+  arrêtées par le refus connu de #247 au pas attendu ; puis, sur les pas clos : rejeu flottant égal au bit
+  aux résidus et aux clôtures du noyau, aucun résidu exact non nul, erreur sous la borne.
   « Aucun résidu exact non nul » tient au catalogue et à l'écriture des identités, non aux trajectoires :
   des montants quelconques le tiendraient ; il établit que tout résidu du noyau est de l'arrondi, donc
   que l'erreur mesurée est le résidu entier, et c'est la borne qui dépend des trajectoires. L'écart
@@ -88,7 +90,7 @@ from pathlib import Path
 
 from nations.blocs import finances_publiques as bloc_9
 from nations.moteur import ordonnanceur as ordo
-from nations.moteur.diagnostics import ArretMoteur
+from nations.moteur.diagnostics import ArretMoteur, RefusDuMoteur
 from nations.moteur.parametres import varier
 from nations.moteur.phases import PHASES
 from nations.noyau import catalogue as cat
@@ -112,6 +114,11 @@ CONFIGURATIONS = tuple(
     (nom, theta_Tr, pi) for nom, thetas in ((BANC_195, (0.35, 0.4)), (VOLET_2, (0.2, 0.3)))
     for theta_Tr in thetas for pi in POINTS_PI)
 PAS_RATES = {BANC_195: range(5, 8), VOLET_2: PAS_DU_CHOC}
+# Refus attendus du moteur en vigueur dans la fenêtre du rejeu : bloc investissement, phase 5, ti = 0
+# (#247), pas par configuration. Liste ajoutée après mesure, reprise de `PAS_D_ARRET_04` de
+# `tests/invariants/test_echelle_effondree.py`, en échec attendu strict (un test exige l'égalité) ; ne vaut
+# pas critère 4 de l'ADR 0017, non tenu à θ_Tr = 0,4 (#247).
+ARRETS_CONNUS = {(EN_VIGUEUR, BANC_195, 0.4, pi): t for pi, t in zip(POINTS_PI, (114, 113, 114), strict=True)}
 
 # Formes de E8 (historique, rang 2 de la ligne 14 ter, § 3), signature de `encaisse_visee`. « RD des
 # sondes » : sans le terme max(0 ; −Π^CB) de la forme exécutée, notée « moteur ».
@@ -314,7 +321,8 @@ def resume_de_l_arret(arret):
     """Champs d'un arrêt utiles aux verdicts (valeurs simples, transmises entre processus)."""
     if arret is None:
         return None
-    champs = ("t", "phase", "regle", "secteur", "ligne", "terme", "moyen", "residu", "echelle")
+    champs = ("t", "phase", "regle", "secteur", "ligne", "terme", "moyen", "residu", "echelle",
+              "etape", "bloc", "nom")
     return {"type": type(arret).__name__, "texte": str(arret),
             **{c: getattr(arret, c, None) for c in champs}}
 
@@ -604,6 +612,28 @@ def mesurer_rejeu(banc, nom, theta_Tr, pi, nb_pas=PAS_COURT):
     return m
 
 
+def _fenetre_attendue(banc, configuration, pas: int, arret) -> bool:
+    """Vrai si la configuration a déroulé `PAS_COURT` pas sans arrêt, ou, pour celles de
+    `ARRETS_CONNUS`, si elle s'arrête sur ce refus et à ce pas : un autre arrêt, un autre pas ou un
+    refus disparu est un défaut."""
+    t = ARRETS_CONNUS.get((banc, *configuration))
+    if t is None:
+        return arret is None and pas == PAS_COURT
+    return (arret is not None and pas == arret["t"] == t and arret["type"] == RefusDuMoteur.__name__
+            and (arret["etape"], arret["bloc"], arret["nom"]) == ("5", "investissement", "ti"))
+
+
+def _libelle_de_la_fenetre(banc) -> str:
+    """Libellé du verdict sur les pas clos ; décomptes, configurations et pas tirés d'`ARRETS_CONNUS`."""
+    connus = {c[1:]: t for c, t in ARRETS_CONNUS.items() if c[0] == banc}
+    clos, total = f"[{banc}] {PAS_COURT} pas clos et rejoués dans", len(CONFIGURATIONS)
+    if not connus:
+        return f"{clos} chacune des {total} configurations, sans arrêt"
+    familles = " ; ".join(dict.fromkeys(f"{c[0]}, θ_Tr = {c[1]:g}".replace(".", ",") for c in connus))
+    return (f"{clos} {total - len(connus)} configurations sur {total} ; les {len(connus)} autres ({familles}) "
+            f"arrêtées par le refus connu de #247, au pas attendu ({', '.join(map(str, connus.values()))})")
+
+
 def rejeu_exact(processus):
     cas = [(b, *c) for b in BANCS for c in CONFIGURATIONS]
     mesures = dict(zip(cas, repartir(mesurer_rejeu, cas, processus), strict=True))
@@ -618,8 +648,17 @@ def rejeu_exact(processus):
                             "publié 180 000, composition non décrite")]
         else:
             lignes += [information(f"[{banc}] pas et instances rejoués", f"{pas} ; {instances}")]
-        for cle, libelle in (("bit", "rejeu flottant égal au bit au noyau"),
-                             ("exact_non_nul", f"aucun résidu exact non nul sur {instances} instances")):
+        # Un moteur arrêté laisse moins de pas à rejouer : sans ce verdict, les suivants porteraient
+        # sur les seuls pas clos (#331).
+        lignes.append(information(f"[{banc}] arrêts du moteur pendant le rejeu", " ; ".join(
+            f"{c[0]}, θ_Tr = {c[1]:g}, {pour_cent(c[2])} : {_arret_publie(m['arret'])}"
+            for c, m in les_douze.items() if m["arret"] is not None) or "aucun", "détail"))
+        lignes.append(verdict(
+            _libelle_de_la_fenetre(banc),
+            [(c, m["pas"], m["arret"]) for c, m in les_douze.items()
+             if not _fenetre_attendue(banc, c, m["pas"], m["arret"])]))
+        for cle, libelle in (("bit", "rejeu flottant égal au bit au noyau sur les pas clos"),
+                             ("exact_non_nul", f"aucun résidu exact non nul sur les pas clos, {instances} instances")):
             lignes.append(verdict(f"[{banc}] {libelle}", [(c, m[cle]) for c, m in les_douze.items()
                                                           if m[cle] != 0]))
         for cle, famille, bancs, publie in (
@@ -635,7 +674,7 @@ def rejeu_exact(processus):
                 f"[{banc}] erreur flottante rapportée à γ_{{N−1}} F, maximum par configuration, {famille}",
                 f"{min(parts):.4f} à {max(parts):.4f}", motif)))
         pire = max(m["borne_spec"] for m in les_douze.values())
-        lignes.append(verdict(f"[{banc}] |r| ≤ 2 γ_{{N−1}} (S + F) sur chaque instance (au plus "
+        lignes.append(verdict(f"[{banc}] |r| ≤ 2 γ_{{N−1}} (S + F) sur chaque instance des pas clos (au plus "
                               f"{pire:.3f} fois la borne)", [pire] if not pire <= 1.0 else []))
     return lignes
 

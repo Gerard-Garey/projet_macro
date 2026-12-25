@@ -377,7 +377,9 @@ class SerieDuTestZero:
     def ecart_relatif_maximal(self, nom: str, reference: float,
                               avant: int) -> tuple[float, int | None]:
         """A2 : max |x_t/x̄ − 1| sur les pas t < `avant`, et le premier pas qui l'atteint (0 et
-        `None` sans valeur) ; un écart non défini (`NaN`, référence non finie) est le pire."""
+        `None` sans valeur) ; un écart non défini (`NaN`) est le pire. Précondition, non contrôlée :
+        référence finie et non nulle (une référence infinie donne un écart de 1, une référence
+        nulle une `ZeroDivisionError`)."""
         pire: tuple[float, int | None] = (0.0, None)
         for t, x in self._series[nom]:
             if t >= avant:

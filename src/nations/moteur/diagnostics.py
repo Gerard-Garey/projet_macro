@@ -89,7 +89,7 @@ class PlanHorsDomaine(RefusDuMoteur):
 
 
 class EntreeHorsDomaine(RefusDuMoteur):
-    """Entrée de scénario du tour (ς_{L,t}) publiée hors de son domaine, [0 ; 1] pour une part
+    """Entrée de scénario du tour (ς_{L,t}, ς_{B,t}) publiée hors de son domaine, [0 ; 1] pour une part
     refusée : NaN, ±∞ compris (P138, sur le modèle de `PlanHorsDomaine`, P129).
 
     Levé par le moteur à la publication en phase 0, avant le refus générique de finitude ;

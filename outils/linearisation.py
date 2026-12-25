@@ -150,9 +150,10 @@ maquette alignée sur (L), |λ_moteur − λ_maquette| ≤ `SEUIL_MAQUETTE` sur 
 (`racines_de_la_maquette`, `ecart_a_la_maquette`) ; verdict de S1 à
 `BANDE_D_INDETERMINATION` près (`verdict_s1`). Le contrôle du registre garde
 h = 1e−6 et son seuil de 1e−7 (décision du mainteneur du 01/12/2026) ; sa
-marge au socle est mince (9,2e−8 à π̄ = 10 %, régime de hausse, facteur
-1,09), due à l'arrondi sur la racine réelle −0,2133, mal conditionnée sur la
-carte à 13 niveaux (κ = 1,2e3, contre 264 à 12 niveaux, mesure de `macro`).
+marge au socle est mince (6,9e−8 à π̄ = 10 %, régime de hausse, facteur
+1,44, à λ_e = 2,5), due à l'arrondi sur la racine réelle −0,1919, mal
+conditionnée sur la carte à 13 niveaux (κ = 9,3e2, contre 2,9e2 à 12 niveaux ;
+publié par `tests/invariants/test_linearisation_du_socle.py`).
 Aucune boucle n'itère jusqu'à un point fixe : une lecture coûte
 4k + 2m + 3 évaluations de la carte (résidu du point fixe, F(x0) des
 colonnes par régime et des colonnes structurelles, quatre points par colonne

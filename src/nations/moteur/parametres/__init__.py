@@ -30,7 +30,8 @@ Modules :
   `assembler` et lu par les blocs par la vue (`vue.parametres.<radical>.<nom>`),
   et son instance de référence `PARAMETRES_DE_REFERENCE`.
 
-`parametres` n'importe de `nations` que `etat.unites`, qui n'importe rien.
+`parametres` n'importe de `nations` que `etat.unites` et `moteur.diagnostics`, qui n'importent
+rien de `nations`, et, par le seul module `ensemble`, `moteur.conversions`.
 """
 
 from __future__ import annotations

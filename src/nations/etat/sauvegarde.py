@@ -26,8 +26,8 @@ les mêmes refus de domaine qu'à la construction ; une condition jointe violée
 (`schema.CONDITIONS_JOINTES`, par exemple IN^vol = 0 avec IN ≠ 0 ; ADR 0015, point 12),
 comme à la construction ; un pays en double ou hors de l'ordre
 canonique (identifiants comparés par point de code Unicode). Les domaines des
-positions (Res ≥ 0 ; D_H, D_F, M^G ≥ −ε × S) ne sont contrôlés ni à la
-construction ni à la reprise : ε et S relèvent du noyau, qui les contrôle à
+positions (Res ≥ 0, IN ≥ 0, K ≥ 0 ; D_H, D_F, M^G ≥ −ε × S) ne sont contrôlés
+ni à la construction ni à la reprise : ε et S relèvent du noyau, qui les contrôle à
 l'ouverture du pas (`DefautComptable` en phase 0).
 L'aller-retour `sauvegarder(charger(document))` rend les mêmes octets qu'un
 document écrit par `sauvegarder`.
