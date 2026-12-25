@@ -102,7 +102,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans l
 - Toute modification qui change un résultat est **identifiée, quantifiée et expliquée** : un **tableau avant / après** (grandeur, avant, après, écart, explication), une ligne par grandeur modifiée, chaque ligne expliquée par la modification ; une ligne inexpliquée est une régression à corriger, pas une référence à régénérer.
 - **Visa** : tout changement d'un résultat final (état stationnaire de référence, verdict du test zéro ou d'un scénario) est soumis au mainteneur. Les autres changements sont validés par l'expert pilote du bloc (`macro` ou `monnaie`). Sans visa, rien n'est commité.
 - Les références de non-régression (`tests/references/`) ne sont régénérées qu'après visa, par la session principale (jamais par un agent ni un workflow), depuis le journal d'une exécution de la CI (`uv run python outils/regenerer_references.py --ecrire-reference <journal>` ; sans option, l'outil n'écrit rien). La plateforme de référence est fixée par l'ADR 0003.
-- **Dépendances Python** (#11) : aucune mise à jour automatique ; `uv.lock` est mis à jour à la main une fois par version du projet, dans un commit `repo:` à part, avec un tableau avant / après, NumPy pouvant changer un résultat.
+- **Dépendances Python** (#11) : aucune mise à jour automatique n'est fusionnée telle quelle (une PR de sécurité de Dependabot sur `uv.lock` est une proposition, traitée comme une mise à jour à la main) ; `uv.lock` est mis à jour à la main une fois par version du projet, dans un commit `repo:` à part, avec un tableau avant / après, NumPy pouvant changer un résultat.
 
 ## Rigueur
 

@@ -46,7 +46,7 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
 2. Les batteries de `CLAUDE.md`, « Commandes », passent. En cas d'écart aux références : produis le **tableau avant / après** (grandeur, avant, après, écart, explication) et explique chaque ligne ; une ligne inexpliquée est une régression à corriger. Ne régénère pas les références : c'est la session principale, après visa.
 3. Si tu ajoutes une fonctionnalité ou un cas, ajoute le test correspondant.
 4. Les fichiers d'essai vont dans un répertoire créé par `mktemp -d`, hors du dépôt ; seuls les fichiers que ta tâche doit livrer sont dans le dépôt.
-5. Si ta modification lève une marque `xfail(strict=True)` en attente d'un commit `docs:`, ton compte rendu le signale : le commit `tests:` qui retire la marque suit immédiatement le commit `docs:`, et les deux sont poussés ensemble.
+5. Si ta modification lève une marque `xfail(strict=True)` en attente d'un commit `docs:`, ton compte rendu le signale : le commit `tests:` qui retire la marque suit immédiatement le commit `docs:`, et les deux sont poussés ensemble. Pour une valeur publiée qui change, c'est le **commit de republication** (`CLAUDE.md`, « Git et GitHub ») : tu y écris les littéraux de cette valeur dans `outils/` et les tests qui la lient au texte, marques d'échec attendu comprises, et rien d'autre ; `docwriter` écrit le texte, la session réunit.
 
 ## Compte rendu
 
