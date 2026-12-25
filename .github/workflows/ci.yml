@@ -82,7 +82,10 @@ jobs:
       - name: Aucun fichier sensible versionné
         run: |
           set -euo pipefail
-          if git ls-files | grep -E '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_rsa.*|id_ed25519.*|settings\.local\.json|CLAUDE\.local\.md)$'; then
+          # Affectation seule : un échec de git arrête l'étape, il n'est pas lu
+          # comme « aucun fichier ».
+          liste="$(git ls-files)"
+          if printf '%s\n' "$liste" | grep -E '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_rsa.*|id_ed25519.*|settings\.local\.json|CLAUDE\.local\.md)$'; then
             echo "::error::fichier sensible versionné (voir la liste ci-dessus)"; exit 1
           fi
           echo "Aucun fichier sensible versionné."
@@ -188,9 +191,9 @@ jobs:
         run: uv run --locked python outils/verifier_matrices.py --strict
 
   empreintes:
-    # Hors des contrôles requis du ruleset. Non bloquant (#309) : un écart est
-    # une alerte de l'exécution, et le travail reste vert.
-    name: Empreintes des bancs (non bloquant)
+    # Hors des contrôles requis du ruleset (#309) : un écart met le travail au
+    # rouge sans empêcher la fusion (#329).
+    name: Empreintes des bancs (non requis)
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -210,7 +213,9 @@ jobs:
       - name: Empreintes comparées à la référence publiée
         # Référence en vigueur : celle du README. Les empreintes dépendent du
         # jeu d'instructions du processeur : un écart est un changement de
-        # trajectoire ou un autre processeur, d'où le modèle publié.
+        # trajectoire ou un autre processeur, d'où le modèle publié. Code 3
+        # (grandeurs d'ouverture seules) : alerte ; tout autre code non nul
+        # (1 écart, 2 arrêt ou refus, code inattendu) : échec.
         run: |
           # Le shell de GitHub est `bash -e` : tout échec prévu est rattrapé.
           set -uo pipefail
@@ -220,7 +225,7 @@ jobs:
           case "$code" in
             0) echo "Empreintes identiques à la référence." ;;
             3) echo "::warning title=Empreintes des bancs::trajectoires identiques, grandeurs d'ouverture différentes (code 3) : écart à déclarer" ;;
-            *) echo "::warning title=Empreintes des bancs::écart à la référence, arrêt ou refus (code $code) : changement de trajectoire à expliquer, ou processeur différent ; voir le journal" ;;
+            *) echo "::error title=Empreintes des bancs::écart à la référence, arrêt ou refus (code $code) : changement de trajectoire à expliquer, ou processeur différent ; voir le journal"; exit "$code" ;;
           esac
 
   compilation:

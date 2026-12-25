@@ -41,6 +41,7 @@ jobs:
           - mesures_de_linearisation
           - forme_arithmetique_131
           - mesures_publiees_241_252
+          - sondes_publiees
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
