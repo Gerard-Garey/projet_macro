@@ -25,11 +25,11 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Règle | Sources | Aussi écrite dans |
 |---|---|---|
 | Quand un bloc demande une approche, l'instruire sur fiche comparative, références vérifiées à l'appui ; le mainteneur décide, jamais un agent. | M2, M3 | `CLAUDE.md`, « Choix d'approche » ; `docs/exigences.md` § 2.2, § 2.3 |
-| Quand une décision est prise, dire si elle crée une règle ou règle un cas, et ranger son numéro au registre ; un cas sorti de la tête de la feuille de route se lit dans git, et l'historique ne grossit plus. | M51, P664, P665 | ADR 0021 ; `CONTEXT.md` |
-| Quand un choix technique est sans effet sur un résultat, un critère, un ADR ou un contrat partagé, la session le tranche seule et le note dans la PR ; mainteneur absent, une option recommandée sans désaccord entre agents s'applique avec la mention « à confirmer », sauf si elle touche un résultat, un critère, un ADR, un contrat partagé ou une décision M-n : arrêt et passation. | P666 | Registre seul |
-| Quand un résultat, un verdict ou un état publié demande un visa, le demander au vu du tableau mesuré : aucun visa d'avance, hors la seule exception de P668. | P667 | `CLAUDE.md`, « Changements de résultats » (visa seul) |
-| Quand une calibration se fait en plusieurs commits, un seul visa, donné sur le tableau prédit avant le code, couvre chaque commit dont le résultat mesuré retrouve la prédiction à 10⁻⁹ près en relatif ; le moindre écart au-delà arrête le travail et revient au mainteneur. | P668 | Registre seul |
-| Quand des défauts restent après la reprise `coder` → `audit`, demander l'accord du mainteneur pour une seconde ; un défaut mineur peut être corrigé par la session, puis relu par `audit` ; sinon, issue proposée. | P669, D-596 | `CLAUDE.md`, « Workflows » (une reprise, en workflow seulement) |
+| Quand une décision est prise, dire si elle crée une règle ou règle un cas, et ranger son numéro au registre ; un cas sorti de la tête de la feuille de route se lit dans git, et l'historique ne grossit plus. | M51, P664, P665 | `CLAUDE.md`, « Décisions et vocabulaire » ; fiche `architect` ; ADR 0021 ; `CONTEXT.md` |
+| Quand un choix technique est sans effet sur un résultat, un critère, un ADR ou un contrat partagé, la session le tranche seule et le note dans la PR ; mainteneur absent, une option recommandée sans désaccord entre agents s'applique avec la mention « à confirmer », sauf si elle touche un résultat, un critère, un ADR, un contrat partagé ou une décision M-n : arrêt et passation. | P666 | `CLAUDE.md`, « Choix technique » |
+| Quand un résultat, un verdict ou un état publié demande un visa, le demander au vu du tableau mesuré : aucun visa d'avance, hors la seule exception de P668. | P667 | `CLAUDE.md`, « Changements de résultats » |
+| Quand une calibration se fait en plusieurs commits, un seul visa, donné sur le tableau prédit avant le code, couvre chaque commit dont le résultat mesuré retrouve la prédiction à 10⁻⁹ près en relatif ; le moindre écart au-delà arrête le travail et revient au mainteneur. | P668 | `CLAUDE.md`, « Changements de résultats » |
+| Quand des défauts restent après la reprise `coder` → `audit`, demander l'accord du mainteneur pour une seconde ; un défaut mineur peut être corrigé par la session, puis relu par `audit` ; sinon, issue proposée. | P669, D-596 | `CLAUDE.md`, « Circuits types » et « Workflows » |
 | Quand un jalon s'ouvre, ses critères de passage sont ceux arrêtés d'avance par le mainteneur ; lui seul les change. | M19 | Feuille de route § 6 ; `routage.md` § 4.3 |
 | Quand une branche achève un jalon, faire valider le passage avant la fusion et le consigner sur la branche ; s'il termine une version, il est prononcé à la clôture de sa revue. | P28, M39 | Feuille de route § 6 (version seulement) |
 | Quand une version s'achève, faire sa revue avant de cadrer la suivante. | M39 | `CLAUDE.md`, « Revue de version » ; ADR 0020 |
@@ -52,7 +52,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 |---|---|---|
 | Quand un critère de bloc écrit avant l'essai n'est pas tenu sans erreur de code, publier « non tenu », le coder en échec attendu strict qui renvoie à une issue et poursuivre ; une condition d'arrêt atteinte entraîne arrêt et passation. | P134 | `CLAUDE.md`, « Règles des tests » (échec attendu seul) |
 | Quand un critère est précisé après l'essai, le déclarer, et ne l'admettre que si le verdict est le même sous toutes les lectures du texte, mesure publiée. | P262 | `CONTEXT.md` |
-| Quand un verdict est « non mesurable », « non probant » ou « sans objet », le publier ainsi, distinct de « tenu ». | D-613 | Registre seul |
+| Quand un verdict est « non mesurable », « non probant » ou « sans objet », le publier ainsi, distinct de « tenu ». | D-613 | Fiche `audit` |
 | Quand une variante de sensibilité sort du domaine d'un paramètre, la publier « hors domaine, sans objet », sans valeur de remplacement, avec la limite pour ce seul paramètre. | D-250 | Registre seul |
 | Quand la valeur résolue d'une grandeur est nulle, la juger en absolu (10⁻¹²) et publier l'écart relatif ; la nullité se calcule sur les paramètres, ou se déclare avant l'essai, avec sa raison, si elle ne tient qu'aux règles. | P66, P100, P121 | Spécification, `sec:calibration` |
 | Quand une mesure porte sur une grandeur « du tour n », la lire au pas où elle se forme (n − 1), pas dans la valeur retardée de l'état suivant. | D-348 | Registre seul |
@@ -77,20 +77,20 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 |---|---|---|
 | Quand du code est écrit : français, identifiants ASCII, symboles courts admis si la spécification les nomme. | M14 | Fiche `coder` ; `docs/exigences.md` § 4.2 |
 | Quand un bloc entre dans le moteur, son code reste sans balise pendant la branche ; balises (`code:`) et labels (`docs:`) sont poussés ensemble, par issue. | P32, P62 | ADR 0008 (J2 seulement) |
-| Quand un test nouveau est écrit, vérifier qu'un code volontairement fautif le fait échouer et déclarer les fautes non détectées ; `audit` le refait. | D-611 | Registre seul |
+| Quand un test nouveau est écrit, vérifier qu'un code volontairement fautif le fait échouer et déclarer les fautes non détectées ; `audit` le refait. | D-611 | Fiches `coder` et `audit` |
 | Quand un test est en échec attendu, son motif porte l'issue, et la marque vise le cas précis et vérifie la cause ; tout autre échec fait échouer la batterie. | A:R-4 (M-1), D-681 | `CLAUDE.md`, « Règles des tests » (issue seule) |
-| Quand un essai est sous choc, le comparer à un témoin sans choc ; choc non injecté : « non mesurable » et échec. Quand un banc part d'un état désaccordé de ses tables, le refuser. | M48, D-655 | Registre seul |
+| Quand un essai est sous choc, le comparer à un témoin sans choc ; choc non injecté : « non mesurable » et échec. Quand un banc part d'un état désaccordé de ses tables, le refuser. | M48, D-655 | Fiches `coder` et `audit` |
 | Quand un test donne une valeur au code éprouvé, l'écrire comme le moteur ; seule une valeur de comparaison garde une écriture indépendante, avec sa tolérance. | D-619 | Registre seul |
 | Quand un test unitaire a besoin du réseau, il saute hors ligne. | D-676 | Registre seul |
-| Quand une mesure est longue, la confier à un outil d'`outils/`, commande et empreinte publiées ; les batteries n'en gardent qu'une version courte sans verdict, sauf exception décidée (essai F2 (J3), P493). | P455, P517, D-515 | Registre seul |
+| Quand une mesure est longue, la confier à un outil d'`outils/`, commande et empreinte publiées ; les batteries n'en gardent qu'une version courte sans verdict, sauf exception décidée (essai F2 (J3), P493). | P455, P517, D-515 | Fiche `coder` |
 | Quand la sortie d'un outil dépend de LAPACK ou d'une durée, publier son empreinte normalisée avec sa règle. | P569 | ADR 0008 ; `README.md` (description) |
 
 ### 1.5 CI, coût et références
 
 | Règle | Sources | Aussi écrite dans |
 |---|---|---|
-| Quand un commit ajoute des tests, publier leur durée locale ; quand le job « Tests » dépasse 15 min sur la PR, le relancer une fois ; second dépassement : arrêt et compte rendu. | P360, P391, P494 | Registre seul (rappelée dans la feuille de route) |
-| Quand un rang ajoute plus de 30 s de tests, en rendre compte avant le commit. | P455, P494 | Registre seul |
+| Quand un commit ajoute des tests, publier leur durée locale ; quand le job « Tests » dépasse 15 min sur la PR, le relancer une fois ; second dépassement : arrêt et compte rendu. | P360, P391, P494 | Fiche `coder` (durée locale) ; feuille de route (arrêt) |
+| Quand un rang ajoute plus de 30 s de tests, en rendre compte avant le commit. | P455, P494 | Fiche `coder` |
 | Quand le noyau seul dépasse 0,5 ms par pas en CI, le publier et l'expliquer, sans relance qui l'efface ni seuil relevé ; il ne bloque pas. | P631, M47 | `handoff.md`, « Lire la CI » |
 | Quand un verdict de coût ou de premières références se juge en CI, le juger sur dix exécutions du même commit, fixées d'avance, sans prolongation. | P640, D-543 | Registre seul (rapportée par l'ADR 0003) |
 | Quand l'image de la CI doit changer, une PR dédiée avec tableau avant / après ; un travail non requis rouge ou en alerte est lu et expliqué avant tout handoff. | M47 | ADR 0003 ; `README.md` ; `handoff.md` |
