@@ -224,8 +224,9 @@ V_H = ν_H n [(1 − τ_H) A′ + Tr − (φ_b/n)(X0 − D̄)] / [1 − ν_H n (
 **Au pas.**
 - ϱ_D,t = (1 + i_D,t)/(1 + π\*_t) − 1, lu à l'ouverture, avant impôt. Forme de S1.
 - **ν_t = ν_H · exp[ε (ϱ_D,t − ϱ̄_D)]**, et H3 lit ν_t au lieu de ν_H. H4, H5 et H7 sont inchangées.
-- ϱ̄_D : norme de l'état initial résolu, constante tenue avec l'état, comme ϱ̄_L. C'est une variable recopiée de plus.
-- Domaine : ν_t λ_H < 1 à chaque pas, condition déjà exigée de la table (`etat_stationnaire.py:384`).
+- ϱ̄_D : norme de l'état initial résolu, constante tenue avec l'état, comme ϱ̄_L. C'est une variable recopiée de plus. Au critère 4, elle garde sa valeur de π\* = 2 %.
+- Domaine : ν_t λ_H < 1 à chaque pas, condition déjà exigée de la table (`etat_stationnaire.py:384`) ; au-delà, refus typé, jamais un écrêtage. Il est atteint à Δϱ = 65,7, 32,8 et 16,4 points pour ε = 1,25, 2,5 et 5. Une racine hors de ce domaine n'est pas une arrivée : elle est publiée avec ce motif.
+- **Marche de cible** : ϱ_D lit π\* à l'ouverture, alors que i_D ne suit qu'au tour suivant. Une baisse de cible d'un point relève donc ϱ_D d'un coup et réduit le plan de consommation d'environ 0,44·ε % du revenu de Haig-Simons, soit 1,1 % à ε = 2,5 (calcul à la main). Saut déclaré, de même origine que celui de S1.
 
 **Arrivée.** ν = ν_H e^{ε(ϱ_D − ϱ̄_D)}, soit ν_H u^{−ε/ζ} à cible inchangée ; puis la forme du résolveur à ν. C'est **celle du statu quo au paramètre ν′ = ν**. La fermeture n'est pas linéaire en u : balayage.
 
@@ -235,7 +236,8 @@ V_H = ν_H n [(1 − τ_H) A′ + Tr − (φ_b/n)(X0 − D̄)] / [1 − ν_H n (
 - x_t = K^vol_t · t̄u / [n κ · pr_t (1 − U^eq) N^pa_t] : capital par travailleur potentiel, rapporté à sa valeur de référence. pr_t reste la tendance exogène (N9 inchangée).
 - **pr^eff_t = pr_t · x_t^α**. Rendements constants : α sur le capital, 1 − α sur le travail potentiel.
 - pr^eff remplace pr dans N4 (demande de travail), N5 (production), N8 (coût unitaire) et dans y^pot (E1, E6, b̄).
-- N9, N10, N11, S1 à S7 et T1 à T6 ne changent pas de forme.
+- **T3** (point F8) : ln W_t = ln W_{t−1} + ln(pr^eff_t/pr^eff_{t−1}) + ln(1 + π^e_t)/n + (λ_w/n)[ln(ω\*/ω_{t−1}) − β(U_{t−1} − U^eq)]. pr^eff_{t−1} = W_{t−1}·e^{μ̃_{t−1}}/P_{t−1} se lit à l'ouverture, par P3 et N8 : aucun état de plus. À x constant, c'est la forme en vigueur.
+- T2 reste lue sur μ̃_{t−1} : e^{−μ̃} vaut W/(P·pr^eff). N9, N10, N11, S1 à S7, T1 et T4 à T6 ne changent pas de forme.
 
 **Normalisation.** À l'état initial résolu, K^vol = n κ y/t̄u et y = pr(1 − U^eq)N^pa, donc x = 1 exactement, à toute cible. L'état de référence sans choc et le test zéro sont inchangés. α n'est pas un paramètre de niveau.
 
@@ -246,11 +248,11 @@ V_H = ν_H n [(1 − τ_H) A′ + Tr − (φ_b/n)(X0 − D̄)] / [1 − ν_H n (
 | Grandeur | Pendant la transition | À l'arrivée |
 |---|---|---|
 | Emploi | N\* = y\*/pr^eff : moins de capital demande plus de travail pour la même production | U = U^eq, inchangé |
-| Salaire | T3 garde la croissance g_pr de la tendance : il ne suit pas la baisse de productivité (point F8) | W croît de g_pr et de π\* ; salaire réel plus bas que le contrôle dans le rapport x^α |
-| Coût unitaire | UC = W/pr^eff monte quand le capital recule | UC = p/(1 + μ̄), inchangé en part |
-| Prix | poussée transitoire par UC, formule de prix inchangée | glissement = π\* |
+| Salaire | T3 suit la productivité effective : le salaire ralentit avec elle (point F8) | W croît de g_pr et de π\* ; salaire réel plus bas que le contrôle dans le rapport x^α |
+| Coût unitaire | aucune poussée directe : W et pr^eff varient ensemble ; poussée par l'emploi seulement (N\* monte, U baisse) | UC = p/(1 + μ̄), inchangé en part |
+| Prix | poussée par l'emploi seulement, formule de prix inchangée | glissement = π\* |
 
-- **M25** : aucune équation du bloc 3 ne change, mais le bloc lit une demande de travail nouvelle, et sa lecture de la productivité (tendance) devient un choix. À rouvrir seulement si F8 retient la seconde forme.
+- **M25** : rouverte si « Capital » est retenue, T3 lisant la productivité effective ; le bloc lit aussi une demande de travail nouvelle.
 - **M26** : la règle de prix et « UC écrit par le bloc 2 » sont conservés. Seul le contenu de UC change, par M24.
 - **M24 et M28** sont rouvertes : la technique, et « aucun levier d'offre ».
 
@@ -301,7 +303,7 @@ Inconnues d'arrivée, l'offre étant donnée par U = U^eq :
 | ν(ϱ_D), exponentielle | P208 : fiche 5, § 6, Q3 ; même forme que S2. Signe positif de l'épargne au taux : Elmendorf (FEDS 1996-27, lu), « probably positive » |
 | Taux des dépôts, Fisher sur la cible | avis de `monnaie` du 28/12/2026 ; cohérence avec S1 et M27 |
 | Productivité fonction du capital par travailleur | Cobb-Douglas de la v1.5 (`eq:prod`) et du v2.0 (`model.py:637`) ; rapport au travail **potentiel** : P208, pour garder pr^eff prédéterminée et N4 linéaire |
-| T3 sur la tendance | P208 : aucune équation du bloc 3 modifiée |
+| T3 sur la productivité effective | avis de monnaie du 28/12/2026, suivi par macro ; cohérence avec T2 et F4. Source rapportée par monnaie, non relue par macro : BCE, Occasional Paper 232, 2019, p. 44 et 49 |
 
 ### 3.0.2 Coefficients arrêtés
 
@@ -330,7 +332,7 @@ Elle précise la phrase de la fiche § 3.0 (« la meilleure des trois formes au 
 4. **Étape 3 : une forme à la fois par famille**, dans un ordre fixé par les seuls résultats de l'étape 1 :
    - d'abord la forme au plus petit rapport de |Δr̂\*| au statu quo, pris dans son **pire** cas (E = ±1, θ_G et τ_H, trois cibles) ;
    - si deux rapports diffèrent de moins de 0,05, la plus simple d'abord : Dette-3 (elle retire une règle), puis Dette-1, puis Dette-2.
-5. **Repli.** Si la forme essayée manque 5 (b), 6 (a) ou 9, la suivante est essayée. La première qui tient tout représente la famille. Si aucune ne tient, la famille est « non tenue », et les trois formes sont publiées avec l'exigence manquée.
+5. **Repli.** Si la forme essayée manque 5 (b), 6 (a) ou 9, la suivante est essayée. La première qui tient tout représente la famille. Une forme en lice que le repli n'a pas atteinte est publiée « non essayée à l'étape 3 ». Si aucune ne tient, la famille est « non tenue », et chaque forme est publiée avec l'exigence manquée. Dans une famille avec « Capital », la représentante est choisie sous la forme de verdict de F8, puis mesurée sous l'autre.
 6. **Si aucune configuration ne passe l'étape 1 ou l'étape 2**, l'étape 3 est faite en simple mesure sur une forme par famille : celle qui tient le plus d'exigences, puis l'ordre du point 4. Le mainteneur reçoit ainsi un tableau complet (règle de verdict de la fiche).
 
 **Pourquoi cet ordre est neutre** : il se lit avant toute trajectoire, il ne peut éliminer personne (le repli garantit l'essai), et il utilise un critère de mesure pour ranger, non pour juger.
@@ -342,6 +344,8 @@ Elle précise la phrase de la fiche § 3.0 (« la meilleure des trois formes au 
 | 1 | 10 configurations | 16, soit 6 de plus ; formes fermées, quelques secondes ; aucun code de plus |
 | 2 | 7 au plus | 15 au plus ; un calcul par branche, régime et cible |
 | 3 | 7 familles et le statu quo | les mêmes 8 ; jusqu'à 8 essais de plus si le repli joue partout |
+
+Lecture secondaire de F8 : au plus 7 configurations de plus à l'étape 2 et 3 à l'étape 3, « Capital » seul manquant déjà le critère 1.
 
 Une configuration de l'étape 3 demande environ 20 000 pas (seize trajectoires, dont deux arrivées à 20 demi-vies), soit de l'ordre d'une minute, d'après les 0,1 s pour 36 pas de #56 (ordre de grandeur, non mesuré ici).
 
@@ -356,10 +360,10 @@ Une configuration de l'étape 3 demande environ 20 000 pas (seize trajectoires, 
 | **F5** | « Arrivée unique » sur quel domaine ? (« Taux », Dette-3) | Une seule racine dans ]−5 % ; 100 %], règle en vigueur (`racine_unique`) | Une seule racine dans le domaine garanti, \|Δϱ_L\| ≤ 10 points | 1 et 3 (b), surtout Dette-3, où deux racines sont connues sans rappel (#88, calibration antérieure à T1) | Toutes les racines publiées ; mention si le verdict diffère |
 | **F6** | Rappel symétrique ? | Oui : l'impôt baisse si la dette passe sous b̄ | Seulement au-dessus de b̄ : côté rigueur, le statu quo est inchangé | 1 côté rigueur | Symétrique, forme de la source. L'autre se déduit des deux lectures publiées |
 | **F7** | Lecture d'Elmendorf pour ε | Effet de court terme : 2,5 | Effet durable : 14 et plus | 1 et 2 pour « Taux ». **C'est l'incertitude la plus lourde de cette option** | Coefficient arrêté à 2,5. **Aucune valeur de 14 n'est mesurée pour le verdict** ; à signaler si « Taux » échoue |
-| **F8** | T3 suit-il la productivité tendancielle ou effective ? (« Capital ») | Tendancielle : bloc 3 intact, M25 non rouverte | Effective : pas de poussée des coûts, mais un état de plus et M25 rouverte | 5, 6 et 8 ; **aucun au lot 1** | À trancher **avant le lot 2**, avec `monnaie` (inflation) |
+| **F8** | T3 suit-il la productivité tendancielle ou effective ? (« Capital ») | Effective : même productivité que T2, N8 et F4 ; aucun état de plus ; aucune poussée directe des coûts, poussée par l'emploi seulement ; M25 rouverte si « Capital » est retenue | Tendancielle : M25 non rouverte ; un recul du capital pousse le coût unitaire, puis les prix | 5 (a), 5 (b), 6 (a) et 8 ; **aucun au lot 1** | Verdict sur l'effective ; tendancielle en lecture secondaire **obligatoire** sur ces critères, avec la mention « dépend de F8 » si un verdict diffère. Choix fait avant mesure, mais en connaissant l'estimation à la main de monnaie : la forme tendancielle pourrait faire manquer 6 (a) |
 | **F9** | Cobb-Douglas ou élasticité de substitution de 0,64, cohérente avec ζ = 8 ? | Cobb-Douglas, α constant | CES : l'élasticité change avec le capital | aucun sur les exigences ; ampleur au critère 7 | Déclaré, non mesuré |
 
-F1 à F6 n'attendent pas de décision du mainteneur : la forme retenue donne le verdict, l'autre est publiée à côté. **F8 demande une décision avant le lot 2.**
+F1 à F6 et F8 n'attendent pas de décision du mainteneur pour la mesure : la forme retenue donne le verdict, l'autre est publiée à côté. F8 est tranchée par accord de macro et de monnaie (28/12/2026) ; retenir « Capital » demanderait une décision citant M25.
 
 ### 3.A à 3.K
 
@@ -398,3 +402,4 @@ Non instruit.
 | 28/12/2026 | Dix critères validés avant toute mesure des options, liste fermée (P683) | mainteneur |
 | 28/12/2026 | Critère 2 maintenu en mesure, sans barre éliminatoire à la moitié (P684) | mainteneur |
 | 28/12/2026 | Étape 0 : équations, coefficients définitifs, règle de choix de la forme « Dette », points F1 à F9 (§ 3.0.1 à 3.0.4), avant toute mesure | `macro` |
+| 28/12/2026 | F8 tranché avant mesure (productivité effective), domaine de « Taux » et règle du § 3.0.3 précisés | `monnaie` ; `macro` |
