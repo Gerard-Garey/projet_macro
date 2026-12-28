@@ -2439,7 +2439,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-conditions", "0,7401"): "palier du glissement sous un taux tenu, E-8b, moteur (#111)",
     ("sec:finances_publiques-conditions", "0,3251"): "glissement sous un taux tenu au tour 120, moteur (#111)",
     ("sec:finances_publiques-conditions", "0,7319"): "glissement sous un taux tenu au tour 2 400, moteur (#111)",
-    ("sec:finances_publiques-conditions", "0,2"): "entrée : λ_e de la maquette de la fiche, calibration testée sur le moteur (#111)",
     ("tab:calibration", "0,02"): "entrée : λ_ti indicative",
     ("tab:calibration", "0,6"): _ENTREE_M,
     ("tab:calibration", "0,7"): _ENTREE_M,
@@ -2455,10 +2454,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-impots", "1,15"): "entrée : ν_G retenu",
     ("sec:finances_publiques-impots", "0,5"): "entrée : couverture φ = 0,5",
     ("sec:finances_publiques-impots", "0,1"): "pas du balayage de la fonction de fermeture, en point",
-    ("sec:finances_publiques-impots", "0,05"): "pas d'une grille de balayage citée auparavant, en point",
-    ("sec:finances_publiques-impots", "381"): "temps de doublement à 2 % mesuré sur le moteur en régime linéaire à "
-                                              "la calibration indicative, non un chiffre de la maquette (le sien, "
-                                              "381,6, est barré ; en vigueur : 716,3, relevé)",
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
     # Mesures du moteur à λ_e = 2,5 (M38, #258 ; publiées par `tests/invariants/test_socle_complet.py`), republiées
     # avec les chiffres de la maquette ; celles à λ_e = 2,7, 0,30 et 0,2 sont barrées.
@@ -2468,7 +2463,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-conditions", "1,0099851"): "mesure du moteur en régime linéaire, non de la maquette",
     ("sec:finances_publiques-conditions", "5,2"): "résidu relatif de l'identification sur le moteur (5,2e−8)",
     ("sec:finances_publiques-conditions", "3,4"): "écart en module entre moteur et maquette à 10 % (3,4e−6)",
-    ("sec:finances_publiques-conditions", "1,5"): "valeur de ti au pas 571 du moteur (1,5e−281), mesure de macro",
     ("sec:finances_publiques-conditions", "927,0"): "calcul du décalage de l'arrêt, ln(10^4)/ln ρ, sur le moteur",
     ("sec:finances_publiques-conditions", "574,0"): "arrêt prédit du moteur au choc de 1 % (1 501 − 927,0)",
     ("sec:finances_publiques-conditions", "2,49"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,49e−3)",
