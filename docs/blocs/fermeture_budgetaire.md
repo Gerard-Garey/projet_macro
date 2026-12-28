@@ -150,7 +150,7 @@ Tous du 28/12/2026. M : `monnaie` ; J : `jeu`.
 | **Dette-3** | Rappel à la place de la couverture (φ = 0) |
 | **Taux** | Richesse visée ν_H·exp[ε(ϱ_D − ϱ̄_D)], où ϱ_D = (1 + i_D)/(1 + π\*) − 1 est lu à l'ouverture, avant impôt, sa norme étant tenue à l'état initial |
 | **Capital** | Production potentielle fonction du capital par travailleur, élasticité α, rendements constants, normée à l'état de référence |
-| **Combinaisons** | Dette + Taux ; Dette + Capital ; Taux + Capital ; les trois. « Dette » y est la meilleure des trois formes au sens des exigences, à la valeur centrale |
+| **Combinaisons** | Dette + Taux ; Dette + Capital ; Taux + Capital ; les trois. Les trois formes de « Dette » y sont essayées selon la règle du § 3.0.3, fixée avant toute mesure |
 
 **Écartées par argument** : action intégrale sur la dette (explosive, fiche 6, § 6.6) ; budget réglé sur le taux neutre (option F de la fiche 9, diverge sous taux tenu) ; plafond de capacité (instabilité 15) ; effet du taux sur le seul plan de consommation (l'arrivée dépendrait de λ_H) ; recalage de ζ seul (sous φ = 1, il change le taux d'arrivée, non le partage).
 
@@ -177,6 +177,189 @@ Tous du 28/12/2026. M : `monnaie` ; J : `jeu`.
 Les variantes sont composées en mémoire, hors de `src/`, comme dans `outils/trajectoires_apres_choc.py` ; le statu quo doit retrouver les valeurs publiées, sinon arrêt. Une option qui manque le critère 1 à l'étape 1 ne passe aux étapes 2 et 3 que dans une combinaison. Toute la grille est publiée.
 
 **Sources non accessibles, à lire** : H. Bohn (1998), *QJE* 113(3) ; Ł. Rachel et L. Summers (2019), *Brookings Papers on Economic Activity*, pour un repère en économie fermée.
+
+*Étape 0 : § 3.0.1 à 3.0.4 rédigés par `macro` le 28/12/2026, après la validation des critères (P683) et **avant toute évaluation d'une option** ; algèbre et valeurs du statu quo seulement.*
+
+### 3.0.1 Équations des options
+
+#### 3.0.1.0 Notations communes
+
+- u = e^{−ζ Δϱ}, avec Δϱ = ϱ_L − ϱ̄_L = r̂\* − r̄ à π\* donné. Au statu quo, u est le rapport du capital d'arrivée au capital de référence.
+- p·y^pot : production potentielle du pas en u.m. ; D_c = B − M^G − E^CB, dette consolidée d'ouverture ; n = n_a = 12.
+- A′, c′, X0 : grandeurs `A0p`, `cp` et `X0` du résolveur (`stationnaire.py:455-459`), soit le revenu hors richesse, le rendement marginal de la richesse net de l'érosion et de la couverture, et D_c − V_H.
+- **Relation commune à l'arrivée**, tirée de H3 et de H4 : C = V_H·[1/(ν_H n) + π\*^pas − γ̄]. Elle vaut pour toutes les options, avec la valeur de ν_H à l'arrivée.
+- **Fermeture commune** : θ_G·p·y^pot = p·v − I − C. C'est l'équation scalaire en r̂\*.
+
+#### 3.0.1.1 « Dette » (blocs 9, phases 2 et 6)
+
+**Au pas.**
+- D̄_t = b̄ · n · P_{t−1}(1 + π\*^pas) · y^pot_t (phase 2, mêmes lectures que E1 et E6).
+- **T^rap_t = (φ_b/n)·(D_c,t − D̄_t)**, de signe quelconque (phase 2, lectures d'ouverture).
+- E3 devient T_H,t = τ_H Γ^e Y^HS_{t−1} + T^cou_t + T^rap_t (ligne 7, phase 6).
+- E12 est **inchangée** : l'assiette Y^HS n'est pas diminuée du rappel (point F1).
+- Aucune ligne, aucune variable d'état, aucune phase nouvelle.
+
+| Forme | φ | b̄ |
+|---|---|---|
+| Dette-1 | 1 | constante, valeur de l'état initial résolu |
+| Dette-2 | 1 | b̄(π\*), valeur de l'état résolu à la cible π\* (point F2) |
+| Dette-3 | 0 | b̄(π\*), comme Dette-2 (point F3) |
+
+**Unité de φ_b.** T^rap/PIB = φ_b (D_c/(n·PIB) − b̄), à la conversion PIB / p·y^pot près (1,0006 à π\* = 2 %) : point de solde primaire annuel par point de dette, unité de la source. φ_b est un taux de flux par an, converti linéairement.
+
+**Arrivée.** Avec YD − π\*^pas V_H = (1 − τ_H) Y^HS + Tr − T^rap :
+
+V_H = ν_H n [(1 − τ_H) A′ + Tr − (φ_b/n)(X0 − D̄)] / [1 − ν_H n (1 − τ_H) c′ + ν_H φ_b].
+
+- À φ_b = 0, c'est la forme du résolveur.
+- **Sous φ = 1** (Dette-1, Dette-2), A′ et X0 sont affines en u, c′ et le dénominateur constants. θ_G = α′ + β′u reste donc linéaire : une arrivée et une seule si (θ_G − α′)/β′ > 0, aucune sinon.
+- **Sous φ = 0** (Dette-3), i_CB entre dans c′ : la fermeture n'est plus linéaire, plusieurs racines sont possibles. Il faut un balayage.
+
+**Équivalence exacte, utile au code.** À l'arrivée, T^rap/Y^HS est constant. L'arrivée de « Dette » au barème τ_H est donc celle du statu quo au barème **τ′ = τ_H + T^rap/Y^HS**, au même r̂\*.
+
+**Conséquence.** À une cible donnée, Dette-1 et Dette-2 ont la **même** arrivée après un choc budgétaire (critères 1, 2, 3 et 7). Elles ne diffèrent qu'au critère 4.
+
+#### 3.0.1.2 « Taux » (bloc 5, phase 2)
+
+**Au pas.**
+- ϱ_D,t = (1 + i_D,t)/(1 + π\*_t) − 1, lu à l'ouverture, avant impôt. Forme de S1.
+- **ν_t = ν_H · exp[ε (ϱ_D,t − ϱ̄_D)]**, et H3 lit ν_t au lieu de ν_H. H4, H5 et H7 sont inchangées.
+- ϱ̄_D : norme de l'état initial résolu, constante tenue avec l'état, comme ϱ̄_L. C'est une variable recopiée de plus.
+- Domaine : ν_t λ_H < 1 à chaque pas, condition déjà exigée de la table (`etat_stationnaire.py:384`).
+
+**Arrivée.** ν = ν_H e^{ε(ϱ_D − ϱ̄_D)}, soit ν_H u^{−ε/ζ} à cible inchangée ; puis la forme du résolveur à ν. C'est **celle du statu quo au paramètre ν′ = ν**. La fermeture n'est pas linéaire en u : balayage.
+
+#### 3.0.1.3 « Capital » (bloc 2, phases 2, 4 et 5 ; bloc 9, phase 2)
+
+**Au pas.** Tout est connu à l'ouverture.
+- x_t = K^vol_t · t̄u / [n κ · pr_t (1 − U^eq) N^pa_t] : capital par travailleur potentiel, rapporté à sa valeur de référence. pr_t reste la tendance exogène (N9 inchangée).
+- **pr^eff_t = pr_t · x_t^α**. Rendements constants : α sur le capital, 1 − α sur le travail potentiel.
+- pr^eff remplace pr dans N4 (demande de travail), N5 (production), N8 (coût unitaire) et dans y^pot (E1, E6, b̄).
+- N9, N10, N11, S1 à S7 et T1 à T6 ne changent pas de forme.
+
+**Normalisation.** À l'état initial résolu, K^vol = n κ y/t̄u et y = pr(1 − U^eq)N^pa, donc x = 1 exactement, à toute cible. L'état de référence sans choc et le test zéro sont inchangés. α n'est pas un paramètre de niveau.
+
+**Arrivée.** Avec tu = t̄u/u (S2) et y = pr·x^α·N : **x = u^{1/(1−α)}** et **y/y_réf = u^{α/(1−α)}**. C'est l'arrivée du statu quo à la normalisation pr′ = pr·x^α.
+
+**Effets sur les autres blocs**
+
+| Grandeur | Pendant la transition | À l'arrivée |
+|---|---|---|
+| Emploi | N\* = y\*/pr^eff : moins de capital demande plus de travail pour la même production | U = U^eq, inchangé |
+| Salaire | T3 garde la croissance g_pr de la tendance : il ne suit pas la baisse de productivité (point F8) | W croît de g_pr et de π\* ; salaire réel plus bas que le contrôle dans le rapport x^α |
+| Coût unitaire | UC = W/pr^eff monte quand le capital recule | UC = p/(1 + μ̄), inchangé en part |
+| Prix | poussée transitoire par UC, formule de prix inchangée | glissement = π\* |
+
+- **M25** : aucune équation du bloc 3 ne change, mais le bloc lit une demande de travail nouvelle, et sa lecture de la productivité (tendance) devient un choix. À rouvrir seulement si F8 retient la seconde forme.
+- **M26** : la règle de prix et « UC écrit par le bloc 2 » sont conservés. Seul le contenu de UC change, par M24.
+- **M24 et M28** sont rouvertes : la technique, et « aucun levier d'offre ».
+
+**Résultat établi par l'algèbre, sans mesure.** À rendements constants, toutes les grandeurs réelles et nominales sont proportionnelles à y, et les leviers sont des parts de p·y^pot. **« Capital » laisse donc inchangés r̂\*, les parts du PIB et la plage.** Pour les critères 1 à 4, « Capital » seul a le verdict du statu quo, et « X + Capital » celui de X. **« Capital » seul manque donc le critère 1.** Son apport est au critère 7, et aux critères 5, 6 et 8 en trajectoire.
+
+#### 3.0.1.4 Combinaisons
+
+Les pièces se composent sans terme croisé : T^rap dans E3, ν_t dans H3, pr^eff dans N4, N5, N8 et y^pot. À l'arrivée :
+1. ν = ν_H e^{ε(ϱ_D − ϱ̄_D)} ;
+2. V_H par la forme du § 3.0.1.1 à ce ν ;
+3. T^rap, puis τ′ ;
+4. y et pr′ par u ;
+5. fermeture en r̂\*.
+
+Sous « Dette-1/2 » seule ou avec « Capital », la fermeture reste linéaire en u ; dès que « Taux » ou Dette-3 entre, elle ne l'est plus.
+
+#### 3.0.1.5 Comptage et rang (critère 3 (b))
+
+Inconnues d'arrivée, l'offre étant donnée par U = U^eq :
+
+| Inconnue | Équation | Options |
+|---|---|---|
+| r̂\* | fermeture du marché des biens | toutes |
+| i_CB, i_L, i_D, ϱ_L (Δϱ) | BC1, B1, B2, S1 | toutes |
+| K^vol, I | S2 avec N11, N10 | toutes |
+| L, D_F, E^Bk, Div_F, Div_Bk | F1, F2, B6, F3, B5 | toutes |
+| V_H | H3 et H4 | toutes |
+| D_c | identité de la dette (C42) | toutes |
+| T^cou, T_H, Y^HS, C | E4, E3, E12, H4 | toutes |
+| M^G, B | E8, D_c + M^G | toutes |
+| **T^rap** | rappel | + Dette |
+| **ν** | H3 modifiée | + Taux |
+| **x (pr^eff)** | définition avec S2 | + Capital |
+
+- **Autant d'équations que d'inconnues** : chaque piste ajoute une inconnue et une équation. b̄, ϱ̄_D et la normalisation de x sont des données de l'état initial, non des inconnues. L'identité de Domar reste redondante.
+- **Rang.** À r̂\* donné, le système est triangulaire : il est de rang plein si D1′ = 1 − ν_H n(1 − τ_H)c′ + ν_H φ_b ≠ 0, D2 ≠ 0 et 1 − α ≠ 0. Le rang complet demande en plus dθ_G/dr̂\* ≠ 0 au point trouvé. Sous Dette-1/2, dθ_G/du = β′ < 0, comme au statu quo (test existant de `plage_des_leviers.py`) : le rappel rend β′ plus négatif.
+- **Aucun continuum** : aucune option n'ajoute d'action intégrale. T^rap est proportionnel, ν_t et x_t sont des fonctions de l'état.
+- Il reste à **constater** D1′ > 0, D2 > 0 et le signe de dθ_G/dr̂\* à chaque point (lot 1).
+
+#### 3.0.1.6 Origine de chaque forme
+
+| Forme | Origine |
+|---|---|
+| Rappel linéaire et symétrique de l'impôt sur la dette | Bohn (1998), *QJE* 113(3), forme du surplus primaire, rapportée par Checherita-Westphal et Žďárek (BCE, WP 2036, 2017, lu) ; texte de Bohn non lu |
+| Dette rapportée au potentiel et non au PIB constaté | P208 : même lecture que E1 et E6, connue en phase 2 |
+| Assiette Y^HS non diminuée du rappel | P208 : une surtaxe n'est pas la reprise d'un revenu |
+| b̄(π\*) | P208 : par analogie avec i^ref(π\*) (condition C45) |
+| ν(ϱ_D), exponentielle | P208 : fiche 5, § 6, Q3 ; même forme que S2. Signe positif de l'épargne au taux : Elmendorf (FEDS 1996-27, lu), « probably positive » |
+| Taux des dépôts, Fisher sur la cible | avis de `monnaie` du 28/12/2026 ; cohérence avec S1 et M27 |
+| Productivité fonction du capital par travailleur | Cobb-Douglas de la v1.5 (`eq:prod`) et du v2.0 (`model.py:637`) ; rapport au travail **potentiel** : P208, pour garder pr^eff prédéterminée et N4 linéaire |
+| T3 sur la tendance | P208 : aucune équation du bloc 3 modifiée |
+
+### 3.0.2 Coefficients arrêtés
+
+**Aucun ne bouge par rapport à la fiche § 3.0.** Ils sont désormais définitifs.
+
+| Coefficient | Centre | Grille | Statut |
+|---|---|---|---|
+| φ_b, par an | **0,05** | {0,025 ; 0,05 ; 0,10} | source lue pour Dette-3 ; choix de conception (P208) pour Dette-1 et Dette-2, où la couverture réagit déjà |
+| ε, par unité de taux réel annuel | **2,5** | {1,25 ; 2,5 ; 5} | source lue, correspondance contestée (F7) |
+| α, sans dimension | **0,33** | {0,20 ; 0,33 ; 0,40} | source lue, part de revenu et non élasticité |
+| b̄ (Dette-1), années de production potentielle | **0,35369638** | aucune | état initial résolu, π\* = 2 % |
+| b̄(π\*) (Dette-2, Dette-3) | valeur de l'état résolu à r̄ = 1 %, τ_H = 25 %, θ_Tr = 0 | aucune | fonction déclarée de π\* seul |
+
+- **b̄(π\*)** aux sept cibles du critère 4 (0 ; 1 ; 2 ; 3 ; 4 ; 6 ; 10 %) : 0,20426249 ; 0,28858504 ; 0,35369638 ; 0,40552561 ; 0,44779565 ; 0,51270940 ; 0,59712175 année de production potentielle. Statu quo, à retrouver par l'outil. En années de PIB à 2 % : 0,3535, valeur publiée.
+- **Dette-1 aux critères 1, 2, 3 et 7** : b̄ est la valeur de l'état initial résolu **à la cible examinée**, puisque la cible n'y change pas. Au critère 4 seulement, b̄ garde sa valeur de 2 %.
+- **Grille** : un coefficient à la fois, les autres au centre. Dans les combinaisons, de même. Le verdict se rend au centre ; le critère 5 porte sur toute la grille.
+- Ces coefficients ne dépendent d'aucune mesure d'option : ils viennent des sources et du statu quo.
+
+### 3.0.3 Règle de choix de la forme « Dette » dans les combinaisons
+
+Elle précise la phrase de la fiche § 3.0 (« la meilleure des trois formes au sens des exigences ») sans toucher aux critères (P683). « Famille » : Dette, Dette + Taux, Dette + Capital, Dette + Taux + Capital.
+
+1. **Étape 1 : aucun choix.** Les trois formes sont calculées dans les quatre familles. Avec le statu quo, « Taux », « Capital » et « Taux + Capital », cela fait 16 configurations.
+2. **Tri après l'étape 1.** Une forme reste en lice dans sa famille si elle tient les exigences 1 (a), 3 (a), 3 (b) et 4 (a) au centre.
+3. **Étape 2 : aucun choix non plus.** Les formes en lice passent toutes les exigences 5 (a) et 5 (c). Celles qui les manquent sortent.
+4. **Étape 3 : une forme à la fois par famille**, dans un ordre fixé par les seuls résultats de l'étape 1 :
+   - d'abord la forme au plus petit rapport de |Δr̂\*| au statu quo, pris dans son **pire** cas (E = ±1, θ_G et τ_H, trois cibles) ;
+   - si deux rapports diffèrent de moins de 0,05, la plus simple d'abord : Dette-3 (elle retire une règle), puis Dette-1, puis Dette-2.
+5. **Repli.** Si la forme essayée manque 5 (b), 6 (a) ou 9, la suivante est essayée. La première qui tient tout représente la famille. Si aucune ne tient, la famille est « non tenue », et les trois formes sont publiées avec l'exigence manquée.
+6. **Si aucune configuration ne passe l'étape 1 ou l'étape 2**, l'étape 3 est faite en simple mesure sur une forme par famille : celle qui tient le plus d'exigences, puis l'ordre du point 4. Le mainteneur reçoit ainsi un tableau complet (règle de verdict de la fiche).
+
+**Pourquoi cet ordre est neutre** : il se lit avant toute trajectoire, il ne peut éliminer personne (le repli garantit l'essai), et il utilise un critère de mesure pour ranger, non pour juger.
+
+**Volume de mesure**
+
+| Étape | Sans la règle (une forme choisie) | Avec la règle |
+|---|---|---|
+| 1 | 10 configurations | 16, soit 6 de plus ; formes fermées, quelques secondes ; aucun code de plus |
+| 2 | 7 au plus | 15 au plus ; un calcul par branche, régime et cible |
+| 3 | 7 familles et le statu quo | les mêmes 8 ; jusqu'à 8 essais de plus si le repli joue partout |
+
+Une configuration de l'étape 3 demande environ 20 000 pas (seize trajectoires, dont deux arrivées à 20 demi-vies), soit de l'ordre d'une minute, d'après les 0,1 s pour 36 pas de #56 (ordre de grandeur, non mesuré ici).
+
+### 3.0.4 Points où deux formes sont défendables
+
+| N° | Choix | Forme retenue pour le verdict | Autre forme | Verdict qui peut changer | Traitement |
+|---|---|---|---|---|---|
+| **F1** | Le rappel diminue-t-il l'assiette de l'impôt ? | Non : la réaction du solde vaut φ_b, unité de la source | Oui, comme la couverture : la réaction vaut φ_b(1 − τ_H), soit 0,0375 au lieu de 0,05 | 1 pour « Dette » | Autre forme publiée en lecture secondaire. Elle équivaut à un φ_b intérieur à la grille |
+| **F2** | Que vaut b̄(π\*) pour Dette-2 ? | (A) Dette de l'état **résolu** à cette cible, r̄ = 1 %, θ_G résolue | (B) Dette d'arrivée du statu quo à dépense **tenue**. Le rappel y serait nul : étendue du statu quo par construction, critère 4 tenu sans rien apporter | 4 | (A) : une forme fermée, aucune racine à chercher dans le pas. (B) est connue sans calcul |
+| **F3** | b̄ de Dette-3 : fonction de π\* ou constante ? | Fonction, comme Dette-2 | Constante, comme Dette-1 | 4 | Les deux publiées ; verdict sur la première |
+| **F4** | Dépense, transferts et b̄ indexés sur le potentiel **effectif** ou **tendanciel** ? (« Capital ») | Effectif : ce que l'économie peut produire ; parts inchangées | Tendanciel : la dépense pèse plus quand le capital recule, et le taux bouge davantage | 1, 2, 4 pour toute combinaison avec « Capital » ; « Capital » seul manque le critère 1 dans les deux cas | Verdict sur l'effectif ; tendanciel en lecture secondaire |
+| **F5** | « Arrivée unique » sur quel domaine ? (« Taux », Dette-3) | Une seule racine dans ]−5 % ; 100 %], règle en vigueur (`racine_unique`) | Une seule racine dans le domaine garanti, \|Δϱ_L\| ≤ 10 points | 1 et 3 (b), surtout Dette-3, où deux racines sont connues sans rappel (#88, calibration antérieure à T1) | Toutes les racines publiées ; mention si le verdict diffère |
+| **F6** | Rappel symétrique ? | Oui : l'impôt baisse si la dette passe sous b̄ | Seulement au-dessus de b̄ : côté rigueur, le statu quo est inchangé | 1 côté rigueur | Symétrique, forme de la source. L'autre se déduit des deux lectures publiées |
+| **F7** | Lecture d'Elmendorf pour ε | Effet de court terme : 2,5 | Effet durable : 14 et plus | 1 et 2 pour « Taux ». **C'est l'incertitude la plus lourde de cette option** | Coefficient arrêté à 2,5. **Aucune valeur de 14 n'est mesurée pour le verdict** ; à signaler si « Taux » échoue |
+| **F8** | T3 suit-il la productivité tendancielle ou effective ? (« Capital ») | Tendancielle : bloc 3 intact, M25 non rouverte | Effective : pas de poussée des coûts, mais un état de plus et M25 rouverte | 5, 6 et 8 ; **aucun au lot 1** | À trancher **avant le lot 2**, avec `monnaie` (inflation) |
+| **F9** | Cobb-Douglas ou élasticité de substitution de 0,64, cohérente avec ζ = 8 ? | Cobb-Douglas, α constant | CES : l'élasticité change avec le capital | aucun sur les exigences ; ampleur au critère 7 | Déclaré, non mesuré |
+
+F1 à F6 n'attendent pas de décision du mainteneur : la forme retenue donne le verdict, l'autre est publiée à côté. **F8 demande une décision avant le lot 2.**
 
 ### 3.A à 3.K
 
@@ -214,3 +397,4 @@ Non instruit.
 | 28/12/2026 | Avis sur les critères : quinze amendements de `monnaie`, dix de `jeu` ; § 1, § 2 et § 3.0 révisés | `monnaie` ; `jeu` ; `macro` |
 | 28/12/2026 | Dix critères validés avant toute mesure des options, liste fermée (P683) | mainteneur |
 | 28/12/2026 | Critère 2 maintenu en mesure, sans barre éliminatoire à la moitié (P684) | mainteneur |
+| 28/12/2026 | Étape 0 : équations, coefficients définitifs, règle de choix de la forme « Dette », points F1 à F9 (§ 3.0.1 à 3.0.4), avant toute mesure | `macro` |
