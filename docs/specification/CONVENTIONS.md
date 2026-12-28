@@ -181,11 +181,11 @@ Dans le doute (périmètres différents, valeur ancienne qui fonde encore une li
 
 **Forme du journal.**
 - Une sous-section par section d'origine, dans l'ordre du plan, label `sec:journal-<section>` (`sec:journal-menages`), après « Ce qui change ». Aucun label du journal ne finit par `-conditions`, suffixe des sections que lisent les outils et les tests.
-- Une **entrée** commence par un intitulé, seul texte ajouté à une unité déplacée ou copiée pendant la séparation : grandeur ou critère, et `\S\ref{…}` de la sous-section d'origine. Un « ci-dessus » y garde le sens qu'il avait dans cette sous-section. Les lignes d'un même tableau forment une entrée, avec ses en-têtes de colonnes.
+- Une **entrée** commence par un intitulé, seul texte ajouté à une unité déplacée ou copiée pendant la séparation : grandeur ou critère, et renvoi à la sous-section d'origine, sous la forme `\textbf{…} (\S\ref{…}).`, un seul renvoi. Une ligne vide sépare deux entrées. Un « ci-dessus » y garde le sens qu'il avait dans cette sous-section. Les lignes d'un même tableau forment une entrée, avec ses en-têtes de colonnes.
 - Aucun `\label` ni encadré n'est recopié : l'encadré reste au corps, seule la phrase est copiée. Un tableau entièrement ancien est déplacé, avec son label.
 - Une valeur non barrée du journal était en vigueur **à la date de l'entrée** ; seul le corps dit l'état en vigueur. Une entrée ne se met pas à jour, à deux exceptions près : une empreinte que le corps ne publie plus y est barrée, car `outils/empreintes_publiees.py` refuse deux empreintes différentes pour une même commande ; un `\code{…}` dont l'objet a disparu devient `\texttt{…}` (§ 5.4).
 
-**Renvoi du corps au journal.** Au plus un par section (`\section`), à la fin de son premier paragraphe, et un par tableau, à la fin de sa légende, sous la forme « Valeurs remplacées et anciens verdicts : `\S\ref{sec:journal-<section>}`. ». Aucun renvoi dans une phrase, une cellule ou un encadré.
+**Renvoi du corps au journal.** Au plus un par section (`\section`), à la fin de son premier paragraphe (juste avant sa dernière phrase quand celle-ci finit par « : »), et un par tableau, à la fin de sa légende, sous la forme « Valeurs remplacées et anciens verdicts : `\S\ref{sec:journal-<section>}`. ». Aucun renvoi dans une phrase, une cellule ou un encadré.
 
 **À chaque republication**, commit de republication compris (`CLAUDE.md`, « Git et GitHub »), le même commit :
 1. verse au journal l'unité remplacée, telle qu'elle était, ses valeurs remplacées barrées (`\barre{…}`) et suivies des nouvelles ; pour une série de valeurs, le tableau avant / après du visa en tient lieu ;
@@ -265,6 +265,8 @@ L'incohérence que ce paragraphe relevait avant la décision est levée : v1.5 �
 ## 9. Ce que vérifie le script de concordance
 
 Contrat d'`outils/concordance_spec_moteur.py --strict` (issue #4) ; le script des matrices, qui le complète, est décrit à la fin de ce paragraphe. Le script relit le `.tex` et le code **sans rien importer** (analyse textuelle du `.tex` ; `tokenize` et `ast` pour le Python de `src/` et `outils/`). Sans `--strict`, il rend compte et sort avec le code 0 ; avec `--strict`, tout écart donne le code 1. Chaque écart est rapporté avec le numéro de la règle ci-dessous, l'emplacement `fichier:ligne` et un message.
+
+**Corps et journal** (§ 4.5, #319). Les équations, la table de calibration, les matrices et les empreintes publiées sont attendues dans le **corps** : un label `eq:` ou `tab:calibration` placé dans le journal des mesures est un écart, une matrice que seul le journal porte aussi (`outils/verifier_matrices.py`). Un journal mal délimité est un écart de règle 0. `outils/separation_journal.py`, temporaire, prouve pendant #319 qu'aucune phrase n'est perdue.
 
 **Texte analysé (règle 0).** Avant l'analyse, le `.tex` est débarrassé de ce qui n'est pas composé ; les numéros de ligne sont conservés, mais pas les positions : un commentaire est supprimé jusqu'à la fin de sa ligne, un verbatim est remplacé par des blancs.
 - Commentaires et verbatim sont retirés **en un seul parcours, de gauche à droite**, comme TeX lit le texte : le premier passage ouvert l'emporte. Sont retirés les environnements `verbatim`, `verbatim*`, `lstlisting` et `comment`, les `\verb|…|` et les commentaires (`%` non échappé, jusqu'à la fin de la ligne). Un `\begin{verbatim}` cité après un `%` n'ouvre donc rien ; `\%` et `\verb|%|` n'ouvrent pas de commentaire (`\\%` en ouvre un : la barre double est un saut de ligne). Un verbatim sans fin n'est pas retiré.
