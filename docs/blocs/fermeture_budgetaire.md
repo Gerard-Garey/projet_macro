@@ -3,7 +3,7 @@ bloc: Fermeture après un choc budgétaire permanent (fiche transverse T2 : bloc
 module: aucun module nouveau ; selon la décision, src/nations/blocs/finances_publiques.py, menages.py, investissement.py, production.py
 expert pilote: macro
 experts consultés: monnaie (taux réel neutre, règle de taux, placement de la dette) ; jeu
-statut: en instruction (§ 1 et § 2 ; critères à valider par le mainteneur avant toute mesure des options)
+statut: en instruction (critères du § 2 validés par le mainteneur le 28/12/2026, P683 ; liste fermée)
 décision: —
 issue: #317
 ---
@@ -73,7 +73,7 @@ M32 n'est pas rouverte : la règle de taux garde sa forme.
 
 ## 2. Critères d'évaluation, écrits avant l'instruction
 
-**Statut** : proposés par `macro`, amendés sur les avis de `monnaie` et de `jeu` le 28/12/2026, **à valider par le mainteneur avant toute mesure des options**. La liste est ensuite fermée.
+**Statut** : proposés par `macro`, amendés sur les avis de `monnaie` et de `jeu` le 28/12/2026, **validés par le mainteneur le 28/12/2026, avant toute mesure des options (P683)**. La liste est fermée.
 
 **Conventions communes**
 - **Effort E**, en points de PIB : changement permanent et **net**, tous leviers additionnés, du solde primaire à production de référence, avant toute réaction. E > 0 est une relance. E = ΔG/PIB + ΔTr/PIB − Δτ_H × Y^HS/PIB. À π\* = 2 %, un point de barème vaut 0,868 point de PIB et 1 % de dépense 0,22.
@@ -84,7 +84,7 @@ M32 n'est pas rouverte : la règle de taux garde sa forme.
 | N° | Critère | Ce qui est attendu | Vérifié par | Qui | Quand |
 |---|---|---|---|---|---|
 | 1 | **Une arrivée existe dans la plage d'usage** (`macro` ; `jeu`, `monnaie`) — **exigence** (a), **mesure** (b) | (a) Pour chaque levier et tout E de −3 à +3 (transferts : 0 à +3), l'arrivée existe, est unique, est acceptée par le résolveur (B ≥ 0 compris) et par C51, et reste dans le domaine garanti de l'investissement, \|Δϱ_L\| ≤ 10 points. (b) Plage entière et motif de chaque borne ; plage où i_CB ≥ 0 ; valeurs à ±5 ; mention « dépend de #223 » si (a) n'est tenu qu'avec un taux négatif, « hors de l'expérience relevée » sous −0,75 %. Sur trajectoire (θ_G et τ_H, E = ±3 et ±5, 720 pas) : premier tour où i_CB < 0, où \|Δϱ_L\| > 10 points, où B < 0 | Formes fermées, bissection et grille ; trajectoires | `macro` ; `audit` (outil) | étapes 1 et 3 |
-| 2 | **Le taux ne porte plus tout l'ajustement** (`macro` ; `monnaie`) — **mesure** *(ou exigence à la moitié : choix du mainteneur)* | Δr̂\* à l'arrivée pour E = ±1, par θ_G et τ_H : rapport au statu quo ; signe contraire à celui de E signalé. Écart durable du niveau des prix, Δr̂\*/a_I. Points de base par point de dette consolidée : « même ordre que la source » jusqu'à 15 (3 × 5) | Formes fermées | `macro` ; `monnaie` | étape 1 |
+| 2 | **Le taux ne porte plus tout l'ajustement** (`macro` ; `monnaie`) — **mesure** (P684) | Δr̂\* à l'arrivée pour E = ±1, par θ_G et τ_H : rapport au statu quo ; signe contraire à celui de E signalé. Écart durable du niveau des prix, Δr̂\*/a_I. Points de base par point de dette consolidée : « même ordre que la source » jusqu'à 15 (3 × 5) | Formes fermées | `macro` ; `monnaie` | étape 1 |
 | 3 | **L'arrivée ne dépend d'aucune vitesse ni de l'histoire** (`docs/exigences.md` § 2.7 ; `macro` ; `monnaie`) — **exigence** (a), (b) ; **mesure** (c) | (a) Chacune des huit vitesses (λ_v, λ_IN, λ_w, λ_N, λ_μ, λ_H, λ_ti, λ_e) et chacun des gains a_I, a_π, β et ψ_ξ, × 0,5 et × 2, laisse l'arrivée du § 1.3 identique à 1e−6 près en relatif. Exceptions déclarées : ζ et η_r, élasticités de niveau (P546) ; l'écart durable du niveau des prix, qui dépend de a_I (P427). (b) Rang plein du comptage équations / inconnues, aucun continuum. (c) Tout coefficient qui déplace l'arrivée est déclaré, avec sa source lue ou la mention P208, et l'effet de sa grille | Comptage à la main ; formes fermées | `macro` | étape 1 |
 | 4 | **Le taux neutre ne dépend pas davantage de la cible d'inflation** (#80 ; `monnaie`) — **exigence** (a), **mesure** (b) | (a) Paramètres fixés (lecture (α)), π\* ∈ {0 ; 1 ; 2 ; 3 ; 4 ; 6 ; 10 %} : étendue de r̄ au plus celle du statu quo + 0,1 point. Une grandeur indexée sur π\* est une fonction déclarée de π\* seul, calculée aux leviers de référence, jamais relue après le choc ; une option qui tient ainsi le critère est dite « tenue par construction ». (b) Marche de 2 à 3 % ; C/PIB, I^vol/y, tu, V_H/(n_a YD^HS). Le critère 13 de la fiche 8 reste « non tenu » dans tous les cas | Formes fermées | `macro` ; `monnaie` | étape 1 |
 | 5 | **Stabilité** (gabarit 3 ; `macro` ; `monnaie`) — **exigence** | (a) Rayon spectral < 1, hors racines déclarées, dans les deux régimes de l'emploi, sur la grille G en vigueur (critère S1 (J3) : huit vitesses et cinq gains) et sur la grille des coefficients nouveaux. (b) Arrivée rejointe par le moteur pour E = ±1 (θ_G, π\* = 2 %) à 1e−3 près en au plus 20 demi-vies (C36 (ii-b)). (c) Gain statique de la demande au taux réel strictement négatif, tous canaux réunis (C36 (i), C14). (d) Aucune instabilité connue réintroduite, sauf la voie de P606. Demi-vie et période publiées | Linéarisation du moteur ; trajectoires | `macro` ; `monnaie` | étapes 2 et 3 |
@@ -212,3 +212,5 @@ Non instruit.
 |---|---|---|
 | 28/12/2026 | Ouverture (#317 ; M40, P682). § 1 et § 2 proposés | `macro` |
 | 28/12/2026 | Avis sur les critères : quinze amendements de `monnaie`, dix de `jeu` ; § 1, § 2 et § 3.0 révisés | `monnaie` ; `jeu` ; `macro` |
+| 28/12/2026 | Dix critères validés avant toute mesure des options, liste fermée (P683) | mainteneur |
+| 28/12/2026 | Critère 2 maintenu en mesure, sans barre éliminatoire à la moitié (P684) | mainteneur |

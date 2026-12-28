@@ -2,13 +2,13 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 28/12/2026, point d'étape après la fusion de la ligne 20 (`architect`) : PR #334 fusionnée, #319 et #320 fermées, 67 issues ouvertes ; ligne 21 ouverte pour l'instruction de #317 (P682, § 1). `main` = `b653f88` ; branche de travail `claude/fermeture-budgetaire`, créée depuis ce commit.
+**Dernière mise à jour** : 28/12/2026 (`architect`) : critères de la fiche « fermeture budgétaire » validés, mesure rangée dans la ligne 21 (P683 à P685, § 1 et § 4) ; auparavant, le même jour, point d'étape après la fusion de la ligne 20 (PR #334 ; #319 et #320 fermées, 67 issues ouvertes) et ouverture de la ligne 21 (P682). `main` = `b653f88` ; branche de travail `claude/fermeture-budgetaire` à `5d06f38`, PR #336.
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
-**Ligne 21, instruction de la fermeture budgétaire** : `claude/fermeture-budgetaire`, créée le 28/12/2026 par la session depuis `main` = `b653f88` (P682) ; PR en brouillon vers `main`, à ouvrir par la session après le commit du point d'étape. **Documentation seule** : ni `src/`, ni `outils/`, ni `tests/` ne changent ; le code viendrait plus tard, avec la version 2.
+**Ligne 21, instruction de la fermeture budgétaire** : `claude/fermeture-budgetaire`, créée le 28/12/2026 par la session depuis `main` = `b653f88` (P682) ; PR #336, en brouillon vers `main`. **Documentation et mesure** (P685, qui amende P682) : `src/` ne change pas ; `outils/` et `tests/` reçoivent les programmes de mesure des options et leurs tests, environ 1 800 lignes prévues en deux lots. L'option retenue ne serait codée dans le moteur que plus tard, avec la version 2.
 
 **But** : instruire sur fiche comparative la fermeture après un choc budgétaire permanent (dette, consommation, capital), pour que le mainteneur décide avant le cadrage de la version 2 (M40).
 
@@ -16,11 +16,16 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 | Rang | Tâche | Agent | Terminé quand |
 |---|---|---|---|
-| 0 | Point d'étape après la PR #334 ; P682 | `architect` ; session | feuille de route et registre commités, PR ouverte en brouillon |
-| 1 | Fiche, § 1 et § 2 : question et critères | `macro` pilote, puis `monnaie` et `jeu` ; **le mainteneur valide les critères** | critères validés avant tout essai |
-| 2 | Fiche, § 3 à § 7 : options, tableau comparatif, avis | `macro`, `monnaie`, `jeu` | chaque option jugée sur chaque critère, mesures citées avec leur commande |
+| 0, **fait** | Point d'étape après la PR #334 ; P682 | `architect` ; session | feuille de route et registre commités (`1530f03`), PR #336 ouverte en brouillon |
+| 1, **fait** | Fiche, § 1 et § 2 : question et critères | `macro` pilote, puis `monnaie` et `jeu` ; mainteneur | dix critères validés avant toute mesure des options (`5d06f38` ; P683, P684) ; liste fermée |
+| 2a | Équations des options et coefficients arrêtés (fiche, § 3, étape 0 du plan de mesure) | `macro` | équations, comptage et grilles écrits dans la fiche avant le lot 1 |
+| 2b | Lot 1 : arrivées en forme fermée (étape 1), puis tri des options | `coder` → `audit` ; `macro` lit le tri | statu quo retrouvé aux valeurs publiées, sinon arrêt ; toute la grille publiée ; une option qui manque le critère 1 ne passe au lot 2 que dans une combinaison |
+| 2c | Lot 2, après le lot 1 : stabilité et trajectoires (étapes 2 et 3), sur les options triées ; puis combinaisons et robustesse (étape 4) | `coder` → `audit` | rayons spectraux, gain statique et trajectoires publiés avec leur commande |
+| 2d | Fiche, § 3 à § 7 : options, tableau comparatif, avis | `macro`, `monnaie`, `jeu` | chaque option jugée sur chaque critère, mesures citées avec leur commande |
 | 3 | Décision du mainteneur, numérotée M-n ; fiche, § 8 et § 9 | mainteneur ; `architect` consigne | décision à la feuille de route, au registre et dans la fiche |
 | 4 | Revue finale, puis handoff et sortie du brouillon | vérificateurs selon les déclencheurs ; session | constats traités, handoff en dernier commit |
+
+**Condition d'arrêt** : tout changement d'un résultat du moteur ou d'une empreinte (`tests/references/`) arrête le travail et revient au mainteneur. Les variantes sont composées en mémoire, hors de `src/`.
 
 La fiche de la ligne 20 (PR #334, § 7) se lit par `git show b653f88:docs/feuille-de-route.md`, § 1.
 
@@ -30,7 +35,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 21, en cours | **Instruction de la fermeture budgétaire**, `claude/fermeture-budgetaire` (§ 1) | #317 | Documentation seule (P682). **En instruction** : § 1 et § 2 de la fiche comparative en rédaction par `macro`, pilote ; puis `monnaie` et `jeu` ; décision du mainteneur **avant le cadrage de la version 2** (M40), qui vient après. |
+| 21, en cours | **Instruction de la fermeture budgétaire**, `claude/fermeture-budgetaire` (§ 1) | #317 | PR #336. Documentation et mesure, `src/` inchangé (P682, P685). **En instruction** : critères validés (P683, P684) ; équations, puis mesures en deux lots, puis avis ; décision du mainteneur **avant le cadrage de la version 2** (M40), qui vient après. |
 
 **Version 2, simulateur (J4), indicative** : la version 1 est close (§ 9) ; rien n'est cadré avant la décision sur #317.
 - **Au cadrage** (M51, CV-5) : nombre de branches fixé d'avance ; chaque critère classé « bloque le jalon » ou « suivi plus tard » ; point avec le mainteneur à mi-budget. **Première tranche, étroite** : taux directeur, un scénario apparié, rapport en ligne de commande. Critère d'équilibre entre leviers écrit avant l'essai (M40, #56).
@@ -93,7 +98,7 @@ Issues à rédiger plus tard : aucune au 28/12/2026. Créations antérieures : h
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
-| #317 | Fermeture après un choc budgétaire permanent | **ligne 21**, en instruction (§ 1) ; avant le cadrage de la version 2 (M40) | `macro` pilote, `monnaie`, `jeu` ; option D de la fiche 9 à réinstruire |
+| #317 | Fermeture après un choc budgétaire permanent | **ligne 21**, PR #336, critères validés (P683), mesures à faire (§ 1) ; avant le cadrage de la version 2 (M40) | `macro` pilote, `monnaie`, `jeu` ; option D de la fiche 9 à réinstruire |
 | #318 | Calibration restante : dix-sept paramètres sans source | avant les premiers scénarios du J4 (M41) | change des résultats : visa ; → #272 |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | avant les leviers du J4 (M41) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai |
@@ -214,6 +219,13 @@ Source : outil de questions de la session, sauf P679, message du mainteneur ; ra
 
 Source : outil de questions de la session, réponse rapportée par elle.
 - **P682** (*cas*, #317) : question « Aucune branche de travail n'est ouverte depuis la fusion de la PR #334. Où ranger le point d'étape et la fiche comparative de #317 ? » ; réponse « **Nouvelle branche #317 (Recommandé)** » : « Je crée claude/fermeture-budgetaire depuis main et sa PR en brouillon. Documentation seule : point d'étape, fiche, puis ta décision. Le code viendrait plus tard, avec la version 2. »
+
+### Décisions P683 à P685 (ligne 21, critères et mesure), 28/12/2026
+
+Source : outil de questions de la session, réponses rapportées par elle. Trois **cas** (#317).
+- **P683** : valider la liste des dix critères de `docs/blocs/fermeture_budgetaire.md` (§ 2, état `5d06f38`) avant toute mesure ; réponse « **Valider la liste (Recommandé)** » : « La liste est ensuite fermée et ne bouge plus après les mesures ».
+- **P684** : écarter d'office une solution qui ne réduit pas la hausse du taux d'au moins la moitié (critère 2) ; réponse « **Non, publier et juger (Recommandé)** ». Le critère 2 est une mesure. Dit au mainteneur avec la question : `macro` avait changé d'avis après une estimation à la main ; `jeu` préférait la barre éliminatoire.
+- **P685** : où ranger les programmes de mesure et leurs tests, environ 1 800 lignes en deux lots, sans toucher au moteur ni à ses résultats ; réponse « **Dans cette branche (Recommandé)** » : passage par `coder` puis `audit`, premier lot d'abord. Amende P682 (« documentation seule »).
 
 **Points ouverts au 28/12/2026** :
 - **à confirmer par le mainteneur** : dans `c61fdf1`, la session a joint une valeur de même nature trouvée après la réponse P680, le rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; fusionnée avec la PR #334, toujours à confirmer ;
