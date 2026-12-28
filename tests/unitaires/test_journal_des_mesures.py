@@ -90,3 +90,10 @@ def test_equation_calibration_et_matrice_attendues_au_corps(concordance, matrice
     # Journal non délimité (autre section après lui, sous-section sans lui) : écart, jamais une lecture au hasard.
     table, ecarts = matrices.lire_table("\\section{A}\\label{sec:journal-a}" + fixture, matrices.LABEL_FLUX, "spec")
     assert table is None and len(ecarts) == 1
+
+
+def test_aucune_valeur_barree_au_corps():
+    """Une valeur remplacée se lit au journal seul (CONVENTIONS.md, § 4.5) ; la définition de la macro ne compte pas."""
+    texte = (RACINE / "docs" / "specification" / "nations_et_marches.tex").read_text(encoding="utf-8")
+    lignes = [n for n, ligne in enumerate(jm.corps(texte).splitlines(), 1) if "\\barre{" in ligne]
+    assert "\\barre{" in texte and not lignes, f"valeurs barrées au corps, lignes {lignes}"
