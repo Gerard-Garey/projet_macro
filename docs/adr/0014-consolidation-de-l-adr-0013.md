@@ -263,3 +263,14 @@ Rédigée par `architect` à la clôture de la revue. Les points de l'ADR 0012 e
 4. **C3 et H4, une option écartée a été adoptée** (défaut mineur m-9 de la revue). L'annotation du 13/11/2026 de l'ADR 0012 (§ 4) écartait « publier aussi les facteurs de g_pr et de g_N » ; les « Options écartées » du présent ADR et de l'ADR 0013 disent que ces options le restent. Or l'annotation du 16/11/2026 de l'ADR 0013 (point 2) publie `facteur_g_pr` et `facteur_g_N`, et C3 et H4 les reprennent. L'option est donc **adoptée depuis le 16/11/2026** ; C3 et H4 font foi. Aucun effet sur les résultats.
 5. **G, deux précisions perdues à la consolidation** (défaut mineur m-10). Restent ouvertes, comme dans l'ADR 0013 (G) : les **lectures de paramètres hors contrôle statique** (H5.4 le dit sans le ranger parmi les points ouverts) ; dans G3, un paquet de partie qui porte les **paramètres par référence** (empreinte des tables), non par copie. Les deux comptent pour le J4.
 6. **G3 et G4, suite donnée** (M49). G3, paquet de partie et migrations : #324. G4 : la voie des entrées du tour est confirmée pour les leviers ; la durée de vie d'un levier et la place de l'assemblage du modèle dans `src/` relèvent d'un ADR en tête du J4 (#323).
+
+### Annotation du 28/12/2026 (ligne 20, rang 1 ; P674 ; #325, m-7)
+
+Rédigée par `architect`, sur décision du mainteneur du 28/12/2026 : « L'ADR 0014 seul (Recommandé) ». Aucun contrat ni résultat ne change.
+
+1. **Ce qui fait foi** (remplace la Décision 2 sur ce point). Pour les contrats du noyau, de l'ordonnanceur, de l'état, de l'observation et des paramètres, le présent ADR et ses annotations font **seuls** foi. Les ADR 0012 et 0013 en gardent les motifs, les mesures et les options écartées ; ils portent une mention datée en tête.
+2. **Renvois exprès.** Un passage des ADR 0012 et 0013 auquel le présent ADR renvoie reste en vigueur par ce renvoi : conditions de réouverture (Décision 6), options écartées. Les éléments « Non repris » (Conséquences) y restent lisibles à titre de source.
+3. **Écart découvert plus tard.** Si une règle en vigueur des ADR 0012 ou 0013 manquait ici, ce serait un défaut du présent ADR, corrigé par une annotation datée. La relecture comparée de la revue de version 1 n'en a trouvé aucune, hors deux écarts de texte déjà corrigés par l'annotation du 25/12/2026 :
+   - point 4 (m-9) : les options « écartées » `facteur_g_pr` et `facteur_g_N` sont en fait adoptées depuis le 16/11/2026 ; C3 et H4 font foi ;
+   - point 5 (m-10) : deux précisions de G perdues à la consolidation, les lectures de paramètres hors contrôle statique et les paramètres par référence dans le paquet de partie, restent ouvertes pour le J4.
+4. **Citer.** Un renvoi existant à « ADR 0012, A3.2 » ou à l'ADR 0013 se lit ici sous la même étiquette (Décision 1). Un renvoi nouveau cite l'ADR 0014.
