@@ -20,10 +20,15 @@ PREFIXE = JOURNAL + "-"  # sous-section du journal : sec:journal-<section>, <sec
 _SECTION = re.compile(r"\\section\*?(?![A-Za-z])")
 
 
-def _positions(motif: str, texte: str) -> list[int]:
-    """Positions des `\\label{motif}` écrits hors d'un commentaire (aucun `%` non échappé avant eux sur la ligne)."""
-    return [m.start() for m in re.finditer(r"\\label\{" + motif + r"\}", texte)
+def _hors_commentaire(motif: re.Pattern, texte: str, debut: int = 0, fin: int | None = None) -> list[int]:
+    """Positions de `motif` entre `debut` et `fin`, hors commentaire (aucun `%` non échappé avant elles sur la ligne)."""
+    return [m.start() for m in motif.finditer(texte, debut, len(texte) if fin is None else fin)
             if not re.search(r"(?<!\\)%", texte[texte.rfind("\n", 0, m.start()) + 1:m.start()])]
+
+
+def _positions(motif: str, texte: str) -> list[int]:
+    """Positions des `\\label{motif}` écrits hors d'un commentaire."""
+    return _hors_commentaire(re.compile(r"\\label\{" + motif + r"\}"), texte)
 
 
 @lru_cache(maxsize=8)
@@ -39,10 +44,10 @@ def debut_du_journal(texte: str) -> int:
         return len(texte)
     if len(labels) > 1:
         raise ValueError(f"{JOURNAL} : label présent {len(labels)} fois")
-    sections = [m.start() for m in _SECTION.finditer(texte, 0, labels[0])]
+    sections = _hors_commentaire(_SECTION, texte, 0, labels[0])
     if not sections:
         raise ValueError(f"{JOURNAL} : aucun \\section ne le précède")
-    if _SECTION.search(texte, labels[0]):
+    if _hors_commentaire(_SECTION, texte, labels[0]):
         raise ValueError(f"{JOURNAL} : le journal n'est pas la dernière section du document")
     if sous_sections and sous_sections[0] < sections[-1]:
         raise ValueError(f"sous-section {PREFIXE}… écrite avant le journal")
@@ -71,7 +76,7 @@ def section_d_origine(texte: str, label: str) -> str:
             if f"\\label{{{label}}}" in morceau:
                 return "sec:" + re.match(r"\\label\{" + PREFIXE + r"([^}]*)\}", morceau).group(1)
         raise LookupError(f"label introuvable : {label}")
-    if not (sections := [m.start() for m in _SECTION.finditer(avant, 0, position)]):
+    if not (sections := _hors_commentaire(_SECTION, avant, 0, position)):
         raise LookupError(f"{label} : hors de toute section")
     return re.compile(r"\\label\{(sec:[^}]*)\}").search(avant, sections[-1]).group(1)
 
@@ -86,5 +91,5 @@ def sous_section(texte: str, label: str) -> str:
     position = texte.find(f"\\label{{{cible}}}", debut)
     if position < 0:
         return ""
-    suite = re.compile(r"\\(?:sub)?section\*?(?![A-Za-z])").search(texte, position)
-    return texte[position:suite.start() if suite else len(texte)]
+    suite = _hors_commentaire(re.compile(r"\\(?:sub)?section\*?(?![A-Za-z])"), texte, position)
+    return texte[position:suite[0] if suite else len(texte)]

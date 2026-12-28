@@ -129,7 +129,11 @@ def empreinte_publiee(nom: str, spec: str) -> str | None:
                              for m in PUBLIEE[nature].finditer(ligne, citee.end())]
         return trouvees
 
-    publiee = unique(lues(jm.corps(spec)), f"{nom}, empreinte {nature} publiée par la spécification")
+    try:
+        corps = jm.corps(spec)
+    except ValueError as erreur:  # journal mal délimité : rien n'est comparable
+        raise NonConcluant(str(erreur)) from erreur
+    publiee = unique(lues(corps), f"{nom}, empreinte {nature} publiée par la spécification")
     return unique([publiee, *lues(spec)], f"{nom}, empreinte {nature} du corps et du journal, non barrée")
 
 
