@@ -2,43 +2,37 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 28/12/2026, fin de la ligne 20 (`architect`) : #320 et #319 faites, neuf points de #325 faits, #335 créée, P678 à P681 (§ 4). `main` = `60cd01d` ; branche de travail à `f6d4c4b`, PR #334 non fusionnée.
+**Dernière mise à jour** : 28/12/2026, point d'étape après la fusion de la ligne 20 (`architect`) : PR #334 fusionnée, #319 et #320 fermées, 67 issues ouvertes ; ligne 21 ouverte pour l'instruction de #317 (P682, § 1). `main` = `b653f88` ; branche de travail `claude/fermeture-budgetaire`, créée depuis ce commit.
 
-**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
+**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
-**Ligne 20, documentation et registre des règles** : `claude/documentation-registre-des-regles`, créée le 28/12/2026 par la session depuis `main` = `60cd01d` ; PR #334, en brouillon vers `main` (P660). **État au 28/12/2026** : le travail des trois issues est fait ; revue finale faite et corrigée ; restent le handoff et la sortie du brouillon.
+**Ligne 21, instruction de la fermeture budgétaire** : `claude/fermeture-budgetaire`, créée le 28/12/2026 par la session depuis `main` = `b653f88` (P682) ; PR en brouillon vers `main`, à ouvrir par la session après le commit du point d'étape. **Documentation seule** : ni `src/`, ni `outils/`, ni `tests/` ne changent ; le code viendrait plus tard, avec la version 2.
 
-**But** : avant tout cadrage de la version 2 (M52), dire en un seul endroit quelles règles valent encore, puis réduire le corps de la spécification à l'état en vigueur. Aucun résultat ne change ; un écart de résultat, d'empreinte ou de verdict arrête la branche.
+**But** : instruire sur fiche comparative la fermeture après un choc budgétaire permanent (dette, consommation, capital), pour que le mainteneur décide avant le cadrage de la version 2 (M40).
 
-**Périmètre** :
-- **#320** (`Closes`) : registre court des règles permanentes (M51 ; ADR 0021, `docs/regles.md`) ;
-- **#319** (`Closes`) : corps de la spécification réduit à l'état en vigueur, journal des mesures en annexe du même fichier (M50) ;
-- **#325, en partie, sans fermeture** (P661) : m-7, m-8, m-16, m-22, m-23, m-30, m-34, m-73 et m-90, et eux seuls.
+**Périmètre** : **#317** seule. Sa fermeture, ou son maintien jusqu'au code, se règle avec la décision du rang 3.
 
-**Ordre et circuits** (critères d'acceptation : PR) :
+| Rang | Tâche | Agent | Terminé quand |
+|---|---|---|---|
+| 0 | Point d'étape après la PR #334 ; P682 | `architect` ; session | feuille de route et registre commités, PR ouverte en brouillon |
+| 1 | Fiche, § 1 et § 2 : question et critères | `macro` pilote, puis `monnaie` et `jeu` ; **le mainteneur valide les critères** | critères validés avant tout essai |
+| 2 | Fiche, § 3 à § 7 : options, tableau comparatif, avis | `macro`, `monnaie`, `jeu` | chaque option jugée sur chaque critère, mesures citées avec leur commande |
+| 3 | Décision du mainteneur, numérotée M-n ; fiche, § 8 et § 9 | mainteneur ; `architect` consigne | décision à la feuille de route, au registre et dans la fiche |
+| 4 | Revue finale, puis handoff et sortie du brouillon | vérificateurs selon les déclencheurs ; session | constats traités, handoff en dernier commit |
 
-| Rang | Tâche | Agent |
-|---|---|---|
-| 0 | Point d'étape | `architect` |
-| 1 | #320 : tri, registre et ADR 0021 ; versement des règles que les agents appliquent (`40c433f`) ; test du registre ; m-7, m-16, m-23, m-90 : **faits** | `architect-approfondi`, `coder`, session ; `audit` |
-| 2 | m-8 (`c64f03a`) et m-22 (`4d47399`, P673) : **faits** | `coder` ; session |
-| 3 | #319 : conventions (`b744fb2`) ; annexe C « Journal des mesures » et séparation en six lots, un commit par lot (P676) : A `d22e84b`, B `f399d58`, C `4364907`, E `32e034a`, F `9d40cc3`, D `a979bb9` ; preuve finale à `a979bb9` : 0 perte, 0 infraction, aucune valeur barrée au corps ; outil temporaire retiré (`5508313`) ; republication de valeurs périmées (`c61fdf1`, P680) ; m-30 (`d22e84b`, `e20fdbf`), m-34 (lots C et D, P677), m-73 (`1c0dd55`) : **faits** | `docwriter`, `coder`, `jeu` ; `macro` et `monnaie` valident |
-| 4 | Revue finale (règle 10) : **faite**, conforme avec réserves, corrigée ; PDF recommité ; restent le handoff et la sortie du brouillon | `audit`, `/code-review` ; session |
-
-**Conditions d'arrêt** : celles du registre (P360, job « Tests » au-delà de 15 min à deux mesures ; P631, noyau seul au-dessus de 0,5 ms, publié sans relance) ; seconde reprise `coder` → `audit`, sur accord seulement (P669) ; Fable au-delà de 3.
+La fiche de la ligne 20 (PR #334, § 7) se lit par `git show b653f88:docs/feuille-de-route.md`, § 1.
 
 ## 2. Branches suivantes
 
-Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (ligne 19 : `git show 60cd01d:docs/feuille-de-route.md` ; lignes 18 bis et 19 à `eec04fd`) et paragraphes de renvoi : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
+Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; ligne 19 : `git show 60cd01d:docs/feuille-de-route.md` ; lignes 18 bis et 19 à `eec04fd`) et paragraphes de renvoi : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 20 | **Documentation et registre des règles**, `claude/documentation-registre-des-regles`, **terminée, à fusionner** (§ 1) | #320, puis #319, faites ; neuf points de #325 (P661), faits | #320 d'abord : le registre dit quelles règles valent encore, et #319 en a besoin pour trier le texte. Deux issues entières seulement, sur décision du mainteneur (M52). |
-| ensuite, hors branche | **Instruction de la fermeture budgétaire** | #317 | `macro` pilote, `monnaie`, `jeu` ; fiche comparative, décision du mainteneur **avant le cadrage de la version 2** (M40), qui vient après. |
+| 21, en cours | **Instruction de la fermeture budgétaire**, `claude/fermeture-budgetaire` (§ 1) | #317 | Documentation seule (P682). **En instruction** : § 1 et § 2 de la fiche comparative en rédaction par `macro`, pilote ; puis `monnaie` et `jeu` ; décision du mainteneur **avant le cadrage de la version 2** (M40), qui vient après. |
 
-**Version 2, simulateur (J4), indicative** : la version 1 est close (§ 9) ; rien n'est cadré avant la fusion de la ligne 20 et la décision sur #317.
+**Version 2, simulateur (J4), indicative** : la version 1 est close (§ 9) ; rien n'est cadré avant la décision sur #317.
 - **Au cadrage** (M51, CV-5) : nombre de branches fixé d'avance ; chaque critère classé « bloque le jalon » ou « suivi plus tard » ; point avec le mainteneur à mi-budget. **Première tranche, étroite** : taux directeur, un scénario apparié, rapport en ligne de commande. Critère d'équilibre entre leviers écrit avant l'essai (M40, #56).
 - **Avant le cadrage du J4** : #263 (M42).
 - **À trancher par le mainteneur au cadrage du J4** : fenêtre de jugement du critère « sans réactivation » après une dépense doublée, qui n'en a pas alors que la réactivation observée survient au tour 124 (`jeu`) ; joindre ou non la ligne 17 de I1, boucle investissement–demande, aux mesures sur le moteur de #272 (`macro`).
@@ -52,7 +46,7 @@ Issues à rédiger plus tard : aucune au 28/12/2026. Créations antérieures : h
 
 ## 3. Issues hors plan
 
-*Relevé du 28/12/2026* : **69 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 68 du relevé précédent et #335, créée le même jour (P681). **67 attendues après la fusion de la PR #334**, qui doit fermer #319 et #320, et elles seules. Chacune a sa ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
+*Relevé du 28/12/2026, après la fusion de la PR #334* : **67 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 69 du relevé précédent, moins #319 et #320, fermées par cette fusion. Chacune a sa ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -99,23 +93,21 @@ Issues à rédiger plus tard : aucune au 28/12/2026. Créations antérieures : h
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
-| #317 | Fermeture après un choc budgétaire permanent | **avant le cadrage de la version 2** (M40, § 2) | `macro` pilote, `monnaie`, `jeu` ; option D de la fiche 9 à réinstruire |
+| #317 | Fermeture après un choc budgétaire permanent | **ligne 21**, en instruction (§ 1) ; avant le cadrage de la version 2 (M40) | `macro` pilote, `monnaie`, `jeu` ; option D de la fiche 9 à réinstruire |
 | #318 | Calibration restante : dix-sept paramètres sans source | avant les premiers scénarios du J4 (M41) | change des résultats : visa ; → #272 |
-| #319, #320 | Spécification réduite à l'état en vigueur ; registre des règles permanentes | **ligne 20** (§ 1) | travail fait ; ouvertes jusqu'à la fusion de la PR #334 |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | avant les leviers du J4 (M41) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai |
 | #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | en tête du J4 ; J4 (M49) | ADR d'`architect` ; ↔ #222 |
 | #333 | Marge de caisse sous choc ; propension totale | J4 (P662) | `macro` |
-| #325, #332 | Défauts mineurs différés, première et seconde séance | neuf points de #325 **faits en ligne 20**, sans fermeture (P661) ; le reste au fil de l'eau (M52) | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
+| #325, #332 | Défauts mineurs différés, première et seconde séance | neuf points de #325 **faits** (PR #334), sans fermeture (P661) ; le reste au fil de l'eau (M52) | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 | #335 | Lier au script d'état stationnaire les niveaux normaux publiés dans les restitutions (ménages, investissement) | au plus tard avec les restitutions du J4 | née de #319 (P681) ; `coder`, `audit` ; aucun résultat changé ; ↔ #70, #79, #81, #82 |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
-**Dépendances, mise à jour du 28/12/2026** (états précédents : `git show 60cd01d:docs/feuille-de-route.md`, § 3 ; historique, parties S et R) :
-- **levées** : fusion de la PR #298 → ligne 20 ; revue de version 1 → J3 prononcé → cadrage de J4 (M39) ;
+**Dépendances, mise à jour du 28/12/2026** (états précédents : `git show b653f88:docs/feuille-de-route.md` et `git show 60cd01d:docs/feuille-de-route.md`, § 3 ; historique, parties S et R) :
+- **levées** par la fusion de la PR #334 : ligne 20 → cadrage de la version 2 ; #320 → #319 ; m-16, m-23 et m-90 (#325) → #320 ; m-30, m-34 et m-73 → #319 ;
 - **ajoutée** : #335 → restitutions du J4 (#70, #79, #81, #82), au plus tard en même temps ;
-- **satisfaites sur la ligne 20**, effectives à sa fusion : #320 → #319 ; m-16, m-23 et m-90 (#325) → #320 ; m-30, m-34 et m-73 → #319 ;
-- **maintenues** : ligne 20 → cadrage de la version 2 ; #317 → cadrage de la version 2 ; #263 → cadrage du J4 ; #323 → interface du J4 ; #318 → #272 et scénarios du J4 ; #321, #322, #148 → leviers du J4 ; #325 (taille du choc) et #80 → levier de cible (#54) ; accès aux textes de Ball → #264 ; #283 ↔ #120 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
+- **maintenues** : #317 → cadrage de la version 2 ; #263 → cadrage du J4 ; #323 → interface du J4 ; #318 → #272 et scénarios du J4 ; #321, #322, #148 → leviers du J4 ; #325 (taille du choc) et #80 → levier de cible (#54) ; accès aux textes de Ball → #264 ; #283 ↔ #120 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
 
 ## 4. Décisions du mainteneur
 
@@ -218,8 +210,14 @@ Source : outil de questions de la session, sauf P679, message du mainteneur ; ra
 - **P680** (#319) : valeurs de la spécification restées à une ancienne calibration ; « **Corriger maintenant (Recommandé)** », dans un commit à part, anciennes valeurs au journal (`c61fdf1`). Aucun résultat ni verdict ne change. Une valeur jointe après la réponse n'est pas couverte par elle : points ouverts.
 - **P681** : contrôle automatique des niveaux normaux publiés dans les restitutions ; « **Créer l'issue (Recommandé)** » : #335.
 
+### Décision P682 (ouverture de la ligne 21), 28/12/2026
+
+Source : outil de questions de la session, réponse rapportée par elle.
+- **P682** (*cas*, #317) : question « Aucune branche de travail n'est ouverte depuis la fusion de la PR #334. Où ranger le point d'étape et la fiche comparative de #317 ? » ; réponse « **Nouvelle branche #317 (Recommandé)** » : « Je crée claude/fermeture-budgetaire depuis main et sa PR en brouillon. Documentation seule : point d'étape, fiche, puis ta décision. Le code viendrait plus tard, avec la version 2. »
+
 **Points ouverts au 28/12/2026** :
-- **à confirmer par le mainteneur** : dans `c61fdf1`, la session a joint une valeur de même nature trouvée après la réponse P680, le rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ;
+- **à confirmer par le mainteneur** : dans `c61fdf1`, la session a joint une valeur de même nature trouvée après la réponse P680, le rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; fusionnée avec la PR #334, toujours à confirmer ;
+- **lecture à confirmer par le mainteneur** : le registre fait de P668 la seule exception à P667 ; signalé en séance, sans réponse (handoff `96dace6`, § 3) ;
 - **AMD EPYC 7763, proche du seuil du noyau seul** : 0,4881 ms pour 0,5 le 25/12/2026 (exécution 51765132287). Un dépassement est publié, sans blocage ni relance qui l'efface (M47, P631). Job « Tests » : 7 min 18 s sur ce processeur, loin des 15 min de P360 ;
 - versions (M39) : avant la fin de J6, source des volumes 1 et 2 du cours (J8), rangés dans `archive/`, que M6 supprime ;
 - **branche distante `claude/bold-maxwell-ptoa7q`**, présente le 28/12/2026, à supprimer par le mainteneur (P663) ;
@@ -254,16 +252,17 @@ Lignes antérieures du présent tableau (PR #294 : `git show 60cd01d:docs/feuill
 | Branche | PR | Jalon | Fusion | Détail |
 |---|---|---|---|---|
 | `claude/revue-version-1` | #298 | J3 (ligne 19, revue de version 1), **clôt la version 1** | **25/12/2026, 17:17:35 UTC, commit de fusion `60cd01d`** (parents `eec04fd`, `69c8d69`) | Fermées : les 29 issues annoncées, #11, #14, #226, #296, #297, #299 à #316 et #326 à #331, et elles seules (17:17:37 à 17:17:48 UTC). 97 commits hors fusion (12 `code:`, 11 `tests:`, 67 `docs:`, 4 `repo:`, 3 `claude:` ; `git log --no-merges eec04fd..69c8d69`). Aucun résultat du moteur ne change ; trois verdicts nouveaux ou précisés, avec leur accord (corps de la PR ; M48, M52). 50 constats tranchés : M40 à M52. Fable : 0 sur 3 hors relecture de fond (P658). CI verte sur `main` à `60cd01d` (exécution 51820652893). Handoff de fin : `69c8d69`. |
+| `claude/documentation-registre-des-regles` | #334 | aucun (ligne 20) | **28/12/2026, 20:38:54 UTC, commit de fusion `b653f88`** (parents `60cd01d`, `96dace6`) | Fermées : #319 et #320, et elles seules (20:38:55 et 20:38:56 UTC) ; #325 reste ouverte (neuf points faits, P661) ; #335 créée (P681). 35 commits hors fusion (6 `code:`, 4 `tests:`, 23 `docs:`, 2 `claude:` ; `git log --no-merges 60cd01d..96dace6`). Aucun résultat du moteur ne change ; valeurs publiées périmées corrigées (`c61fdf1`, P680 ; tableau dans la PR). Décisions P660, P661 et P664 à P681. Fable : 0 sur 3. CI verte sur `96dace6` (exécution 52379597647). Handoff de fin : `96dace6`. |
 
 ## 8. Escalades, relances et arrêts hors branche
 
-Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #298** ; consultations de la revue de version 1 : corps de cette PR. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
+Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #334** ; consultations de la ligne 20 et de la revue de version 1 : corps des PR #334 et #298. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
 
-Compteur Fable : ligne 19 à sa fusion, **0 sur 3**, les douze consultations de la relecture de fond étant hors de ce plafond (P658) ; ligne 20, à son ouverture : **0 sur 3**.
+Compteur Fable : ligne 19 à sa fusion, **0 sur 3**, les douze consultations de la relecture de fond étant hors de ce plafond (P658) ; ligne 20, à sa fusion : **0 sur 3** ; ligne 21, à son ouverture : **0 sur 3**.
 
 ## 9. Versions
 
-Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Aucune version n'est en cours** : la version 1 est close, la version 2 se cadre après la ligne 20 et #317 (§ 2). Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
+Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Aucune version n'est en cours** : la version 1 est close, la version 2 se cadre après la décision sur #317 (§ 2). Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
 
 | Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
 |---|---|---|---|---|
