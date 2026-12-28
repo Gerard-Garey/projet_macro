@@ -6,8 +6,9 @@ spécification (`docs/specification/nations_et_marches.tex`) et le code
 analyse `tokenize` et `ast` du Python) et relève les écarts :
 
 1. labels `\\label{eq:…}` et balises `# eq:…` : mêmes ensembles, chaque
-   élément une seule fois de chaque côté ; une balise est un commentaire qui
-   commence par un ou plusieurs `#` puis `eq:`, seul sur sa ligne (sur la
+   élément une seule fois de chaque côté ; un label `eq:` écrit au journal
+   des mesures (`sec:journal`) est un écart ; une balise est un commentaire
+   qui commence par un ou plusieurs `#` puis `eq:`, seul sur sa ligne (sur la
    ligne qui précède l'instruction, `CONVENTIONS.md` § 2.2) : une balise en
    fin de ligne de code est un écart ;
 2. format des labels (expression régulière de `CONVENTIONS.md` § 2.1) et
@@ -46,7 +47,8 @@ analyse `tokenize` et `ast` du Python) et relève les écarts :
    - un exposant ou un indice : texte précédent terminé par `^`, `_`, `^{`
      ou `_{` (`\\textbf{(3)}` est relevé) ;
 7. les paramètres cités par `\\code{…}` dans la table de calibration
-   (`tab:calibration`) sont dans `src/nations/moteur/`. Le contrôle du
+   (`tab:calibration`, au corps : au journal des mesures, elle est un
+   écart) sont dans `src/nations/moteur/`. Le contrôle du
    glossaire attend que la table soit balisée pour le permettre : il n'est
    pas encore mis en œuvre, et la sortie le signale ;
 8. chaque équation labellisée est suivie de son encadré `lecture`, avant
@@ -84,6 +86,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import importlib.util
 import io
 import re
 import sys
@@ -93,6 +96,21 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 TEX_DEFAUT = RACINE / "docs" / "specification" / "nations_et_marches.tex"
+
+
+def _charger_journal():
+    """Module `journal_des_mesures`, voisin de ce script, chargé par son chemin (#319)."""
+    nom = "journal_des_mesures"
+    if nom in sys.modules:
+        return sys.modules[nom]
+    spec = importlib.util.spec_from_file_location(nom, Path(__file__).resolve().parent / (nom + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[nom] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+jm = _charger_journal()
 
 # Expression régulière des labels d'équation (CONVENTIONS.md, § 2.1).
 MOTIF_LABEL = re.compile(r"eq:[a-z][a-z0-9_]*-[a-z0-9]+(-[a-z0-9]+)*")
@@ -790,6 +808,11 @@ def verifier(tex: Path, racine: Path, src: Path, outils: Path) -> Rapport:
     # --- Texte analysé (règle 0) : anomalies de la préparation -------------
     for position, message in anomalies:
         rapport.ecarts.append(Ecart(0, ou(position), message))
+    try:
+        fin_du_corps = jm.debut_du_journal(texte)
+    except ValueError as erreur:
+        rapport.ecarts.append(Ecart(0, nom_tex, str(erreur)))
+        fin_du_corps = len(texte)
 
     # --- Règle 3 (équations numérotées) et relevé des labels ---------------
     labels: list[tuple[str, int]] = [
@@ -872,6 +895,10 @@ def verifier(tex: Path, racine: Path, src: Path, outils: Path) -> Rapport:
             rapport.ecarts.append(Ecart(
                 1, ou(positions[1]), f"{label} : label présent {len(positions)} fois dans la spécification",
             ))
+        if positions[0] >= fin_du_corps:
+            rapport.ecarts.append(Ecart(
+                1, ou(positions[0]), f"{label} : équation au journal des mesures, attendue au corps",
+            ))
         if label not in balises_par_label:
             rapport.ecarts.append(Ecart(1, ou(positions[0]), f"{label} : aucune balise dans src/"))
     for label in sorted(balises_par_label):
@@ -941,7 +968,11 @@ def verifier(tex: Path, racine: Path, src: Path, outils: Path) -> Rapport:
 
     # --- Règle 7 : paramètres de la table de calibration -------------------
     m_cal = re.search(r"\\label\{tab:calibration\}", texte)
-    if m_cal is not None:
+    if m_cal is not None and m_cal.start() >= fin_du_corps:
+        rapport.ecarts.append(Ecart(
+            7, ou(m_cal.start()), "tab:calibration au journal des mesures, attendue au corps",
+        ))
+    elif m_cal is not None:
         for _, debut, contenu, fin in environnements(texte, ("longtable", "table", "tabular")):
             if debut <= m_cal.start() <= fin:
                 for nom, position in codes:

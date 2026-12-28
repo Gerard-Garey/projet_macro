@@ -159,9 +159,8 @@ RACINE = Path(__file__).resolve().parents[1]
 SPEC = RACINE / "docs" / "specification" / "nations_et_marches.tex"
 
 
-def _charger_etat_stationnaire():
-    """Module `etat_stationnaire`, voisin de ce script, chargé par son chemin (`outils/` n'est pas un paquet)."""
-    nom = "etat_stationnaire"
+def _charger(nom: str):
+    """Module voisin de ce script, chargé par son chemin (`outils/` n'est pas un paquet)."""
     if nom in sys.modules:
         return sys.modules[nom]
     chemin = Path(__file__).resolve().parent / (nom + ".py")
@@ -172,7 +171,8 @@ def _charger_etat_stationnaire():
     return module
 
 
-es = _charger_etat_stationnaire()
+es = _charger("etat_stationnaire")
+jm = _charger("journal_des_mesures")  # partage de la spécification entre corps et journal (#319)
 
 # --- Méthode commune --------------------------------------------------------------
 
@@ -2571,12 +2571,16 @@ def sans_barres(ligne: str) -> str:
 
 
 def bornes_section(lignes: list[str], label: str) -> tuple[int, int]:
-    """Lignes (indices 0) de la section ou du tableau `label`.
+    """Lignes (indices 0) de la section ou du tableau `label`, lues dans le corps seul : un chiffre en vigueur ne se
+    lit pas dans le journal des mesures (#319), sauf la table « Ce qui change », qui en fait partie et porte des
+    chiffres relevés (`sec:changements-v3x`).
 
     Un tableau long va de son label (dans sa légende, en tête) à sa fin ; une section, de son titre à la
     section suivante de même niveau ou de niveau supérieur.
     Un label absent est une erreur.
     """
+    if label != "sec:changements-v3x":
+        lignes = jm.lignes_du_corps(lignes)
     debut = next((i for i, l in enumerate(lignes) if f"\\label{{{label}}}" in l), None)
     if debut is None:
         raise LookupError(f"label introuvable : {label}")
