@@ -2425,11 +2425,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:banque_centrale-conditions", "0,314"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
     ("sec:banque_centrale-conditions", "0,2625"): "écart du glissement à la cible au tour 60, moteur, θ_G × 1,01 (#111)",
     ("sec:banque_centrale-conditions", "0,1833"): "écart du glissement à la cible au tour 120, moteur, θ_G × 1,01 (#111)",
-    ("sec:banque_centrale-conditions", "0,2"): "entrée : λ_e de la maquette de la fiche, calibration testée sur le moteur (#111)",
-    ("sec:banque_centrale-conditions", "1,034773"): "mesure hors outil, ancienne E12 (sans −T^cou, script de la "
-                                                    "rédaction non versionné) : la maquette n'a pas cette variante",
-    ("sec:banque_centrale-conditions", "1,009006"): "mesure hors outil, ancienne E12 (sans −T^cou, variante non "
-                                                    "versionnée)",
     ("sec:finances_publiques-conditions", "70,87"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-conditions", "141,73"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-conditions", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
