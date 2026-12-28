@@ -194,7 +194,7 @@ Dans le doute (périmètres différents, valeur ancienne qui fonde encore une li
 2. complète l'entrée : date, provenance de l'ancienne valeur, commande et commit de la nouvelle, décision, explication de l'écart ;
 3. écrit au corps la seule valeur en vigueur, sans `\barre` ni « auparavant ».
 
-Une entrée nouvelle s'ajoute à la fin de sa sous-section. Pendant la séparation (#319, un commit par lot), une section pas encore traitée garde ses valeurs barrées ; une section traitée n'en a plus aucune.
+Une entrée nouvelle s'ajoute à la fin de sa sous-section. Le corps ne porte aucune valeur barrée : un test le contrôle (`tests/unitaires/test_journal_des_mesures.py`).
 
 **Renvois de procédure dans le corps** (numéros P, issues, dates de décision ou de visa).
 - Restent toujours : la décision `Mn` et la source d'une valeur (date de consultation comprise) ; l'ADR ; la commande et le commit d'un verdict ; les mentions « écrit avant l'essai » et « corrigé de façon prospective » ; l'issue **ouverte** qui porte une limite, un défaut connu ou un chantier.
@@ -268,7 +268,7 @@ L'incohérence que ce paragraphe relevait avant la décision est levée : v1.5 �
 
 Contrat d'`outils/concordance_spec_moteur.py --strict` (issue #4) ; le script des matrices, qui le complète, est décrit à la fin de ce paragraphe. Le script relit le `.tex` et le code **sans rien importer** (analyse textuelle du `.tex` ; `tokenize` et `ast` pour le Python de `src/` et `outils/`). Sans `--strict`, il rend compte et sort avec le code 0 ; avec `--strict`, tout écart donne le code 1. Chaque écart est rapporté avec le numéro de la règle ci-dessous, l'emplacement `fichier:ligne` et un message.
 
-**Corps et journal** (§ 4.5, #319). Les équations, la table de calibration, les matrices et les empreintes publiées sont attendues dans le **corps** : un label `eq:` ou `tab:calibration` placé dans le journal des mesures est un écart, une matrice que seul le journal porte aussi (`outils/verifier_matrices.py`). Un journal mal délimité est un écart de règle 0. `outils/separation_journal.py`, temporaire, prouve pendant #319 qu'aucune phrase n'est perdue.
+**Corps et journal** (§ 4.5, #319). Les équations, la table de calibration, les matrices et les empreintes publiées sont attendues dans le **corps** : un label `eq:` ou `tab:calibration` placé dans le journal des mesures est un écart, une matrice que seul le journal porte aussi (`outils/verifier_matrices.py`). Un journal mal délimité est un écart de règle 0. La séparation de décembre 2026 a été prouvée sans perte par un outil temporaire, `separation_journal.py`, retiré depuis (dernier passage au commit `a979bb9`).
 
 **Texte analysé (règle 0).** Avant l'analyse, le `.tex` est débarrassé de ce qui n'est pas composé ; les numéros de ligne sont conservés, mais pas les positions : un commentaire est supprimé jusqu'à la fin de sa ligne, un verbatim est remplacé par des blancs.
 - Commentaires et verbatim sont retirés **en un seul parcours, de gauche à droite**, comme TeX lit le texte : le premier passage ouvert l'emporte. Sont retirés les environnements `verbatim`, `verbatim*`, `lstlisting` et `comment`, les `\verb|…|` et les commentaires (`%` non échappé, jusqu'à la fin de la ligne). Un `\begin{verbatim}` cité après un `%` n'ouvre donc rien ; `\%` et `\verb|%|` n'ouvrent pas de commentaire (`\\%` en ouvre un : la barre double est un saut de ligne). Un verbatim sans fin n'est pas retiré.
