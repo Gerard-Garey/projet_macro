@@ -8,7 +8,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 ## 1. Branche de travail en cours
 
-**Ligne 20, documentation et registre des règles** : `claude/documentation-registre-des-regles`, créée le 28/12/2026 par la session depuis `main` = `60cd01d` ; PR #334, en brouillon vers `main` (P660). **État au 28/12/2026** : le travail des trois issues est fait ; restent les corrections de la revue finale, le PDF, le handoff et la sortie du brouillon.
+**Ligne 20, documentation et registre des règles** : `claude/documentation-registre-des-regles`, créée le 28/12/2026 par la session depuis `main` = `60cd01d` ; PR #334, en brouillon vers `main` (P660). **État au 28/12/2026** : le travail des trois issues est fait ; revue finale faite et corrigée ; restent le handoff et la sortie du brouillon.
 
 **But** : avant tout cadrage de la version 2 (M52), dire en un seul endroit quelles règles valent encore, puis réduire le corps de la spécification à l'état en vigueur. Aucun résultat ne change ; un écart de résultat, d'empreinte ou de verdict arrête la branche.
 
@@ -25,7 +25,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 1 | #320 : tri, registre et ADR 0021 ; versement des règles que les agents appliquent (`40c433f`) ; test du registre ; m-7, m-16, m-23, m-90 : **faits** | `architect-approfondi`, `coder`, session ; `audit` |
 | 2 | m-8 (`c64f03a`) et m-22 (`4d47399`, P673) : **faits** | `coder` ; session |
 | 3 | #319 : conventions (`b744fb2`) ; annexe C « Journal des mesures » et séparation en six lots, un commit par lot (P676) : A `d22e84b`, B `f399d58`, C `4364907`, E `32e034a`, F `9d40cc3`, D `a979bb9` ; preuve finale à `a979bb9` : 0 perte, 0 infraction, aucune valeur barrée au corps ; outil temporaire retiré (`5508313`) ; republication de valeurs périmées (`c61fdf1`, P680) ; m-30 (`d22e84b`, `e20fdbf`), m-34 (lots C et D, P677), m-73 (`1c0dd55`) : **faits** | `docwriter`, `coder`, `jeu` ; `macro` et `monnaie` valident |
-| 4 | Revue finale (règle 10) : **en cours** ; puis corrections, PDF recommité, handoff, sortie du brouillon : **à faire** | `audit`, `/code-review` ; session |
+| 4 | Revue finale (règle 10) : **faite**, conforme avec réserves, corrigée ; PDF recommité ; restent le handoff et la sortie du brouillon | `audit`, `/code-review` ; session |
 
 **Conditions d'arrêt** : celles du registre (P360, job « Tests » au-delà de 15 min à deux mesures ; P631, noyau seul au-dessus de 0,5 ms, publié sans relance) ; seconde reprise `coder` → `audit`, sur accord seulement (P669) ; Fable au-delà de 3.
 
@@ -35,7 +35,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 20 | **Documentation et registre des règles**, `claude/documentation-registre-des-regles`, **en cours, revue finale** (§ 1) | #320, puis #319, faites ; neuf points de #325 (P661), faits | #320 d'abord : le registre dit quelles règles valent encore, et #319 en a besoin pour trier le texte. Deux issues entières seulement, sur décision du mainteneur (M52). |
+| 20 | **Documentation et registre des règles**, `claude/documentation-registre-des-regles`, **terminée, à fusionner** (§ 1) | #320, puis #319, faites ; neuf points de #325 (P661), faits | #320 d'abord : le registre dit quelles règles valent encore, et #319 en a besoin pour trier le texte. Deux issues entières seulement, sur décision du mainteneur (M52). |
 | ensuite, hors branche | **Instruction de la fermeture budgétaire** | #317 | `macro` pilote, `monnaie`, `jeu` ; fiche comparative, décision du mainteneur **avant le cadrage de la version 2** (M40), qui vient après. |
 
 **Version 2, simulateur (J4), indicative** : la version 1 est close (§ 9) ; rien n'est cadré avant la fusion de la ligne 20 et la décision sur #317.

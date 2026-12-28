@@ -105,7 +105,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | P133, P175, P301 | P666 |
 | P135, A:14/10-8 | `CLAUDE.md`, « Git et GitHub » (création d'issue sur accord du mainteneur) |
 | P136, P410, P412, P462 | P669 |
-| P149 | P324 |
+| P140, P149 | P324 ; P330 |
 | P163 | P427, P435 (forme (L) de BC2 : dépendance déclarée, plus de continuum de Jensen) |
 | P206 | P668 (même contenu, étendu à toute calibration) |
 | P222 | M34 (table T1 ; fiche de calibration, § 7.7) |
@@ -135,16 +135,16 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | ADR 0017 | P413, P414, P615, P632 | — |
 | ADR 0019 | P502, P641 | — |
 | Spécification, `sec:objet` | P83 | — |
-| Spécification, `sec:cadre` | P57, P371, P422, P426, P431, P432 | — |
-| Spécification, `sec:production` | P67 | — |
+| Spécification, `sec:cadre` | P371, P422, P426, P431, P432 | — |
+| Spécification, `sec:production` | P57, P67 | — |
 | Spécification, `sec:travail` | P56, P236 | — |
 | Spécification, `sec:prix` | P239, P259 | — |
 | Spécification, `sec:menages` | P119, P123, P130, P131, P141, P283, P328, P331, P349, P458, P482, P546 | — |
-| Spécification, `sec:investissement` | P140, P142, P150, P324, P330, P333, P336, P340, P370, P373 | — |
+| Spécification, `sec:investissement` | P142, P150, P324, P330, P333, P336, P340, P370, P373 | — |
 | Spécification, `sec:banque` | P77, P275, P350 | — |
 | Spécification, `sec:banque_centrale` | P87, P95, P101, P102, P156, P157, P160, P273, P329, P338, P415, P427, P435, P447, P481, P483, P487, P602 | D-264, D-407 |
-| Spécification, `sec:finances_publiques` | P158, P162, P164, P166, P168, P169, P241, P274, P277, P311, P313, P314, P364, P368, P372, P376, P395, P396, P403 à P406, P408, P430, P526, P589 | — |
-| Spécification, `sec:calibration` | P91, P94, P161, P214, P220, P225, P226, P232, P233, P249, P428, P429, P445, P446, P449, P454, P469 à P473, P492, P498, P501, P515, P524, P531, P534, P542, P544, P545, P547 à P549, P551 à P556, P558 à P560, P563, P571, P573, P575, P582, P593, P594, P596, P603, P644, P646, P649 | D1-D13, G1, F2, S1, S2, D-6, D-16, D-46, D-158, D-368 |
+| Spécification, `sec:finances_publiques` | P158, P162, P164, P166, P168, P169, P241, P277, P311, P313, P314, P364, P368, P372, P376, P395, P396, P403 à P406, P408, P430, P526, P589 | — |
+| Spécification, `sec:calibration` | P91, P94, P161, P214, P220, P225, P226, P232, P233, P249, P428, P429, P445, P446, P449, P469 à P473, P492, P498, P501, P515, P524, P531, P534, P542, P544, P545, P547 à P549, P551 à P556, P558 à P560, P563, P571, P573, P575, P582, P593, P594, P596, P603, P644, P646, P649 | D1-D13, G1, F2, S1, S2, D-6, D-16, D-46, D-158, D-368 |
 | Spécification, `sec:validation` | P261 | — |
 | Spécification, `sec:ecartees` | P268, P276, P464, P617, P636 | — |
 | Spécification, `sec:chantiers` | P576 | — |
@@ -193,6 +193,6 @@ Ils réglaient un point (visa, périmètre, création d'issue, branche close) et
 
 | Série | Numéros |
 |---|---|
-| P | P3 à P8, P10 à P22, P25 à P27, P29 à P31, P35 à P39, P41 à P43, P45 à P49, P55, P60, P61, P64, P74, P75, P79, P84 à P86, P89, P90, P98, P99, P103, P104, P109, P111 à P113, P115 à P118, P122, P132, P137, P143, P144, P146, P147, P151 à P155, P167, P171, P172, P174, P176 à P182, P190, P191, P195, P198 à P201, P203, P204, P207, P211, P212, P217, P219, P221, P223, P224, P227, P228, P230, P231, P237, P240, P243, P245, P246, P250, P253 à P255, P257, P264, P266, P267, P270 à P272, P278 à P280, P284, P286 à P296, P298, P300, P302, P303, P308, P312, P315 à P318, P322, P323, P325 à P327, P332, P334, P335, P337, P339, P341 à P345, P347, P348, P351 à P357, P359, P361 à P363, P366, P367, P369, P374, P375, P378 à P390, P392 à P394, P397 à P402, P409, P411, P416 à P421, P424, P425, P434, P436, P438, P443, P450 à P453, P457, P459 à P461, P463, P465, P467, P468, P474 à P476, P479, P484 à P486, P488 à P491, P496, P497, P499, P503, P505 à P511, P513, P514, P516, P518 à P522, P527, P528, P530, P532, P535 à P541, P550, P557, P561, P564, P565, P567, P568, P570, P577, P580, P581, P583 à P586, P588, P590, P597 à P601, P604, P605, P607 à P611, P613, P614, P616, P620 à P624, P627 à P630, P633 à P635, P637, P642, P645, P647, P648, P650 à P654, P657, P658, P660 à P663, P670 à P673, P676 à P681 |
+| P | P3 à P8, P10 à P22, P25 à P27, P29 à P31, P35 à P39, P41 à P43, P45 à P49, P55, P60, P61, P64, P74, P75, P79, P84 à P86, P89, P90, P98, P99, P103, P104, P109, P111 à P113, P115 à P118, P122, P132, P137, P143, P144, P146, P147, P151 à P155, P167, P171, P172, P174, P176 à P182, P190, P191, P195, P198 à P201, P203, P204, P207, P211, P212, P217, P219, P221, P223, P224, P227, P228, P230, P231, P237, P240, P243, P245, P246, P250, P253 à P255, P257, P264, P266, P267, P270 à P272, P274, P278 à P280, P284, P286 à P296, P298, P300, P302, P303, P308, P312, P315 à P318, P322, P323, P325 à P327, P332, P334, P335, P337, P339, P341 à P345, P347, P348, P351 à P357, P359, P361 à P363, P366, P367, P369, P374, P375, P378 à P390, P392 à P394, P397 à P402, P409, P411, P416 à P421, P424, P425, P434, P436, P438, P443, P450 à P454, P457, P459 à P461, P463, P465, P467, P468, P474 à P476, P479, P484 à P486, P488 à P491, P496, P497, P499, P503, P505 à P511, P513, P514, P516, P518 à P522, P527, P528, P530, P532, P535 à P541, P550, P557, P561, P564, P565, P567, P568, P570, P577, P580, P581, P583 à P586, P588, P590, P597 à P601, P604, P605, P607 à P611, P613, P614, P616, P620 à P624, P627 à P630, P633 à P635, P637, P642, P645, P647, P648, P650 à P654, P657, P658, P660 à P663, P670 à P673, P676 à P681 |
 | M | M21, M40 à M44, M52 |
 | Sans numéro P ni M | A:R-5, 14/10-1, -2, -5, -6, -7, -9, Fable, Socle, Grille, Issues, D-32, D-211, D-300, D-351, D-353, D-374, D-408, D-549, D-615, D-621, D-690 |
