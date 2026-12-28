@@ -150,7 +150,7 @@ Toute **borne** est déclarée, et l'on préfère un mécanisme à une borne (`d
 
 ### 4.4 Tables de version et chantiers
 
-- Chaque version a sa table **« Ce qui change en v3.x »** (colonnes fixes : numéro, modification, section touchée, ce que le moteur ou l'audit a révélé), en tête du journal des mesures, la plus récente d'abord, celles des versions antérieures conservées à la suite. Une ligne dit ce qui change et renvoie à la section ; les valeurs remplacées vont dans l'entrée du journal, sans y être répétées.
+- Chaque version a sa table **« Ce qui change en v3.x »** (colonnes fixes : numéro, modification, section touchée, ce que le moteur ou l'audit a révélé), en tête du journal des mesures, la plus récente d'abord, celles des versions antérieures conservées à la suite. Une ligne dit ce qui change et renvoie à la section ; les valeurs remplacées vont dans l'entrée du journal, sans y être répétées. Le titre d'une version y est un `\subsubsection*`, pour que la table reste d'un bloc.
 - Chaque version se termine par l'**état des chantiers ouverts**, table à colonnes fixes (version d'ouverture, chantier, état : ouvert / partiel / clos, ce qui a été essayé et pourquoi cela a échoué). Un chantier clos reste dans la table.
 - Les **décomptes** (nombre d'équations, de paramètres, de tests, de labels) ne s'écrivent pas en toutes lettres dans la prose : ils se lisent dans les tables et sont vérifiés par le script de concordance. La v1.5 affichait quatre totaux de tests discordants (26, 36, 37, 43).
 
@@ -177,6 +177,8 @@ Dans le doute (périmètres différents, valeur ancienne qui fonde encore une li
 - Unité **en vigueur**, sans rien d'ancien : inchangée, même si elle porte des références de procédure.
 - Un intertitre en gras (`\textbf{…}`) reste au corps quand sa phrase est déplacée ; il est copié avec elle.
 - Le compte rendu liste, pour l'expert pilote, **toute phrase nouvelle ou réécrite du corps**, avant et après ; le renvoi au journal, de forme fixe, en est dispensé.
+- Quand la phrase déplacée définit un terme que la suivante réemploie, la définition est reportée dans la phrase gardée, déclarée réécrite. Un allégement se juge sur la phrase finale, relue en entier : elle doit rester claire et correcte.
+- Une ligne de tableau plus haute qu'une page est coupée sans message de TeX : largeurs de colonnes et corps de police peuvent changer, au corps comme au journal ; le bas des pages se contrôle sur le PDF.
 - « Telle quelle » admet la perte de l'habillage : `\item`, `\label{…}`, `\caption{…}`, macros de rubrique (`\variables`, `\sens`, `\hyp`, `\limites`), réglages de composition (`\setlength`, `\par`).
 
 **Forme du journal.**
