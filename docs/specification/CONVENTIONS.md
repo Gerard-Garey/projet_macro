@@ -13,12 +13,11 @@ Trois choses priment, dans cet ordre (`docs/exigences.md` § 1.2) :
 
 ### 1.1 Plan du document
 
-Le document est un **fichier unique**, `nations_et_marches.tex`, dans la forme de la spécification v1.5 (`archive/v1.5/Nations_et_Marches_v1_5.tex`) : classe `article`, encadrés `tcolorbox`, tables `longtable`. Le plan ci-dessous est fixe : l'ordre des sections et leurs titres ne changent pas d'une version à l'autre ; une section s'ajoute à l'emplacement réservé, ne se déplace pas. Chaque section porte un label `sec:<nom>`.
+Le document est un **fichier unique**, `nations_et_marches.tex`, dans la forme de la spécification v1.5 (`archive/v1.5/Nations_et_Marches_v1_5.tex`) : classe `article`, encadrés `tcolorbox`, tables `longtable`. Le plan ci-dessous est fixe : l'ordre des sections et leurs titres ne changent pas d'une version à l'autre ; une section s'ajoute à l'emplacement réservé, ne se déplace pas (seule exception : la table « Ce qui change », passée de la tête du document à l'annexe C par la décision M50, #319). Chaque section porte un label `sec:<nom>`.
 
 | Ordre | Section | Label | Contenu | Jalon |
 |---|---|---|---|---|
 | — | Page de titre, résumé, table des matières | — | Version, date, périmètre exécuté | J1 |
-| 0 | **Ce qui change en v3.x** (une table par version, la plus récente en tête) | `sec:changements-v3x` | Modification, section touchée, ce que le moteur ou l'audit a révélé (§ 4.4) | J1 |
 | 1 | Objet, principes et lecture du document | `sec:objet` | Les cinq principes de conception (`docs/exigences.md` § 2.1) ; comment lire une équation et son encadré ; les trois statuts épistémiques | J1 |
 | 2 | Cadre : temps, entités, comptabilité | `sec:cadre` | Entités et indices ; convention calendaire ; matrice des bilans et **matrice des flux de transactions sous forme de tableau** ; identités et tolérances ; règles de caisse ; ordre des phases d'un pas | J1 |
 | 3 à 10 | **Un bloc par section**, dans l'ordre de l'inventaire `docs/blocs/README.md` : production et stocks ; travail et salaires ; prix ; ménages ; investissement et financement des entreprises ; banque commerciale ; banque centrale et anticipations ; État et dette | `sec:<bloc>` (même radical que les labels d'équation, § 2.1) | Équations avec encadré « Lecture », statut, provenance, paramètres | J1 |
@@ -32,6 +31,7 @@ Le document est un **fichier unique**, `nations_et_marches.tex`, dans la forme d
 | 18 | État des chantiers ouverts | `sec:chantiers` | Ce qui a été essayé et pourquoi cela a échoué (§ 4.4) | J1 |
 | A | Correspondance équations ↔ code | `sec:correspondance` | Table label ↔ module et fonction, générée ou vérifiée par le script de concordance | J1 |
 | B | Glossaire de la notation | `sec:glossaire` | Table des symboles (§ 5.3) | J1 |
+| C | **Journal des mesures** | `sec:journal` | En tête, « Ce qui change en v3.x » (`sec:changements-v3x`, § 4.4) ; puis, par section d'origine, valeurs remplacées et anciens verdicts (§ 4.5) | J3 |
 
 Les sections *réservées* figurent dans le squelette avec une phrase qui dit leur jalon ; elles ne contiennent aucune équation avant la décision du mainteneur qui les ouvre. L'ordre « pistes écartées » puis « chantiers » suit celui de la v1.5 (§ 17–18 de la v1.5), qui plaçait la feuille de route dans le document : la feuille de route de la v3 est hors document (`docs/feuille-de-route.md`) et n'y est pas reproduite.
 
@@ -121,7 +121,7 @@ Toute **borne** est déclarée, et l'on préfère un mécanisme à une borne (`d
   - `\newcommand{\tracabilite}[3]{…}` : ligne de traçabilité (§ 2.3) ;
   - un environnement `proposee` (tcolorbox) pour les sections proposées (§ 4.1) ;
   - un environnement `portee` (tcolorbox) pour les encadrés « ce que le moteur ne fait pas ».
-  - `\newsavebox{\boitebarre}` et `\newcommand{\barre}[1]{…}` : une valeur remplacée reste visible, barrée d'un filet (`\rule`), sans paquet nouveau (`ulem` et `soul` ne sont pas dans la liste de paquets ci-dessous) ; la boîte ne se coupe pas en fin de ligne : `\barre` est réservée à des valeurs courtes (§ 4.3).
+  - `\newsavebox{\boitebarre}` et `\newcommand{\barre}[1]{…}` : une valeur remplacée reste visible, barrée d'un filet (`\rule`), sans paquet nouveau (`ulem` et `soul` ne sont pas dans la liste de paquets ci-dessous) ; la boîte ne se coupe pas en fin de ligne : `\barre` est réservée à des valeurs courtes, et au journal des mesures (§ 4.5).
 - Le bloc de compléments ne change que sur mise à jour de ce fichier ; `docwriter` n'y ajoute rien de sa propre initiative. Aucun paquet n'est retiré du préambule v1.5 même s'il semble inutilisé (`tikz` sert aux figures de bilans).
 - La compilation est **XeLaTeX** ; le document ne doit dépendre d'aucun paquet absent de MiKTeX (poste local) ou de TeX Live tel qu'installé en CI et en session cloud, c'est-à-dire des paquets `texlive-xetex`, `texlive-lang-french`, `texlive-latex-recommended`, `texlive-latex-extra`, `texlive-pictures`, `texlive-fonts-recommended` et `fonts-lmodern`. Cette liste est celle du job « Compilation de la spécification » de `.github/workflows/ci.yml` et de la variable `PAQUETS_TEXLIVE` du hook `.claude/hooks/preparer_latex.sh` ; les trois se tiennent identiques. Le préambule v1.5 gère déjà l'absence de `dsfont` (`texlive-fonts-extra`, non installé).
 
@@ -138,21 +138,68 @@ Toute **borne** est déclarée, et l'on préfère un mécanisme à une borne (`d
 - Trois choses ne se confondent jamais (`docs/exigences.md` § 2.4) : ce que le **modèle produit** (se recalcule, ne porte pas de source, cite la commande qui le produit) ; ce qui est **établi** (source et date) ; ce qui est **contesté** (les positions sont nommées). Un résultat du modèle n'est jamais présenté comme un fait empirique.
 - Un **chiffre ne se recopie pas, il se remesure** : tout chiffre issu du moteur est accompagné, dans le document ou dans la section de validation, de la commande `uv run …` qui le produit et du commit ; le compte rendu de `docwriter` dit comment il l'a remesuré. Un chiffre qui vient d'une source se vérifie contre elle.
 - Une **grandeur** porte sa définition, son unité, son dénominateur et sa fenêtre, dans les tableaux comme dans les critères. Un ratio de stock dit sur quel PIB (annuel, nominal, courant) il est rapporté ; un taux dit s'il est annualisé ; une moyenne dit sa longueur.
-- Un **critère** (bande du test zéro, seuil d'un test de mécanisme) s'écrit avant l'essai et ne se déplace pas après observation ; une correction de critère mal posé est prospective et l'ancien verdict reste publié dans la section de validation.
+- Un **critère** (bande du test zéro, seuil d'un test de mécanisme) s'écrit avant l'essai et ne se déplace pas après observation ; une correction de critère mal posé est prospective et l'ancien verdict reste publié, dans le journal des mesures (§ 4.5).
 - Toute **référence** est une publication retrouvée, citée avec auteur, année, titre ; aucune page ni formule n'est inventée. Quand la littérature ne permet pas de conclure, le document l'écrit.
 
 ### 4.3 Conservation
 
 - Aucun développement, justification, mesure ou référence n'est supprimé sans raison. Quand un passage est retiré parce qu'il est faux, le compte rendu de `docwriter` le cite intégralement, avec ce qui le remplace et pourquoi ; la table « Ce qui change » en garde la trace.
 - Un passage correct reste tel quel : la mission de `docwriter` est d'élever la précision dans le plan existant, pas de réorganiser.
-- Une **valeur publiée remplacée** par une remesure reste visible, barrée (`\barre{…}`, § 3), à côté de la nouvelle, avec sa provenance (publication, maquette ou illustration dont elle venait) et l'explication de l'écart ; le script ou la commande qui produit la nouvelle valeur est cité (règle du 05/10/2026 sur la republication des chiffres de l'état stationnaire, issues #80, #83 et #84).
+- Une **valeur publiée remplacée** et un **ancien verdict** restent publiés, dans le journal des mesures (§ 4.5) ; le corps ne porte que la valeur et le verdict en vigueur (décision M50, #319, qui remplace la règle du 05/10/2026 : valeur barrée dans le texte, à côté de la nouvelle).
 - La **liste des instabilités connues** de la première tentative (synthèse des faits mesurés d'`archive/`) est reprise dans `sec:chantiers` dès le squelette et tenue à jour : une instabilité ne se réintroduit pas sans fait nouveau et test (`docs/exigences.md` § 2.8).
 
 ### 4.4 Tables de version et chantiers
 
-- Chaque version commence par une table **« Ce qui change en v3.x »** (colonnes fixes : numéro, modification, section touchée, ce que le moteur ou l'audit a révélé), la plus récente en tête, celles des versions antérieures conservées à la suite.
+- Chaque version a sa table **« Ce qui change en v3.x »** (colonnes fixes : numéro, modification, section touchée, ce que le moteur ou l'audit a révélé), en tête du journal des mesures, la plus récente d'abord, celles des versions antérieures conservées à la suite. Une ligne dit ce qui change et renvoie à la section ; les valeurs remplacées vont dans l'entrée du journal, sans y être répétées. Le titre d'une version y est un `\subsubsection*`, pour que la table reste d'un bloc.
 - Chaque version se termine par l'**état des chantiers ouverts**, table à colonnes fixes (version d'ouverture, chantier, état : ouvert / partiel / clos, ce qui a été essayé et pourquoi cela a échoué). Un chantier clos reste dans la table.
 - Les **décomptes** (nombre d'équations, de paramètres, de tests, de labels) ne s'écrivent pas en toutes lettres dans la prose : ils se lisent dans les tables et sont vérifiés par le script de concordance. La v1.5 affichait quatre totaux de tests discordants (26, 36, 37, 43).
+
+### 4.5 Corps et journal des mesures
+
+Le **corps** (sections 1 à 18, annexes A et B) décrit l'état en vigueur ; le **journal des mesures** (annexe C, `sec:journal`) garde ce qui a été publié puis remplacé. Rien n'est supprimé (décision M50, #319 ; ADR 0004, fichier unique).
+
+**Ce qui va où.**
+
+| Au corps | Au journal |
+|---|---|
+| Équations et encadrés | Table « Ce qui change » |
+| Calibration en vigueur et ses sources | Valeur d'une calibration, d'une forme ou d'un outil remplacés, barrée ou non |
+| Verdict en vigueur, avec sa commande et son commit | Ancien verdict, ancien énoncé d'un critère, commits des mesures antérieures |
+| Mesure de maquette sans équivalent sur le moteur | Mesure de maquette remplacée par une mesure du moteur de la **même grandeur**, sur le même périmètre |
+| Sensibilité ou variante calculée à la calibration en vigueur | Explication de l'écart entre une ancienne valeur et la nouvelle |
+| Limites, pistes écartées, chantiers (clos compris), instabilités | Phrase qui ne dit que la procédure (qui a décidé, visé ou relu, et quand) |
+
+Dans le doute (périmètres différents, valeur ancienne qui fonde encore une limite), le passage reste au corps et la question va à l'expert pilote.
+
+**L'unité est la phrase ou la ligne de tableau.** Une phrase va jusqu'à son point final, formule hors texte et points-virgules compris ; un élément de liste ou une légende se découpe en phrases.
+- Unité **entièrement** ancienne ou de procédure : elle est **déplacée**.
+- Unité **mixte** : elle est **copiée telle quelle** au journal, valeurs en vigueur comprises, puis allégée au corps **par suppression seulement**. Ponctuation, majuscule et parenthèses vides se raccordent librement. Toute autre retouche est une phrase réécrite.
+- Unité **en vigueur**, sans rien d'ancien : inchangée, même si elle porte des références de procédure.
+- Un intertitre en gras (`\textbf{…}`) reste au corps quand sa phrase est déplacée ; il est copié avec elle.
+- Le compte rendu liste, pour l'expert pilote, **toute phrase nouvelle ou réécrite du corps**, avant et après ; le renvoi au journal, de forme fixe, en est dispensé.
+- Quand la phrase déplacée définit un terme que la suivante réemploie, la définition est reportée dans la phrase gardée, déclarée réécrite. Un allégement se juge sur la phrase finale, relue en entier : elle doit rester claire et correcte.
+- Une ligne de tableau plus haute qu'une page est coupée sans message de TeX : largeurs de colonnes et corps de police peuvent changer, au corps comme au journal ; le bas des pages se contrôle sur le PDF.
+- « Telle quelle » admet la perte de l'habillage : `\item`, `\label{…}`, `\caption{…}`, macros de rubrique (`\variables`, `\sens`, `\hyp`, `\limites`), réglages de composition (`\setlength`, `\par`).
+
+**Forme du journal.**
+- Une sous-section par section d'origine, dans l'ordre du plan, label `sec:journal-<section>` (`sec:journal-menages`), après « Ce qui change ». Aucun label du journal ne finit par `-conditions`, suffixe des sections que lisent les outils et les tests.
+- Une **entrée** commence par un intitulé, seul texte ajouté à une unité déplacée ou copiée pendant la séparation : grandeur ou critère, et renvoi à la sous-section d'origine, sous la forme `\textbf{…} (\S\ref{…}).`, un seul renvoi. Une ligne vide sépare deux entrées. Un « ci-dessus » y garde le sens qu'il avait dans cette sous-section. Les lignes d'un même tableau forment une entrée, avec ses en-têtes de colonnes.
+- Aucun `\label` ni encadré n'est recopié : l'encadré reste au corps, seule la phrase est copiée. Un tableau entièrement ancien est déplacé, avec son label.
+- Une valeur non barrée du journal était en vigueur **à la date de l'entrée** ; seul le corps dit l'état en vigueur. Une entrée ne se met pas à jour, à deux exceptions près : une empreinte que le corps ne publie plus y est barrée, car `outils/empreintes_publiees.py` refuse deux empreintes différentes pour une même commande ; un `\code{…}` dont l'objet a disparu devient `\texttt{…}` (§ 5.4).
+
+**Renvoi du corps au journal.** Au plus un par section (`\section`), à la fin de son premier paragraphe (juste avant sa dernière phrase quand celle-ci finit par « : »), et un par tableau, à la fin de sa légende, sous la forme « Valeurs remplacées et anciens verdicts : `\S\ref{sec:journal-<section>}`. ». Aucun renvoi dans une phrase, une cellule ou un encadré.
+
+**À chaque republication**, commit de republication compris (`CLAUDE.md`, « Git et GitHub »), le même commit :
+1. verse au journal l'unité remplacée, telle qu'elle était, ses valeurs remplacées barrées (`\barre{…}`) et suivies des nouvelles ; pour une série de valeurs, le tableau avant / après du visa en tient lieu ;
+2. complète l'entrée : date, provenance de l'ancienne valeur, commande et commit de la nouvelle, décision, explication de l'écart ;
+3. écrit au corps la seule valeur en vigueur, sans `\barre` ni « auparavant ».
+
+Une entrée nouvelle s'ajoute à la fin de sa sous-section. Le corps ne porte aucune valeur barrée : un test le contrôle (`tests/unitaires/test_journal_des_mesures.py`).
+
+**Renvois de procédure dans le corps** (numéros P, issues, dates de décision ou de visa).
+- Restent toujours : la décision `Mn` et la source d'une valeur (date de consultation comprise) ; l'ADR ; la commande et le commit d'un verdict ; les mentions « écrit avant l'essai » et « corrigé de façon prospective » ; l'issue **ouverte** qui porte une limite, un défaut connu ou un chantier.
+- Un numéro P, une issue close ou une date ne reste que s'il est la **seule** source d'une valeur, d'une clause ou d'une lecture en vigueur.
+- Les autres ne s'écrivent plus dans un texte nouveau, et sortent d'une unité quand elle est de toute façon copiée au journal. On n'allège pas une unité pour ce seul motif : il faudrait la copier en entier.
 
 ## 5. Typographie et notations
 
@@ -182,7 +229,7 @@ Le glossaire de la notation (`sec:glossaire`, `tab:symboles`) est le **registre*
 
 - Un objet du code se cite par `\code{nom.qualifie}` : un module (`\code{nations.blocs.prix}`), une fonction ou une classe (`\code{nations.blocs.prix.cout_unitaire}`), un paramètre (`\code{nations.moteur.parametres.taux_marge}`), un script (`\code{outils/concordance_spec_moteur.py}`). Le nom est écrit exactement comme dans le code ; `\detokenize` évite d'échapper les tirets bas.
 - Le script de concordance vérifie que chaque nom cité **existe** dans `src/` ou `outils/` (analyse statique, sans import), et que chaque troisième argument de `\tracabilite` désigne l'objet qui porte la balise du label correspondant.
-- Un nom qui n'existe plus est un écart bloquant en CI : la citation se corrige dans le commit `docs:` minimal.
+- Un nom qui n'existe plus est un écart bloquant en CI : la citation se corrige dans le commit `docs:` minimal ; dans le journal des mesures, elle devient `\texttt{…}`, nom inchangé (§ 4.5).
 - La prose n'emploie jamais un nom de code sans `\code{}` ; réciproquement, `\code{}` ne sert pas à la mise en valeur d'autre chose (mot anglais, terme du jeu).
 
 ## 6. Convention calendaire : tranchée (M22, complétée par M25)
@@ -220,6 +267,8 @@ L'incohérence que ce paragraphe relevait avant la décision est levée : v1.5 �
 ## 9. Ce que vérifie le script de concordance
 
 Contrat d'`outils/concordance_spec_moteur.py --strict` (issue #4) ; le script des matrices, qui le complète, est décrit à la fin de ce paragraphe. Le script relit le `.tex` et le code **sans rien importer** (analyse textuelle du `.tex` ; `tokenize` et `ast` pour le Python de `src/` et `outils/`). Sans `--strict`, il rend compte et sort avec le code 0 ; avec `--strict`, tout écart donne le code 1. Chaque écart est rapporté avec le numéro de la règle ci-dessous, l'emplacement `fichier:ligne` et un message.
+
+**Corps et journal** (§ 4.5, #319). Les équations, la table de calibration, les matrices et les empreintes publiées sont attendues dans le **corps** : un label `eq:` ou `tab:calibration` placé dans le journal des mesures est un écart, une matrice que seul le journal porte aussi (`outils/verifier_matrices.py`). Un journal mal délimité est un écart de règle 0. La séparation de décembre 2026 a été prouvée sans perte par un outil temporaire, `separation_journal.py`, retiré depuis (dernier passage au commit `a979bb9`).
 
 **Texte analysé (règle 0).** Avant l'analyse, le `.tex` est débarrassé de ce qui n'est pas composé ; les numéros de ligne sont conservés, mais pas les positions : un commentaire est supprimé jusqu'à la fin de sa ligne, un verbatim est remplacé par des blancs.
 - Commentaires et verbatim sont retirés **en un seul parcours, de gauche à droite**, comme TeX lit le texte : le premier passage ouvert l'emporte. Sont retirés les environnements `verbatim`, `verbatim*`, `lstlisting` et `comment`, les `\verb|…|` et les commentaires (`%` non échappé, jusqu'à la fin de la ligne). Un `\begin{verbatim}` cité après un `%` n'ouvre donc rien ; `\%` et `\verb|%|` n'ouvrent pas de commentaire (`\\%` en ouvre un : la barre double est un saut de ligne). Un verbatim sans fin n'est pas retiré.
@@ -314,3 +363,4 @@ La sortie donne aussi les décomptes (labels, balises, équations numérotées, 
 | 2026-10-15 | § 2.1 : radical `observation` pour les grandeurs de la couche d'observation (premier label `eq:observation-ratio-pib-annuel`) ; § 9, règle 2 : radical non encore admis par le script, à admettre avant le premier label (branche `claude/j3-maquette-criteres`, rang 6) | Décision P44 (b) du mainteneur du 15/10/2026 ; ADR 0008, annotation du 15/10/2026 |
 | 2026-11-26 | § 2.1 et § 9, règle 2 : radical `observation` admis par le script de concordance (liste `RADICAUX_TRANSVERSES`) ; mentions « pas encore admis » retirées ; premier label `eq:observation-ratio-pib-annuel` entré avec sa balise (issues #115 et #176, branche `claude/j3-e1-etat-initial`) | Contrat aligné sur la correction du script (02e8657, tests 28c2c64) ; label posé par 9cf44f6 |
 | 2026-12-24 | § 7 : PDF recommité une seule fois par branche, avec le dernier commit du `.tex` (issue #314, branche `claude/revue-version-1`) | Décision du mainteneur du 24/12/2026, première séance de la revue de version 1 (CV-40) ; ADR 0004, point 2 |
+| 2026-12-28 | § 4.5 (nouveau) : corps réduit à l'état en vigueur, journal des mesures en annexe C ; § 1.1, § 3, § 4.2, § 4.3, § 4.4 et § 5.4 alignés : une valeur remplacée ne reste plus barrée dans le corps, « Ce qui change » passe en tête du journal (issue #319, branche `claude/documentation-registre-des-regles`) | Décision M50 du mainteneur (24/12/2026), constat CV-6 de la revue de version 1 ; ADR 0004, note du 25/12/2026 |

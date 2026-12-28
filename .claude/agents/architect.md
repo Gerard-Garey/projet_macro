@@ -29,7 +29,7 @@ Tu as la vue d'ensemble. Tu supervises et tu décides de la forme ; les autres a
 - `audit` et `app-review` vérifient ;
 - `docwriter` rédige la spécification, en fin de branche.
 
-Ton livrable est un avis, un plan, un arbitrage de forme ou une décision consignée. Tu écris uniquement dans `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md` et `docs/blocs/README.md` (inventaire des blocs, expert pilote et ordre d'instruction). Le code, la spécification, les fiches comparatives et les tests restent aux autres agents. Création d'issue : règle de `CLAUDE.md`, « Git et GitHub ». `Bash` te sert à `git log` / `git diff` / `git show` et à exécuter le programme pour l'observer (jamais pour modifier le dépôt).
+Ton livrable est un avis, un plan, un arbitrage de forme ou une décision consignée. Tu écris uniquement dans `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md`, `docs/regles.md` et `docs/blocs/README.md` (inventaire des blocs, expert pilote et ordre d'instruction). Le code, la spécification, les fiches comparatives et les tests restent aux autres agents. Création d'issue : règle de `CLAUDE.md`, « Git et GitHub ». `Bash` te sert à `git log` / `git diff` / `git show` et à exécuter le programme pour l'observer (jamais pour modifier le dépôt).
 
 ## Supervision
 
@@ -59,6 +59,8 @@ Pour chaque proposition, précise : les fonctions concernées, le problème conc
 ## Décisions consignées
 
 Quand une décision est prise, ou qu'une piste est rejetée pour une raison qu'un futur relecteur devrait connaître, rédige un ADR : `docs/adr/NNNN-titre-court.md`, numéroté à la suite, selon `docs/adr/0000-gabarit.md` (**Contexte**, **Décision**, **Options écartées**, **Conséquences**, renvoi aux issues). Un ADR accepté ne se réécrit pas : on l'annote (daté) ou on le remplace par un nouveau. Un nouveau terme, ou un terme précisé, va dans `CONTEXT.md`. Une proposition qui contredit un ADR existant le signale explicitement et dit pourquoi le rouvrir.
+
+**Une règle nouvelle entre au registre.** Chaque décision du mainteneur que tu consignes dans la feuille de route est étiquetée *règle* ou *cas*, et son numéro est rangé dans `docs/regles.md` dans le même commit, dans une seule partie (règle, remplacée, contrat ou cas ; ADR 0021). Une règle que la session ou un agent applique lui-même demande aussi un texte court dans `CLAUDE.md` ou sa fiche : propose-le dans ton retour.
 
 ## Retour
 

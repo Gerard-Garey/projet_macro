@@ -159,9 +159,8 @@ RACINE = Path(__file__).resolve().parents[1]
 SPEC = RACINE / "docs" / "specification" / "nations_et_marches.tex"
 
 
-def _charger_etat_stationnaire():
-    """Module `etat_stationnaire`, voisin de ce script, chargé par son chemin (`outils/` n'est pas un paquet)."""
-    nom = "etat_stationnaire"
+def _charger(nom: str):
+    """Module voisin de ce script, chargé par son chemin (`outils/` n'est pas un paquet)."""
     if nom in sys.modules:
         return sys.modules[nom]
     chemin = Path(__file__).resolve().parent / (nom + ".py")
@@ -172,7 +171,8 @@ def _charger_etat_stationnaire():
     return module
 
 
-es = _charger_etat_stationnaire()
+es = _charger("etat_stationnaire")
+jm = _charger("journal_des_mesures")  # partage de la spécification entre corps et journal (#319)
 
 # --- Méthode commune --------------------------------------------------------------
 
@@ -2425,11 +2425,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:banque_centrale-conditions", "0,314"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
     ("sec:banque_centrale-conditions", "0,2625"): "écart du glissement à la cible au tour 60, moteur, θ_G × 1,01 (#111)",
     ("sec:banque_centrale-conditions", "0,1833"): "écart du glissement à la cible au tour 120, moteur, θ_G × 1,01 (#111)",
-    ("sec:banque_centrale-conditions", "0,2"): "entrée : λ_e de la maquette de la fiche, calibration testée sur le moteur (#111)",
-    ("sec:banque_centrale-conditions", "1,034773"): "mesure hors outil, ancienne E12 (sans −T^cou, script de la "
-                                                    "rédaction non versionné) : la maquette n'a pas cette variante",
-    ("sec:banque_centrale-conditions", "1,009006"): "mesure hors outil, ancienne E12 (sans −T^cou, variante non "
-                                                    "versionnée)",
     ("sec:finances_publiques-conditions", "70,87"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-conditions", "141,73"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-conditions", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
@@ -2439,7 +2434,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-conditions", "0,7401"): "palier du glissement sous un taux tenu, E-8b, moteur (#111)",
     ("sec:finances_publiques-conditions", "0,3251"): "glissement sous un taux tenu au tour 120, moteur (#111)",
     ("sec:finances_publiques-conditions", "0,7319"): "glissement sous un taux tenu au tour 2 400, moteur (#111)",
-    ("sec:finances_publiques-conditions", "0,2"): "entrée : λ_e de la maquette de la fiche, calibration testée sur le moteur (#111)",
     ("tab:calibration", "0,02"): "entrée : λ_ti indicative",
     ("tab:calibration", "0,6"): _ENTREE_M,
     ("tab:calibration", "0,7"): _ENTREE_M,
@@ -2455,10 +2449,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-impots", "1,15"): "entrée : ν_G retenu",
     ("sec:finances_publiques-impots", "0,5"): "entrée : couverture φ = 0,5",
     ("sec:finances_publiques-impots", "0,1"): "pas du balayage de la fonction de fermeture, en point",
-    ("sec:finances_publiques-impots", "0,05"): "pas d'une grille de balayage citée auparavant, en point",
-    ("sec:finances_publiques-impots", "381"): "temps de doublement à 2 % mesuré sur le moteur en régime linéaire à "
-                                              "la calibration indicative, non un chiffre de la maquette (le sien, "
-                                              "381,6, est barré ; en vigueur : 716,3, relevé)",
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
     # Mesures du moteur à λ_e = 2,5 (M38, #258 ; publiées par `tests/invariants/test_socle_complet.py`), republiées
     # avec les chiffres de la maquette ; celles à λ_e = 2,7, 0,30 et 0,2 sont barrées.
@@ -2468,7 +2458,6 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:finances_publiques-conditions", "1,0099851"): "mesure du moteur en régime linéaire, non de la maquette",
     ("sec:finances_publiques-conditions", "5,2"): "résidu relatif de l'identification sur le moteur (5,2e−8)",
     ("sec:finances_publiques-conditions", "3,4"): "écart en module entre moteur et maquette à 10 % (3,4e−6)",
-    ("sec:finances_publiques-conditions", "1,5"): "valeur de ti au pas 571 du moteur (1,5e−281), mesure de macro",
     ("sec:finances_publiques-conditions", "927,0"): "calcul du décalage de l'arrêt, ln(10^4)/ln ρ, sur le moteur",
     ("sec:finances_publiques-conditions", "574,0"): "arrêt prédit du moteur au choc de 1 % (1 501 − 927,0)",
     ("sec:finances_publiques-conditions", "2,49"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (2,49e−3)",
@@ -2571,12 +2560,16 @@ def sans_barres(ligne: str) -> str:
 
 
 def bornes_section(lignes: list[str], label: str) -> tuple[int, int]:
-    """Lignes (indices 0) de la section ou du tableau `label`.
+    """Lignes (indices 0) de la section ou du tableau `label`, lues dans le corps seul : un chiffre en vigueur ne se
+    lit pas dans le journal des mesures (#319), sauf la table « Ce qui change », qui en fait partie et porte des
+    chiffres relevés (`sec:changements-v3x`).
 
     Un tableau long va de son label (dans sa légende, en tête) à sa fin ; une section, de son titre à la
     section suivante de même niveau ou de niveau supérieur.
     Un label absent est une erreur.
     """
+    if label != "sec:changements-v3x":
+        lignes = jm.lignes_du_corps(lignes)
     debut = next((i for i, l in enumerate(lignes) if f"\\label{{{label}}}" in l), None)
     if debut is None:
         raise LookupError(f"label introuvable : {label}")

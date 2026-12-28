@@ -142,7 +142,7 @@ La concordance entre spécification et moteur est vérifiée par un script (`out
 
 ### 3.4 Évolutions et chantiers
 
-- Chaque version commence par une table **« Ce qui change en vX.Y »** : modification, section touchée, et ce que le moteur ou l'audit a révélé.
+- Chaque version a sa table **« Ce qui change en vX.Y »**, en tête du journal des mesures, en annexe de la spécification (M50) : modification, section touchée, et ce que le moteur ou l'audit a révélé.
 - Chaque version se termine par l'**état des chantiers** ouverts, honnêtement formulé : ce qui a été essayé, et pourquoi cela a échoué.
 
 ### 3.5 Fiches comparatives

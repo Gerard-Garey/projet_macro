@@ -100,7 +100,7 @@ Si un résultat peut être calculé indépendamment de l'interface, il va dans l
 
 - À entrées, paramètres et graine identiques, le programme produit des résultats identiques ; toute source d'aléa a une graine explicite.
 - Toute modification qui change un résultat est **identifiée, quantifiée et expliquée** : un **tableau avant / après** (grandeur, avant, après, écart, explication), une ligne par grandeur modifiée, chaque ligne expliquée par la modification ; une ligne inexpliquée est une régression à corriger, pas une référence à régénérer.
-- **Visa** : tout changement d'un résultat final (état stationnaire de référence, verdict du test zéro ou d'un scénario) est soumis au mainteneur. Les autres changements sont validés par l'expert pilote du bloc (`macro` ou `monnaie`). Sans visa, rien n'est commité.
+- **Visa** : tout changement d'un résultat final (état stationnaire de référence, verdict du test zéro ou d'un scénario) est soumis au mainteneur. Les autres changements sont validés par l'expert pilote du bloc (`macro` ou `monnaie`). Sans visa, rien n'est commité. **Aucun visa d'avance** : il se donne au vu du tableau mesuré (P667). Seule exception, une calibration en plusieurs commits : un visa du tableau prédit, donné avant le code, couvre chaque commit qui retrouve la prédiction à 10⁻⁹ près en relatif ; le moindre écart au-delà arrête le travail et revient au mainteneur (P668).
 - Les références de non-régression (`tests/references/`) ne sont régénérées qu'après visa, par la session principale (jamais par un agent ni un workflow), depuis le journal d'une exécution de la CI (`uv run python outils/regenerer_references.py --ecrire-reference <journal>` ; sans option, l'outil n'écrit rien). La plateforme de référence est fixée par l'ADR 0003.
 - **Dépendances Python** (#11) : aucune mise à jour automatique n'est fusionnée telle quelle (une PR de sécurité de Dependabot sur `uv.lock` est une proposition, traitée comme une mise à jour à la main) ; `uv.lock` est mis à jour à la main une fois par version du projet, dans un commit `repo:` à part, avec un tableau avant / après, NumPy pouvant changer un résultat.
 
@@ -128,7 +128,7 @@ Huit sous-agents de projet (`.claude/agents/` ; douze fiches : `architect`, `mac
 
 | Famille | Agent | Écrit | Question |
 |---|---|---|---|
-| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md`, `docs/blocs/README.md` | Dans quel ordre, avec quels agents, sous quelle forme ? |
+| Pilotage | `architect` | `docs/adr/`, `CONTEXT.md`, `docs/feuille-de-route.md`, `docs/regles.md`, `docs/blocs/README.md` | Dans quel ordre, avec quels agents, sous quelle forme ? |
 | Fond | `macro` | rien (avis, fiches comparatives, issues proposées) | Est-ce juste : économie réelle, bouclage stock-flux, état stationnaire, finances publiques ? |
 | Fond | `monnaie` | rien (avis, fiches comparatives, issues proposées) | Est-ce juste : banque centrale, anticipations et crédibilité, banques et crédit, dette publique et prime, change, actifs et crises financières ? |
 | Fond | `jeu` | rien (avis, issues proposées) | Le mécanisme est-il lisible, perceptible à l'échelle d'une partie, équilibré entre stratégies ? |
@@ -150,6 +150,8 @@ Huit sous-agents de projet (`.claude/agents/` ; douze fiches : `architect`, `mac
 
 **Choix d'approche.** Pour chaque bloc, l'origine de l'approche retenue (v1.5, v2.0 ou nouvelle) est **décidée par le mainteneur** sur **fiche comparative** (`docs/blocs/<bloc>.md`, gabarit `docs/blocs/0000-gabarit.md`), jamais par un agent. La fiche est instruite par l'expert pilote et commentée par `jeu`. La décision est numérotée (M-n) dans `docs/feuille-de-route.md`.
 
+**Choix technique** (P666). Un choix sans effet sur un résultat, un critère, un ADR ou un contrat partagé est tranché par la session et noté dans la PR. En l'absence du mainteneur, une option recommandée sans désaccord entre agents s'applique avec la mention « à confirmer », sauf si elle touche un résultat, un critère, un ADR, un contrat partagé ou une décision M-n : arrêt et passation.
+
 **Déclencheurs** — un agent n'entre dans le circuit que si la modification touche son domaine :
 - plusieurs issues ou forme du code → `architect` en amont ;
 - question de fond (méthode, équation, règle de comportement, calibration) → l'expert pilote : spécification en amont, validation en aval ;
@@ -165,7 +167,7 @@ Huit sous-agents de projet (`.claude/agents/` ; douze fiches : `architect`, `mac
 3. **Correction technique** : `coder` → `audit` (workflow `circuit-technique`).
 4. **Documentation seule** : `docwriter` (+ l'expert pilote si le fond change).
 
-Un constat bloquant ou majeur d'un vérificateur renvoie à l'étape de réalisation. Quand la spécification ou une source admet deux lectures, l'expert pilote les décrit et donne son avis, le mainteneur tranche.
+Un constat bloquant ou majeur d'un vérificateur renvoie à l'étape de réalisation, une fois ; une seconde reprise demande l'accord du mainteneur. Un défaut mineur peut être corrigé par la session, puis relu par `audit` ; sinon il devient une issue proposée (P669). Quand la spécification ou une source admet deux lectures, l'expert pilote les décrit et donne son avis, le mainteneur tranche.
 
 **Workflows** (`.claude/workflows/`) : un workflow met en œuvre un circuit type ; ses huit principes et ses statuts de fin sont dans `.claude/workflows/README.md` (« principe N des workflows »). En résumé : lancement **sur commande explicite du mainteneur** seulement (1) ; **aucune écriture dans l'historique ni l'état partagé** par le workflow ou ses agents — ni commit, ni push, ni régénération de référence, ni issue ; la session vérifie `git status` et `git log` après chaque workflow (2) ; arrêt à tout point de décision (3) ; au plus une reprise `coder` → `audit` (4) ; **tout contrôle mécanique est un script**, jamais un agent (7).
 
@@ -192,7 +194,8 @@ Pour une version relue, la revue de version tient lieu de la revue de fond de `m
 - **ADR** (`docs/adr/NNNN-titre-court.md`, gabarit `docs/adr/0000-gabarit.md`) : toute décision d'architecture ou d'organisation, et toute piste rejetée pour une raison qu'un futur relecteur devrait connaître. Rédigés par `architect` ; une décision du mainteneur y est datée. Une proposition qui contredit un ADR le signale explicitement et dit pourquoi le rouvrir.
 - **Fiches comparatives** (`docs/blocs/`) : une par bloc de la spécification ; options, mesures, avis, puis décision du mainteneur. Elles restent la trace de l'origine de chaque équation.
 - **`CONTEXT.md`** : glossaire du domaine et de l'organisation.
-- **`docs/feuille-de-route.md`** : périmètre de la branche de travail en cours et des suivantes, jalons, décisions du mainteneur numérotées (M1, M2…), versions du projet quand il en déclare.
+- **`docs/feuille-de-route.md`** : périmètre de la branche de travail en cours et des suivantes, jalons, décisions récentes du mainteneur numérotées (M-n, P-n), versions du projet quand il en déclare. Son historique est figé.
+- **`docs/regles.md`** (ADR 0021) : registre des règles permanentes nées d'une décision du mainteneur ; sa partie 1 s'applique à la session et aux agents. Toute décision dit si elle crée une **règle** ou règle un **cas** ; `architect` range son numéro au registre dans le commit qui la consigne.
 
 ## Agent skills
 

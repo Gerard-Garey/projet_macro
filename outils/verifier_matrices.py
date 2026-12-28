@@ -116,13 +116,12 @@ RACINE = Path(__file__).resolve().parent.parent
 TEX_DEFAUT = RACINE / "docs" / "specification" / "nations_et_marches.tex"
 
 
-def _charger_concordance():
-    """Module `concordance_spec_moteur`, voisin de ce script, chargé par son chemin.
+def _charger(nom: str):
+    """Module voisin de ce script, chargé par son chemin.
 
     `outils/` n'est pas un paquet ; le module déjà chargé (par les tests) est
     réutilisé.
     """
-    nom = "concordance_spec_moteur"
     if nom in sys.modules:
         return sys.modules[nom]
     chemin = Path(__file__).resolve().parent / (nom + ".py")
@@ -133,7 +132,8 @@ def _charger_concordance():
     return module
 
 
-_concordance = _charger_concordance()
+_concordance = _charger("concordance_spec_moteur")
+jm = _charger("journal_des_mesures")
 preparer_tex = _concordance.preparer_tex
 preparer_tex_et_anomalies = _concordance.preparer_tex_et_anomalies
 numero_ligne = _concordance.numero_ligne
@@ -570,7 +570,8 @@ def _est_note(travail: str, a: int, b: int) -> bool:
 
 
 def lire_table(texte: str, label: str, chemin: str) -> tuple[Table | None, list[Ecart]]:
-    """Lit la `longtable` qui porte `\\label{label}` ; `None` si elle est absente."""
+    """Lit la `longtable` qui porte `\\label{label}` ; `None` si elle est absente. Le journal des mesures ne porte
+    pas une table en vigueur (#319) : une table que lui seul écrit est un écart."""
     positions = [m.start() for m in re.finditer(r"\\label\{" + re.escape(label) + r"\}", texte)]
     if not positions:
         return None, []
@@ -582,6 +583,12 @@ def lire_table(texte: str, label: str, chemin: str) -> tuple[Table | None, list[
         for p in positions[1:]:
             ecarts.append(Ecart("structure", ou(p), f"label {label} répété"))
     position = positions[0]
+    try:
+        fin_du_corps = jm.debut_du_journal(texte)
+    except ValueError as erreur:
+        return None, ecarts + [Ecart("structure", chemin, str(erreur))]
+    if position >= fin_du_corps:
+        return None, ecarts + [Ecart("structure", ou(position), f"{label} est au journal des mesures, non au corps")]
     englobant = [e for e in environnements(texte, ("longtable",)) if e[1] < position < e[3]]
     if not englobant:
         return None, ecarts + [Ecart("structure", ou(position),

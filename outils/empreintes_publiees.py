@@ -7,7 +7,9 @@ relance un et compare ce qu'il rend à ce qui est publié, pour qu'un verdict p�
 
 **Valeur attendue.** Elle est lue dans la spécification, dans le paragraphe qui publie la commande
 de l'outil, jamais recopiée ici : republier une empreinte ne demande de modifier que le texte. Zéro
-ou plusieurs valeurs distinctes lues est un refus (code 2), jamais une comparaison omise.
+ou plusieurs valeurs distinctes lues est un refus (code 2), jamais une comparaison omise. La valeur
+en vigueur se lit dans le corps seul ; une valeur différente que le journal des mesures (`sec:journal`)
+porterait sans la barrer est refusée de même.
 
 **Ce qui est jugé**, par outil (`OUTILS`) :
 - le code de sortie, égal au code publié : 0, sauf `mesures_de_linearisation.py` (1, la ligne 4 du
@@ -35,6 +37,7 @@ Bibliothèque standard seulement ; n'importe ni `src/` ni `archive/`.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import re
 import subprocess
 import sys
@@ -43,6 +46,22 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 SPEC = RACINE / "docs" / "specification" / "nations_et_marches.tex"
+
+
+def _charger_journal():
+    """Module `journal_des_mesures`, voisin de ce script, chargé par son chemin (corps et journal, #319)."""
+    nom = "journal_des_mesures"
+    if nom in sys.modules:
+        return sys.modules[nom]
+    spec = importlib.util.spec_from_file_location(nom, Path(__file__).resolve().parent / (nom + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[nom] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+jm = _charger_journal()
+
 CONFORME, ECART, NON_CONCLUANT = 0, 1, 2
 NORMALISEE, BRUTE = "normalisée", "brute"
 
@@ -92,20 +111,30 @@ def unique(valeurs, quoi: str) -> str:
 
 
 def empreinte_publiee(nom: str, spec: str) -> str | None:
-    """Empreinte publiée de l'outil `nom` : dans les paragraphes (une ligne du source) de `spec` qui
-    citent sa commande, après elle. None si `OUTILS` n'en déclare aucune."""
+    """Empreinte publiée de l'outil `nom` : dans les paragraphes (une ligne du source) du corps de
+    `spec` qui citent sa commande, après elle. None si `OUTILS` n'en déclare aucune. Le journal ne la
+    fournit jamais ; une autre empreinte qu'il porterait non barrée est refusée."""
     nature = OUTILS[nom].empreinte
     if nature is None:
         return None
     commande = re.compile(r"\\texttt\{uv run python outils/" + re.escape(nom.replace("_", r"\_"))
                           + r"\.py[ }]")
-    trouvees = []
-    for ligne in spec.splitlines():
-        citee = commande.search(ligne)
-        if citee:
-            trouvees += [re.sub(r"[^0-9a-f]", "", m.group(1).replace(r"\allowbreak\nolinkurl", ""))
-                         for m in PUBLIEE[nature].finditer(ligne, citee.end())]
-    return unique(trouvees, f"{nom}, empreinte {nature} publiée par la spécification")
+
+    def lues(texte: str) -> list[str]:
+        trouvees = []
+        for ligne in texte.splitlines():
+            citee = commande.search(ligne)
+            if citee:
+                trouvees += [re.sub(r"[^0-9a-f]", "", m.group(1).replace(r"\allowbreak\nolinkurl", ""))
+                             for m in PUBLIEE[nature].finditer(ligne, citee.end())]
+        return trouvees
+
+    try:
+        corps = jm.corps(spec)
+    except ValueError as erreur:  # journal mal délimité : rien n'est comparable
+        raise NonConcluant(str(erreur)) from erreur
+    publiee = unique(lues(corps), f"{nom}, empreinte {nature} publiée par la spécification")
+    return unique([publiee, *lues(spec)], f"{nom}, empreinte {nature} du corps et du journal, non barrée")
 
 
 def juger(nom: str, publiee: str | None, sortie: str, code: int) -> tuple[list[str], list[str]]:

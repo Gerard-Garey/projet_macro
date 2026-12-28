@@ -706,6 +706,8 @@ Explication commune : sous la lecture (α), la cible change et Δϱ ≠ 0 entre 
 
 #### 3.4.4 Lignes propres à #55 et à C62
 
+> **Valeurs en vigueur** (28/12/2026, #325, m-73 ; décision inchangée) : aucun tableau de la spécification ne porte les résultats de ce paragraphe. Paramètres : `tab:calibration`. Taux de distribution à l'état résolu : `sec:investissement-conditions`, critère « Bornes ». Frontière de S6 et taux du crédit correspondant : `sec:investissement-part`. C62 : `sec:finances_publiques-conditions`, « Pays joué (condition C62), ligne (b) ». Les lignes « sous −2 points » ne sont publiées qu'ici. Les autres valeurs de ce paragraphe, même non barrées, sont datées : elles précèdent la table retenue par M34, la forme (L) de BC2 et la calibration de λ_e (M38).
+
 | Grandeur | `main` (μ̄ = 0,25, ζ = 4) | § 1 (μ̄ = 0,60, ζ = 4) | Proposé (μ̄ = 0,60, ζ = 8) | Explication |
 |---|---|---|---|---|
 | Distribution, Δϱ = 0, π̄ = 0 / 2 / 10 % | 0,61710 / 0,50480 / 0,36359 | 0,88598 / 0,82751 / 0,72390 | identique au § 1 | #92 ; ζ n'entre pas |
@@ -1664,6 +1666,8 @@ Frontières du critère 12 (d) selon ν_H, à i_D = 3 % (`sortie_part.txt`) :
 
 ### 5.7 Effet sur C62 et sur ζ_c (P224)
 
+> **Valeurs en vigueur** (28/12/2026, #325, m-73 ; décision inchangée) : `sec:finances_publiques-conditions`, « Pays joué (condition C62), ligne (b) », et `sec:finances_publiques-impots` de la spécification ; paramètres : `tab:calibration`. Aucune configuration de ce paragraphe n'est la table retenue par M34 (λ_w y diffère) : ses valeurs, même non barrées ou annotées « en vigueur », sont datées et ne servent qu'à comparer des variantes.
+
 Sorties : `sortie_zc.txt`, `sortie_c62H.txt`, `sortie_phi.txt`, `sortie_moteur.txt`. Lecture (c) de la maquette, pire des deux régimes de T4, μ̄ = 0,60.
 
 **Rayon sous φ = 0, π̄ = 2 %, selon ζ** :
@@ -1953,6 +1957,8 @@ Période en tours, demi-vie en tours.
 - **Vérifiée** (maquette).
 
 #### 6.4.5 Socle conjoint, C62 et ζ_c (μ̄ = 0,60, ζ = 8, n_a = 12)
+
+> **Valeurs en vigueur** (28/12/2026, #325, m-73 ; décision inchangée) : `sec:finances_publiques-conditions`, « Pays joué (condition C62), ligne (b) » de la spécification, sous φ = 0 comme sous φ = 1 ; paramètres : `tab:calibration`. Aucune configuration de ce paragraphe n'est la table retenue par M34 (ν_H y diffère) : ses valeurs et ses constats sur ζ_c, même non barrés ou annotés, sont datés et ne servent qu'à comparer des variantes. En particulier, « aucun ζ_c » à T0 ne vaut plus à la calibration en vigueur.
 
 | Configuration | φ = 1 : 0 / 2 / 10 % | φ = 0 : 0 / 2 / 10 % | ζ_c à 2 %, φ = 0 | φ\* 2 % / 10 % | Doublement sous φ = 0, 2 % / 10 % |
 |---|---|---|---|---|---|
@@ -2306,6 +2312,8 @@ Sortie : `sortie_cond34.txt`. Valeurs à n_a = 4 / 12 / 52, dans l'ordre π̄ = 
 Au point de référence ν_G = 1 (hors domaine, déclaré), la marge de E1 descend à 0,00677 (T1, n_a = 4, π̄ = 0) et 0,00384 (T0), positives. **Aucune condition d'existence n'est violée, ni aucune condition d'arrêt du plan rencontrée par interaction des paramètres.** **Vérifiée.**
 
 ### 7.7 C62 à T1 et à T0
+
+> **Valeurs en vigueur** (28/12/2026, #325, m-73 ; décision inchangée) : `sec:finances_publiques-conditions` de la spécification, « Pays joué (condition C62), ligne (b) » pour la maquette, le moteur et le choc de 1 % (à 10 %, la trajectoire choquée s'arrête désormais avant 720 pas), et « Racine (condition C51), ligne (b) » pour les racines ; `sec:finances_publiques-impots` pour les temps de doublement ; paramètres : `tab:calibration`. Ne sont publiées qu'ici : l'étendue du rayon à 10 % selon ζ (annotation du 30/11/2026) et l'enveloppe sur 720 tours à T1. Les autres valeurs de ce paragraphe, « Formulation à publier » et constats sur T0 compris, sont datées.
 
 Sorties : `sortie_c62_34.txt`, `sortie_moteur34.txt`, `sortie_pli34.txt`, `sortie_choc1pc34.txt`. Maquette conjointe, lecture (c), pire des deux régimes de T4, ζ = 8 sauf mention ; doublement = ln 2 / ln ρ, en tours.
 

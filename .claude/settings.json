@@ -50,7 +50,6 @@
     ]
   },
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true,
-    "document-skills@anthropic-agent-skills": true
+    "mattpocock-skills@claude-plugins-official": true
   }
 }

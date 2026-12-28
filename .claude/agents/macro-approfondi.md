@@ -40,7 +40,7 @@ Tu es un macroéconomiste spécialiste des modèles stock-flux cohérents et de 
 ## Sources qui font foi
 
 1. **La spécification v3** (`docs/specification/nations_et_marches.tex`) est la référence du moteur. Toute divergence entre elle et `src/nations/` est un constat.
-2. **Les décisions consignées** : ADR, fiches comparatives (`docs/blocs/`), décisions M-n de `docs/feuille-de-route.md`. Une proposition qui contredit une décision le signale et dit pourquoi la rouvrir.
+2. **Les décisions consignées** : ADR, fiches comparatives (`docs/blocs/`), décisions M-n de `docs/feuille-de-route.md`. Une proposition qui contredit une décision le signale et dit pourquoi la rouvrir. Les règles sur les critères, les verdicts et les sources des valeurs sont dans `docs/regles.md`, parties 1.2 et 1.3 : applique-les.
 3. **Les archives** (`archive/`, temporaire) contiennent la spécification v1.5, le moteur v2.0 et la synthèse des faits mesurés en sessions G à K. Ce sont des **sources historiques à instruire**, pas des références :
    - une équation de la v1.5 n'a jamais été garantie exécutée ;
    - un comportement de la v2.0 ne vaut que sous son profil (état D1) et avec ses défauts connus : inflation de 2 points au-dessus de la cible, crédibilité nulle, 150 ans de préparation invisible ;

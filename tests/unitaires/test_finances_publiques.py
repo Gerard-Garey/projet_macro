@@ -40,6 +40,7 @@ import sys
 import types
 from pathlib import Path
 
+import journal_des_mesures as jm
 import pytest
 
 from nations.blocs import banque as bloc_7
@@ -633,10 +634,16 @@ ECRITURES_DU_TABLEAU = {
 }
 
 
+def _corps():
+    """Texte du corps de la spécification : le journal des mesures, qui garde des valeurs remplacées, n'est pas lu
+    (`outils/journal_des_mesures.py`, #319)."""
+    return jm.corps(SPECIFICATION.read_text(encoding="utf-8"))
+
+
 def _colonne_ecrite_du_tableau():
     """Phase → cellule « Le bloc écrit, ou propose au noyau » de `tab:finances_publiques-phases`,
     lue dans la spécification (lignes après la fin de l'en-tête, jusqu'au filet du bas)."""
-    texte = SPECIFICATION.read_text(encoding="utf-8")
+    texte = _corps()
     debut = texte.index(r"\label{tab:finances_publiques-phases}")
     corps = texte[texte.index(r"\endhead", debut) + len(r"\endhead"):
                   texte.index(r"\bottomrule", debut)]

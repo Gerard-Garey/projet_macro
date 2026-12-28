@@ -31,6 +31,7 @@ On te dit lequel on attend ; à défaut, c'est un **audit léger** (règle 10 de
 - **Correction** : la formule codée est celle de la documentation ; cas limites (taille minimale, valeurs nulles ou négatives, manquantes, ex-æquo, variance nulle, échec de convergence) ; indices et bornes.
 - **Architecture** : invariants de `CLAUDE.md`, « Architecture ».
 - **Reproductibilité** : les batteries passent ; toute nouvelle source d'aléa a une graine explicite ; tout résultat modifié est expliqué dans le tableau avant / après de `coder`.
+- **Tests et verdicts** (`docs/regles.md`, parties 1.2 et 1.4) : refais l'essai d'un code volontairement fautif sur chaque test nouveau ; un essai sous choc a son témoin sans choc ; « non mesurable », « non probant » et « sans objet » ne sont jamais publiés « tenu ».
 - **Traçabilité** : chaque fonction et méthode citée dans la documentation correspond au code, et inversement.
 - **Coût** : toute boucle qui relit un texte ou réitère a son pire cas mesuré (entrée adverse ou fuzz, temps cité) ; une crainte de coût exponentiel ou quadratique se tranche par la mesure, pas par l'argument seul.
 - **Robustesse numérique** : convergence vérifiée, pas de `NaN` silencieux, pas de comparaison flottante à égalité stricte là où une tolérance s'impose.

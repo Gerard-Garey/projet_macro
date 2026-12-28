@@ -25,7 +25,7 @@ Le point d'étape s'écrit dans la feuille de route là où il s'écrit toujours
 | 4. Relecture de fond | `expert-approfondi`, une consultation par fiche d'expert | Opus ; Fable si le mainteneur l'accepte (étape 3) | `xhigh`, passé à l'appel |
 | 4. Relecture de fond | `architect-approfondi` | comme les experts | `xhigh`, passé à l'appel |
 | 7. Audit de version | `audit` | Opus, jamais Fable | `xhigh`, passé à l'appel |
-| 7. Interface | `app-review`, si le projet a une interface | Sonnet (fiche) | `high` (fiche) |
+| 7. Interface | `app-review`, si le projet a une interface | Sonnet (fiche) | `high`, passé à l'appel |
 
 Les autres consultations de la branche (spécification et validation d'une correction, feuille de route, ADR, plan de correction) suivent `docs/agents/routage.md`. La règle vaut accord du mainteneur pour `coder-approfondi` en effort `high` à l'étape 2 ; cet emploi et la réponse sur Fable se notent d'une ligne dans la PR (`docs/agents/routage.md`, § 7). Le brief d'un agent lui désigne ce document, l'étape, et `docs/revue-de-version.md`.
 
@@ -61,7 +61,7 @@ Les inventaires sont menés séparément, lancés dans le même message ; aucun 
 
 1. un **résultat** : méthode, équation, calibration, seuil, tolérance, critère ou verdict publié ;
 2. un **contrat entre modules** : signature, unité, propriétaire, phase, format, architecture ;
-3. une **règle permanente** : ce qui oblige encore les agents ou le mainteneur après la branche où elle est née. Le registre des règles permanentes en est la source, quand il existe (#320).
+3. une **règle permanente** : ce qui oblige encore les agents ou le mainteneur après la branche où elle est née. Le registre des règles, `docs/regles.md`, en est la source (ADR 0021).
 
 N'y entrent pas les décisions **de circonstance** (visa d'un rang, ordre ou périmètre d'une branche fusionnée, création d'une issue, réponse à un incident clos), les décisions **remplacées** (seule la dernière entre) et les **détails d'exécution** d'un outil ou d'un test qui ne portent aucun verdict. Chaque agent donne le **nombre** de décisions écartées par motif, sans les lister ; un doute fait entrer la décision. Le filtre porte sur l'objet, jamais sur l'évidence ni sur l'auteur : l'inventaire recense, il ne juge pas, et une décision du mainteneur y entre comme celle d'un agent.
 
@@ -123,7 +123,7 @@ Comme l'étape 5, pour les constats de l'étape 7. Le décompte du seuil cumule 
 
 1. Corrections retenues à la seconde séance : comme à l'étape 6.
 2. `docwriter`, en un passage, puis validation de son diff par `expert` (règle 9).
-3. `architect` reporte les décisions des deux séances dans la feuille de route (M-n), consigne par un ADR ou une décision M-n toute décision structurante confirmée que l'inventaire donnait consignée « nulle part », annote ou remplace les ADR des décisions renversées, et note la version « revue faite (PR #n), close à la fusion ». Ce qui est remis à plus tard devient une issue, créée avec l'accord du mainteneur. Il relève aussi le **coût de la revue** (`bash .claude/outils/bilan_journal.sh`, consultations par étape, part des décisions qui ont mené à un constat) dans la feuille de route, section « Versions », en disant ce que le journal ne couvre pas.
+3. `architect` reporte les décisions des deux séances dans la feuille de route (M-n), consigne par un ADR ou une décision M-n toute décision structurante confirmée que l'inventaire donnait consignée « nulle part », annote ou remplace les ADR des décisions renversées, et note la version « revue faite (PR #n), close à la fusion ». Ce qui est remis à plus tard devient une issue, créée avec l'accord du mainteneur. Il relève aussi le **coût de la revue** (`bash .claude/outils/bilan_journal.sh`, consultations par étape, part des décisions qui ont mené à un constat) dans la feuille de route, section « Versions », en disant ce que le journal ne couvre pas. Il fait enfin le **bilan du routage** de la version (P675 ; `docs/agents/routage.md`, § 8), en annotation de l'ADR 0006.
 4. Revue finale complète (règle 10) de **ce qui suit la tête auditée** : `git diff <tête auditée>..HEAD`, par `audit` en effort `high` et `/code-review`, et par `app-review` si l'interface a été corrigée depuis. Si les commits qui suivent la tête auditée ne touchent que `docs/revue-de-version.md` et `docs/feuille-de-route.md`, l'audit de version en tient lieu.
 5. Retirer le fichier : `git rm docs/revue-de-version.md`, commit `docs:`. La CI refuse une PR sortie du brouillon qui le contient encore.
 6. « Sortir du brouillon » de `docs/agents/handoff.md`, dont le handoff de fin de branche. La sortie du brouillon relance la CI : la session ne rend la main qu'une fois ce second passage vert.
