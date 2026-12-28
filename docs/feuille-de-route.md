@@ -2,57 +2,56 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Tête condensée** (#119, P76, plafond de 60 ko) : périmètre courant, jalons, décisions en vigueur et points ouverts ; le reste est dans `docs/feuille-de-route-historique.md` (parties A à T et leurs compléments, sans rien supprimé ni réécrit), dont la « Lecture des renvois » dit où lire chaque renvoi absent de la tête.
 
-**Dernière mise à jour** : 25/12/2026, clôture de la revue de version 1 (`architect`, branche à `5bf7538`) : décisions des deux séances, **M40 à M52** (§ 4) ; suite avant la version 2 (§ 2) ; relevé des issues (§ 3) ; coût de la revue et état de la version (§ 9). `main` = `eec04fd` (§ 7).
+**Dernière mise à jour** : 28/12/2026, point d'étape après la fusion de la PR #298 (`architect`) : **version 1 close, J3 prononcé** (§ 6, § 9) ; ligne 20 ouverte (§ 1) ; P660 à P663 (§ 4). `main` = `60cd01d`, dont part la branche de travail.
 
-**Lignes remplacées** : l'historique, que la revue a jugé trop long (M51), ne reçoit plus que le texte des décisions sorties de la tête (partie T) ; les autres lignes remplacées se lisent dans git, ici par `git show 5bf7538:docs/feuille-de-route.md`. *Choix d'`architect`, dans l'attente du registre des règles (#320).*
+**Lignes remplacées** : l'historique, que la revue a jugé trop long (M51), ne reçoit plus que le texte des décisions sorties de la tête ; les autres lignes remplacées se lisent dans git, ici par `git show 60cd01d:docs/feuille-de-route.md` (fiche de la ligne 19 à sa fusion, état détaillé de J3, ligne du § 7 de la PR #294, coût de la revue). *Choix d'`architect`, dans l'attente du registre des règles (#320).*
 
 ## 1. Branche de travail en cours
 
-**Ligne 19, revue de version 1 « socle »** : `claude/revue-version-1`, créée le 24/12/2026 par la session depuis `main` = `eec04fd` (fusion de la PR #294) ; PR brouillon **#298**. Commandée par le mainteneur le jour même (**P653** ; M39, ADR 0020).
+**Ligne 20, documentation et registre des règles** : `claude/documentation-registre-des-regles`, créée le 28/12/2026 par la session depuis `main` = `60cd01d` ; PR en brouillon vers `main` (P660).
 
-**But** : relire la version 1 en entier, fond puis code, réexaminer ses décisions structurantes et corriger ce que le mainteneur retient, avant tout cadrage de la version 2. À la clôture, J3 est prononcé (M39).
+**But** : avant tout cadrage de la version 2 (M52), dire en un seul endroit quelles règles valent encore, puis réduire le corps de la spécification à l'état en vigueur. Aucun résultat ne change ; un écart de résultat, d'empreinte ou de verdict arrête la branche.
 
-**Version relue** : de `fdb3fd4` (inclus) à `eec04fd` (§ 9).
+**Périmètre** :
+- **#320** (`Closes`) : registre court des règles permanentes (M51) ;
+- **#319** (`Closes`) : corps de la spécification réduit à l'état en vigueur, journal des mesures en annexe du même fichier (M50) ;
+- **#325, en partie, sans fermeture** (P661) : m-7, m-8, m-16, m-22, m-23, m-30, m-34, m-73 et m-90, et eux seuls.
 
-**Périmètre** : les corrections que le mainteneur a retenues en séance, chacune avec sa ligne `Closes` dans le corps de la PR, 29 issues : #226, #296, #297, #11, #14, #299 à #316 et #326 à #331. Remises à plus tard : § 2 et § 3.
+**Ordre et circuits** (critères d'acceptation : PR) :
 
-**Étapes, agents, réglages et arrêts** : `docs/agents/revue-de-version.md`, qui fait foi et n'est pas recopié ici. Suivi détaillé (inventaire, constats, décisions de séance) : `docs/revue-de-version.md`, fichier temporaire, retiré avant la sortie du brouillon ; ensuite, `git show 5bf7538:docs/revue-de-version.md` (703 décisions et verdicts, fiches des 50 constats, preuves, avis des experts). Précisions propres à cette revue : P654 à P659 et M40 à M52 (§ 4).
+| Rang | Tâche | Agent |
+|---|---|---|
+| 0 | Point d'étape | `architect` |
+| 1 | #320 : tri des décisions P et M, registre, contrôle par un test, versement des règles que les agents appliquent ; avec m-7, m-16, m-23 et m-90 | `architect-approfondi` ; `coder` (test) ; session (`claude:`) |
+| 2 | m-8 et m-22 | `coder` ; session, après accord du mainteneur pour m-22 |
+| 3 | #319 : conventions, puis séparation section par section, tests de lecture adaptés ; avec m-30, m-34 et m-73 | `docwriter`, `coder`, `jeu` ; `macro` et `monnaie` valident |
+| 4 | Revue finale (règle 10), handoff | `audit`, `/code-review` ; session |
 
-**Conditions d'arrêt qui restent en vigueur**, en plus de celles du document : noyau seul au-dessus de 0,5 ms, publié sans relance (P631) ; job « Tests » au-delà de 15 min à deux mesures (P360, P391) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3 hors relecture de fond.
-
-**État** (25/12/2026) :
-- étapes 1 à 3 : faites le 24/12/2026 (703 décisions, P657 à P659) ;
-- étape 4, relecture de fond, sur Fable (P658) : faite, 42 constats ;
-- étape 5, première séance : close le 24/12/2026 (CV-1 à CV-42) ;
-- étape 6, corrections de fond : faite, tête auditée `a170cbe` ;
-- étape 7, audit de version : faite, 71 équations sur 71 conformes, 8 constats ;
-- étape 8, seconde séance : close le 25/12/2026 (CV-43 à CV-50) ; huit défauts nouveaux en tout, sous le seuil de dix : pas de plan de correction (M52) ;
-- **étape 9, corriger et clore : en cours**. Corrections commitées ; spécification validée ; revue finale faite ; restent le handoff et la sortie du brouillon ;
-- hors étapes : #264, réserve « citations non relues » maintenue (P654).
+**Conditions d'arrêt** : celles qui restent en vigueur (P360 et P391, job « Tests » au-delà de 15 min à deux mesures ; P631, noyau seul au-dessus de 0,5 ms, publié sans relance) ; seconde reprise `coder` → `audit` sur une issue ; Fable au-delà de 3.
 
 ## 2. Branches suivantes
 
-Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (dont les lignes 18 bis et 19 à `eec04fd`) et paragraphes de renvoi : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
+Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau (ligne 19 : `git show 60cd01d:docs/feuille-de-route.md` ; lignes 18 bis et 19 à `eec04fd`) et paragraphes de renvoi : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 19 | Revue de version 1 « socle », `claude/revue-version-1`, **à l'étape 9** (§ 1 ; PR #298) | 29 issues (§ 1) | Relecture complète de la version 1 (M39, ADR 0020). Tient lieu des revues de fond de `macro` et de `monnaie`. **J3 est prononcé à la fusion** (M39), avec ce qui reste ouvert : dix-sept paramètres sans source (M41, #318) ; trois verdicts non tenus et déclarés (P649 : #80, #272). |
-| 20 | **Documentation et registre des règles**, à ouvrir après la fusion de la PR #298, avant tout cadrage de la version 2 (M52) | #320, puis #319 | #320 d'abord (`architect`) : le registre dit quelles règles valent encore, et #319 en a besoin pour trier le texte. #319 ensuite (`docwriter`, puis `macro` et `monnaie` ; `coder` pour les tests liés au texte) : corps de la spécification réduit à l'état en vigueur, journal des mesures en annexe. Aucun résultat ne change. Deux issues seulement, sur décision du mainteneur ; #325 (points d'organisation et de texte) peut s'y joindre, avec son accord. |
+| 20 | **Documentation et registre des règles**, `claude/documentation-registre-des-regles`, **en cours** (§ 1) | #320, puis #319 ; neuf points de #325 (P661) | #320 d'abord : le registre dit quelles règles valent encore, et #319 en a besoin pour trier le texte. Deux issues entières seulement, sur décision du mainteneur (M52). |
 | hors branche | **Instruction de la fermeture budgétaire** | #317 | `macro` pilote, `monnaie`, `jeu` ; fiche comparative, décision du mainteneur **avant le cadrage de la version 2** (M40). |
 
-**Version 2, simulateur (J4), indicative** : rien n'est cadré avant la clôture de la version 1 (M39, § 9), la ligne 20 et #317.
+**Version 2, simulateur (J4), indicative** : la version 1 est close (§ 9) ; rien n'est cadré avant la fusion de la ligne 20 et la décision sur #317.
 - **Au cadrage** (M51, CV-5) : nombre de branches fixé d'avance ; chaque critère classé « bloque le jalon » ou « suivi plus tard » ; point avec le mainteneur à mi-budget. **Première tranche, étroite** : taux directeur, un scénario apparié, rapport en ligne de commande. Critère d'équilibre entre leviers écrit avant l'essai (M40, #56).
 - **Avant le cadrage du J4** : #263 (M42).
+- **À trancher par le mainteneur au cadrage du J4** : fenêtre de jugement du critère « sans réactivation » après une dépense doublée, qui n'en a pas alors que la réactivation observée survient au tour 124 (`jeu`) ; joindre ou non la ligne 17 de I1, boucle investissement–demande, aux mesures sur le moteur de #272 (`macro`).
 - **En tête du J4** : ADR sur l'assemblage du modèle dans `src/` et la durée de vie des leviers (#323) ; calibration restante (#318), puis #272 ; fiche sur la participation ou les heures de travail (#46, #246) ; #164.
 - **Avant l'ouverture des leviers** : #321 (arrêt nommé hors du domaine garanti), #322 (a_π et a_I), #148 (titres négatifs), #223 et #248 (taux négatif) ; avant le levier de cible, #80 et la mesure par taille de choc de #325.
 - **Ligne « refus typés hors du sentier »** (P316) : #194, #197, #199, #201, #202 et Q-a ; #227, option (i) ; #120 avec #283 (M46).
 - **Au passage** : #177 (P633), #291 (P637), #324 (paquet de partie), #332. **Scénarios appariés** : #269 (P564) avec #56 et #89 ; #273 (P575, P580).
 
-Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : historique, parties S, R, Q, P, O, N et M.
+Issues à rédiger plus tard : aucune au 28/12/2026. Créations antérieures : historique, parties S, R, Q, P, O, N et M.
 
 ## 3. Issues hors plan
 
-*Relevé du 25/12/2026* : **97 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 62 du 24/12/2026, qui fixent les défauts déjà connus de la revue (P655, P659), et les 35 qu'elle a créées (#299 à #333). La fusion de la PR #298 en fermera 29 (§ 1) ; il en restera 68, qui ont chacune leur ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
+*Relevé du 28/12/2026* : **68 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR), celles que le relevé précédent prévoyait : la fusion de la PR #298 a fermé ses 29 issues, et aucune autre. Chacune a sa ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -78,7 +77,7 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 | #165 | Indicateur d'investissement au tour | J4 (P221) | avis de `jeu` sur ζ = 8 |
 | #167 | Bêta des dépôts (limite de B2) | J4 ou J6 (P227) | née de #130 |
 | #177 | Concordance : balise d'un label dans le module de son radical | J4, première branche qui ajoute des équations `eq:observation-…` (P633) | le risque décrit y devient réel ; question du mainteneur avant (balises de `moteur/` qui calculeraient des identités `noyau`) |
-| #194, #197, #199, #201, #202 | Refus typés hors du sentier (N1 à N6) | J4, ligne « refus typés » (P316) | ADR 0016 ; avec Q-a, #226, #227 (P418) |
+| #194, #197, #199, #201, #202 | Refus typés hors du sentier (N1 à N6) | J4, ligne « refus typés » (P316) | ADR 0016 ; avec Q-a, #227 (P418) |
 | #222 | Empreinte d'intégrité des sauvegardes (ADR 0017) | J5 ou J7 (P394) | `etat/` |
 | #223 | Bloc 8 : taux directeur négatif durable ; plancher (P181) | avant J4 (P398) | ↔ #88 (point 2), #81, #248 ; mesures à λ_e = 2,5 versées le 25/12/2026 |
 | #224 | Bloc 9 : priorité de caisse effective | avant J6 (P399) | `macro` pilote ; restitution par #82 ; ordre effectif écrit dans la spécification par #305 (M44) |
@@ -91,7 +90,7 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avant le J4, avec #223 | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | avant les scénarios du J4 (P498) | ADR 0017 |
 | #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **avant le cadrage du J4** (M42) : instruction hors branche, entreprises seules, puis ménages aussi ; `macro` pilote, `monnaie`, `jeu` | avec #247, #245 et #54 ; une correction rouvrirait M27 et M28 ; #263 → #266 |
-| #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, pendant la revue de version 1 (P654) | P532 ; essai du 24/12/2026 sans succès (HTTP 403 du serveur de NBER ; 403 le 23/12, 504 les 11 et 12/12) ; réserve « citations non relues » maintenue, issue ouverte ; #264 → M37, M38 |
+| #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que le mainteneur joint les textes à une session, hors du dépôt | P532, P654 ; serveur de NBER inaccessible (HTTP 403 le 24/12/2026) ; réserve « citations non relues » maintenue ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne, après #263** (P550) | ↔ #80 |
 | #269 | J4 : scénario apparié après un choc budgétaire permanent (partie J4 de #88) | J4, scénarios appariés (P564) | avec #56 et #89 ; #89 dépend de #269 |
 | #272 | Ligne 4 de I1 : cycle des stocks à prix figé de 111,5 tours (non tenu) | hors branche, échec attendu ; écho au J4 avec `jeu` (P575) | née de #267 ; empreinte citée `d024a746…` → `73081702…`, commentaire 7907173332 (P600) ; **au J4 après le calage de λ_v et λ_IN (#318)** (M43) ; y joindre les trois critères de stabilité non mesurés sur le moteur (M48) |
@@ -101,19 +100,19 @@ Issues à rédiger plus tard : aucune au 25/12/2026. Créations antérieures : h
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
 | #317 | Fermeture après un choc budgétaire permanent | **avant le cadrage de la version 2** (M40, § 2) | `macro` pilote, `monnaie`, `jeu` ; option D de la fiche 9 à réinstruire |
 | #318 | Calibration restante : dix-sept paramètres sans source | avant les premiers scénarios du J4 (M41) | change des résultats : visa ; → #272 |
-| #319, #320 | Spécification réduite à l'état en vigueur ; registre des règles permanentes | **ligne 20** (M50 à M52) | #320 d'abord |
+| #319, #320 | Spécification réduite à l'état en vigueur ; registre des règles permanentes | **ligne 20, en cours** (§ 1) | #320 → #319 |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | avant les leviers du J4 (M41) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai |
 | #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | en tête du J4 ; J4 (M49) | ADR d'`architect` ; ↔ #222 |
-| #333 | Marge de caisse sous choc ; propension totale | J4 | `macro` |
-| #325, #332 | Défauts mineurs différés, première et seconde séance | au fil de l'eau (M52) ; points datés dans chaque issue | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
+| #333 | Marge de caisse sous choc ; propension totale | J4 (P662) | `macro` |
+| #325, #332 | Défauts mineurs différés, première et seconde séance | neuf points de #325 en **ligne 20**, sans fermeture (P661) ; le reste au fil de l'eau (M52) | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
-**Dépendances, mise à jour du 25/12/2026, clôture de la revue de version 1** (états précédents : historique, partie S, § 3, puis partie R) :
-- **levée** : #226 → ligne « refus typés » du J4 (faite sur cette branche ; #194 ne change que la forme des refus) ;
-- **ajoutées** : fusion de la PR #298 → ligne 20 → cadrage de la version 2 ; #320 → #319 ; #317 → cadrage de la version 2 ; #263 → cadrage du J4 ; #323 → interface du J4 ; #318 → #272 et scénarios du J4 ; #321, #322, #148 → leviers du J4 ; #325 (taille du choc) et #80 → levier de cible (#54) ;
-- **maintenues** : revue de version 1 → J3 prononcé → cadrage de J4 (M39) ; accès aux textes de Ball → #264 ; #283 ↔ #120 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
+**Dépendances, mise à jour du 28/12/2026** (états précédents : `git show 60cd01d:docs/feuille-de-route.md`, § 3 ; historique, parties S et R) :
+- **levées** : fusion de la PR #298 → ligne 20 ; revue de version 1 → J3 prononcé → cadrage de J4 (M39) ;
+- **ajoutées** : m-16, m-23 et m-90 (#325) → #320, même registre ; m-30, m-34 et m-73 → #319, même texte ;
+- **maintenues** : ligne 20 → cadrage de la version 2 ; #320 → #319 ; #317 → cadrage de la version 2 ; #263 → cadrage du J4 ; #323 → interface du J4 ; #318 → #272 et scénarios du J4 ; #321, #322, #148 → leviers du J4 ; #325 (taille du choc) et #80 → levier de cible (#54) ; accès aux textes de Ball → #264 ; #283 ↔ #120 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
 
 ## 4. Décisions du mainteneur
 
@@ -325,12 +324,20 @@ Texte : historique, partie T (copié sans modification de la tête à `5bf7538`)
 - P657 : rien à ajouter à l'inventaire ;
 - P658 : relecture de fond sur Fable.
 
-**Points ouverts au 25/12/2026** :
+### Décisions P660 à P663 (clôture de la revue de version 1, ouverture de la ligne 20), 25 et 28/12/2026
+
+Source : outil de questions de la session, réponses rapportées par elle. Quatre **cas** ; aucune ne crée de règle (M51).
+- **P660** (28/12) : question « La PR #298 est fusionnée et aucune branche de travail n'est ouverte. J'ouvre la ligne 20 (« documentation et registre des règles », #320 puis #319) avec sa PR brouillon vers main ? » ; réponse « **Ouvrir (Recommandé)** ».
+- **P661** (28/12) : question « L'issue #325 regroupe des défauts mineurs différés de la revue. Ses neuf points d'organisation et de texte (m-7, m-8, m-16, m-22, m-23, m-30, m-34, m-73, m-90) peuvent rejoindre la ligne 20 ; les autres points resteraient pour plus tard. Les joindre ? » ; réponse « **Joindre ces neuf points (Recommandé)** ». Effet : #325 reste ouverte pour le reste, sans `Closes`.
+- **P662** (25/12) : réponse « **Créer une issue J4 (Recommandé)** ». Effet : #333 créée, #272 complétée.
+- **P663** (25/12) : branche distante `claude/bold-maxwell-ptoa7q`, réponse « **La supprimer (Recommandé)** ». Suppression refusée à la session (HTTP 403, deux essais) : action du mainteneur.
+
+**Points ouverts au 28/12/2026** :
 - **AMD EPYC 7763, proche du seuil du noyau seul** : 0,4881 ms pour 0,5 le 25/12/2026 (exécution 51765132287). Un dépassement est publié, sans blocage ni relance qui l'efface (M47, P631). Job « Tests » : 7 min 18 s sur ce processeur, loin des 15 min de P360 ;
 - versions (M39) : avant la fin de J6, source des volumes 1 et 2 du cours (J8), rangés dans `archive/`, que M6 supprime ;
-- **branche distante `claude/bold-maxwell-ptoa7q`**, à supprimer par le mainteneur ;
+- **branche distante `claude/bold-maxwell-ptoa7q`**, présente le 28/12/2026, à supprimer par le mainteneur (P663) ;
 - #14 : la liste de contournement du ruleset reste à vérifier par le mainteneur sur GitHub, l'API ne la montrant pas ;
-- « Outils longs » : à lancer une première fois sur GitHub après la fusion, son fichier devant être dans `main` ;
+- « Outils longs » : lancé pour la première fois sur GitHub le 28/12/2026, sur `60cd01d` (exécution 52330000381) : six outils sur six en succès, seule annotation la dépréciation de Node.js 20 (#332) ;
 - instruits par un expert, sans décision du mainteneur (P601) : #270, D1 ; #261, creux ex æquo ; texte entier : historique, partie M ;
 - réserves laissées en l'état sur avis de `macro` (historique, partie O), dont la notation de G_r, (1 + g)^{1/n_a}, dans la spécification et trois libellés d'`outils/` : issue éventuelle, à proposer par `macro` ;
 - #283 : deux lectures de la spécification, à trancher par le mainteneur au J4 ;
@@ -343,12 +350,12 @@ Ouvertes par M2 et M3 ; texte complet (motifs, pistes tranchées : pas mensuel u
 
 ## 6. Jalons
 
-Critères de passage arrêtés par le mainteneur le 29/09/2026 (M19). Un jalon qui termine une version (§ 9) est prononcé à la clôture de sa revue de version (M39). La colonne « État » est condensée ; son historique est dans l'historique, partie A, § 6. Lignes de J0 à J2, jalons passés : historique, partie G, complément du rang 1 de la calibration.
+Critères de passage arrêtés par le mainteneur le 29/09/2026 (M19). Un jalon qui termine une version (§ 9) est prononcé à la clôture de sa revue de version (M39). La colonne « État » est condensée ; son historique est dans l'historique, partie A, § 6. Lignes de J0 à J2 : historique, partie G, complément du rang 1 de la calibration.
 
 | Jalon | Contenu | Critère de passage | État |
 |---|---|---|---|
 | **J0 à J2** (fondations, socle, noyau) | Contenu et critère : voir ci-dessus | — | **Passés** : J0 le 30/09/2026 (PR #7, `facf97f`), J1 le 07/10/2026 (PR #85, `833afd9`), J2 le 15/10/2026 (PR #99, `2e643a2`). |
-| **J3 Économie fermée** | Blocs du socle, état stationnaire résolu, test zéro, premières références de non-régression | Critères d'O1 fixés **avant l'essai** et confirmés par le mainteneur (point de départ : critères du 16/09/2026, `docs/exigences.md` § 1.3) ; test zéro réussi sur les deux fenêtres pour plusieurs graines ; budget ≤ 1 ms par pays-semaine mesuré sur le socle complet, sur la plateforme de référence (M16) ; références régénérées après visa. | **En cours depuis le 15/10/2026** : neuf fiches sur neuf (J3-d2, PR #146) ; état initial résolu, test zéro tenu (J3-e1, PR #174, P261) ; table T1 (M34, PR #162) ; lignes (e) de I1 jugées (ligne 14, PR #208, `2c8919a`) ; bornes sous chocs jugées (ligne 14 bis, PR #218, `5690177`) ; échelle effondrée et Trésor vidé (ligne 14 ter, PR #221, `382096d` ; M35, M36) ; critère S1 (J3) tenu sur le moteur (ligne 15, PR #232, `0a80260`, P446) ; C7 calibrée, λ_e = 2,7 sous Ball (1994) (ligne 15 bis, PR #240, `21b0fe5`, M37, P474) ; critère F2 (J3) tenu (ligne 15 ter, PR #249, `338c5b0`, P509) ; **recalibration de λ_e à 2,5 par an** (M38, confirmée sous raison corrigée par P533 ; ligne 15 quater : C7 « tenu, non robuste à a_I ×2 », critère S1 (J3) et critère F2 (J3) rejugés et tenus ; PR #260, `805460d`, 12/12/2026) ; critère S2 (J3) tenu et lignes (s) de I1 jugées (ligne 16, PR #265, `1b771c6`, P557, P561) ; trajectoires republiées (#88, partie J3, #111, #214, #267 ; ligne 16 bis, PR #268, `bef5b22`, 20/12/2026) ; outils des mesures repris (#274, #271, #270, #261 ; ligne 16 ter, PR #276, `09c6913`, 21/12/2026) ; statut des instabilités 17 et 18 et suites de la maquette (#275, #192, #262, #278, #207 ; ligne 16 quater, PR #279, `e5cbb22`, 21/12/2026) ; suites du script et empreintes LAPACK (#204, #205, #206, #253, #277 ; ligne 16 quinquies, PR #282, `6a04047`, 22/12/2026) ; grandeurs d'ouverture et localité (#156, #159, #160, #161 ; ligne 17, PR #286, `5899168`, 22/12/2026) ; coût en CI, bancs et domaine de ε (#110, #228, #288, #229, #220, #250 ; ligne 17 bis, PR #289, `1ec782e`, 22/12/2026) ; maquette, script et oracles (#189, #280, #285, #287, #284 ; ligne 18, PR #290, `8941bd3`, 23/12/2026) ; budget (critère G1, tenu avec constat, #292), premières références (critère H1 (J3), tenu, #293) et critères en vigueur (#254 ; ligne 18 bis, PR #294, `eec04fd`, 24/12/2026, P647 à P649) ; **toutes ses branches sont fusionnées** ; J3 est prononcé à la fusion de la revue de version 1 (ligne 19, PR #298, M39), avec les réserves de M41 et de P649 ; fusions de J3-a à J3-e2 : historique, partie J, complément du rang 9 de la ligne 14 ; découpage au § 2. Critères arrêtés avant l'essai le 15/10/2026 : `tab:criteres-j3` (`sec:calibration`), D12 sur #107. |
+| **J3 Économie fermée** | Blocs du socle, état stationnaire résolu, test zéro, premières références de non-régression | Critères d'O1 fixés **avant l'essai** et confirmés par le mainteneur (point de départ : critères du 16/09/2026, `docs/exigences.md` § 1.3) ; test zéro réussi sur les deux fenêtres pour plusieurs graines ; budget ≤ 1 ms par pays-semaine mesuré sur le socle complet, sur la plateforme de référence (M16) ; références régénérées après visa. | **Prononcé le 25/12/2026**, à la fusion de la revue de version 1 (PR #298, `60cd01d` ; M39), avec ce qui reste ouvert et déclaré : dix-sept paramètres sans source (M41, #318) ; trois verdicts non tenus, E1 et I1-e5 (#80), ligne 4 de I1 (#272) (P649) ; trois lignes de I1 non mesurées sur le moteur (M48, #272) ; citations de Ball non relues (#264). Hors des critères du jalon, deux contrôles de calibration sont hors de leur bande, écarts publiés : taux réel (D3) et capital sur PIB (M52, #164). Critères : `tab:criteres-j3` (`sec:calibration`), arrêtés avant l'essai le 15/10/2026. Déroulé, branche par branche : `git show 60cd01d:docs/feuille-de-route.md`, § 6. |
 | **J4 Simulateur utilisable** | Scénarios, leviers, rapports en ligne de commande, catalogue des effets des leviers | O2 : pour chaque levier, scénario apparié du signe attendu avec délai et distribution ; O5 : démonstration au mainteneur sur des scénarios de 5 à 10 ans ; avis de `jeu` ; revue d'`app-review`. | À venir |
 | **J5 N pays** | Commerce, change, balance des paiements, régimes A à E, barrières entre pays | O4 : tests d'invariance sur les deux fenêtres (5 et 60 ans) — pays seul contre monde à un pays, unité monétaire (×100), permutation des pays, reprise de sauvegarde — à 1e-12 relatif à l'échelle du bilan, aucun solde de bilan calculé comme résidu ; balance des paiements bouclée exactement à chaque pas (somme mondiale des soldes courants et financiers nulle) ; chaque régime A à E expose ses leviers et eux seuls (un test par régime) ; budget ≤ 1 ms par pays-semaine avec au moins quatre pays. | À venir |
 | **J6 Actifs et crises** | Blocs actifs et crises financières ; grille des dix configurations en tests | O3 : pour chaque type de crise retenu, précondition, contrefactuel, signal précurseur, intervention, reprise sans effacement gratuit ; **`archive/` supprimée au plus tard à la fin de J6** (M6). | À venir |
@@ -357,29 +364,31 @@ Critères de passage arrêtés par le mainteneur le 29/09/2026 (M19). Un jalon q
 
 ## 7. Branches fusionnées
 
-Lignes antérieures du présent tableau (PR #232 à #290 comprises) et paragraphes d'introduction des renvois : historique, partie S, § 7 (ligne de la PR #290), puis parties R, Q, P, O, N, M, L, K et J, § 7 de leurs compléments, et « Lecture des renvois ».
+Lignes antérieures du présent tableau (PR #294 : `git show 60cd01d:docs/feuille-de-route.md`, § 7 ; PR #232 à #290 comprises) et paragraphes d'introduction des renvois : historique, partie S, § 7 (ligne de la PR #290), puis parties R, Q, P, O, N, M, L, K et J, § 7 de leurs compléments, et « Lecture des renvois ».
 
 | Branche | PR | Jalon | Fusion | Détail |
 |---|---|---|---|---|
-| `claude/j3-g2b2-budget-references` | #294 | J3 (ligne 18 bis, J3-g2b2 « budget et références »), dernière branche de la version 1 | **24/12/2026, 11:02:24 UTC, commit de fusion `eec04fd`** (parents `8941bd3`, `54c14cb`) | Fermées : #292, #293, #179, #216, #254, et elles seules (11:02:25 à 11:02:27 UTC) ; #295, #296, #297, #80 et #272 restent ouvertes. 29 commits hors fusion (6 `code:`, 7 `tests:`, 12 `docs:`, 3 `repo:`, 1 `claude:` ; `git log --no-merges 8941bd3..54c14cb`). Aucun fichier de `src/` modifié ; aucune trajectoire changée. Verdicts : G1 tenu avec constat, H1 (J3) tenu, #179 favorable (P647) ; premières références (P648) ; critères de J3 en vigueur (P649). Revue finale : `audit`, conforme, six constats mineurs ; `/code-review`, deux constats ; corrections `e143e12`, `d9aeb3e`, `7bfa18f`, relues. Fable : 0 sur 3. CI verte sur `main` à `eec04fd` (run 51571223137, 4 contrôles ; « Tests » 10 min 01 s, 11:02:38 → 11:12:39 UTC, Intel Xeon 6975P-C ; noyau seul 0,3428 ms et socle complet 0,3972 ms par pas ; écart de H1 nul ; contrôle de #179 tenu). Fiche à la fusion : historique, partie S. Handoff de fin : `54c14cb`. |
+| `claude/revue-version-1` | #298 | J3 (ligne 19, revue de version 1), **clôt la version 1** | **25/12/2026, 17:17:35 UTC, commit de fusion `60cd01d`** (parents `eec04fd`, `69c8d69`) | Fermées : les 29 issues annoncées, #11, #14, #226, #296, #297, #299 à #316 et #326 à #331, et elles seules (17:17:37 à 17:17:48 UTC). 97 commits hors fusion (12 `code:`, 11 `tests:`, 67 `docs:`, 4 `repo:`, 3 `claude:` ; `git log --no-merges eec04fd..69c8d69`). Aucun résultat du moteur ne change ; trois verdicts nouveaux ou précisés, avec leur accord (corps de la PR ; M48, M52). 50 constats tranchés : M40 à M52. Fable : 0 sur 3 hors relecture de fond (P658). CI verte sur `main` à `60cd01d` (exécution 51820652893). Handoff de fin : `69c8d69`. |
 
 ## 8. Escalades, relances et arrêts hors branche
 
-Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #294** : les consultations de la revue de version 1 se notent dans la PR #298. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
+Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #298** ; consultations de la revue de version 1 : corps de cette PR. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
 
-Compteur Fable : ligne 18 bis à sa fusion, **0 sur 3** (handoff `54c14cb`) ; ligne 19, à l'étape 9 : **0 sur 3**, les douze consultations de la relecture de fond étant hors de ce plafond (P658).
+Compteur Fable : ligne 19 à sa fusion, **0 sur 3**, les douze consultations de la relecture de fond étant hors de ce plafond (P658) ; ligne 20, à son ouverture : **0 sur 3**.
 
 ## 9. Versions
 
-Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Seule la version en cours est cadrée** ; la suivante l'est à la clôture de celle-ci. Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
+Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Aucune version n'est en cours** : la version 1 est close, la version 2 se cadre après la ligne 20 et #317 (§ 2). Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
 
 | Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
 |---|---|---|---|---|
-| 1, « socle » (spécification 3.0-socle) | Économie fermée à un pays, pour le mainteneur, les experts et les lecteurs de la spécification : cadre et huit blocs spécifiés et exécutés, état initial résolu, test zéro et critères de J3 jugés, outils de mesure, premières références. Sans levier ni restitution au joueur. | J0 à J3 : PR #7 à #294, soit 51 fusions dans `fdb3fd4..eec04fd` ; revue : ligne 19 | `fdb3fd4` | `revue faite (PR #298), close à la fusion` |
+| 1, « socle » (spécification 3.0-socle) | Économie fermée à un pays, pour le mainteneur, les experts et les lecteurs de la spécification : cadre et huit blocs spécifiés et exécutés, état initial résolu, test zéro et critères de J3 jugés, outils de mesure, premières références. Sans levier ni restitution au joueur. | J0 à J3 : PR #7 à #294, soit 51 fusions dans `fdb3fd4..eec04fd` ; revue : ligne 19, PR #298 | `fdb3fd4` | `close (PR #298, 60cd01d)`, le 25/12/2026 |
+
+SHA de départ de la version 2 : `60cd01d`.
 
 **Borne basse** : la PR #1 (README, 29/09/2026) a été fusionnée avant `fdb3fd4` ; son commit de fusion `7757aa3` n'est pas dans l'historique de `main`, mais sa correction est dans `fdb3fd4`, relu avec la version. L'état `achevée, revue à faire` n'a pas été écrit : le point d'étape et l'ouverture de la revue ont été faits ensemble, le 24/12/2026 (P653).
 
-**Coût de la revue de version 1** (relevé du 25/12/2026, 10 h 40 UTC, étape 9 en cours) : 61 sous-agents, 1 907 appels au modèle, 59,7 heures cumulées de durée d'agent, dont 21,5 sur Fable ; 703 décisions examinées, 116 menant à l'un des 50 constats. Détail, et ce que le relevé ne couvre pas : ADR 0020, annotation du 25/12/2026.
+**Coût de la revue de version 1** : ADR 0020, annotation du 25/12/2026.
 
 - **SHA de départ** : commit de fusion qui clôt la version précédente ; pour la première version, premier commit du projet, inclus. Il reste le même pour une nouvelle revue de la version.
 - **État**, dans l'ordre (`en correction` seulement s'il y a un plan de correction) :
