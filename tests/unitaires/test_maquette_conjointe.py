@@ -70,9 +70,12 @@ def test_n_importe_ni_src_ni_archive():
     assert not modules & {"nations", "archive", "src"}
     assert modules <= {"__future__", "argparse", "collections", "dataclasses", "functools", "importlib", "json",
                        "math", "pathlib", "re", "sys", "numpy"}
-    # Seul module du dépôt chargé par son chemin : le script d'état stationnaire. Aucun autre chargement
-    # dynamique (indépendance de la contre-épreuve #66, symétrique de son propre test).
-    assert '"etat_stationnaire"' in SCRIPT.read_text(encoding="utf-8")
+    # Seuls modules du dépôt chargés par leur chemin : le script d'état stationnaire et la lecture du journal des
+    # mesures, sans calcul (#319). Aucun autre chargement dynamique (indépendance de la contre-épreuve #66,
+    # symétrique de son propre test).
+    charges = [ast.unparse(a) for n in ast.walk(arbre)
+               if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "_charger" for a in n.args]
+    assert charges == ["'etat_stationnaire'", "'journal_des_mesures'"]
     appels = [n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", None)
               for n in ast.walk(arbre) if isinstance(n, ast.Call)]
     assert appels.count("spec_from_file_location") == 1 and appels.count("module_from_spec") == 1
@@ -146,9 +149,19 @@ def _lever_barres(ligne):
     return levee
 
 
+def _barre_au_journal(maquette, texte, label, motif):
+    """Le motif se lit dans une ligne de la sous-section du journal des mesures qui répond à `label` (#319) une fois ses
+    valeurs barrées levées, et non hors d'elles ; faux sans journal."""
+    expression = re.compile(r"(?<![\d,])" + re.escape(motif.replace("{,}", ",")) + r"(?!\d)")
+    return any(expression.search(_lever_barres(ligne).replace("{,}", ","))
+               and not expression.search(maquette.sans_barres(ligne).replace("{,}", ","))
+               for ligne in maquette.jm.sous_section(texte, label).splitlines())
+
+
 def test_chaque_chiffre_releve_a_sa_ligne(maquette):
     """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les huit
-    chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent :
+    chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent,
+    ou au journal des mesures sous la section de ce paragraphe (#319) :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
     batterie."""
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
@@ -163,13 +176,15 @@ def test_chaque_chiffre_releve_a_sa_ligne(maquette):
     attendus = [(c.ident, label) for c in releve if c.ident in SANS_OBJET_M34 for label in c.ou]
     assert len(attendus) == 12 and sorted(absents) == sorted(attendus)
     # Les huit chiffres sans objet se lisent dans chacun de leurs paragraphes une fois les valeurs barrées levées,
-    # par la règle de `lignes_du_motif` (aucun n'est déclaré dans une fiche).
+    # par la règle de `lignes_du_motif` (aucun n'est déclaré dans une fiche), ou barrés au journal des mesures.
+    texte = maquette.SPEC.read_text(encoding="utf-8")
     for c in releve:
         if c.ident in SANS_OBJET_M34:
             assert not set(c.ou) & {f for f, _ in maquette.LIGNES_FICHES}, c.ident
             expression = re.compile(r"(?<![\d,])" + re.escape(c.motif.replace("{,}", ",")) + r"(?!\d)")
             barres = {label for label, num in maquette.lignes_paragraphes(lignes)
                       if label in c.ou and expression.search(_lever_barres(lignes[num - 1]).replace("{,}", ","))}
+            barres |= {label for label in c.ou if _barre_au_journal(maquette, texte, label, c.motif)}
             assert barres == set(c.ou), c.ident
     idents = [c.ident for c in releve]
     assert len(idents) == len(set(idents))
@@ -189,7 +204,8 @@ def test_valeurs_barrees_ni_recensees_ni_cherchees(maquette):
     with pytest.raises(ValueError):
         s(r"ouvert \barre{0,1 et rien")
     # Sur la spécification, seconde écriture (un niveau d'accolades) : un nombre écrit seulement dans une
-    # valeur barrée n'est pas recensé dans son paragraphe ; il y en a (anciens rayons du socle et φ*).
+    # valeur barrée n'est pas recensé dans son paragraphe ; il y en a (anciens rayons du socle et φ*), au paragraphe
+    # ou, une fois séparés, au journal des mesures (#319).
     lignes = maquette.lire_spec()
     recenses = maquette.recenser(lignes)
     seulement_barres = set()
@@ -197,9 +213,30 @@ def test_valeurs_barrees_ni_recensees_ni_cherchees(maquette):
         texte = lignes[num - 1]
         barres = {n for m in re.finditer(r"\\barre\{((?:[^{}]|\{[^{}]*\})*)\}", texte) for n in _nombres(m.group(1))}
         seulement_barres |= {(label, num, n) for n in barres - _nombres(maquette.sans_barres(texte))}
-    assert {("sec:finances_publiques-impots", "0,131"), ("sec:banque_centrale-conditions", "0,997497")} \
-        <= {(label, n) for label, _, n in seulement_barres}
+    tex = maquette.SPEC.read_text(encoding="utf-8")
+    for label, n in (("sec:finances_publiques-impots", "0,131"), ("sec:banque_centrale-conditions", "0,997497")):
+        assert (label, n) not in {(x, y) for x, _, y in recenses}
+        assert (label, n) in {(x, y) for x, _, y in seulement_barres} or _barre_au_journal(maquette, tex, label, n)
     assert not seulement_barres & set(recenses)
+
+
+def test_chiffre_en_vigueur_jamais_lu_au_journal(maquette):
+    """#319 : une section et son paragraphe se cherchent dans le corps ; un chiffre barré au journal se lit sous sa
+    section d'origine seulement. « Ce qui change », partie du journal, garde sa lecture déclarée."""
+    tex = ("\\section{A}\\label{sec:a}\n\\subsection{A1}\\label{sec:a-conditions}\nvaut 0,5\n"
+           "\\section{B}\\label{sec:b}\n\\section{Journal}\\label{sec:journal}\n"
+           "\\subsection{Ce qui change}\\label{sec:changements-v3x}\n11 & 0,95\n"
+           "\\subsection{A}\\label{sec:journal-a}\nvaut \\barre{$0{,}6$} 0,5 \\label{tab:vieux} 0,7\\end{longtable}")
+    lignes = tex.splitlines()
+    assert maquette.bornes_section(lignes, "sec:a-conditions") == (1, 3)
+    assert maquette.bornes_section(lignes, "sec:b") == (3, 4)
+    assert maquette.bornes_section(lignes, "sec:changements-v3x") == (5, 7)
+    for label in ("tab:vieux", "sec:journal-a", "sec:journal"):
+        with pytest.raises(LookupError):
+            maquette.bornes_section(lignes, label)
+    lus = {(label, n) for label in ("sec:a-conditions", "sec:b") for n in ("0,6", "0,5", "0,7", "6")
+           if _barre_au_journal(maquette, tex, label, n)}
+    assert lus == {("sec:a-conditions", "0,6")}
 
 
 def _nombres(texte):

@@ -21,6 +21,7 @@ import sys
 from dataclasses import fields, replace
 from pathlib import Path
 
+import journal_des_mesures as jm
 import numpy as np
 import pytest
 
@@ -3232,16 +3233,31 @@ def _partager_md(texte: str) -> tuple[str, str]:
 
 
 def _section_tex(texte: str, label: str) -> str:
-    """Texte de la spécification depuis \\label{label} jusqu'au label de section ou de tableau suivant."""
+    """Texte du corps de la spécification depuis \\label{label} jusqu'au label de section ou de tableau suivant ; le
+    journal des mesures n'est jamais lu : une valeur en vigueur qu'il serait seul à écrire manque."""
+    texte = jm.corps(texte)
     debut = texte.index("\\label{" + label + "}")
     suite = re.compile(r"\\label\{(?:sec|tab):").search(texte, debut + 1)
     return texte[debut:suite.start() if suite else len(texte)]
 
 
-def _sources(section: str) -> list[tuple[str, str, str]]:
+def _barree_dans_sa_source(section: str, publie: str, tex: str | None = None) -> bool:
+    """Une ancienne valeur figure barrée, signe compris, dans une des sources que cite `section`, ou dans la
+    sous-section du journal des mesures qui répond à l'une d'elles (`sec:journal-<section>`, #319).
+
+    Limite déclarée : la valeur est cherchée dans toute la sous-section du journal, non dans l'entrée qui cite
+    `section`. Une valeur dont l'entrée disparaîtrait reste donc lue si le même nombre est barré ailleurs dans la même
+    section (78 des 389 anciennes valeurs avant la séparation, 28/12/2026)."""
+    tex = SPECIFICATION.read_text(encoding="utf-8") if tex is None else tex
+    return any(_figure(publie, dedans) for _, dedans, _ in _sources(section, tex)) or any(
+        _figure(publie, _partager_tex(jm.sous_section(tex, label))[0])
+        for label in re.findall(r"(?:sec|tab):[\w-]+", section))
+
+
+def _sources(section: str, tex: str | None = None) -> list[tuple[str, str, str]]:
     """(nom, texte barré, texte hors barre) de chaque source citée par la section d'une valeur publiée : sections et
     tableaux de la spécification par leur label, fiches par leur fichier."""
-    tex = SPECIFICATION.read_text(encoding="utf-8")
+    tex = SPECIFICATION.read_text(encoding="utf-8") if tex is None else tex
     sources = [(label, *_partager_tex(_section_tex(tex, label)))
                for label in re.findall(r"(?:sec|tab):[\w-]+", section)]
     sources += [(nom, *_partager_md(chemin.read_text(encoding="utf-8")))
@@ -3488,18 +3504,46 @@ def test_chaque_valeur_de_tableau_a_sa_ligne(stationnaire):
 
 def test_valeurs_de_contre_epreuve_et_d_historique_barrees_dans_leur_source(stationnaire):
     """Chaque valeur de contre-épreuve et d'historique figure barrée dans au moins une des sources que cite sa
-    section, signe compris : une valeur qui change de statut dans la source sans que le script suive fait échouer la
-    batterie."""
+    section, ou au journal des mesures (`_barree_dans_sa_source`), signe compris : une valeur qui change de statut
+    dans la source sans que le script suive fait échouer la batterie."""
     listes = stationnaire.VALEURS_CONTRE_EPREUVE + stationnaire.VALEURS_AVANT_VISA
     assert len(listes) == 47 + 29
     manquantes = [(section, grandeur, publie) for section, grandeur, publie, _, _ in listes
-                  if not any(_figure(publie, dedans) for _, dedans, _ in _sources(section))]
+                  if not _barree_dans_sa_source(section, publie)]
     assert manquantes == []
 
 
 def test_anciennes_valeurs_de_M34_barrees_dans_leur_source(stationnaire):
     """Chaque ancienne valeur republiée au rang 9 (`ANCIENNES_M34`) figure barrée dans au moins une des sources que
-    cite sa section, signe compris : la republication garde la trace de la valeur qu'elle remplace."""
+    cite sa section, ou au journal des mesures (`_barree_dans_sa_source`), signe compris : la
+    republication garde la trace de la valeur qu'elle remplace."""
     manquantes = [(section, grandeur, ancienne) for (section, grandeur), ancienne in ANCIENNES_M34.items()
-                  if not any(_figure(ancienne, dedans) for _, dedans, _ in _sources(section))]
+                  if not _barree_dans_sa_source(section, ancienne)]
     assert manquantes == []
+
+
+def _spec_d_essai(corps: str, journal: str) -> str:
+    return ("\\section{A}\\label{sec:a}\n\\subsection{A1}\\label{sec:a-un}\n" + corps
+            + "\n\\section{B}\\label{sec:b}\nvaut 7,5.\n\\section{Journal}\\label{sec:journal}\n"
+            "\\subsection{A}\\label{sec:journal-a}\n" + journal
+            + "\n\\subsection{B}\\label{sec:journal-b}\n\\barre{9,75}\n")
+
+
+def test_valeur_en_vigueur_jamais_lue_au_journal(stationnaire):
+    """#319 : une valeur en vigueur se lit au corps seul ; une ancienne valeur, barrée dans sa section d'origine ou au
+    journal sous cette section, ni non barrée, ni sous une autre section."""
+    def en_vigueur(tex):
+        return all(_lue(stationnaire, "sec:a-un", "g", "0,25", nom, dehors)
+                   for nom, _, dehors in _sources("sec:a-un", tex))
+    assert en_vigueur(_spec_d_essai("vaut 0,25.", ""))
+    assert not en_vigueur(_spec_d_essai("vaut.", "vaut 0,25."))
+    assert not en_vigueur(_spec_d_essai("vaut \\barre{0,25}.", "vaut 0,25."))
+    for corps, journal, attendu in (("\\barre{0,30} 0,25", "", True), ("0,25", "\\barre{0,30} 0,25", True),
+                                    ("0,25", "0,30", False), ("0,30", "0,25", False), ("0,25", "\\barre{-0,30}", False),
+                                    # Tableau déplacé avec son label : il ne coupe pas la sous-section.
+                                    ("0,25", "\\label{tab:x}\n\\barre{0,30}", True)):
+        assert _barree_dans_sa_source("sec:a-un", "0,30", _spec_d_essai(corps, journal)) is attendu, (corps, journal)
+    assert not _barree_dans_sa_source("sec:a-un", "9,75", _spec_d_essai("0,25", ""))
+    # Section entière passée au journal : la lecture d'une valeur en vigueur échoue, elle ne s'y rabat pas.
+    with pytest.raises(ValueError):
+        _sources("tab:x", _spec_d_essai("0,25", "\\label{tab:x} 0,25"))

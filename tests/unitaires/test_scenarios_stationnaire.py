@@ -18,6 +18,7 @@ import sys
 from dataclasses import fields, replace
 from pathlib import Path
 
+import journal_des_mesures as jm
 import pytest
 
 from nations.scenarios import stationnaire as resolveur
@@ -73,10 +74,16 @@ MESSAGES_AVEC_SECTION = ("existence_dividende_banque", "theta_G", "marge_plafond
                          "caisse_phase_6")
 
 
+def _corps():
+    """Texte du corps de la spécification : le journal des mesures, qui garde des valeurs remplacées, n'est pas lu
+    (`outils/journal_des_mesures.py`, #319)."""
+    return jm.corps(SPECIFICATION.read_text(encoding="utf-8"))
+
+
 def groupes_de_conditions_du_paragraphe():
     """Liste du paragraphe « État initial du moteur », coupée en groupes (séparateur « ; ») :
     pour chaque groupe, les identifiants qu'il nomme et les sections qu'il cite par `\\S\\ref`."""
-    texte = SPECIFICATION.read_text(encoding="utf-8")
+    texte = _corps()
     debut = texte.index(r"\textbf{État initial du moteur}")
     marque = r"\code{nations.scenarios.stationnaire.CONDITIONS_D_EXISTENCE}) :"
     debut = texte.index(marque, debut) + len(marque)
@@ -90,7 +97,7 @@ def groupes_de_conditions_du_paragraphe():
 def texte_de_section(label):
     """Texte de la spécification de `\\label{label}` au `\\label{sec:…}` suivant (ou à la fin),
     commentaires LaTeX retirés (une forme en commentaire n'écrit pas la condition)."""
-    texte = re.sub(r"(?<!\\)%.*", "", SPECIFICATION.read_text(encoding="utf-8"))
+    texte = re.sub(r"(?<!\\)%.*", "", _corps())
     debut = texte.index(rf"\label{{{label}}}")
     suivant = re.compile(r"\\label\{sec:").search(texte, debut + 1)
     return texte[debut:suivant.start() if suivant else len(texte)]
@@ -233,7 +240,7 @@ def test_registre_de_n_a_plus_un_niveaux(stationnaire, n_a):
 
 def test_liste_fermee_des_conditions_et_sections_de_la_specification():
     assert tuple(c[0] for c in resolveur.CONDITIONS_D_EXISTENCE) == CONDITIONS_ATTENDUES
-    labels = set(re.findall(r"\\label\{(sec:[^}]+)\}", SPECIFICATION.read_text(encoding="utf-8")))
+    labels = set(re.findall(r"\\label\{(sec:[^}]+)\}", _corps()))
     assert {c[2] for c in resolveur.CONDITIONS_D_EXISTENCE} <= labels
 
 
@@ -272,7 +279,7 @@ def test_la_section_citee_ecrit_la_condition(identifiant):
 def sections_de_conditions_qui_ecrivent(identifiant):
     """Sections `sec:*-conditions` de la spécification dont le texte écrit la forme TeX de la
     condition (`FORME_DANS_LA_SECTION`), dans l'ordre du document."""
-    texte = re.sub(r"(?<!\\)%.*", "", SPECIFICATION.read_text(encoding="utf-8"))
+    texte = re.sub(r"(?<!\\)%.*", "", _corps())
     labels = re.findall(r"\\label\{(sec:[^}]+-conditions)\}", texte)
     return [label for label in labels
             if re.search(FORME_DANS_LA_SECTION[identifiant], texte_de_section(label))]

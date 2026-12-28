@@ -385,9 +385,17 @@ def test_bandes_b1_a_b26(trajectoires, publier):
 # --------------------------------------------------------------------------
 
 
+def _corps():
+    """Texte du corps de la spécification : le journal des mesures, qui garde des valeurs remplacées, n'est pas lu
+    (`outils/journal_des_mesures.py`, #319)."""
+    import journal_des_mesures as jm  # ici : `outils/mesures_longues.py` charge ce fichier hors de pytest
+
+    return jm.corps(SPECIFICATION.read_text(encoding="utf-8"))
+
+
 def _cellules_de_la_table_j3():
     """Ligne B de `tab:criteres-j3` → cellule « Valeur résolue ; seuil », lues dans la source."""
-    texte = SPECIFICATION.read_text(encoding="utf-8")
+    texte = _corps()
     debut = texte.index(r"\label{tab:criteres-j3}")
     corps = texte[debut:texte.index(r"\end{longtable}", debut)]
     cellules = {}
@@ -430,7 +438,7 @@ PUBLICATION = {
 
 def _cellules_a_de_la_table_j3():
     """Lignes A1 et A2 de `tab:criteres-j3` → cellule « Valeur résolue ; seuil »."""
-    texte = SPECIFICATION.read_text(encoding="utf-8")
+    texte = _corps()
     debut = texte.index(r"\label{tab:criteres-j3}")
     corps = texte[debut:texte.index(r"\end{longtable}", debut)]
     return {m.group(1): [c.strip() for c in ligne.split(" & ")][3]
