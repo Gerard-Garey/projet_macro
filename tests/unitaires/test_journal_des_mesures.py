@@ -57,6 +57,14 @@ def test_label_en_commentaire_ne_coupe_pas_le_corps():
     assert jm.corps(coupe) == "\\section{A}\n"
 
 
+def test_section_en_commentaire_ne_compte_pas():
+    texte = ("\\section{A}\\label{sec:a}\n% \\section{X}\nvaut 1 \\label{tab:t}\n\\section{J}\\label{sec:journal}\n"
+             "\\subsection{A}\\label{sec:journal-a}\n% \\section{Ancien titre}\nvalait 0")
+    assert jm.corps(texte).endswith("\\label{tab:t}\n")
+    assert jm.section_d_origine(texte, "tab:t") == "sec:a"
+    assert jm.sous_section(texte, "tab:t").endswith("valait 0")
+
+
 def test_empreinte_en_vigueur_lue_au_corps_seul(charger_outil):
     ep = charger_outil("empreintes_publiees")
     ligne = "\\texttt{{uv run python outils/mesures\\_longues.py}} ; empreinte normalisée {}\n"
@@ -65,7 +73,7 @@ def test_empreinte_en_vigueur_lue_au_corps_seul(charger_outil):
     journal = "\\section{J}\\label{sec:journal}\n"
     assert ep.empreinte_publiee("mesures_longues", a + journal + barree) == H1 * 2
     assert ep.empreinte_publiee("mesures_longues", a + journal + a) == H1 * 2
-    for texte in (journal + a, a + journal + b, barree + journal + b):
+    for texte in (journal + a, a + journal + b, barree + journal + b, a + journal * 2):
         with pytest.raises(ep.NonConcluant):
             ep.empreinte_publiee("mesures_longues", texte)
 
