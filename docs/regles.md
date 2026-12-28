@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46 et M49. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -67,7 +67,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand un fait est remesuré en v3, le statut V exige un script d'`outils/` revu par `audit`, V+O une réexécution ; mesuré sur le v2.0, il reste un fait de la première tentative. | P1 | `CONTEXT.md` |
 | Quand un chiffre qui fonde une règle ou un verdict est publié, une commande du dépôt le produit. | P566, M50 | `CONVENTIONS.md` § 4 (chiffres du moteur dans la spécification seulement) |
 | Quand une valeur porte un verdict ou une phrase, la lier au texte par un test ; les autres vont au relevé, comparé après toute calibration. Le PDF est recommité une fois par branche, avec le dernier commit du texte. | M50 | `README.md` (relevé) ; `CONVENTIONS.md` § 7 (PDF) |
-| Quand l'état de référence change, faire suivre la colonne « valeur résolue » de `tab:criteres-j3` et barrer l'ancienne ; définitions et demi-largeurs ne bougent pas. | P209 | `CONVENTIONS.md` § 4.3 (valeur barrée) |
+| Quand l'état de référence change, faire suivre la colonne « valeur résolue » de `tab:criteres-j3` et verser l'ancienne, barrée, au journal des mesures ; définitions et demi-largeurs ne bougent pas. | P209, M50 | `CONVENTIONS.md` § 4.3 et § 4.5 |
 | Quand une fiche décidée, un verdict publié ou un message de commit poussé se révèle inexact ou périmé, le corriger par une annotation datée ou un renvoi, sans réécrire l'ancien texte ni l'historique poussé. | P269, D-570 | `docs/blocs/README.md` § 4 (fiches) ; `CLAUDE.md`, « Rigueur » (ancien verdict publié) |
 | Quand un texte destiné au joueur contient un chiffre dérivé des paramètres, le calculer, jamais l'écrire en dur. | P439 | Registre seul |
 

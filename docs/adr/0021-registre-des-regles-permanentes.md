@@ -13,7 +13,7 @@ date: 2026-12-28
 
 **Mesures**, au 28/12/2026 :
 - `docs/feuille-de-route-historique.md` : 1 657 294 octets (`wc -c`, `60cd01d`). Chaque condensation de la tête y recopiait des pages entières ; cent des 659 décisions P s'y lisent à plusieurs endroits ;
-- `docs/feuille-de-route.md` : 58 223 octets pour un plafond de 60 000, dont l'index des décisions P172 à P659 ;
+- `docs/feuille-de-route.md` : 58 223 octets (`c64f03a`) pour un plafond de 60 000, dont l'index des décisions P172 à P659 ;
 - tri de P1 à P677 et de M1 à M52, soit 729 numéros : 54 règles, 304 contrats, 29 remplacées, 342 cas. **Une décision sur treize environ est une règle.** Contre-lecture par `audit` de 60 « cas » tirés au hasard : aucune erreur certaine, pour un critère fixé d'avance à 3 au plus ;
 - le tri a mis au jour des règles contradictoires (seconde reprise de `coder` : P136, P410, P412 et P462), des délégations périmées et des visas donnés d'avance. Le mainteneur les a tranchés le jour même (P666 à P669).
 
@@ -27,7 +27,7 @@ date: 2026-12-28
    - **Cas** : point réglé une fois (visa, périmètre, création d'issue, critère d'une branche close). Le registre n'en donne que le numéro.
    - *Mise en œuvre* : une décision qui mêle règle et cas est rangée en règle ; un doute se soumet au mainteneur.
 3. **À la prise** (M51). Toute décision dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro au registre dans le même commit. Une règle que les agents ou la session appliquent eux-mêmes est aussi écrite, en court, là où ils la lisent (`CLAUDE.md`, fiches, `docs/agents/`) ; ce texte est soumis au mainteneur.
-4. **Historique figé** (P665). `docs/feuille-de-route-historique.md` ne reçoit plus rien. Il garde le texte de P1 à P659 et de M1 à M38, avec en tête un index par numéro (partie, titre, ligne). Les décisions postérieures sorties de la tête se lisent dans git.
+4. **Historique figé** (P665). `docs/feuille-de-route-historique.md` ne reçoit plus rien. Il garde le texte de P1 à P659 et de M1 à M38, avec en tête un index par numéro (partie, titre, ligne). Les décisions postérieures sorties de la tête se lisent dans git ; la dernière de chaque série y reste toujours, le contrôle du point 6 y lisant le plus grand numéro.
 5. **Feuille de route**. Elle dit où en est le projet : branche en cours, branches suivantes, issues, jalons, versions, points ouverts et décisions récentes. Elle ne dit plus quelles règles valent. Le tableau des M y reste, car le script de concordance le lit. Son plafond reste 60 000 octets (P76).
 6. **Contrôle** (*mise en œuvre*). Un test lit `docs/regles.md` : tous les numéros de P1 et de M1 au plus grand consigné, chacun dans une seule partie, et chaque règle bien formée. Oublier de ranger une décision nouvelle fait échouer la batterie.
 

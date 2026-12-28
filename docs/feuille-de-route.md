@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 28/12/2026, registre des règles (`architect`, ligne 20, rang 1) : P664 à P677 (§ 4), index des décisions P172 à P659 remplacés par le registre et par l'index de l'historique. `main` = `60cd01d` ; branche de travail à `c64f03a`.
+**Dernière mise à jour** : 28/12/2026, registre des règles (`architect`, ligne 20, rang 1) : P664 à P677 (§ 4), index des décisions P172 à P659 remplacés par le registre et par l'index de l'historique. `main` = `60cd01d` ; branche de travail à `e27abdd`.
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -22,7 +22,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | Rang | Tâche | Agent |
 |---|---|---|
 | 0 | Point d'étape | `architect` |
-| 1 | #320 : tri, registre et ADR 0021 ; m-7, m-16, m-23, m-90 : **écrits**. Restent le test du registre et le versement des règles que les agents appliquent | `coder` (test) ; session (`claude:`, après accord) |
+| 1 | #320 : tri, registre et ADR 0021 ; versement des règles que les agents appliquent (`40c433f`) ; test du registre ; m-7, m-16, m-23, m-90 : **faits** | `architect-approfondi`, `coder`, session ; `audit` |
 | 2 | m-8 (`c64f03a`) et m-22 (`4d47399`, P673) : **faits** | `coder` ; session |
 | 3 | #319 : conventions **faites** (`b744fb2`) ; puis séparation par lots, un commit par lot (P676), tests de lecture adaptés ; avec m-30, m-34 (P677) et m-73 | `docwriter`, `coder`, `jeu` ; `macro` et `monnaie` valident |
 | 4 | Revue finale (règle 10), handoff | `audit`, `/code-review` ; session |
