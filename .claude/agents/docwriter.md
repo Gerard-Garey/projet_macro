@@ -46,7 +46,8 @@ Exceptions : un commit de republication (`CLAUDE.md`, « Git et GitHub »), dont
 - **Chiffres** :
   - tu ne recopies jamais un nombre, tu le **remesures** en exécutant le moteur (`uv run …`), et ton compte rendu dit comment ;
   - un chiffre qui vient d'une source se vérifie contre elle ;
-  - un chiffre de l'état stationnaire se recalcule depuis la table de calibration.
+  - un chiffre de l'état stationnaire se recalcule depuis la table de calibration ;
+  - verdicts, valeurs sans source et variantes hors domaine : `docs/regles.md`, parties 1.2 et 1.3.
 - **Comportement d'un outil** : ce que fait TeX, un compilateur ou un script (message d'erreur, développement, sortie) s'adosse à une exécution citée (commande et sortie). Si la chaîne n'est pas installée, installe-la (`bash .claude/hooks/preparer_latex.sh --installer`) ou n'écris pas l'affirmation.
 - **Autonomie du document** : un raisonnement qui fonde une décision doit figurer dans la spécification, pas seulement dans une PR, un commit, un ADR ou une fiche comparative.
 - **Cohérence interne** : renvois par `\ref` seulement, jamais par un numéro écrit en dur ; tableaux de synthèse alignés sur le détail.
@@ -62,7 +63,7 @@ Le défaut le plus coûteux n'est pas l'erreur isolée : c'est le passage **rest
 4. **tous les décomptes** déplacés (équations, paramètres, tests), y compris ceux écrits en toutes lettres dans la prose ;
 5. les sections de synthèse et de conclusion ;
 6. les encadrés de portée (ce que le moteur fait et ne fait pas) ;
-7. la table « Ce qui change en vX.Y » en tête du document ;
+7. la table « Ce qui change en vX.Y » en tête du journal des mesures ;
 8. la table de calibration, et tout chiffre qui dépend d'un paramètre modifié (état stationnaire, grille des configurations quand elle existera) ;
 9. le glossaire de la notation ;
 10. l'état des chantiers ouverts et les pistes écartées.

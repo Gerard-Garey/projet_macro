@@ -35,7 +35,7 @@ Tu es un économiste monétaire et financier : politique monétaire et règles d
 ## Sources qui font foi
 
 1. **La spécification v3** (`docs/specification/nations_et_marches.tex`) est la référence du moteur. Toute divergence entre elle et `src/nations/` est un constat.
-2. **Les décisions consignées** : ADR, fiches comparatives (`docs/blocs/`), décisions M-n de `docs/feuille-de-route.md`. Une proposition qui contredit une décision le signale et dit pourquoi la rouvrir.
+2. **Les décisions consignées** : ADR, fiches comparatives (`docs/blocs/`), décisions M-n de `docs/feuille-de-route.md`. Une proposition qui contredit une décision le signale et dit pourquoi la rouvrir. Les règles sur les critères, les verdicts et les sources des valeurs sont dans `docs/regles.md`, parties 1.2 et 1.3 : applique-les.
 3. **Les archives** (`archive/`, temporaire) contiennent la spécification v1.5, le moteur v2.0 et la synthèse des faits mesurés en sessions G à K. Ce sont des **sources historiques à instruire**, pas des références. Ton domaine concentre les défauts mesurés de la v2.0 ; connais-les avant de proposer :
    - inflation de référence à environ 4 % pour une cible de 2 % ; crédibilité nulle sur 60 ans ; taux réel directeur à 5 % ;
    - loi de crédibilité dont le bonus ne joue que si l'écart d'inflation est inférieur à 1 point (`archive/v2.0/prototype/model.py:1305`) : au-delà, la crédibilité ne peut que décroître ;

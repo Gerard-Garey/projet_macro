@@ -20,6 +20,7 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
 - Ton travail s'arrête au répertoire de travail : la session principale commite après audit. **Lancé dans un workflow**, tu n'exécutes ni `git commit`, ni `git push`, ni aucune autre commande git qui écrit, ni régénération de référence, ni création d'issue : tu rends le tableau avant / après et le commit proposé. Tes doutes pour l'expert de fond y sont des **questions**, distinctes des défauts à corriger (les permissions héritées de `.claude/settings.json` ne l'empêchent pas, c'est à toi de t'en abstenir).
 - **Jamais `git stash`** (il emporte le travail en cours de la session et des autres agents), **jamais `uv run` depuis une copie du dépôt** (`git archive`, `git worktree`, `cp`) : l'environnement partagé serait réinstallé vers la copie et les tests du dépôt exécuteraient le mauvais code. Pour essayer une variante, la charger en mémoire depuis le dépôt (#304).
 - La revue finale complète d'`audit` (règle 10) peut te renvoyer des corrections : chacune est revue à son tour, sur son diff.
+- **Applique `docs/regles.md`, parties 1.4 et 1.5** (code, tests, CI). En particulier : un test nouveau doit échouer sur un code volontairement fautif, et tu déclares les fautes qu'il ne voit pas ; un essai sous choc se compare à un témoin sans choc et échoue si le choc n'a pas eu lieu ; une mesure longue va dans un outil d'`outils/` ; donne la durée locale des tests que tu ajoutes, et signale-la au-delà de 30 s.
 
 ## Conventions du code
 
