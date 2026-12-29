@@ -135,7 +135,7 @@ Les numéros suivent ceux de #337. B8, B9 et B12 sont retirés (§ 2.6).
 | `monnaie` | mesure | Pour V3, le rapport est presque connu : écrire le seuil, c'est choisir |
 | `jeu`, **suivi par `macro`** | exigence | Le motif ne dépend pas des valeurs. Le seuil n'élimine pas V3 sur ce qu'on sait, et ce qui reste inconnu décide encore : la baisse du taux, V5, et toute voie croisée avec EM ou EM-R |
 
-**À dire avec ce critère.** Il a été écrit en connaissant la forme déjà mesurée (0,83 et environ 0,30), et il la laisse passer. Le même seuil de 1/2 au retrait en une fois l'éliminerait.
+**À dire avec ce critère.** Il a été écrit en connaissant la forme déjà mesurée (0,83 et environ 0,30 ; remesuré par le lot B : 0,82 et 0,29), et il la laisse passer. Le même seuil de 1/2 au retrait en une fois l'éliminerait.
 
 ### 2.4 Valeurs déjà connues, qui ont pu influencer les seuils
 
@@ -148,9 +148,9 @@ La **forme 2** (« Taux » de T2, voie V2) est déjà mesurée, sous la lecture 
 | B1 | manqué : arrivée perdue à λ_H × 2 dès E = +1,42 | (T2, § 3.G) |
 | B2 | tenu ; pire rayon 0,998647 | (T2, § 3.G) |
 | B3 | +5 points, 12 tours : taux négatif au tour 15 ; jusqu'à +3 points, au-dessus de 1,1 % | [S28], `monnaie` |
-| B4 | −0,80 % | [S28], `jeu` (#337) |
+| B4 | −0,80 % ; remesuré : −0,79 % | [S28], `jeu` (#337) ; lot B |
 | B5 | 0,74 ; « non lisible » à a_π = 1,45 et a_I = 1, P1 étant manqué | (T2, § 3.G) |
-| B7 | en une fois : 0,98 → 0,81, soit 0,83 ; quarts tous les 6 tours : environ 0,30 | [S28], `jeu` |
+| B7 | en une fois : 0,98 → 0,81, soit 0,83 ; quarts tous les 6 tours : environ 0,30 ; remesurés : 0,98 → 0,80, soit 0,82, et 0,29 | [S28], `jeu` ; lot B |
 | Prix au tour 36 | −0,27 %, contre −0,18 % au statu quo | (T2, § 3.G) |
 
 - **Origine des seuils.** 0,1 : cran d'affichage. A5 : marge du critère 6 (a) de T2. A7 : M37. A3 (a) a été écrit en connaissant la valeur du statu quo (0,143 %), qu'il manque.
@@ -348,3 +348,4 @@ Non instruit.
 | 29/12/2026 | Critères validés, liste fermée ; essai d'EM-R accepté ; B7 en exigence (P695 à P697) | mainteneur |
 | 29/12/2026 | Règle de tri complétée avant tout résultat (P698) ; texte du critère 16 amendé confirmé (P699) | `macro` ; mainteneur |
 | 29/12/2026 | Lot A mesuré, `audit` conforme avec réserves ; trois lectures précisées avant le lot B, dont le compte des cas instables (P701) | `coder`, `audit` ; `monnaie` ; mainteneur |
+| 29/12/2026 | Lot B mesuré (`uv run python outils/poids_du_taux.py`), `audit` conforme avec réserves ; sondes [S28] de la forme 2 remesurées, aucun verdict changé (P262). § 3.1 à § 7 à écrire | `coder`, `audit` ; session principale |
