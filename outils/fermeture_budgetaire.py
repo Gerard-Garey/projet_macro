@@ -411,7 +411,8 @@ def premier_effort(conf: Configuration, pi: float, levier: str, sens: int, motif
 
 def intervalles(conf: Configuration, pi: float, levier, taux_positif: bool) -> list[tuple]:
     """Intervalles admis du levier, (borne basse, borne haute) en `plage_des_leviers.Borne`, sur toute la grille du statu
-    quo et à la même largeur de bissection."""
+    quo et à la même largeur de bissection. La borne basse du domaine se juge juste au-dessus d'elle (`LARGEUR_BORNE`) :
+    en θ_G = 0, la dépense rendue par la fermeture est nulle au bruit près, et son signe n'est pas un motif."""
     def refus(x: float) -> str | None:
         a = arrivee(conf, pi, levier.nom, x)
         if a.motifs:
@@ -428,6 +429,7 @@ def intervalles(conf: Configuration, pi: float, levier, taux_positif: bool) -> l
         return pdl.Borne((dedans + dehors) / 2, refus(dehors))
 
     grille = pdl.grille(levier)
+    grille[0] += pdl.LARGEUR_BORNE
     admis = [refus(x) is None for x in grille]
     rendus = []
     for k, x in enumerate(grille):
@@ -505,24 +507,37 @@ def verdict_4a(conf: Configuration) -> str:
 # --- Critère 3 et contre-épreuve A --------------------------------------------------
 
 
-def residu_des_regles(conf: Configuration, cad: Cadre, tau_H: float, s: Solution) -> float:
+@lru_cache(maxsize=None)
+def _residu_du_socle(etat, par) -> float:
+    """Règles du socle à la table et sous chaque vitesse et chaque gain × 0,5 et × 2. Ne dépend que de l'état et des
+    paramètres équivalents : une même arrivée atteinte par plusieurs configurations n'est éprouvée qu'une fois."""
+    e = etat._asdict()
+    o = es.ouverture(e, par)
+    branches = [par] + [replace(par, **{nom: k * getattr(par, nom)}) for nom in VITESSES + GAINS for k in (0.5, 2.0)]
+    return max(max(es.residus_des_regles(e, es.un_pas(o, x), x).values()) for x in branches)
+
+
+def residu_des_regles(f: Fermeture, s: Solution) -> float:
     """Contre-épreuve A : chaque règle évaluée une fois à l'état trouvé, à la table et avec chaque vitesse et chaque gain
-    × 0,5 et × 2, puis règles de l'option relues sur les stocks d'ouverture. Plus grand résidu, relatif."""
+    × 0,5 et × 2, puis règles de l'option relues sur les stocks d'ouverture. Sous F4, la dépense, les transferts et la
+    dette visée se relisent sur le potentiel tendanciel. Plus grand résidu, relatif."""
+    conf, cad = f.conf, f.cad
     e = s.etat._asdict()
     o = es.ouverture(e, s.par)
-    branches = [s.par] + [replace(s.par, **{nom: k * getattr(s.par, nom)}) for nom in VITESSES + GAINS
-                          for k in (0.5, 2.0)]
-    residus = [max(es.residus_des_regles(e, es.un_pas(o, par), par).values()) for par in branches]
+    residus = [_residu_du_socle(s.etat, s.par)]
     table = cad.ref.par
     x = o["K_vol"] * table.tu_bar / (N * table.kappa * table.pr_0 * (1 - table.U_eq) * o["N_pa"])
     pr_eff = table.pr_0 * x ** (conf.alpha or 0.0)
     D_c = o["B_H"] + o["B_Bk"] + o["B_CB"] - o["M_G"] - o["E_CB"]
-    vise = cad.b_bar * N * o["registre"][0] * (1 + e["pis"]) * pr_eff * (1 - table.U_eq) * o["N_pa"]
+    potentiel = (o["registre"][0] * (1 + e["pis"]) * (table.pr_0 if conf.tendanciel else pr_eff) * (1 - table.U_eq)
+                 * o["N_pa"])
+    vise = cad.b_bar * N * potentiel
     T_rap = (conf.phi_b or 0.0) / N * (D_c - vise)
     rho_D = (1 + o["i_D"]) / (1 + o["pi_cible"]) - 1
     nu = table.nu_H * math.exp((conf.eps or 0.0) * (rho_D - cad.rho_bar_D))
     residus += [abs(pr_eff / s.par.pr_0 - 1), abs(nu / s.par.nu_H - 1), abs(T_rap - s.T_rap) / e["PIB"],
-                abs(tau_H * e["Gam"] * o["Y_HS_m1"] + e["T_cou"] + T_rap - e["T_H"]) / e["PIB"]]
+                abs(f.par.tau_H * e["Gam"] * o["Y_HS_m1"] + e["T_cou"] + T_rap - e["T_H"]) / e["PIB"],
+                abs(f.theta * potentiel - e["G"]) / e["PIB"], abs(f.par.theta_Tr * potentiel - e["Tr"]) / e["PIB"]]
     return max(residus)
 
 
@@ -535,6 +550,7 @@ class Critere3:
     D1: float  # plus petit D1′
     D2: float  # plus petit D2
     dtheta: tuple[float, float]  # étendue de dθ_G/dr̂*
+    pente: float  # plus petite |dθ_G/dr̂*|, publiée sans seuil : `rang_plein` compare au zéro exact
     rang_plein: bool  # D1′, D2 et dθ_G/dr̂* non nuls à chaque racine
     racines: int  # plus grand nombre de racines
     perte: bool  # une arrivée de `EFFORTS_DE_VERDICT` perdue avec λ_H × 0,5 ou × 2
@@ -554,10 +570,8 @@ def perte_d_arrivee(conf: Configuration) -> bool:
                for E in efforts(lev.nom, EFFORTS_DE_VERDICT))
 
 
-@lru_cache(maxsize=None)
-def critere_3(conf: Configuration) -> Critere3:
-    """Sur les efforts publiés (et E = 0) et les cibles du critère 4, à chaque racine du domaine ν λ_H < 1. Les règles ne
-    sont éprouvées qu'aux états acceptés par le résolveur : un état refusé (B < 0) n'est pas une arrivée."""
+def fermetures_du_critere_3(conf: Configuration) -> list[tuple[Fermeture, Arrivee]]:
+    """Fermetures et arrivées aux efforts publiés (et E = 0), puis aux cibles du critère 4."""
     fermetures = []
     for pi, levier in CAS:
         cad = cadre(conf, pi, pi)
@@ -567,11 +581,24 @@ def critere_3(conf: Configuration) -> Critere3:
     for pi, a in profil(conf).items():
         cad = cadre(conf, pi, PI_REF)
         fermetures.append((Fermeture(conf, cad, cad.ref.par, cad.ref.etat["theta_G"]), a))
+    return fermetures
+
+
+def points_eprouves(fermetures) -> tuple[list[tuple[Fermeture, Solution]], list[tuple[Fermeture, Solution]]]:
+    """(solutions à chaque racine du domaine ν λ_H < 1, celles que le résolveur accepte). Les règles ne sont éprouvées
+    qu'aux secondes : un état refusé (B < 0) n'est pas une arrivée."""
     points = [(f, f.solution(r)) for f, a in fermetures for r in a.racines]
-    admis = [(f, s) for f, s in points if not resolveur.relever_conditions(s.etat)]
+    return points, [(f, s) for f, s in points if not resolveur.relever_conditions(s.etat)]
+
+
+@lru_cache(maxsize=None)
+def critere_3(conf: Configuration) -> Critere3:
+    fermetures = fermetures_du_critere_3(conf)
+    points, admis = points_eprouves(fermetures)
     pentes = [s.dtheta for _, s in points]
-    return Critere3(max(residu_des_regles(conf, f.cad, f.par.tau_H, s) for f, s in admis), len(admis),
+    return Critere3(max(residu_des_regles(f, s) for f, s in admis), len(admis),
                     min(s.D1 for _, s in points), min(s.etat.D2 for _, s in points), (min(pentes), max(pentes)),
+                    min(map(abs, pentes)),
                     all(x != 0 for _, s in points for x in (s.D1, s.etat.D2, s.dtheta)),
                     max(len(a.racines) for _, a in fermetures), perte_d_arrivee(conf))
 
@@ -697,8 +724,15 @@ def _capital_neutre() -> None:
 
 
 def _regles_eprouvees() -> None:
+    """Contre-épreuve A au centre, à chaque extrémité de la grille et sous les lectures F3 et F4."""
     for conf in CONFIGURATIONS:
         _exiger(critere_3(conf).residu, TOL, f"{conf.nom}, contre-épreuve A")
+        autres = variantes(conf)
+        autres += [("F3", replace(conf, b_constant=True))] if conf.forme == "Dette-3" else []
+        autres += [("F4", replace(conf, tendanciel=True))] if conf.alpha is not None else []
+        for libelle, autre in autres:
+            for f, s in points_eprouves(fermetures_du_critere_3(autre))[1]:
+                _exiger(residu_des_regles(f, s), TOL, f"{conf.nom}, {libelle}, contre-épreuve A")
 
 
 CONTROLES = (_statu_quo_retrouve, _options_neutralisees, _effort_nul, _capital_neutre, _regles_eprouvees)
@@ -850,7 +884,7 @@ def _critere_3() -> str:
         c = critere_3(conf)
         lignes.append((conf.nom, _verdict_3a(c), str(c.points), f"{c.residu:.1e}".replace(".", ",").replace("-", "−"),
                        _oui(c.rang_plein), _n(c.D1, 4), _n(c.D2, 4), f"{_n(c.dtheta[0], 4)} à {_n(c.dtheta[1], 4)}",
-                       str(c.racines), c.mention_b))
+                       _n(c.pente, 4), str(c.racines), c.mention_b))
         for libelle, variante in [("centre", conf), *variantes(conf)]:
             if conf.eps is not None:
                 pertes.append((conf.nom, libelle, *(_perte(variante, pi, levier.nom) for pi, levier in CAS)))
@@ -861,9 +895,10 @@ def _critere_3() -> str:
         "(a) : chaque règle évaluée une fois aux arrivées publiées, à la table puis avec chacune des huit vitesses et chacun "
         "des gains a_I, a_π, β et ψ_ξ × 0,5 et × 2 ; aucun n'est une entrée du résolveur, mais sous « Taux » λ_H borne le "
         "domaine ν λ_H < 1 : l'exigence demande aussi que chaque arrivée de [−3 ; +3] y reste avec λ_H × 0,5 et × 2. "
-        "(b) : D1′, D2 et dθ_G/dr̂* non nuls à chaque racine ; minimums et étendue sur les arrivées publiées.",
+        "(b) : D1′, D2 et dθ_G/dr̂* non nuls à chaque racine ; minimums, étendue et plus petite pente en valeur absolue "
+        "(sans seuil) sur les arrivées publiées.",
         _tableau(("configuration", "(a)", "arrivées éprouvées", "plus grand résidu", "(b)", "D1′ min", "D2 min",
-                  "dθ_G/dr̂*", "racines au plus", "mention (b)"), lignes),
+                  "dθ_G/dr̂*", "plus petite pente (valeur absolue)", "racines au plus", "mention (b)"), lignes),
         "(a), configurations avec « Taux » : premier effort où une arrivée est perdue avec λ_H × 2 (motif de refus de cette "
         "arrivée à la table, s'il y en a un). Le verdict se rend au centre.",
         _tableau(("configuration", "coefficient", *(f"{_pct(pi)}, {levier.nom}" for pi, levier in CAS)), pertes),
