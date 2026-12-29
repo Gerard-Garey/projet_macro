@@ -180,6 +180,11 @@ Un démenti est un résultat à expliquer, non une raison de changer un critère
 - **C26 (ii)** (`monnaie`) : la condition se juge sur le moteur, qui distribue le résultat des entreprises dans le pas (θ_H = 1), cas le plus sévère ; θ_H = 0,8 est sans objet.
 - **Critère 16 de la fiche 8** (`jeu`) : un « stimulant gratuit » est dit « **sous l'affichage** » et n'appelle aucune contrepartie si G_24(y) < 0,1 % **et** si, répété sur 120 tours, l'écart moyen de y et de C^vol reste sous 0,1 % ou s'accompagne du coût visible du critère 16. Le verdict à la lettre reste publié.
 
+**Trois lectures précisées après la mesure du lot A, avant le lot B** (`monnaie`, sur constats d'`audit`, 29/12/2026). Aucune ne change un verdict du lot A.
+- *Grille d'A2 et de B2.* Définition d'origine du critère S1 (J3) : grille G, 29 branches, puis 31 avec ζ × 0,5 et × 2. Les deux verdicts sont publiés ; celui des 31 branches est le verdict d'A2 et de B2 et compte dans le tri. Au lot A, les deux coïncident pour S0, E, EM et EM-R (P262).
+- *Centre instable ou illisible* (P701). Si le rayon au centre n'est pas < 1, A2 est manqué ; si la lecture y est refusée, A2 est non mesurable, sauf si une autre branche le fait manquer. Dans les deux cas, ce qui se lit sur un horizon en demi-vies (arrivée d'A1, A7, B6) est non mesurable ; ce qui se lit sur une fenêtre fixe (A3, A3 bis, A5, A6, B4, B5, B7) est mesuré et jugé. Un arrêt du moteur dans la fenêtre d'une exigence la fait manquer.
+- *Critère 16, cas sans lettre* (constat). G_24 > 0, G_60 < 0, sans coût visible, et clause de l'aller-retour répété non remplie : publié « non classé par la lettre », avec G_24, G_60 et l'écart de glissement. Aucune contrepartie n'est exigée ; le cas est signalé à #54.
+
 **Retiré : aucune décision de cette fiche n'en dépend**
 
 | Mesure | Motif | Où elle va |
@@ -207,6 +212,7 @@ Un démenti est un résultat à expliquer, non une raison de changer un critère
 2. Étape d : la finaliste est le couple qui tient toutes les exigences ; à défaut, celui qui en manque le moins, en simple mesure. À égalité : moins de décisions rouvertes, puis moins de coefficients nouveaux. Si la finaliste est le statu quo, l'étape d est sans objet.
 3. **R ne sert jamais à classer.** Le rang organise les mesures ; il ne vaut pas recommandation. *Précision de `macro`, écrite le 29/12/2026 avant tout résultat du lot A* : le verdict de B5, tenu ou manqué, compte dans le nombre d'exigences manquées, comme celui de toute autre exigence. La valeur de R ne départage jamais deux couples : ni à verdict égal sur B5, ni à l'étape c, où seules les exigences de la liste A classent les lectures.
 4. Une exigence portée par les deux listes (A2 et B2 pour le rayon, A7 et B6, A9 et B11) ne compte qu'une fois (P698, 29/12/2026, avant tout résultat du lot A).
+5. Une exigence non mesurable ne compte pas parmi les manquées, mais un couple qui en a une ne tient pas toutes les exigences. À nombre égal d'exigences manquées, le couple qui a le moins d'exigences non mesurables passe devant, avant le nombre de décisions rouvertes (P701, 29/12/2026, après le lot A, où le cas ne s'est pas produit, et avant le lot B).
 
 ## 3. Options
 
@@ -341,3 +347,4 @@ Non instruit.
 | 29/12/2026 | Avis avant essai ; amendements intégrés (§ 2.6) ; une seule fiche | `monnaie`, `jeu` ; `macro` ; session principale |
 | 29/12/2026 | Critères validés, liste fermée ; essai d'EM-R accepté ; B7 en exigence (P695 à P697) | mainteneur |
 | 29/12/2026 | Règle de tri complétée avant tout résultat (P698) ; texte du critère 16 amendé confirmé (P699) | `macro` ; mainteneur |
+| 29/12/2026 | Lot A mesuré, `audit` conforme avec réserves ; trois lectures précisées avant le lot B, dont le compte des cas instables (P701) | `coder`, `audit` ; `monnaie` ; mainteneur |
