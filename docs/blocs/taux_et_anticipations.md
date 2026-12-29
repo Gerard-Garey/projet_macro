@@ -205,7 +205,8 @@ Un démenti est un résultat à expliquer, non une raison de changer un critère
 **Tri, fixé d'avance**
 1. Étape c : V3 et V5 sont croisées avec la lecture classée première entre EM et EM-R, celle qui manque le moins d'exigences A ; à égalité, EM, qui rouvre une décision de moins.
 2. Étape d : la finaliste est le couple qui tient toutes les exigences ; à défaut, celui qui en manque le moins, en simple mesure. À égalité : moins de décisions rouvertes, puis moins de coefficients nouveaux. Si la finaliste est le statu quo, l'étape d est sans objet.
-3. **R ne sert jamais à classer.** Le rang organise les mesures ; il ne vaut pas recommandation.
+3. **R ne sert jamais à classer.** Le rang organise les mesures ; il ne vaut pas recommandation. *Précision de `macro`, écrite le 29/12/2026 avant tout résultat du lot A* : le verdict de B5, tenu ou manqué, compte dans le nombre d'exigences manquées, comme celui de toute autre exigence. La valeur de R ne départage jamais deux couples : ni à verdict égal sur B5, ni à l'étape c, où seules les exigences de la liste A classent les lectures.
+4. Une exigence portée par les deux listes (A2 et B2 pour le rayon, A7 et B6, A9 et B11) ne compte qu'une fois (P698, 29/12/2026, avant tout résultat du lot A).
 
 ## 3. Options
 
@@ -339,3 +340,4 @@ Non instruit.
 | 29/12/2026 | Ouverture (#263, #337 ; P692) ; § 1, § 2 et § 3.0 proposés | `macro` |
 | 29/12/2026 | Avis avant essai ; amendements intégrés (§ 2.6) ; une seule fiche | `monnaie`, `jeu` ; `macro` ; session principale |
 | 29/12/2026 | Critères validés, liste fermée ; essai d'EM-R accepté ; B7 en exigence (P695 à P697) | mainteneur |
+| 29/12/2026 | Règle de tri complétée avant tout résultat (P698) ; texte du critère 16 amendé confirmé (P699) | `macro` ; mainteneur |
