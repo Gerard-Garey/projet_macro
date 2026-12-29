@@ -1,52 +1,47 @@
-# Handoff — claude/fermeture-budgetaire (28 décembre 2026, cours de branche)
+# Handoff — claude/fermeture-budgetaire (29 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `2fc56fb` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `40fc113` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
 >
-> Batteries : unitaires sur `2fc56fb`, 3 454 passés, 2 sautés, 7 échecs attendus ; concordance et matrices sans écart ; invariants passés par `coder` pendant le lot 1, 1 111 passés, 3 sautés, 6 échecs attendus (`src/` et `tests/invariants/` inchangés sur la branche). CI de `2fc56fb` : les cinq travaux verts, empreintes comprises ; annotations lues, aucune autre que la dépréciation de Node.js 20 (#332). Fable : 0 sur 3.
+> Batteries : unitaires sur l'arbre de `40fc113`, 3 529 passés, 2 sautés, 7 échecs attendus ; concordance et matrices sans écart ; invariants sur `509993a`, 1 111 passés, 3 sautés, 6 échecs attendus (seule la documentation change ensuite). CI de `40fc113` : les cinq travaux verts, empreintes comprises ; annotations lues, aucune autre que la dépréciation de Node.js 20 (#332). Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-**Poser au mainteneur la question du § 3, puis écrire le lot 2** (rang 2c : stabilité et trajectoires). Sans sa réponse, aucun code.
+**La branche est terminée ; le mainteneur fusionne la PR #336** (commit de fusion). Ensuite :
 
-1. Question du § 3 sur l'ampleur du lot 2.
-2. `architect` : décision consignée (P686), rangs 2a et 2b notés faits dans la feuille de route, § 1.
-3. `coder`, puis `audit`, sur le brief du lot 2 (PR #336, premier commentaire), avec les trois mineurs du lot 1.
-4. Rang 2d : fiche, § 3 à § 7 ; puis décision du mainteneur (M-n), revue finale, handoff.
+1. Vérifier que #317 est fermée, et elle seule ; que `docs/handoff.md` est dans `main`.
+2. `architect` : point d'étape, ligne 21 rangée parmi les branches fusionnées, issues ouvertes recomptées.
+3. Cadrage de la version 2 avec le mainteneur (M40, M51), qui n'est plus bloqué. Ordre retenu : P689, feuille de route, § 2. Premier travail : **#337** (« Taux »), dont les critères sont à valider avant tout essai.
 
 ## 2. En cours, et pourquoi
 
-Le lot 1 est terminé et commité. Il mesure l'état d'arrivée de 16 configurations (`uv run python outils/fermeture_budgetaire.py`, environ 2 min). Verdicts : corps de la PR.
+Rien d'engagé. À savoir :
 
-- **Aucune configuration ne tient toutes les exigences.** La plus proche est Dette-2 : l'impôt suit la dette, la dette visée dépendant de la cible d'inflation. Elle tient six cas sur neuf du critère 1 (a), dont les trois à π\* = 2 %. Elle manque à π\* = 0 côté rigueur (dette brute négative vers E = −2,3 points de PIB, dépense et barème) et à π\* = 10 % pour une baisse d'impôt, de très peu (E = +2,987 pour 3 exigés).
-- **À φ_b = 0,10**, extrémité de la grille, Dette-2 tient toutes les exigences de l'étape 1, et Dette-2 + Taux aussi. C'est un fait à montrer au mainteneur, **pas** un motif pour déplacer le coefficient : le verdict se rend à 0,05, arrêté avant la mesure.
-- **À π\* = 2 %, Dette-2 ne supporte la rigueur qu'avec un taux directeur négatif** (dès E = −1,87 pour la dépense, −2,09 pour le barème) : ce résultat dépend de #223.
-- **« Capital »** ne change ni le taux ni la plage, mais donne un coût réel à la relance (critère 7). Son effet s'inverse si la dépense est indexée sur la tendance (point F4 de la fiche).
-- **« Taux »** manque le critère 3 (a) : à λ_H × 2, l'arrivée peut disparaître. Deux lectures existaient, avec des verdicts différents ; `macro` applique la lettre du critère (P262). Le mainteneur en a été informé en séance, sans réponse.
-- **Critères fermés (P683), coefficients définitifs** (fiche, § 3.0.2) : rien ne se déplace au vu des résultats.
-- **Écart de procédure, corrigé** : au premier passage, des mutants de `coder` réécrivaient l'outil dans le dépôt, dont deux avec un coefficient hors grille ; aucune valeur d'option n'en a été publiée. À rappeler dans le brief du lot 2 : mutants en mémoire seulement.
-- **Feuille de route en retard** : son § 1 montre encore les rangs 2a et 2b à faire.
+- **Dette-2 est décidée, non codée** (M53, #338). Le moteur exécute toujours la règle de M33 ; `src/` est inchangé.
+- **Les sondes marquées [S] dans la fiche ne sont pas dans le dépôt** : leurs scripts disparaissent avec le conteneur. `audit` en a recalculé la plupart. Une valeur [S] qui fonderait une décision est à verser d'abord dans `outils/` (P566), en premier la plage de rigueur sans taux négatif « en chemin » (fiche, § 9.1).
+- **Les cas 8 et 9 sur 9 « sans titres négatifs » ne sont pas des cas tenus** : ils dépendent de #148 (fiche, § 5.5).
+- **Avant le code de #338**, un point de forme revient à `architect` : où calculer b̄(π\*), dont la forme fermée est dans `src/nations/scenarios/stationnaire.py`, qu'un bloc n'importe pas (fiche, § 9.2).
+- **`CONTEXT.md`** ne définit ni « rappel de dette » ni « dette visée » : à faire au plus tard avec #338.
+- **Empreintes des deux nouveaux outils** : brutes, comparables sur une même machine seulement ; aucune règle de normalisation adoptée.
 
 ## 3. En attente du mainteneur
 
-- **Avant le lot 2** : le mener en entier, sachant qu'aucune solution ne passe toutes les épreuves ?
-  - (a) oui, les huit configurations, dont quatre sous deux formes de salaire (recommandé par `macro` : c'est la règle fixée avant la mesure, et le chemin de l'inflation pendant une partie n'est pas connu) ;
-  - (b) réduit au statu quo, à Dette-2 et à Dette-2 + Taux : moins de code, mais « Capital » serait jugé sans mesure ;
-  - (c) décider maintenant, sans rien savoir de la stabilité ni du chemin.
-- **Si « Capital » est retenue** à la fin : la décision devra citer M24, M25 et M28.
-- **Sources à lire** : Bohn (1998) et Rachel et Summers (2019). Les hôtes `typeset.io` et `www.brookings.edu` ne sont pas autorisés par le réseau de l'environnement ; NBER répond 403.
+- **Fusion de la PR #336.**
+- **Au cadrage de la version 2** (feuille de route, § 4, points ouverts du 29/12) : place de #318 avant ou après la première tranche du J4 ; ouverture du levier de cible pendant le J4 (M32 et P689) ; bornes provisoires de la hausse de taux saisie, à proposer par `monnaie` ; #263 avant ou avec #337.
+- **P689 amende M41, M44 et P398** pour le seul levier de taux : dit en séance après la réponse, sans retour du mainteneur.
+- **Critères de #337 et de #338** : à valider avant tout essai et avant tout code.
+- **Source à lire** : Rachel et Summers (2019) et Bohn (1998), inaccessibles depuis la session cloud (fiche, § 3.0).
 - **Hérités de la PR #334, sans réponse** : valeur 0,625 de la condition C52 (`c61fdf1`) ; lecture « P668, seule exception à P667 » ; suppression de la branche distante `claude/bold-maxwell-ptoa7q` (P663) ; liste de contournement du ruleset (#14) ; textes de Ball (#264).
 
-Décisions non consignées : aucune (P682 à P685 sont dans la feuille de route, § 4). Issues proposées non créées : aucune.
+Décisions non consignées : aucune (M53, P686 à P691 sont dans la feuille de route, § 4). Issues proposées non créées : aucune.
 
 ## 4. Renvois
 
-- **PR #336** : tableau du lot 1, escalades ; commentaires : brief du lot 2 et mineurs d'`audit`, bilan du journal des agents.
-- **Fiche** : `docs/blocs/fermeture_budgetaire.md` ; critères § 2, équations et règles arrêtées § 3.0 à 3.0.4, historique § 10.
-- **Commits** : critères `5d06f38`, validation `538212e`, étape 0 `80c08d2` et `e8de8d4` (avant toute mesure), lot 1 `6bdc2f6` et `06cb0e6`, constats `2fc56fb`.
-- **Décisions** : M40, P682 à P685.
+- **PR #336** : résultats des deux lots, escalades, contrôles ; commentaires : brief du lot 2, bilans du journal des agents.
+- **Fiche** : `docs/blocs/fermeture_budgetaire.md` ; comparaison § 4, avis § 5 à § 7, décision § 8, conséquences § 9.
+- **Commits du 29/12** : lot 2 `b3159f3` et `46bc6ae` ; fiche `1ae8b37` ; décisions `7d560e0` ; spécification `51ee0a0` ; README `509993a` ; retouches de la revue finale `40fc113`.
+- **Issues** : créées #337 et #338 ; commentées #89, #148, #223, #321 et #322.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` pour consigner la réponse et mettre la feuille de route à jour.
-- `coder`, puis `audit`, pour le lot 2 ; `macro-approfondi` contrôle la sortie avant qu'une valeur soit liée par un test.
-- Au rang 2d : `macro-approfondi`, puis `monnaie-approfondi` et `jeu-approfondi`.
+- `architect-approfondi` pour le point d'étape et le cadrage de la version 2.
+- `macro-approfondi` (pilote), `monnaie-approfondi` et `jeu-approfondi` pour #337.
