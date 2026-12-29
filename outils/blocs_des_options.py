@@ -8,6 +8,9 @@ lectures nommées. Partagé par `outils/fermeture_trajectoires.py` et par les te
 **Lectures de l'inflation** (#263 ; fiche `docs/blocs/taux_et_anticipations.md`, § 3.0.1) : `blocs_de_la_lecture` pose E, EM
 et EM-R sur des blocs déjà composés, options comprises. π^e est celle de l'ouverture ; l'État garde π* et son facteur Γ^e.
 
+**Voies du taux** (#337 ; même fiche, § 3.0.2) : `blocs_de_la_voie` pose V3 (H4) ou V5 (S3) avant la lecture de l'inflation :
+V3 lit ainsi celle des ménages.
+
 Une pièce absente (coefficient à None) laisse le bloc réel en place ; une pièce neutralisée (coefficient nul) passe par la
 sous-classe, ce qui permet d'en éprouver la fidélité.
 
@@ -28,7 +31,7 @@ from types import SimpleNamespace
 
 from nations.blocs.banque_centrale import resultat
 from nations.blocs.finances_publiques import FinancesPubliques, production_potentielle
-from nations.blocs.menages import Menages
+from nations.blocs.menages import Menages, budget_de_consommation
 from nations.blocs.production import Production
 from nations.blocs.travail import Travail
 from nations.moteur.conversions import TauxDeCroissance, TauxDeFlux, facteur_par_pas, par_pas
@@ -125,6 +128,38 @@ def blocs_de_l_option(socle, conf, cad, *, salaire_tendanciel: bool = False, det
         sous_classes.append(FinancesPubliquesDeLOption)
     remplacants = {classe.declaration.radical: classe() for classe in sous_classes}
     return tuple(remplacants.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
+
+
+def blocs_de_la_voie(blocs, eps: float | None, rho_bar_D: float, facteur_eta_r: float | None) -> tuple[object, ...]:
+    """`blocs`, dont ceux que la voie touche sont remplacés par une sous-classe de leur propre classe ; None : voie absente.
+    V3 : ϱ̄_D figée à l'état initial, ν_H constant dans V*. V5 : η_r de la table × `facteur_eta_r` ; les facteurs d'une branche
+    s'appliquent donc à la valeur relevée."""
+    par_radical = {b.declaration.radical: b for b in blocs}
+
+    class MenagesDeLaVoie(type(par_radical["menages"])):
+        __slots__ = ()
+
+        def phase_2(self, vue):  # H4 : le terme e^{−εx} Ṽ remplace Ṽ dans l'écart à V* ; H5 suit
+            o, ecrits = vue.ouverture, {}
+            super().phase_2(_Relais(vue, ecrire_pas=ecrits.__setitem__))
+            x = (1 + o.i_D) / (1 + o.pi_etoile) - 1 - rho_bar_D
+            ecrits["C_regle"] += par_pas(vue.parametres.menages.lambda_H) * math.expm1(-eps * x) * (max(0.0, o.D_H) + o.B_H)
+            ecrits["C_plan"] = budget_de_consommation(o.D_H, ecrits["C_regle"])
+            for nom, valeur in ecrits.items():
+                vue.ecrire_pas(nom, valeur)
+
+    class EntreprisesDeLaVoie(type(par_radical["investissement"])):
+        __slots__ = ()
+
+        def phase_2(self, vue):  # S3
+            p = vue.parametres
+            table = varier(p.investissement, eta_r=facteur_eta_r * p.investissement.eta_r)
+            super().phase_2(_Relais(vue, parametres=_Relais(p, investissement=table)))
+
+    sous_classes = ([MenagesDeLaVoie] if eps is not None else []) + (
+        [EntreprisesDeLaVoie] if facteur_eta_r is not None else [])
+    remplacants = {classe.declaration.radical: classe() for classe in sous_classes}
+    return tuple(remplacants.get(b.declaration.radical, b) for b in blocs)
 
 
 LECTURES = ("S0", "E", "EM", "EM-R")

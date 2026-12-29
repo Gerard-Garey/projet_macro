@@ -251,7 +251,7 @@ def a2(essai) -> list[Constat]:
         for branches in () if essai == TEMOIN else (G, G + zeta):
             nom, rayon, refus = ft.pire_branche(essai, pi, branches)
             lues = [ft.lire(essai, pi, f) for _, f in branches]
-            motif = next((f" ({x.motif})" for x in lues if isinstance(x, ft.LectureRefusee)), "")
+            motif = next((f" ({x.motif.replace('|', '∣')})" for x in lues if isinstance(x, ft.LectureRefusee)), "")
             instables = sum(lin.verdict_s1(x.rayon) != "< 1" for x in lues if not isinstance(x, ft.LectureRefusee))
             ajouter(f"pire des {len(branches)} branches ({nom}), demi-vie {ft._demi_vie(rayon)} tours, {instables} instables, "
                     f"{refus} refusées{motif}", rayon, pi, False if instables else None if refus else True)
