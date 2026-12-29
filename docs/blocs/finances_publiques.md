@@ -1574,6 +1574,8 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 
 ## 8. Décision du mainteneur
 
+> *Annotation du 29/12/2026 (#317 ; M53, révisant M33).* La règle budgétaire recevra un rappel de dette (Dette-2), en plus de la couverture : `fermeture_budgetaire.md`, § 8 et § 9. M33 décrit le moteur jusqu'au code (#338).
+
 - **Numéro** : M33 (reporté dans `docs/feuille-de-route.md`, § 4), prise par paire avec M32 (fiche 8, P14), citant M22, M25, M28, M29 et M31 pour les contrats qu'elle touche.
 - **Date** : 04/10/2026.
 - **Option retenue** : **C-HS** :

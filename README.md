@@ -150,6 +150,16 @@ uv run python outils/plage_des_leviers.py
 
 Code de sortie 0, ou 1 si un contrôle n'est pas tenu. Les tests sont dans `tests/unitaires/test_plage_des_leviers.py`.
 
+Fermeture après un choc budgétaire permanent : mesures des options de la fiche `docs/blocs/fermeture_budgetaire.md`, composées en mémoire, sans effet sur `src/` ; issue #317, hors des batteries : arrivées en forme fermée (étape 1, environ 1 min 40 s) ; stabilité et trajectoires (étapes 2 à 4, environ 7 min 30 s) ; mesures complémentaires hors critères, sans verdict (environ 11 min) :
+
+```bash
+uv run python outils/fermeture_budgetaire.py
+uv run python outils/fermeture_trajectoires.py
+uv run python outils/fermeture_complements.py
+```
+
+Aucun argument. Pour les deux derniers, la sortie ne porte ni date ni durée ; l'empreinte SHA-256 brute, sur la sortie d'erreur, n'est comparable que sur une même machine. Code de sortie 0, ou 1 sur un contrôle non tenu, sans rien publier. Les tests sont dans `tests/unitaires/test_fermeture_budgetaire.py`, `test_fermeture_trajectoires.py` et `test_fermeture_complements.py`.
+
 Relance d'un outil long et comparaison à ce que la spécification publie (issue #309) : code de sortie, et empreinte normalisée, lue dans la spécification, pour `mesures_longues`, `trajectoires_apres_choc` et `mesures_de_linearisation` ; l'empreinte brute de `forme_arithmetique_131`, comparable sur une même machine seulement, ne donne qu'une alerte ; `mesures_publiees_241_252` n'a pas d'empreinte publiée, son code de sortie seul est jugé, comme pour `sondes_publiees` :
 
 ```bash
