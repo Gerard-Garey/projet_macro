@@ -163,7 +163,7 @@ def test_verdict_a2_et_centre_sans_demi_vie(outil, pose):
     jugé ; sous S0, ou sans refus de la linéarisation pour cause, un contrôle non tenu reste un arrêt."""
     ft, EM, S0, bande = outil.ft, outil.EM, outil.S0, 0.9999995
     def lu(r):
-        return ft.LectureRefusee("posé", ()) if r is None else SimpleNamespace(rayon=r, lectures={
+        return ft.LectureRefusee("|posé|", ()) if r is None else SimpleNamespace(rayon=r, lectures={
             "h": SimpleNamespace(demi_vie=200.0 if r < 1 else None, periode=None, rayon=r)})
     pose(ft, branches_de_la_grille=lambda: ((("centre", ()), ("g", ("g",))), (("zeta", ("z",)),)))
     for cible, (centre, g, zeta, attendu) in product(ft.CIBLES, (
@@ -174,6 +174,8 @@ def test_verdict_a2_et_centre_sans_demi_vie(outil, pose):
         lus, seul = [c.tenu for c in outil.a2(EM)], MUET if centre is None else centre == 0.99
         assert (ft._tenu(lus), outil.tenu(outil.TEMOIN, "A2")) == (attendu, seul), (cible, centre, g, zeta)
     assert lus == [TENU] * 6 + [MUET, MUET, MANQUE]
+    pose(ft, lire=lambda essai, pi, f=(): lu(None if f else 0.99))  # motif d'un refus, sans séparateur de colonne
+    assert [c.grandeur.split("refusées")[-1] for c in outil.a2(EM)[:3]] == ["centre, demi-vie 200 tours, période —"] + [" (∣posé∣)"] * 2
     def leve(essai, pi, facteurs):
         raise ft.ControleNonTenu("posé") from (None if facteurs == ("autre",) else ft.modules().lin.LinearisationRefusee("motif"))
     pose(marche=lambda *_: _posee(outil), _lire=leve)
