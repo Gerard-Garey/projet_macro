@@ -2,39 +2,40 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 29/12/2026 (`architect`) : point d'étape après la fusion de la PR #336 (ligne 21, § 7), ouverture de la ligne 22 (§ 1), décisions P692 à P694, cadrage de la version 2 **proposé** (§ 2). `main` = `3c68108`, CI verte (exécution 52529480671) ; branche de travail `claude/taux-et-anticipations`, sa PR en brouillon à ouvrir par la session.
+**Dernière mise à jour** : 29/12/2026 (`architect`) : critères de la ligne 22 validés, décisions P695 à P697 ; plan ramené à une seule fiche, T3 (§ 1). `main` = `3c68108` ; branche de travail `claude/taux-et-anticipations`, tête `eea7166`, PR #339 en brouillon. Le même jour : point d'étape après la PR #336, P692 à P694, cadrage de la version 2 **proposé** (§ 2).
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; de la ligne 21 : `git show 3c68108:docs/feuille-de-route.md`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
-**Ligne 22, lecture de l'inflation et poids du taux directeur** : `claude/taux-et-anticipations`, créée le 29/12/2026 par la session depuis `main` = `3c68108` (P692). **Documentation et mesure** : `src/` et `tests/references/` ne changent pas ; `outils/` et `tests/` reçoivent deux programmes de mesure.
+**Ligne 22, lecture de l'inflation et poids du taux directeur** : `claude/taux-et-anticipations`, **PR #339** (brouillon), créée le 29/12/2026 depuis `main` = `3c68108` (P692). **Documentation et mesure** : `src/` et `tests/references/` ne changent pas ; `outils/` et `tests/` reçoivent les programmes de mesure.
 
-**But** : que le mainteneur décide quelle inflation lisent les ménages et les entreprises (#263), puis quelle pièce, ou aucune, donne au taux directeur un poids lisible (#337), avant la première tranche de la version 2.
+**But** : que le mainteneur décide quelle inflation lisent les ménages et les entreprises (#263), et quelle pièce, ou aucune, donne au taux directeur un poids lisible (#337), avant la première tranche de la version 2.
 
-**Périmètre** (P692) : **#263** et **#337**, à fermer par la PR si chacune est tranchée ; une pièce retenue reçoit alors son issue de code, comme #317 et #338. **Non décidé** : la place de ce code, cette branche ou la suivante (rang 6).
+**Périmètre** (P692) : **#263** et **#337**, à fermer par la PR si chacune est tranchée ; une pièce retenue reçoit alors son issue de code, comme #317 et #338. **Non décidé** : la place de ce code, cette branche ou la suivante (rang 5).
 
-**Ordre** (proposé par `architect`) : #263 d'abord. « Taux » lit la même inflation que les ménages : une fois #263 tranchée, #337 ne se mesure que sur la lecture retenue, au lieu de toutes. **Deux fiches**, car les décisions et les M rouvertes diffèrent :
-- T3, `docs/blocs/lecture_inflation.md` (#263) : M27 et M28, clause C26, condition C32 ; entreprises seules, puis ménages aussi (M42) ;
-- T4, `docs/blocs/poids_du_taux.md` (#337) : M27 (d), M34, condition C14 ; M28 pour la voie 5.
+**Une seule fiche, T3**, `docs/blocs/taux_et_anticipations.md` (choix technique de la session, 29/12/2026, P666). Le plan d'ouverture en prévoyait deux, #263 étant tranchée avant #337. `macro` et `monnaie` situent le risque de stabilité dans le croisement des deux questions (calcul à la main, fiche, § 1.2) : « Taux » lit la même inflation que les ménages. **Les deux décisions viennent donc ensemble, après les essais croisés.** Décisions qui seraient rouvertes, selon l'option : M27, M28, M30, M32 (P695), M34, condition C14 (fiche, § 3.0).
 
 | Rang | Tâche | Agent | Terminé quand |
 |---|---|---|---|
-| 0 | Point d'étape ; P692 à P694 ; PR en brouillon | `architect` ; session | feuille de route et registre commités, PR ouverte |
-| 1 | § 1 et § 2 des deux fiches : questions et critères, chiffres déjà connus déclarés ; bornes provisoires de la hausse de taux saisie (lues par le critère 3 de #337) ; seuil du rebond (critère 7) | `macro` pilote ; `monnaie` (bornes) ; `jeu` (seuil) ; **mainteneur** | les deux listes et les bornes validées **avant toute mesure** ; listes fermées |
-| 2 | § 3.0 : équations, coefficients, grilles, plan de mesure | `macro` ; `monnaie` | écrits avant le lot A ; ε fixé sans regarder R |
-| 3 | Lot A (#263) : `outils/lecture_inflation.py` et ses tests | `coder` → `audit` ; `macro` lit | statu quo retrouvé aux valeurs publiées, sinon arrêt ; mesures publiées avec leur commande |
-| 4 | Fiche T3, § 3 à § 7 ; décision sur #263 | trois experts ; **mainteneur** | décision M-n |
-| 5 | Lot B (#337), sur la lecture retenue : `outils/poids_du_taux.py` et ses tests | comme au rang 3 | comme au rang 3 ; la forme déjà mesurée n'est refaite que si la lecture change |
-| 6 | Fiche T4, § 3 à § 7 ; décision sur #337 ; place du code ; cadrage de la version 2 (§ 2) | trois experts ; `architect` ; **mainteneur** | décisions M-n consignées ; issues de code créées sur accord |
-| 7 | Spécification : phrases sur le levier de cible (P694), section proposée si une pièce est retenue ; revue finale ; handoff | `docwriter`, `macro` ; vérificateurs ; session | constats traités, handoff en dernier commit |
+| 0 | Point d'étape ; P692 à P694 ; PR en brouillon | `architect` ; session | **fait** (`b9237a3`, PR #339) |
+| 1 et 2 | Fiche, § 1 à § 3.0 : questions, critères, options, équations, coefficients, grilles, plan de mesure | `macro` pilote ; `monnaie`, `jeu` ; **mainteneur** | **fait** (`eea7166`) ; liste validée avant toute mesure des options, et fermée (P695 à P697) |
+| 3 | **Lot A**, étape a : S0, EM, EM-R, E et le témoin, soit cinq configurations ; valeurs de sonde [S] remesurées | `coder` → `audit` ; `macro` lit et applique le tri (§ 2.7) | statu quo retrouvé, sinon arrêt ; mesures publiées avec leur commande ; lecture classée première désignée |
+| 4 | **Lot B**, étapes b à d : V3 et V5 sous S0, puis sous cette lecture ; la finaliste avec Dette-2, soit cinq configurations | comme au rang 3 | tableau croisé complet ; borne de saisie du taux lue par la règle du § 2.5 |
+| 5 | Fiche, § 3.1 à § 7 ; **décisions sur #263 et sur #337** ; place du code ; cadrage de la version 2 (§ 2) | trois experts ; `architect` ; **mainteneur** | décisions M-n consignées ; issues de code créées sur accord |
+| 6 | Spécification : phrases sur le levier de cible (P694), section proposée si une option est retenue ; revue finale ; handoff | `docwriter`, `macro` ; vérificateurs ; session | constats traités, handoff en dernier commit |
 
-**Programmes** : ils réutilisent `outils/fermeture_trajectoires.py` (assemblage, contrôles, linéarisation, critère 8, coût), `outils/fermeture_complements.py` et `outils/ratio_de_sacrifice.py` (désinflation) ; les lectures nouvelles s'ajoutent à `outils/blocs_des_options.py`, les sorties des outils existants restant identiques. **Tailles au plus** : lot A, 400 lignes d'outil et 250 de tests ; lot B, 450 et 300, soit 1 400. Précédent : 1 800 lignes prévues à la ligne 21, 4 460 ajoutées.
+**Configurations** : dix, douze au plus (P697) ; les deux de réserve seulement dans les cas du § 3.0.4 de la fiche.
+
+**Tailles, en tout** : 850 lignes d'outil et 550 de tests (choix de la session). Répartition à confirmer par `coder` : lot A, 400 et 250 ; lot B, 450 et 300. Programmes réutilisés : fiche, § 3.0.4. Précédent : 1 800 lignes prévues à la ligne 21, 4 460 ajoutées.
 
 **Conditions d'arrêt**, retour au mainteneur :
-- un résultat du moteur ou une empreinte change ;
+- un résultat du moteur, une empreinte ou une sortie d'un outil existant change ;
 - le statu quo n'est pas retrouvé ;
-- un lot dépasse de 25 % sa taille, en prévision (`coder` l'estime avant d'écrire) ou en cours d'écriture.
+- le total d'outil ou de tests dépasse sa taille de 25 %, en prévision (`coder` l'estime avant d'écrire chaque lot) ou en cours d'écriture ;
+- une treizième configuration serait nécessaire.
+
+Si aucun couple ne tient toutes les exigences, le travail continue : aucun critère ne bouge, et le tableau complet va au mainteneur (fiche, § 2.7).
 
 ## 2. Branches suivantes
 
@@ -42,7 +43,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 22, en cours | **Lecture de l'inflation et poids du taux directeur**, `claude/taux-et-anticipations` (§ 1) | #263, #337 | « Taux » lit l'inflation que #263 choisit (P692) |
+| 22, en cours | **Lecture de l'inflation et poids du taux directeur**, `claude/taux-et-anticipations` (§ 1) | #263, #337 | « Taux » lit l'inflation que #263 choisit (P692) ; PR #339, une fiche, T3 ; critères validés (P697), lot A en cours |
 
 ### Ordre des travaux du J4
 
@@ -50,8 +51,8 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694) ; motifs : `docs/bloc
 
 | Rang | Travail | Conditions |
 |---|---|---|
-| 1 | Trancher « Taux » (#337), la coder si elle est retenue | critères validés avant l'essai ; #263 tranchée d'abord (ligne 22) |
-| 2 | **Première tranche, étroite** (M51, CV-5) : taux directeur, un scénario apparié, rapport en ligne de commande | #323 ; critère d'équilibre entre leviers écrit avant l'essai (M40, #56 ; P672) ; hausse saisie bornée, en niveau et en ampleur. Réglages **provisoires** : aucun verdict de ce critère ni calage n'en est tiré, scénarios rejoués après le rang 6 |
+| 1 | Trancher « Taux » (#337), la coder si elle est retenue | critères validés avant l'essai (P697) ; tranchée avec #263, après les essais croisés (ligne 22) |
+| 2 | **Première tranche, étroite** (M51, CV-5) : taux directeur, un scénario apparié, rapport en ligne de commande | #323 ; critère d'équilibre entre leviers écrit avant l'essai (M40, #56 ; P672) ; hausse saisie bornée, en niveau et en ampleur (règle : fiche T3, § 2.5). Réglages **provisoires** : aucun verdict de ce critère ni calage n'en est tiré, scénarios rejoués après le rang 6 |
 | 3 | #148 (titres négatifs) ; #223 et #248 (taux négatif) | — |
 | 4 | Coder Dette-2 (#338) | source de ζ relue (M34) ; #55 étant fermée, #338 porte seule cette condition |
 | entre 2 et 5 | Calibration restante (#318) | après la tranche, avant #322 (P693) ; visa |
@@ -62,7 +63,7 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694) ; motifs : `docs/bloc
 
 ### Cadrage de la version 2, simulateur (J4) : proposé, à valider par le mainteneur
 
-**Rien n'est décidé ici.** Proposition d'`architect` du 29/12/2026, demandée par M51 (CV-5) ; à valider au rang 6 de la ligne 22, une fois #263 instruite (M42).
+**Rien n'est décidé ici.** Proposition d'`architect` du 29/12/2026, demandée par M51 (CV-5) ; à valider au rang 5 de la ligne 22, une fois #263 instruite (M42).
 
 **Nombre de branches : neuf après la ligne 22, une dixième pour le levier de cible s'il s'ouvre, puis la revue de version 2.** Correctifs rapides hors compte ; toute branche de plus demande une décision du mainteneur. Repère : 30 fusions au J3 une fois les équations posées (CV-5).
 
@@ -110,7 +111,7 @@ Issues à rédiger plus tard : aucune au 29/12/2026. Créations antérieures : h
 | #37 | Aucun levier d'offre au socle | J4, au plus tard J7 | M26, M28 ; doit fournir le coût d'une relance, « gratuite » après la partie (M53, D6) ; « Capital » lui est laissée |
 | #46, #47, #48 | Okun ; prix administrés ; levier de répartition | J4 (#47 puis J7) | #46 avec #246 ; **#46 en tête du J4** (M43) ; #48 : levier envisagé sur la marge normale plutôt que sur la norme salariale (fiche « prix », § 9) |
 | #52, #53, #63, #70, #79 | Restitutions et scénarios O2, O3 | J4 | #70 et #79 complétées par `jeu` le 28/12/2026 (m-34, P679) ; #335 au plus tard avec elles |
-| #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #155 (P180) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avec #263 ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère d'équilibre entre leviers (M40), après #337 |
+| #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #155 (P180) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avec #263 ; critère 16 amendé (P697) ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère d'équilibre entre leviers (M40), après #337 |
 | #57 | Crises de crédit sous la règle F | J6 | inchangé |
 | #64 | S-ζ hors cible durable | J5 | ≠ #88 (point 4) |
 | #78, #89 | Coût de la dette ; stratégie dominante | J4 (#78 puis J6) | #89 dépend de #269 (partie J4 de #88, P564) ; #89 : combinaison de `jeu` ajoutée, baisse d'impôt et de dépense (P691) |
@@ -134,13 +135,13 @@ Issues à rédiger plus tard : aucune au 29/12/2026. Créations antérieures : h
 | #224 | Bloc 9 : priorité de caisse effective | avant J6 (P399) | `macro` pilote ; restitution par #82 ; ordre effectif écrit dans la spécification par #305 (M44) |
 | #227 | Identité cumulée jugée sur son incrément : valeur nette « par les flux » fausse à l'état initial | J4, « refus typés », option (i) (M46) | `macro` ; refus nommé à la construction par les scénarios |
 | #238 | Fiches : lignes qui disent « maquette » sans la nommer | hors plan : relecture intégrale avant le J4 (P452) | créée contre la recommandation d'`architect` |
-| #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` ; taux réel rapporté à la cible (M42) |
+| #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` ; taux réel rapporté à la cible (M42) ; rebond à annoncer au joueur (P696) |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | avec #263 ; mesures versées (M41) |
 | #246 | Coefficient d'Okun du modèle | J4, avec #46 | `macro` ; en tête du J4 (M43) |
-| #247 | ti → 0 quand l'inflation se désancre de π\* | J4, avec #143 ; instruction de `macro` avant | marque maintenue (P526) ; avec #263 |
+| #247 | ti → 0 quand l'inflation se désancre de π\* | J4, avec #143 ; instruction de `macro` avant | marque maintenue (P526) ; avec #263 : critère A8 de la fiche T3, qui décide de son sort (§ 2.7) |
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avec #223 (rang 3) | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | avant les scénarios du J4 (P498) | ADR 0017 |
-| #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **ligne 22, d'abord** (M42, P692) : entreprises seules, puis ménages aussi ; `macro` pilote, `monnaie`, `jeu` | avec #247, #245 et #54 ; une correction rouvrirait M27 et M28 ; #263 → #266 et #337 |
+| #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **ligne 22, avec #337** (M42, P692), fiche T3 ; `macro` pilote, `monnaie`, `jeu` | avec #247, #245 et #54 ; une correction rouvrirait M27, M28 et M30, et M32 si la règle de taux change aussi (P695) ; #263 → #266 |
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que le mainteneur joint les textes à une session, hors du dépôt | P532, P654 ; serveur de NBER inaccessible (HTTP 403 le 24/12/2026) ; réserve « citations non relues » maintenue ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne, après #263** (P550) | ↔ #80 |
 | #269 | J4 : scénario apparié après un choc budgétaire permanent (partie J4 de #88) | J4, scénarios appariés (P564) | avec #56 et #89 ; #89 dépend de #269 |
@@ -149,7 +150,7 @@ Issues à rédiger plus tard : aucune au 29/12/2026. Créations antérieures : h
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
-| #337 | Trancher « Taux » (richesse visée sensible au taux) | **ligne 22, après #263** (P692) ; rang 1 du J4 (P689) | `macro` pilote, `monnaie`, `jeu` ; critères à valider avant l'essai ; M27 (d), M34 et C14 si une pièce est retenue |
+| #337 | Trancher « Taux » (richesse visée sensible au taux) | **ligne 22, avec #263** (P692), fiche T3 ; rang 1 du J4 (P689) | `macro` pilote, `monnaie`, `jeu` ; critères validés (P696, P697) ; M27 (d), M34 et C14, ou M28, si une pièce est retenue |
 | #338 | Coder Dette-2 (rappel de dette dans l'impôt des ménages) | **rang 4 du J4** (M53, P689) | `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; forme de b̄(π\*) à fixer d'abord par `architect` |
 | #318 | Calibration restante : dix-sept paramètres sans source | **après la première tranche, avant #322** (P693, amendant M41) | change des résultats : visa ; → #272, #322 et λ_e |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
@@ -164,7 +165,8 @@ Issues à rédiger plus tard : aucune au 29/12/2026. Créations antérieures : h
 **Dépendances, mise à jour du 29/12/2026** (états précédents : `git show 3646650:docs/feuille-de-route.md` et `git show 60cd01d:docs/feuille-de-route.md`, § 3 ; historique, parties S et R) :
 - **levées** : #317 → cadrage de la version 2 (M53) ; #318 → première tranche du J4 (P693) ;
 - **ajoutées** (P689) : #337 → première tranche du J4 (#56) ; #148, #223 et source de ζ → #338 → #322 → λ_e → leviers budgétaires → levier de cible ; #337 → #322 ;
-- **ajoutées** (P692, P693) : #263 → #337, dans la ligne 22 (« Taux » lit la cible) ; première tranche → #318 → #322 (a_I est dans les deux) et λ_e ; bornes provisoires de la hausse saisie → critères de #337 ;
+- **ajoutées** (P692, P693) : #263 ↔ #337, décidées ensemble après les essais croisés de la ligne 22 (au lieu de #263 → #337) ; première tranche → #318 → #322 (a_I est dans les deux) et λ_e ; ligne 22, critère B3 → borne de la hausse saisie → première tranche ;
+- **retirée** : bornes provisoires de la hausse saisie → critères de #337 (la borne est un résultat, sa règle est fixée d'avance) ;
 - **transformées** : #322, #148 et #223 → leviers du J4 devient → leviers **budgétaires** et de cible, le taux directeur s'ouvrant avant ; #321, inchangée, porte sur les leviers budgétaires (M40) ;
 - **maintenues** : #263 → cadrage du J4 ; #323 → interface du J4 ; #318 → #272 ; #335 → restitutions du J4 (#70, #79, #81, #82), au plus tard en même temps ; #325 (taille du choc) et #80 → levier de cible (#54) ; accès aux textes de Ball → #264 ; #283 ↔ #120 ; #88 → #269 → #89 ; #88 (point 2) ↔ #223 ; #267 ↔ #56 ; #263 → #266 ; #266 ↔ #80 ; #263 ↔ #247, #245, #54 ; #264 → M37, M38 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
 
@@ -200,12 +202,12 @@ M1 à M38, arrêtées du 29/09/2026 au 11/12/2026 : **texte intégral, qui fait 
 | M24 | 02/10/2026 | Production et stocks : option C, bien unique (lecture (f) révisée par M25) | `docs/blocs/production.md` § 8 ; ADR 0007 |
 | M25 | 03/10/2026 | Travail et salaires : option C ; conversion géométrique (G) | `docs/blocs/travail.md` § 8 ; ADR 0008, I |
 | M26 | 03/10/2026 | Prix : option M, coût unitaire majoré ; P_t lecture (c) | `docs/blocs/prix.md` § 8 ; ADR 0008, II |
-| M27 | 03/10/2026 | Ménages : option C, cible de richesse | `docs/blocs/menages.md` § 8 |
+| M27 | 03/10/2026 | Ménages : option C, cible de richesse (clause C26 (ii) **amendée par P697**) | `docs/blocs/menages.md` § 8 |
 | M28 | 03/10/2026 | Investissement : option S-ζ, règle de financement F | `docs/blocs/investissement.md` § 8 ; motif précisé de façon prospective par P617 (21/12/2026) |
 | M29 | 03/10/2026 | Contrat des phases : écritures d'état en phase 9 | ADR 0009 |
 | M30 | 03/10/2026 | Cible π\*_t variable d'état ; facteur Γ^e | ADR 0010 |
 | M31 | 04/10/2026 | Banque commerciale : option C | `docs/blocs/banque.md` § 8 |
-| M32 | 04/10/2026 | Banque centrale et anticipations : option C ; C15 défaut connu (cible fixe au J4 **amendée par P694**) | `docs/blocs/banque_centrale.md` § 8 |
+| M32 | 04/10/2026 | Banque centrale et anticipations : option C ; C15 défaut connu (cible fixe au J4 **amendée par P694** ; critère 16 **par P697**) | `docs/blocs/banque_centrale.md` § 8 |
 | M33 | 04/10/2026 | État et dette : option C-HS ; A8 ; M^G\* = m × paiements bruts (règle sans cible de dette **révisée par M53**, code à venir) | `docs/blocs/finances_publiques.md` § 8 |
 | M34 | 17/11/2026 | Calibration du socle, table T1 ; #163 avant la démonstration J4 | `docs/blocs/calibration.md` § 7 ; PR #162 |
 | M35 | 30/11/2026 | Tolérances du noyau, \|r\| ≤ ε × (S + F), révisant M22 sur son point « tolérances » (F d'une contrepartie de règlement **amendée par M45**) | ADR 0017 ; ADR 0005, 0014 et 0016 annotés ; #195, #200 |
@@ -255,8 +257,15 @@ Source : outil de questions de la session, réponses rapportées par elle, cité
 - **P693** (#318), **amendant M41** (CV-2, « avant les premiers scénarios du J4 ») : place des dix-sept paramètres sans source ; réponse « **Après la première tranche (Recommandé)** » : « Après la tranche, mais avant #322 (réglages de la règle de taux). Les réglages de la tranche sont déjà déclarés provisoires et son scénario sera rejoué ; λ_e n'est recalé qu'une fois. Avis d'architect. Amende M41 sur ce point. » Écartée : avant la première tranche.
 - **P694** (#54), **amendant M32** (cible fixe « au socle et au J4 ») : ouverture du levier de cible pendant le J4 ; réponse « **En fin de J4, sous conditions (Recommandé)** » : « Ouvert en dernier, seulement si les conditions de M32 sont tenues (essai d'aller-retour de la cible, #54, et les deux critères de jeu). Sinon il est reporté sans bloquer le jalon. Avis de monnaie. Amende M32. » Écartée : pas pendant le J4. Les autres conditions portées par #54 (condition (c), adoptée le 14/11/2026 ; domaine monotone) ne sont pas citées par la réponse, ni levées par elle (P672).
 
+### Décisions P695 à P697 (critères de la ligne 22), 29/12/2026
+
+Source : outil de questions de la session, texte exact rapporté par elle. Deux **cas** et une **règle** (P697, contrat technique).
+- **P695** (#263), *cas* : question « Peut-on essayer aussi une banque centrale qui réagit autrement ? Aujourd'hui, quand le joueur vise une inflation plus basse, la banque centrale commence par BAISSER son taux d'un demi-point, ce qui relance l'économie. Changer seulement l'inflation à laquelle croient les ménages et les entreprises (#263) ne corrigerait sans doute pas ce premier geste. » ; réponse « **Oui, sans engagement (Recommandé)** » : « Un essai de plus. M32 (règle de la banque centrale) ne serait rouverte que si tu retiens cette option. Un essai témoin dira si un réglage plus fort de la règle actuelle suffirait. Coût prévu, calculé à la main : l'impôt bondirait d'environ 0,5 point de PIB le premier mois, contre 0,2 aujourd'hui. » Écartée : « Non, garder la règle actuelle ». Options EM-R et témoin de la fiche T3.
+- **P696** (#337), *cas* : question « Que demander quand le joueur annule une hausse de taux ? L'inflation peut alors rebondir. Une solution déjà mesurée pour renforcer le taux directeur (#337) rebondit de 83 % de l'effet obtenu si l'on annule d'un coup, et d'environ 30 % si l'on procède par étapes. Les experts sont en désaccord. » ; réponse « **Au plus la moitié par étapes (Recommandé)** » : « Exigence : rebond d'au plus la moitié de l'effet si l'on procède par étapes, et inférieur à l'effet si l'on annule d'un coup, avec un avertissement au joueur. Position de jeu et de macro. La solution déjà mesurée passerait. » Écartées : « Au plus la moitié dans les deux cas » ; « Seulement publier le rebond » (position de monnaie). Critère B7 de la fiche T3.
+- **P697** (#263, #337, #54), *règle*, **amendant le critère 16 de la fiche 8 (M32) et la clause C26 (ii) (M27)** : question « Valides-tu la liste des critères (docs/blocs/taux_et_anticipations.md, § 2) ? L'essentiel : changer la cible n'agit pas à contresens ; l'économie reste stable ; une hausse de taux fait baisser la consommation et pèse au moins la moitié d'une dépense équivalente ; aucun arrêt du moteur en usage normal ; une baisse d'inflation reste réglable. Le statu quo reste éligible, défauts déclarés. Certains seuils ont été écrits en connaissant déjà des résultats : la fiche dit lesquels. » ; réponse « **Valider la liste (Recommandé)** » : « Avec tes réponses aux deux autres questions. La liste est ensuite fermée : aucun seuil ne bouge après les mesures. Elle précise aussi deux règles anciennes : un gain trop petit pour être affiché, sauf coût visible, ne compte plus comme une relance gratuite (critère 16) ; la stabilité se juge sur le moteur tel qu'il est (C26). Dix configurations mesurées, douze au plus. » Écartée : « Je veux la relire d'abord ». Texte validé, qui fait foi : la fiche à `eea7166` ; les deux amendements y sont au § 2.6.
+
 **Points ouverts au 29/12/2026**, à trancher par le mainteneur sauf mention :
-- **ligne 22** : critères des deux fiches et bornes provisoires de la hausse de taux saisie, en niveau et en ampleur (proposées par `monnaie`), au rang 1 ; place du code, au rang 6 (P692) ;
+- **ligne 22**, au rang 5, après les essais croisés : lecture de l'inflation (#263) ; poids du taux (#337) ; place du code (P692) ;
 - **cadrage de la version 2** (§ 2), proposé : nombre de branches, tri des critères, point à mi-budget ;
 - **calendrier, au cadrage** : quatre clauses que ni P689 ni P693 ne citent : #155, durée d'une partie, « avant le J4 » (P180) ; #251 « avant les scénarios du J4 » (P498) ; #164, même échéance (M41, CV-18) ; #46, fiche « en tête du J4 » (M43). Avis d'`architect` : #155 avant la première tranche, dont elle fixe la fenêtre ; les trois autres après elle, #164 avec #318 ;
 - **à confirmer** : dans `c61fdf1`, valeur jointe après la réponse P680, rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; et lecture du registre, « P668, seule exception à P667 » (handoff `96dace6`, § 3) ;
@@ -300,7 +309,7 @@ Compteur Fable à la fusion : lignes 19 (hors relecture de fond, P658), 20 et 21
 
 ## 9. Versions
 
-Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Aucune version n'est en cours** : la version 1 est close ; le cadrage de la version 2 est **proposé** au § 2, à valider par le mainteneur au rang 6 de la ligne 22. Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
+Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Aucune version n'est en cours** : la version 1 est close ; le cadrage de la version 2 est **proposé** au § 2, à valider par le mainteneur au rang 5 de la ligne 22. Suite indicative, à confirmer à chaque clôture : version 2, simulateur (J4) ; puis une version par jalon. Un jalon qui termine une version est prononcé à la clôture de sa revue de version, qui tient lieu de sa revue de fond.
 
 | Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
 |---|---|---|---|---|

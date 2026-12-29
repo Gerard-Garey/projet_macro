@@ -1258,7 +1258,7 @@ Deux précisions conditionnent mon accord :
 - **(b) avec la loi de π^e de la fiche 8** : candidate à une réouverture, pas au socle. Avantages : exacte hors C2 si C1 tient ; un changement de cible n'entre que par la crédibilité. Risque : une loi qui suit le glissement avec un fort poids d'impact réintroduit la boucle du § 3.C-10, point 3. Une loi à gain faible devrait atténuer l'oscillation de 17 à 19 tours, au prix d'un retard (hypothèse, non vérifiée).
 - **C26 (fiche 8) — clause de réouverture de la Q10 vers (b)**, écrite avant l'essai. Trois conditions :
   - (i) C1 tient ;
-  - (ii) la boucle conjointe complète (SN, C, M, ménages avec π^lu = π_s = π^e, règle de taux, loi de π^e) a un rayon < 1, régimes H et B, θ_H = 0,8 et 1, à la calibration et sur la grille ×0,5 / ×2, gain de la loi de π^e compris ;
+  - (ii) la boucle conjointe complète (SN, C, M, ménages avec π^lu = π_s = π^e, règle de taux, loi de π^e) a un rayon < 1, régimes H et B, θ_H = 0,8 et 1, à la calibration et sur la grille ×0,5 / ×2, gain de la loi de π^e compris ; *amendée le 29/12/2026 (P697) : jugée sur le moteur tel qu'il est, qui distribue le résultat des entreprises dans le pas (θ_H = 1) ; θ_H = 0,8 est sans objet (`taux_et_anticipations.md`, § 2.6)* ;
   - (iii) contrôle de séparation : la même boucle avec π^lu = π\*, pour attribuer une instabilité aux ménages ou aux salaires.
   Si une condition échoue, (c) reste. Une réouverture est une décision citant M27.
 - **C16 mise à jour** : sous (c), l'élasticité du plan au glissement est nulle à l'impact ; l'effet d'encaisses réelles passe par le revenu nominal, qui croît plus vite que V (0,9637 contre 0,9859 à prix figés, § 3.C-10, point 6.1). L'élasticité transmise devient celle du plan à π\*.

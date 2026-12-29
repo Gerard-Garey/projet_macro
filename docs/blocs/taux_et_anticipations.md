@@ -3,7 +3,7 @@ bloc: Lecture de l'inflation et poids du taux directeur (fiche transverse T3 : b
 module: aucun module nouveau ; selon la décision, src/nations/blocs/menages.py, investissement.py, banque_centrale.py et src/nations/moteur/ouverture.py
 expert pilote: macro
 experts consultés: monnaie (règle de taux, anticipations, bornes de la hausse saisie) ; jeu
-statut: en instruction ; critères du § 2 proposés, non validés ; aucune option mesurée
+statut: en instruction ; critères du § 2 validés par le mainteneur le 29/12/2026 (P695 à P697), liste fermée ; aucune option mesurée
 décision: —
 issue: #263 (question A) ; #337 (question B)
 ---
@@ -76,7 +76,7 @@ La production, les prix et la banque commerciale ne lisent ni π\* ni π^e. Le f
 
 ## 2. Critères d'évaluation, écrits avant l'instruction
 
-**Statut** : proposés par `macro`, amendés sur les avis de `monnaie` et de `jeu`, **non validés**. Une fois validée par le mainteneur, la liste est fermée (P262).
+**Statut** : proposés par `macro`, amendés sur les avis de `monnaie` et de `jeu`, **validés par le mainteneur le 29/12/2026, avant toute mesure des options** (P697). La liste est fermée (P262).
 
 **Conventions communes**
 - Table T1, règle M33 (Dette-2 à l'étape d seulement), n_a = 12, λ_e = 2,5, a_π = 0,5, a_I = 0,25, graine et état initial du socle.
@@ -113,7 +113,7 @@ Les numéros suivent ceux de #337. B8, B9 et B12 sont retirés (§ 2.6).
 | **B4** | **Bon signe sur la consommation** (`jeu`, `macro`). ΣC^vol/ΣC^vol_contrôle − 1, tours 1 à 12, +1 point, branche (A) du critère 15 | strictement négatif ; mention « visible » à partir de 0,1 % ; publiés : tours 1 à 36, et (B) au tour 120 | **exigence** | **manqué** : +0,065 % [S] |
 | **B5** | **Poids du taux** (CV-20 ; T2, critère 8). R = \|A\|/\|B\| sur le glissement, tours 1 à 36 ; lu si A6 est tenu | 1/2 ≤ R ≤ 2. Publiés : A ; P3 ; plus petit écart de taux visible, 0,1/\|A\|, par proportionnalité | **exigence** | **manqué** : 0,18 (T2, § 4) ; un quart de point ne se voit pas : 0,071 point [S] |
 | **B6** | **La baisse d'inflation reste réglable** (`monnaie`) | Sans Dette-2 : texte d'A7. Avec Dette-2 : SR_Y^Ball publié, sans verdict (P688) | **exigence**, puis mesure | tenu : 2,87 ; avec Dette-2, 3,08 (T2, § 5.7) |
-| **B7** | **Le retrait d'une hausse ne défait pas son effet** (`jeu`) : texte au § 2.3 | (a) rapport < 1 ; (b) rapport ≤ 1/2 | **exigence** (a), (b) ; mesure (c). `monnaie` demande une mesure : le mainteneur tranche | tenu : 0,31 et 0,16 ; −1 point : 0,22 [S] |
+| **B7** | **Le retrait d'une hausse ne défait pas son effet** (`jeu`) : texte au § 2.3 | (a) rapport < 1 ; (b) rapport ≤ 1/2 | **exigence** (a), (b) ; mesure (c) (P696) | tenu : 0,31 et 0,16 ; −1 point : 0,22 [S] |
 | **B10** | **Source** (`macro`, P208) | Pour chaque coefficient, source lue et objet qu'elle mesure, ou « choix de conception, source non trouvée » ; dire quel effet, court ou durable, n'est pas représenté | exigence de texte | — |
 | **B11** | **Comptes et coût** | texte d'A9 | **exigence** | tenu |
 | **B13** | **Pas de relance gratuite par le taux** (`jeu`). Taux à −1 point aux tours 1 à 12, puis tenu 120 tours ; grandeurs, seuils et mentions du critère 7 de T2 | mention publiée ; « gratuit » : réserve écrite dans la décision | mesure | aucun gain de y : −0,017 et +0,034 %, seuil 0,2 % [S] |
@@ -128,7 +128,7 @@ Les numéros suivent ceux de #337. B8, B9 et B12 sont retirés (§ 2.6).
 
 **Motif des seuils** (`jeu`). À 1, le plus grand mouvement contredit ce que le levier annonce. 1/2 était déjà le repère de M32 et la borne basse de R. 0,1 point est le cran d'affichage.
 
-**Deux positions**
+**Deux positions, tranchées par le mainteneur le 29/12/2026 : exigence (P696)**
 
 | | Position | Argument |
 |---|---|---|
@@ -176,7 +176,7 @@ Un démenti est un résultat à expliquer, non une raison de changer un critère
 
 ### 2.6 Amendements adoptés, et ce qui est retiré
 
-**Deux textes antérieurs amendés avant l'essai, à valider avec la liste**
+**Deux textes antérieurs amendés avant l'essai, validés avec la liste (P697)**
 - **C26 (ii)** (`monnaie`) : la condition se juge sur le moteur, qui distribue le résultat des entreprises dans le pas (θ_H = 1), cas le plus sévère ; θ_H = 0,8 est sans objet.
 - **Critère 16 de la fiche 8** (`jeu`) : un « stimulant gratuit » est dit « **sous l'affichage** » et n'appelle aucune contrepartie si G_24(y) < 0,1 % **et** si, répété sur 120 tours, l'écart moyen de y et de C^vol reste sous 0,1 % ou s'accompagne du coût visible du critère 16. Le verdict à la lettre reste publié.
 
@@ -220,7 +220,7 @@ Notation : π^lu est l'inflation lue. π^{lu,pas} = (1 + π^lu)^{1/n_a} − 1 ; 
 | **S0**, statu quo déclaré | aucune | aucune |
 | **E**, entreprises seules | S1 : ϱ_L = (1 + i_L)/(1 + π^e) − 1 ; S4 : I^plan = P_{t−1}(1 + π^{e,pas}) I^{vol,plan} ; F2 : D\*_F = ν_F n_a P_{t−1}(1 + π^{e,pas})² v^e ; F4 : T^e_F = Γ^lu(π^e) T_{F,t−1} | M28 (b), M30 ; contredit C32 |
 | **EM**, entreprises et ménages | E, plus H2 : YD^e = Γ^lu(π^e) YD_{t−1} ; H3 : V\* = ν_H n_a (YD^e − π^{e,pas} Ṽ) ; H4 : C^règle = YD^e − γ^lu(π^e) Ṽ − (λ_H/n_a)(V\* − Ṽ) | M27 (a), M28 (b), M30 |
-| **EM-R**, si le mainteneur accepte de l'essayer | EM, plus BC1 : 1 + i = (1 + r̂\*)(1 + π^e_t) + a_π(π_{t−1} − π\*_t) ; BC2 inchangée | *idem*, plus M32 |
+| **EM-R**, essai accepté sans engagement (P695) | EM, plus BC1 : 1 + i = (1 + r̂\*)(1 + π^e_t) + a_π(π_{t−1} − π\*_t) ; BC2 inchangée | *idem*, plus M32 |
 | **Témoin**, non éligible | EM avec a_π = 1,45 | aucune : il dit si le réglage (#322) corrige A3 aussi bien que la forme |
 
 - **L'État reste sur π\*** : E1, E3, E6, E12 et le taux de référence de E4 sont des règles budgétaires (M33, C45). Il faut donc un second facteur Γ, privé.
@@ -280,7 +280,6 @@ Notation : ϱ_D = (1 + i_D)/(1 + π^lu) − 1, avec la lecture des ménages ; x 
 | **d** | finaliste avec Dette-2 | A2, A5, A6, B2, B5, B6 ; E = ±3 sur 720 pas, sans divergence (mesure). A4 et A8 sont lus sur la même finaliste, sans Dette-2, s'ils ne l'ont pas été | 1 |
 | **réserve** | V4 ; E complète ; seconde lecture ou seconde finaliste à égalité | selon le cas | 2 au plus |
 
-- Si le mainteneur refuse EM-R, le plan compte neuf configurations et EM est la lecture de l'étape c.
 - Les essais à E = ±3 attendent l'étape d : sans Dette-2, ces efforts n'ont pas d'arrivée admise (T2, § 3.C et § 3.G).
 - **Non mesuré** : « Taux » sous E ; deux voies ensemble ; « Capital », Dette-1, Dette-3 ; variantes de BC3.
 - **Arrêt** : statu quo non retrouvé ; résultat du moteur ou empreinte modifiés.
@@ -339,4 +338,4 @@ Non instruit.
 |---|---|---|
 | 29/12/2026 | Ouverture (#263, #337 ; P692) ; § 1, § 2 et § 3.0 proposés | `macro` |
 | 29/12/2026 | Avis avant essai ; amendements intégrés (§ 2.6) ; une seule fiche | `monnaie`, `jeu` ; `macro` ; session principale |
-| — | Critères à valider, avant toute mesure des options | mainteneur |
+| 29/12/2026 | Critères validés, liste fermée ; essai d'EM-R accepté ; B7 en exigence (P695 à P697) | mainteneur |
