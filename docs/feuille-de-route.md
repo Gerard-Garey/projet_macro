@@ -263,7 +263,6 @@ Source : outil de questions de la session, réponses rapportées par elle, cité
 - **à trancher par le mainteneur, au cadrage du J4** : le levier de cible s'ouvre-t-il pendant le J4 ? M32 garde la cible comme paramètre « au socle et au J4 » et n'ouvre le levier qu'après #54 et deux critères de `jeu` ; P689 le place au dernier rang des travaux du J4, sans citer M32. D'ici là, la spécification suit M32. Avis de `monnaie` : l'ouvrir en fin de J4 si les conditions de M32 sont tenues, par une décision qui cite M32 ;
 - **à trancher par le mainteneur, au plus tard au cadrage du J4** : #318 (calibration restante) passe-t-elle avant la première tranche ? M41 (CV-2) la veut avant les premiers scénarios du J4, et la tranche en contient un ; P689 ne la cite pas. Avis d'`architect` : après la tranche, dont les réglages sont provisoires, mais avant #322, pour ne recaler λ_e qu'une fois ;
 - bornes provisoires de la hausse de taux saisie, niveau et ampleur : aucune valeur décidée ; à proposer par `monnaie` avant la première tranche ;
-- textes à reprendre par `docwriter` : phrases de la spécification qui annoncent #317 à venir, ou #322 et #148 avant tous les leviers.
 
 **Points ouverts au 28/12/2026** :
 - **à confirmer par le mainteneur** : dans `c61fdf1`, la session a joint une valeur de même nature trouvée après la réponse P680, le rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; fusionnée avec la PR #334, toujours à confirmer ;

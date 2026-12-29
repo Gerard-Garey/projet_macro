@@ -3,7 +3,7 @@ bloc: Fermeture après un choc budgétaire permanent (fiche transverse T2 : bloc
 module: aucun module nouveau ; selon la décision, src/nations/blocs/finances_publiques.py, menages.py, investissement.py, production.py
 expert pilote: macro
 experts consultés: monnaie (taux réel neutre, règle de taux, placement de la dette) ; jeu
-statut: décidée (M53, 29/12/2026 ; critères du § 2 validés par le mainteneur le 28/12/2026, P683, liste fermée) ; ni spécifiée, ni codée
+statut: décidée (M53, 29/12/2026 ; critères du § 2 validés par le mainteneur le 28/12/2026, P683, liste fermée) ; décrite en section proposée, non codée (#338)
 décision: M53 (29/12/2026), par dérogation à la règle de verdict du § 2 ; suites P688, P689
 issue: #317
 ---
@@ -756,7 +756,7 @@ La source de φ_b mesure la réaction **totale** du solde primaire. Dette-2 y aj
   | tour 364 (celui du statu quo) | 2,87 | 3,03 | +5 % |
   | tour 96 (celui de Dette-2) | 2,49 | 3,08 | +24 % |
 
-  La part exacte due à la fenêtre **n'est donc pas établie** : elle dépend de la fenêtre prise pour référence. Au tour 364, Dette-2 ne perd d'ailleurs pas plus de production que le statu quo (3,11 contre 3,19) ; son ratio monte parce que l'inflation tendancielle y a moins baissé (1,03 point contre 1,11). La borne de M37 porte sur le ratio : elle reste « non tenue ».
+  La part exacte due à la fenêtre **n'est donc pas établie** : elle dépend de la fenêtre prise pour référence. Au tour 364, Dette-2 ne perd d'ailleurs pas plus de production que le statu quo (numérateur du ratio : 3,11 contre 3,19) ; son ratio monte parce que l'inflation tendancielle y a moins baissé (1,03 point contre 1,11). La borne de M37 porte sur le ratio : elle reste « non tenue ».
 - La marche de b̄ explique le dépassement de Dette-2 seule. Elle n'explique pas celui de Dette-2 + Taux, qui demeure à b̄ constante.
 - « Taux » seul reste sous la borne : avant Dette-2, aucun calage n'est défait.
 
