@@ -3,7 +3,7 @@
 Aucune valeur mesurée d'une option n'est figée ici : seules le sont celles du statu quo, déjà publiées par
 `outils/plage_des_leviers.py` et par la fiche. La contre-épreuve A (chaque règle évaluée une fois) est un contrôle de
 l'outil, éprouvé ici sur des versions fautives ; la contre-épreuve B déroule un pas du moteur avec les équations au pas
-de la fiche `docs/blocs/fermeture_budgetaire.md` (§ 3.0.1), portées par des sous-classes de blocs propres à ce test.
+de la fiche `docs/blocs/fermeture_budgetaire.md` (§ 3.0.1), portées par `outils/blocs_des_options.py`.
 """
 
 import importlib.util
@@ -16,9 +16,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from nations.blocs.finances_publiques import FinancesPubliques, production_potentielle
-from nations.blocs.menages import Menages
-from nations.blocs.production import Production
 from nations.etat import schema
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -435,7 +432,7 @@ def test_affichage_du_critere_2(outil):
 def test_rang_et_verdict_3a(outil):
     """3 (a) demande les résidus et aucune arrivée perdue ; 3 (b), le rang seul : une pente négative est une mention."""
     def constats(**champs):
-        return outil.Critere3(**({"residu": 0.0, "points": 1, "D1": 1.0, "D2": 1.0, "dtheta": (0.1, 0.8),
+        return outil.Critere3(**({"residu": 0.0, "points": 1, "D1": 1.0, "D2": 1.0, "dtheta": (0.1, 0.8), "pente": 0.1,
                                   "rang_plein": True, "racines": 1, "perte": False} | champs))
     assert constats().tenu_a and not constats(residu=2e-12).tenu_a and not constats(perte=True).tenu_a
     assert "λ_H × 2 : arrivée perdue" in outil._verdict_3a(constats(perte=True))
@@ -573,14 +570,76 @@ def test_un_outil_fautif_ne_publie_rien(fautif, saboter, controle, nom, message)
         getattr(fautif, controle)()
 
 
+def _fermeture(outil, conf, pi, levier, E):
+    cad = outil.cadre(conf, pi, pi)
+    return outil.Fermeture(conf, cad, *outil.pdl.parametres(cad.ref, levier, outil.valeur_du_levier(pi, levier, E)))
+
+
 def test_contre_epreuve_A_voit_le_signe_du_rappel(outil):
     """Un rappel de signe contraire, ou un ν resté à ν_H, est vu par les règles relues sur l'ouverture."""
-    conf = configuration(outil, "Dette-1 + Taux")
-    cad, s = outil.cadre(conf, 0.02, 0.02), outil.a_l_effort(conf, 0.02, "theta_G", 1.0).solution
-    tau_H = cad.ref.par.tau_H
-    assert outil.residu_des_regles(conf, cad, tau_H, s) <= outil.TOL
-    assert outil.residu_des_regles(conf, cad, tau_H, replace(s, T_rap=-s.T_rap)) > 1e-6
-    assert outil.residu_des_regles(conf, cad, tau_H, replace(s, par=replace(s.par, nu_H=cad.ref.par.nu_H))) > 1e-6
+    f = _fermeture(outil, configuration(outil, "Dette-1 + Taux"), 0.02, "theta_G", 1.0)
+    s = f.arrivee().solution
+    assert outil.residu_des_regles(f, s) <= outil.TOL
+    assert outil.residu_des_regles(f, replace(s, T_rap=-s.T_rap)) > 1e-6
+    assert outil.residu_des_regles(f, replace(s, etat=s.etat._replace(ti=1.01 * s.etat.ti))) > 1e-6  # règle du socle
+    assert outil.residu_des_regles(f, replace(s, par=replace(s.par, nu_H=f.par.nu_H))) > 1e-6
+
+
+@pytest.mark.parametrize(("nom", "levier"), [("Capital", "theta_G"), ("Dette-3 + Capital", "theta_Tr")])
+def test_contre_epreuve_A_sous_F4(outil, nom, levier):
+    """F4 : dépense, transferts et dette visée relus sur le potentiel tendanciel ; la même arrivée relue sur le potentiel
+    effectif, ou l'inverse, est vue."""
+    vus = 0
+    for tendanciel in (False, True):
+        conf = replace(configuration(outil, nom), tendanciel=tendanciel)
+        for E in (0.25, 0.5):
+            f = _fermeture(outil, conf, 0.02, levier, E)
+            autre = _fermeture(outil, replace(conf, tendanciel=not tendanciel), 0.02, levier, E)
+            for r in f.arrivee().racines:
+                s = f.solution(r)
+                if outil.resolveur.relever_conditions(s.etat):
+                    continue  # état refusé : les règles y sont écrêtées, ce n'est pas une arrivée
+                assert outil.residu_des_regles(f, s) <= outil.TOL
+                assert outil.residu_des_regles(autre, s) > 1e-6
+                vus += 1
+    assert vus >= 2
+
+
+@pytest.mark.parametrize(("nom", "eprouvee"), [
+    ("Dette-2", {"phi_b": 0.025}), ("Dette-2", {"phi_b": 0.10}), ("Dette-3", {"b_constant": True}),
+    ("Capital", {"tendanciel": True})])
+def test_contre_epreuve_A_couvre_la_grille_F3_et_F4(fautif, nom, eprouvee):
+    """Une faute propre à une extrémité de la grille, à F3 ou à F4 arrête l'outil ; le centre seul ne la verrait pas."""
+    conf, origine = configuration(fautif, nom), fautif.residu_des_regles
+    visee = replace(conf, **eprouvee)
+    fautif.CONFIGURATIONS = (conf,)
+    fautif.residu_des_regles = lambda f, s: 1.0 if f.conf == visee else origine(f, s)
+    assert fautif.critere_3(conf).residu <= fautif.TOL
+    with pytest.raises(fautif.ControleNonTenu, match="contre-épreuve A"):
+        fautif._regles_eprouvees()
+
+
+def test_borne_basse_du_domaine(fautif):
+    """En θ_G = 0, le signe de la dépense n'est que du bruit : le motif de borne est le domaine du levier, jamais une
+    condition du résolveur ; une valeur refusée juste au-dessus de la borne reste refusée."""
+    levier, juges = fautif.pdl.LEVIERS[1], []
+
+    def arrivee(conf, pi, nom, x):
+        juges.append(x)
+        return SimpleNamespace(motifs=("condition theta_G du résolveur",) if x < seuil else (), solution=None)
+    fautif.arrivee = arrivee
+    for seuil, motif in ((1e-13, fautif.pdl.MOTIF_DOMAINE), (0.005, "condition theta_G du résolveur")):
+        (basse, _), = fautif.intervalles(fautif.STATU_QUO, 0.02, levier, False)
+        assert basse.motif == motif and abs(basse.valeur - (0.0 if seuil < 1e-10 else seuil)) <= 1e-9
+    assert min(juges) > 0
+
+
+def test_plus_petite_pente(outil):
+    """Plus petite |dθ_G/dr̂*| publiée, sans entrer dans le verdict de rang."""
+    seule, double = (outil.critere_3(configuration(outil, nom)) for nom in ("Statu quo", "Dette-3"))
+    assert 0 < seule.pente == seule.dtheta[0]  # pentes toutes positives : la plus petite est la borne basse
+    assert double.dtheta[0] < 0 < double.dtheta[1]  # deux racines : les bornes ne disent pas la plus petite
+    assert 0 < double.pente < min(map(abs, double.dtheta)) and double.rang_plein
 
 
 def test_residu_de_fermeture_refuse(outil):
@@ -636,64 +695,11 @@ def test_sortie_stable(fautif):
 # --- Contre-épreuve B : un pas du moteur ----------------------------------------------
 
 
-class _Relais:
-    """Vue d'un bloc dont quelques membres sont remplacés ; le reste est celui de la vue du moteur."""
-
-    def __init__(self, vue, **remplaces):
-        self._vue = vue
-        self.__dict__.update(remplaces)
-
-    def __getattr__(self, nom):
-        return getattr(self._vue, nom)
-
-
-def _blocs_de_l_option(socle, conf, cad):
-    """Les huit blocs du socle, dont trois sous-classes portant les équations au pas du § 3.0.1. b̄ et ϱ̄_D, données de
-    l'état initial, sont passés à la construction : le schéma d'état du moteur ne les déclare pas."""
-    alpha, phi_b, eps = conf.alpha or 0.0, conf.phi_b or 0.0, conf.eps or 0.0
-
-    def ouverture_effective(vue):
-        """Ouverture où pr^eff = pr x^α remplace pr ; x, capital par travailleur potentiel, rapporté à la référence."""
-        o, p = vue.ouverture, vue.parametres
-        x = o.K_vol * p.investissement.tu_bar / (
-            p.cadre.pas_par_an * p.production.kappa * o.pr * (1 - p.travail.U_eq) * o.N_pa)
-        return replace(o, pr=o.pr * x ** alpha)
-
-    class ProductionDeLOption(Production):
-        __slots__ = ()
-
-        def phase_2(self, vue):  # N4, N8
-            super().phase_2(_Relais(vue, ouverture=ouverture_effective(vue)))
-
-        def phase_4(self, vue):  # N5
-            super().phase_4(_Relais(vue, ouverture=ouverture_effective(vue)))
-
-    class MenagesDeLOption(Menages):
-        __slots__ = ()
-
-        def phase_2(self, vue):  # H3 à ν_t
-            o, p = vue.ouverture, vue.parametres
-            nu = p.menages.nu_H * math.exp(eps * ((1 + o.i_D) / (1 + o.pi_etoile) - 1 - cad.rho_bar_D))
-            super().phase_2(_Relais(vue, parametres=SimpleNamespace(
-                cadre=p.cadre, menages=varier(p.menages, nu_H=nu))))
-
-    class FinancesPubliquesDeLOption(FinancesPubliques):
-        __slots__ = ()
-
-        def phase_2(self, vue):  # E1, E6 sur le potentiel effectif ; E3 avec T^rap
-            o, n = ouverture_effective(vue), vue.parametres.cadre.pas_par_an
-            y_pot = production_potentielle(o.pr, vue.parametres.travail.U_eq, o.N_pa)
-            vise = cad.b_bar * n * vue.dernier_prix() * (1 + vue.lire("pi_etoile_pas")) * y_pot
-            E_CB = o.B_CB + o.L_CB - o.Res - o.M_G
-            T_rap = phi_b / n * (o.B_H + o.B_Bk + o.B_CB - o.M_G - E_CB - vise)
-
-            def ecrire_pas(nom, valeur):
-                vue.ecrire_pas(nom, valeur + T_rap if nom == "T_H" else valeur)
-            super().phase_2(_Relais(vue, ouverture=o, ecrire_pas=ecrire_pas))
-
-    remplacants = {b.declaration.radical: b for b in (
-        ProductionDeLOption(), MenagesDeLOption(), FinancesPubliquesDeLOption())}
-    return tuple(remplacants.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
+@pytest.fixture(scope="module")
+def blocs_des_options():
+    if "blocs_des_options" in sys.modules:
+        return sys.modules["blocs_des_options"]
+    return _charger("blocs_des_options", RACINE / "outils" / "blocs_des_options.py")
 
 
 @pytest.fixture(scope="module")
@@ -703,9 +709,9 @@ def socle():
     return _charger("socle_partiel", RACINE / "tests" / "invariants" / "socle_partiel.py")
 
 
-def _residu_d_un_pas(outil, socle, conf, executee):
+def _residu_d_un_pas(outil, socle, blocs_des_options, conf, executee, salaire_tendanciel):
     """Plus grand écart relatif, après un pas depuis l'arrivée de `conf` (π* = 2 %, θ_G, E = +1), entre l'état et le
-    sentier de croissance équilibrée, sous les équations au pas de `executee`."""
+    sentier de croissance équilibrée, sous les équations au pas de `executee` et la forme de T3 demandée (F8)."""
     cad = outil.cadre(conf, 0.02, 0.02)
     par, theta = outil.pdl.parametres(cad.ref, "theta_G", outil.valeur_du_levier(0.02, "theta_G", 1.0))
     # Sans racine à E = +1 (Dette-3), le point est pris à E = −1, à la racine voisine de r̄.
@@ -727,7 +733,8 @@ def _residu_d_un_pas(outil, socle, conf, executee):
         outil.es.entrees_stationnaires(outil.reference(0.02).par))
     tables = replace(tables, finances_publiques=varier(tables.finances_publiques, theta_G=theta, phi=conf.phi))
     apres = ordo.executer_pas(etat, socle.entrees_du_tour(), ordo.assembler(
-        PHASES, _blocs_de_l_option(socle, executee, cad), tables, socle.ENTREES_DU_SOCLE), ObservateurNul())
+        PHASES, blocs_des_options.blocs_de_l_option(socle, executee, cad, salaire_tendanciel=salaire_tendanciel),
+        tables, socle.ENTREES_DU_SOCLE), ObservateurNul())
     e, constants = s.etat, ("U", "N", "N_pa", "mu_tilde", "i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "ti",
                             "varrho_bar_L")
     volumes = ("v_e", "IN_vol", "pr", "K_vol", "y_m1")
@@ -739,12 +746,15 @@ def _residu_d_un_pas(outil, socle, conf, executee):
                for nom, k in facteurs.items() if getattr(etat, nom) != 0.0 or nom in positions)
 
 
-@pytest.mark.parametrize("nom", ["Dette-2", "Dette-3", "Taux", "Capital", "Dette-2 + Taux + Capital"])
-def test_un_pas_du_moteur_reste_a_l_arrivee(outil, socle, nom):
-    """Contre-épreuve B : chaque stock croît de Γ̄, chaque volume de G_r ; r̂*, ti et U inchangés, à 1e−10. Une pièce
-    omise au pas fait quitter l'arrivée."""
+@pytest.mark.parametrize(("nom", "salaire_tendanciel"), [
+    ("Dette-2", False), ("Dette-3", False), ("Taux", False), ("Capital", False), ("Capital", True),
+    ("Dette-2 + Taux + Capital", False), ("Dette-2 + Taux + Capital", True)])
+def test_un_pas_du_moteur_reste_a_l_arrivee(outil, socle, blocs_des_options, nom, salaire_tendanciel):
+    """Contre-épreuve B : chaque stock croît de Γ̄, chaque volume de G_r ; r̂*, ti et U inchangés, à 1e−10, sous les deux
+    formes de T3. Une pièce omise au pas fait quitter l'arrivée."""
     conf = configuration(outil, nom)
-    assert _residu_d_un_pas(outil, socle, conf, conf) <= 1e-10
+    assert _residu_d_un_pas(outil, socle, blocs_des_options, conf, conf, salaire_tendanciel) <= 1e-10
     for piece in ("phi_b", "eps", "alpha"):
         if getattr(conf, piece) is not None:
-            assert _residu_d_un_pas(outil, socle, conf, replace(conf, **{piece: 0.0})) > 1e-6, piece
+            assert _residu_d_un_pas(outil, socle, blocs_des_options, conf, replace(conf, **{piece: 0.0}),
+                                    salaire_tendanciel) > 1e-6, piece
