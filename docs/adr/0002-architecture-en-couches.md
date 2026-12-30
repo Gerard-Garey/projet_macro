@@ -61,3 +61,9 @@ Arrêtée par le mainteneur le 29/09/2026 (principe), consignée par `architect`
 - **Ce que l'ADR ne règle pas** : le contenu économique de chaque bloc (fiches comparatives, M2) ; la forme des barrières entre pays (J5) ; le protocole entre serveur et client web (J7). Toute modification d'un invariant de ce document passe par un nouvel ADR qui le cite.
 
 Issues : #3, #4.
+
+## Annotations
+
+### Annotation du 30/12/2026 (ADR 0022 ; P708 ; #323)
+
+La liste des couches (Décision, points 1 à 8) reçoit une neuvième couche, **`assemblage/`** : seule à importer `blocs/`, elle réunit les huit blocs réels, la déclaration des entrées du tour et la boucle des pas. Aucune couche ne l'importe, sinon l'interface, qui n'importe ni `blocs/`, ni `noyau/`, ni l'ordonnanceur. « Aucun drapeau de mode » (point 2) s'étend à elle. Aucun invariant ne change. Rédigée par `architect`.

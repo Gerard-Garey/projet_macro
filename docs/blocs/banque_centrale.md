@@ -1223,6 +1223,8 @@ Les chiffres nouveaux de cet avis viennent des mêmes scripts. Ce sont des résu
 | `eq:banque_centrale-interets-refinancement` | BC8 | ligne 13 | i_{CB,t}L^CB_t/n_a | 8 (a) | dérivée (ligne 13, l. 356) | M22, lecture (c) : délai nul (l. 484) | `blocs/` |
 | `eq:banque_centrale-versement-resultat` | BC9 | ligne 16 | ligne 16 = Π^CB_t, versée sans troncature. Une perte est un versement négatif, payé par le compte du Trésor | 8 (b) | dérivée (l. 492-496) | M22, lecture (d). La part non couverte d'une perte est la ligne nommée « perte de la banque centrale non couverte » du bloc 9 (C60, M33) | `blocs/` |
 
+*[Annotation du 30/12/2026 (décision M56 du mainteneur ; ADR 0022, point 14 ; #323) : la ligne BC1 ci-dessus décrit la valeur du levier de taux comme un niveau (« sinon i_{CB,t} est la valeur décidée »). Elle est amendée : le levier est un écart à la prescription, i_{CB,t} = i^règle_t + écart_t, « suivre la règle » étant l'écart nul ; il s'ouvre dans la première tranche du J4. Maintenu, un écart s'efface : BC2 l'absorbe. L'exigence de persistance (critère 10 (b) (ii) : au moins 0,1 point au tour 120) reste jugée sur son essai, à taux tenu, texte et verdict inchangés ; mais aucun ordre unique du joueur ne la produit plus (+0,07 point au tour 120 pour un écart de −1 point ; mesure de `monnaie`, 30/12/2026, sonde hors dépôt, π\* = 2 %).]*
+
 **Ordre interne de la phase 1** (critère 4 (d)) :
 - BC1 précède BC6, puisque Π^CB lit i_{CB,t} ;
 - BC2, BC3, BC4 et BC5 ne lisent que l'ouverture et sont sans ordre entre eux ;

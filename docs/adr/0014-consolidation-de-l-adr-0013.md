@@ -274,3 +274,11 @@ Rédigée par `architect`, sur décision du mainteneur du 28/12/2026 : « L'ADR 
    - point 4 (m-9) : les options « écartées » `facteur_g_pr` et `facteur_g_N` sont en fait adoptées depuis le 16/11/2026 ; C3 et H4 font foi ;
    - point 5 (m-10) : deux précisions de G perdues à la consolidation, les lectures de paramètres hors contrôle statique et les paramètres par référence dans le paquet de partie, restent ouvertes pour le J4.
 4. **Citer.** Un renvoi existant à « ADR 0012, A3.2 » ou à l'ADR 0013 se lit ici sous la même étiquette (Décision 1). Un renvoi nouveau cite l'ADR 0014.
+
+### Annotation du 30/12/2026 (ligne 23, rang 1 ; ADR 0022 ; M55, M56, P708 ; #323)
+
+Rédigée par `architect`. Aucun résultat ne change. Elle donne la suite annoncée au point 6 de l'annotation du 25/12/2026.
+
+1. **G4, leviers : tranchée par l'ADR 0022.** Un levier ouvert est une entrée du tour, donnée en entier à chaque pas ; sa valeur maintenue vit dans un journal des entrées, hors de l'état et du moteur (M55). Celui du taux directeur est un écart à la prescription, de valeur neutre 0 (M56). H3.4 est inchangé pour un levier fermé.
+2. **D3 : confirmé.** La sauvegarde ne porte aucun levier ; le journal ira dans le paquet de partie (G3, #324).
+3. **Graphe des couches et H6.** Une couche `assemblage/` s'ajoute, seule à importer `blocs/`. « Aucun drapeau de mode » et l'interdiction d'explorer les modules (H6.3) s'y appliquent. Le socle partiel d'essai reste dans `tests/` (H6.1, H6.2).
