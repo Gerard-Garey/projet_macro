@@ -197,7 +197,7 @@ def test_verdicts_a6_a7_a9(outil, pose):
         pose(ft, controle=lambda essai: _posee(outil, nb), critere_15=lambda essai, tenue: None if arret else SimpleNamespace(
             glissement=-1.0, cumul_y=-1.0, P1=P1 or not tenue, P2=P2 or tenue, premiers={"y": 2}))
         assert outil.tenu(EM, "A6") is attendu, (P1, P2, arret, nb)
-    assert outil.cout_ms(EM) is None  # contrôle arrêté avant 240 pas : aucun chronométrage
+    assert outil.cout_ms(EM) is None and ft.time.perf_counter.__name__ == "process_time"  # arrêt avant 240 pas ; horloge d'A9
     for ball, r2, r3, regle, arret, attendu in (
             (2.92, "tenu", True, "", None, TENU), (2.8, "tenu", False, "", None, MUET), (2.8, "", True, "", None, MUET),
             (2.9201, "tenu", True, "non", None, MANQUE), (2.9201, "tenu", True, "concluant", None, TENU),

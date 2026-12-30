@@ -235,7 +235,7 @@ def test_b13(outil, pose):
 
 def test_tri_et_portee(outil, pose):
     """§ 2.7 : une exigence commune aux deux listes compte une fois, puis non mesurables, puis décisions rouvertes ; B5 compte par
-    son verdict, jamais par R. Plan du § 3.0.4. Mémoire remplie en parallèle : celle du calcul séquentiel."""
+    son verdict, jamais par R. Plan du § 3.0.4. Mémoire de `mesurer`, avec ou sans « fork » : la séquentielle."""
     li, (S0, V5, V3, R5, R3), toutes, rendus = outil.li, outil.COUPLES, tuple(outil.EXIGENCES), {}
     assert [e.nom for e in outil.COUPLES] == ["S0", "S0 × V5", "S0 × V3", "EM-R × V5", "EM-R × V3"]
     assert "".join(toutes).count("B") == 8 and [x for x in toutes if "," in x] == ["A2, B2", "A7, B6", "A9, B11"]
@@ -248,9 +248,9 @@ def test_tri_et_portee(outil, pose):
         rendus.clear(), rendus.update(cas), outil.MEMOIRE.clear()
         assert li.classer(outil.COUPLES) == ordre, cas
     sequentielle = dict(outil.MEMOIRE)
-    outil.MEMOIRE.clear()
-    outil.mesurer(outil.COUPLES)
-    assert outil.MEMOIRE == sequentielle and list(outil.MEMOIRE) == [(e, c) for e in outil.COUPLES for c in outil.lus(e)]
+    for absent in ({}, {"get_all_start_methods": lambda: ["spawn"], "get_context": None}):  # Windows, simulé
+        pose(**absent), outil.MEMOIRE.clear(), outil.mesurer(outil.COUPLES)
+        assert outil.MEMOIRE == sequentielle and list(outil.MEMOIRE) == [(e, c) for e in outil.COUPLES for c in outil.lus(e)]
 
 
 def test_valeurs_de_la_fiche(outil):
