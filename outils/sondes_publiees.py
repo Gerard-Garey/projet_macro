@@ -268,15 +268,15 @@ def derouler(banc, pi, nb_pas, *, modifier=None, varsigma_B=None, varsigma_L=Non
         bc = sc.bloc_8_compose(sc.taux_neutre_suivant_arithmetique)
         blocs = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in blocs)
     o = ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
-    etat = initial
     releve, arret = sc.ReleveParPhase(), None
+
+    def programme(t):
+        return assemblage.entrees_du_tour(
+            varsigma_L=0.0 if varsigma_L is None else varsigma_L(t),
+            varsigma_B=0.0 if varsigma_B is None else varsigma_B(t))
     with substituer(bloc_9, encaisse_visee=FORMES_E8[forme]):
         try:
-            for _ in range(nb_pas):
-                entrees = assemblage.entrees_du_tour(
-                    varsigma_L=0.0 if varsigma_L is None else varsigma_L(etat.t),
-                    varsigma_B=0.0 if varsigma_B is None else varsigma_B(etat.t))
-                etat = ordo.executer_pas(etat, entrees, o, releve)
+            assemblage.derouler(initial, nb_pas, o, releve, programme)
         except (ArretNoyau, ArretMoteur) as e:
             arret = e
     return releve, initial, arret
