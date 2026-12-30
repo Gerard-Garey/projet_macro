@@ -55,7 +55,7 @@ def _pas(outil, essai, etat, facteurs=()):
 
 def _etat_ecarte(outil):
     """État résolu à 2 %, dont π^e, π* et les taux servis sont déplacés (x et ϱ_L − ϱ̄_L non nuls), et des titres aux ménages."""
-    s, titres = outil.ft.branche(0.02).etat, 0.01
+    s, titres = outil.ft.branche(0.02).etat, 7.8
     return replace(s, pi_e=PI_E, pi_etoile=CIBLE, i_D=s.i_D + 0.013, i_L=s.i_L + 0.021, D_H=s.D_H - titres,
                    B_H=s.B_H + titres, B_Bk=s.B_Bk - titres)
 
