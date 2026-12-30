@@ -220,12 +220,12 @@ def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, 
     o = assembler(socle, sentier, bloc_9, parametres, bloc_6, desaccord, initial is None, base)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
-    for _ in range(nb_pas):
-        part = 0.0 if varsigma_B is None else varsigma_B(etat.t)
-        refus = 0.0 if varsigma_L is None else varsigma_L(etat.t)
-        etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(varsigma_L=refus, varsigma_B=part),
-                                 o, releve)
-    return etat, releve
+
+    def programme(t):
+        return assemblage.entrees_du_tour(
+            varsigma_L=0.0 if varsigma_L is None else varsigma_L(t),
+            varsigma_B=0.0 if varsigma_B is None else varsigma_B(t))
+    return assemblage.derouler(etat, nb_pas, o, releve, programme), releve
 
 
 def choc_de_theta_G(facteur, debut=0, duree=TOURS_DU_CHOC):
