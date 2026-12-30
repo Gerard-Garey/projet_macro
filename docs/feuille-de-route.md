@@ -2,13 +2,13 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 30/12/2026 (`architect`), point d'étape après la fusion de la PR #339 : ligne 23 ouverte, première branche de la version 2 ; décisions P705 et P706. `main` = `70c6b36` ; branche de travail `claude/assemblage-et-epargne`, PR #À-COMPLÉTER, créée depuis ce commit.
+**Dernière mise à jour** : 30/12/2026 (`architect`), point d'étape après la fusion de la PR #339 : ligne 23 ouverte, première branche de la version 2 ; décisions P705 et P706. `main` = `70c6b36` ; branche de travail `claude/assemblage-et-epargne`, PR #341, créée depuis ce commit.
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; de la ligne 21 : `git show 3c68108:docs/feuille-de-route.md` ; de la ligne 22 : `git show 70c6b36:docs/feuille-de-route.md` ; avant les allègements des 29 et 30/12/2026 : même commande à `6f5bd1f` et `d085997`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
-**Ligne 23, assemblage du modèle et épargne sensible au taux** : `claude/assemblage-et-epargne`, **PR #À-COMPLÉTER** (brouillon), créée le 30/12/2026 depuis `main` = `70c6b36` (P705). Branche 1 du cadrage de la version 2 (§ 2).
+**Ligne 23, assemblage du modèle et épargne sensible au taux** : `claude/assemblage-et-epargne`, **PR #341** (brouillon), créée le 30/12/2026 depuis `main` = `70c6b36` (P705). Branche 1 du cadrage de la version 2 (§ 2).
 
 **Périmètre fermé** : **#323**, **#340** et **#247**, à fermer par la PR.
 
@@ -35,7 +35,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 23, en cours | **Assemblage du modèle, épargne sensible au taux**, `claude/assemblage-et-epargne` (§ 1) | #323, #340, #247 | branche 1 du cadrage ci-dessous (P703, P705) ; PR #À-COMPLÉTER ; ADR d'abord ; visa |
+| 23, en cours | **Assemblage du modèle, épargne sensible au taux**, `claude/assemblage-et-epargne` (§ 1) | #323, #340, #247 | branche 1 du cadrage ci-dessous (P703, P705) ; PR #341 ; ADR d'abord ; visa |
 | 24, suivante | **Première tranche** : branche 2 du cadrage | #155, tranchée d'abord ; #56 (en partie), #135, #242 | taux directeur seul, un scénario apparié, montré au mainteneur (M51, CV-5) |
 
 ### Ordre des travaux du J4
@@ -311,7 +311,7 @@ Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Version en cours
 | Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
 |---|---|---|---|---|
 | 1, « socle » (spécification 3.0-socle) | Économie fermée à un pays, pour le mainteneur, les experts et les lecteurs de la spécification : cadre et huit blocs spécifiés et exécutés, état initial résolu, test zéro et critères de J3 jugés, outils de mesure, premières références. Sans levier ni restitution au joueur. | J0 à J3 : PR #7 à #294, soit 51 fusions dans `fdb3fd4..eec04fd` ; revue : ligne 19, PR #298 | `fdb3fd4` | `close (PR #298, 60cd01d)`, le 25/12/2026 |
-| 2, « simulateur » (J4) | Leviers ouverts un à un, scénarios appariés, rapports en ligne de commande ; critères du J4 (§ 6). | Lignes 20 à 22 (PR #334, #336, #339), puis neuf branches, dont la première en cours (ligne 23, PR #À-COMPLÉTER), dix si le levier de cible s'ouvre, et la revue de version (P704, § 2) | `60cd01d` | `en cours` |
+| 2, « simulateur » (J4) | Leviers ouverts un à un, scénarios appariés, rapports en ligne de commande ; critères du J4 (§ 6). | Lignes 20 à 22 (PR #334, #336, #339), puis neuf branches, dont la première en cours (ligne 23, PR #341), dix si le levier de cible s'ouvre, et la revue de version (P704, § 2) | `60cd01d` | `en cours` |
 
 **Borne basse de la version 1** (PR #1) et état `achevée, revue à faire` non écrit (P653) : `git show 6f5bd1f:docs/feuille-de-route.md`, § 9.
 
