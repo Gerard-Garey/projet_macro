@@ -282,3 +282,17 @@ Rédigée par `architect`. Aucun résultat ne change. Elle donne la suite annonc
 1. **G4, leviers : tranchée par l'ADR 0022.** Un levier ouvert est une entrée du tour, donnée en entier à chaque pas ; sa valeur maintenue vit dans un journal des entrées, hors de l'état et du moteur (M55). Celui du taux directeur est un écart à la prescription, de valeur neutre 0 (M56). H3.4 est inchangé pour un levier fermé.
 2. **D3 : confirmé.** La sauvegarde ne porte aucun levier ; le journal ira dans le paquet de partie (G3, #324).
 3. **Graphe des couches et H6.** Une couche `assemblage/` s'ajoute, seule à importer `blocs/`. « Aucun drapeau de mode » et l'interdiction d'explorer les modules (H6.3) s'y appliquent. Le socle partiel d'essai reste dans `tests/` (H6.1, H6.2).
+
+### Annotation du 30/12/2026 (ligne 23, rang 3 ; M54, P703 ; #340) : ϱ̄_D dans l'état, schéma v6
+
+Rédigée par `architect` avant le code. **Elle entre en vigueur au commit `code:` de #340** ; d'ici là, H1 et D2 se lisent sans elle.
+
+1. **H1.2, `menages`.** Une variable s'ajoute après `YD_m1` : `varrho_bar_D` (ϱ̄_D ; par an, taux de croissance ; fini), `sans_dimension`, écrite en **phase 2**. C'est la norme résolue du taux réel des dépôts, lue par H4 dans x = ϱ_D − ϱ̄_D. Domaine : finitude seule, déclarée, sans condition de signe, comme `varrho_bar_L`.
+2. **D2, version.** `VERSION_SCHEMA` passe de 5 à **6**, soit 39 variables au lieu de 38 ; un seul incrément pour la branche. Une sauvegarde v5 est refusée (D4), sans migration (G3, #324). La docstring du schéma porte l'entrée de journal.
+3. **H1.4, tenue.** Comme ϱ̄_L (P128) : recopiée de l'ouverture à chaque pas, C2 inchangé, jamais recalculée. Une marche de la cible, un choc de taux ou un changement de table ne la déplacent pas : elle reste la norme de l'état initial (condition de `monnaie`, #340).
+4. **Valeur initiale** (ADR 0015, point 10, conventions de sélection) : ϱ̄_D = ϱ_{D,0} = (1 + i_{D,0})/(1 + π\*_0) − 1, donnée par le résolveur, à côté de ϱ̄_L = ϱ_{L,0}. Elle est composée dans le même ordre d'opérations que la fonction du bloc, pour que x soit nul au bit à l'ouverture du pas 0 ; un test le tient.
+5. **F2, ϱ_D n'est pas une grandeur d'ouverture.** Un seul siège la lit, la phase 2 du bloc ménages : elle reste une fonction du bloc, sur le modèle de S1, et s'écrit comme variable du pas `varrho_D`, comme `varrho_L`.
+6. **ADR 0019, point 23.** ϱ̄_D n'est pas perturbée : les champs inchangés passent de 33 à 34, dont quatorze autres variables des blocs au lieu de treize. La table des sept tirages ne change pas.
+7. **Effet.** État de référence inchangé (critère 1 de #340). À ε = 0, les empreintes `etats` et `variables` changent par le seul ajout, et `montants` reste égale au bit (P707).
+
+**Options écartées** : ϱ̄_D dans la table du bloc (une valeur résolue, qui dépend de la cible du scénario, n'est pas un paramètre) ; ϱ̄_D recalculée à chaque pas depuis la cible ou r̄ (la norme suivrait la politique ; #340, instabilité 13).
