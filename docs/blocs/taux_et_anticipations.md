@@ -588,6 +588,8 @@ Je conseille la **branche 1 du cadrage** (feuille de route, § 2), avec #323 : l
 
 Le témoin du § 3.3 plaide pour un a_π fort, V3 contre : **#322 doit recevoir les deux faits**. A5, A6 et B4 sont tenus aux quatre valeurs.
 
+> *Annotation du 30/12/2026 (`architect`, d'après `monnaie`, #340).* **La ligne a_π = 1,45 a été mesurée dans une économie instable**, ce que l'avis ne disait pas. Sous V3, elle est au-delà de la limite du critère S1 (J3), entre 1,38 et 1,385 ; en trajectoire, le cycle d'environ 18 tours grossit à partir de 1,44. Ses valeurs ne décrivent donc pas un réglage utilisable. Le témoin du § 3.3 (a_π = 1,45 sans V3) reste valable : le cycle s'y amortit.
+
 ### 6.3 Coût de désinflation : le risque sur λ_e est réel, mais il est de méthode
 **Règle de M37 rejouée en entier, 47 points, contrôles tous tenus** [SM] :
 
@@ -765,6 +767,24 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 | Ouvrir à 5 points | Avec le seul levier de taux, une hausse de 5 points répétée un an plus tard mène à un taux négatif (sondes, § 3.7 et § 6.4) |
 | Coder sur la présente branche | Elle ne touche pas `src/` ; le code change les trajectoires sous choc et demande un visa |
 
+> **Annotation du 30/12/2026** (`architect` ; #340, décisions P709 à P712, feuille de route, § 4 ; mesures et textes de `macro` et de `monnaie`). L'avis et la décision ci-dessus ne sont pas réécrits (P269). η_D désigne ici le ε de la fiche, dans le code.
+>
+> **1. Stabilité, fait appris après la décision (P709).** Ni la présente fiche ni l'issue #340 ne l'annonçaient. Le mainteneur, prévenu en visant le tableau avant / après, **maintient M54 et ε = 2,5**.
+> - *Marge conjointe* (β, a_π et η_r multipliés par un même facteur ; critère S1 (J3), π\* = 2 %) : de « 2,9 au moins » à **1,90**, dans le régime de hausse de l'emploi ; 2,03 dans celui de baisse. En trajectoire, l'économie diverge à partir de 1,95 environ.
+> - *a_π seul*, autres réglages en vigueur : le rayon passe 1 entre **1,38 et 1,385** sur le moteur, aux trois cibles. En trajectoire, le cycle s'éteint encore à 1,43 et grossit à 1,44. Le domaine de la table, a_π < 1,5, contient donc des valeurs instables. Limite à retenir : 1,38.
+> - Le réglage en vigueur (a_π = 0,5) est stable, et aucun critère publié ne fixait de marge minimale. #322 en écrit un avant l'essai.
+> - *λ_e* : 2,5 est gardé. Borne de 2,92 tenue (2,86) ; règle de choix de M37 « non tenue », car elle désigne 2,4 (2,91). Un seul recalage, plus tard (P688).
+>
+> **2. Critère 2 de #340 (P710).** « Tenu » selon les conventions du projet : écart absolu si la valeur attendue est nulle, plancher de 0,01 pour un taux. « Non tenu à la lettre, sans dénominateur » : 34 séries sur 903.
+>
+> **3. Textes corrigés (P711)** : prospectifs, **écrits après la mesure**, M54 ayant changé le mécanisme. Les anciens textes et verdicts restent publiés ; les anciens critères sont « non tenus » depuis #340.
+> - *E-7a, et condition C43* : « Même choc. (i) À η_D de la table, sous φ = 0 comme sous φ = 1 : C^plan inchangé au pas 0, modifié au pas 1 (tour n + 1), signe −. (ii) Témoin à η_D = 0, canal rentier seul : l'ancien libellé (φ = 0 : pas 1, signe + ; φ = 1 : pas 2, signe publié). (iii) Au pas 1, l'écart de ΔC^plan/C^plan_c entre (i) et (ii) égale −(λ_H/n_a)(1 − e^{−η_D x})·Ṽ_H/C^plan_c, à 1e−9 près en relatif, x = ϱ_D − ϱ̄_D et Ṽ_H étant lus à l'ouverture du pas 1 de la trajectoire choquée, C^plan_c au contrôle. »
+> - *Clause de #80* (critère 13 de la fiche 8) : « V_H/(n_a YD^HS) = ν_H·e^{η_D(ϱ_D − ϱ̄_D)} à 1e−12 près en relatif ; son étendue sur π\* ∈ {0 ; 2 ; 10 %} rejoint les grandeurs jugées de la liste L2, seuil de 0,1 point. » Étendue mesurée : 0,92 point, **non tenu** ; le critère 13 reste non tenu dans son ensemble.
+>
+> **4. Plage des leviers budgétaires et condition C51 (P712).** La plage d'usage publiée est le domaine garanti de l'investissement, |Δϱ_L| ≤ 10 points ; la recherche jusqu'à un taux réel de 100 % passe en annexe. L'arrêt en jeu relève de #321.
+> - *C51* : « Une seule racine dans ]−5 % ; 100 %] : c'est l'arrivée. S'il y en a plusieurs, l'arrivée est la seule qui se trouve dans le domaine garanti de l'investissement, |Δϱ_L| ≤ 10 points ; les autres sont publiées avec leur valeur. Refus si le domaine garanti en contient zéro ou plusieurs, ou en présence d'un pôle. Sous η_D > 0, une seconde racine apparaît quand (1 − τ_H)(i^ref/n_a − π^{∗,pas}) > γ̄ − π^{∗,pas} ; aux tables de référence, l'inégalité est inverse aux trois cibles et la racine est unique. »
+> - *Deux limites* : une croissance réelle sous 0,75 %, 0,78 % et 1,15 % par an à π\* = 0, 2 et 10 % (à contrôler pour les archétypes du J5) ; une cible très haute (à 20 %, la dépense d'arrivée n'est plus croissante en taux réel). La seconde racine est instable et n'existe pas aux réglages en vigueur.
+
 ## 9. Conséquences de la décision
 
 *Rédigé par `architect` le 30/12/2026, d'après les § 3.0.2, 3.5, 5.5, 5.6, 6 et 7. **Rien ne change dans `src/` sur cette branche.***
@@ -821,3 +841,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 30/12/2026 | Réponse aux avis : corrections du § 3 au § 5, borne de saisie conseillée de 4 points, conditions ajoutées (§ 5.5, § 5.7) ; recommandation inchangée | `macro` |
 | 30/12/2026 | **Décision M54** : S0 × V3, « Cible + épargne », ε = 2,5, révisant M27 (d), complétant M34 et C14 ; hausse saisissable de 4 points, alerte dès 3 (P702) ; code sur la branche suivante (P703). § 8 et § 9 rédigés | mainteneur ; `architect` |
 | 30/12/2026 | Section proposée de la spécification (`be0a8db`), levier de cible aligné sur P694 (`97a1bcf`) ; revue finale : `audit` conforme avec réserves, aucun constat bloquant ni majeur ; `macro` et `monnaie` valident, corrections reprises. Deux reports : tests de l'étape d (#340), étiquette « non probant » de l'outil (règle du creux) | `docwriter` ; `audit`, `macro`, `monnaie` ; session principale |
+| 30/12/2026 | Visa du tableau avant / après de #340 ; marge de stabilité et limite de a_π apprises après M54, M54 maintenue ; textes corrigés de E-7a, C43, clause de #80 et C51 (P709 à P712). Annotations aux § 6.2 et § 8 | mainteneur ; `macro`, `monnaie` ; `architect` |
