@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 30/12/2026 (`architect`), visa de #340 ; décisions P709 à P712. `main` = `70c6b36` ; branche de travail `claude/assemblage-et-epargne`, PR #341, créée depuis ce commit.
+**Dernière mise à jour** : 30/12/2026 (`architect`), code et textes de #323 et #340 faits ; points ouverts du § 4 complétés. `main` = `70c6b36` ; branche de travail `claude/assemblage-et-epargne`, PR #341, créée depuis ce commit.
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`) et 22 (`70c6b36`), et avant les allègements des 29 et 30/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17`)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -16,18 +16,14 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 |---|---|---|---|
 | 0 | Point d'étape ; PR en brouillon | `architect` ; session | feuille de route et registre commités, PR ouverte |
 | 1 | ~~**ADR 0022** : assemblage du modèle dans `src/`, durée de vie des leviers (#323 ; M49)~~ | `architect-approfondi` avec Fable ; avis de `jeu` et de `monnaie` | **fait** le 30/12/2026 (M55, M56, P708) |
-| 2 | ~~Code de #323~~, commits K1 à K5 (ADR 0022, pt 24) : assemblage sorti de `tests/invariants/socle_partiel.py` ; chocs de scénario (voie a) portés sur les entrées du tour, les autres essais attendant l'ouverture de leur levier (pt 16) | `coder` → `audit` | **fait** le 30/12/2026 (`45d06e4` à `4fa9d17`), aucun résultat changé : critères C1 à C7 (pt 25) |
-| 3 | Annotation de l'ADR 0014 : ϱ̄_D dans l'état, version du schéma (#340) | `architect` | rédigée le 30/12/2026 (ADR 0014, dernière annotation) ; commitée avant le code du rang 4 |
-| 4 | Code de #340 et de #247, mesures à verser dans `outils/` comprises | `coder` → `audit` ; `macro` valide, `monnaie` consulté | **passe 1 visée** (P709 à P712), non commitée ; **reprise en cours** sur les constats d'`audit` et des experts. Terminé quand `audit` est sans constat bloquant ni majeur et le tableau visé retrouvé |
-| 5 | Tableau avant / après ; republication des valeurs publiées qui changent | session, **mainteneur** ; `docwriter` (texte), `coder` (littéraux, tests) | **visa donné** le 30/12/2026 (P709) ; toute valeur que la reprise déplacerait y revient (P667). Restent les commits `code:`, `tests:` (marque de #247 retirée) et de republication, poussés ensemble (`CLAUDE.md`, « Git et GitHub ») |
-| 6 | Références et empreintes | session | régénérées depuis le journal de la CI, CI verte |
-| 7 | Spécification, un commit par issue | `docwriter` ; `macro`, `monnaie` | diff validé ; encadré « décidée, non codée » retiré ; concordance sans écart |
-| 8 | Revue finale du diff entier | `audit`, `/code-review` | aucun constat bloquant ni majeur ouvert |
-| 9 | Handoff, dernier commit ; sortie du brouillon | session | `controle_handoff.sh` sans erreur |
-
-**Balise et label** `eq:menages-taux-reel-depots` : poussés ensemble (P62), sinon la concordance échoue en CI.
-
-**À porter au rang 7**, textes dans la fiche T3, § 8, annotation du 30/12/2026 : limites de stabilité (P709), critère 2 (P710), E-7a, C43 et clause de #80 (P711), plage et C51 (P712).
+| 2 | ~~Code de #323~~ (ADR 0022, pt 24) | `coder` → `audit` | **fait** (`45d06e4` à `768bb43`), audité, aucun résultat changé ; test fumée `4fa9d17` |
+| 3 | ~~Annotation de l'ADR 0014~~ : ϱ̄_D dans l'état, schéma v6 (#340) | `architect` | **fait** (`7be72b6`) |
+| 4 | ~~Code de #340 et de #247~~ | `coder` → `audit` ; `macro`, `monnaie` | **fait** : `24ac60e`, `338c0d2`, `5f3045b` (label), `5b908a1` ; seconde passe `adb6d52`, `78664fd`, `7d46547` |
+| 5 | ~~Tableau avant / après ; republication~~ | session, **mainteneur** ; `docwriter`, `coder` | **fait** : visa P709, republication `fa18c6a` |
+| 6 | Références et empreintes | session | **en cours** : régénérées depuis le journal de la CI, CI verte ; commits à suivre |
+| 7 | ~~Spécification~~ | `docwriter` ; `macro`, `monnaie` | **fait** pour #340 (`fa18c6a`) et #323 (`a336dcb`), validé, corrections reprises ; reste le PDF, à recompiler après le dernier commit du texte |
+| 8 | Revue finale complète du diff entier | `audit`, `/code-review` | **à faire** : aucun constat bloquant ni majeur ouvert |
+| 9 | Handoff de fin de branche, dernier commit ; sortie du brouillon | session | **à faire** : `controle_handoff.sh` sans erreur |
 
 **Condition d'arrêt**, retour au mainteneur : une exigence de #340 est manquée (P706), ou la reprise change une ligne du tableau visé.
 
@@ -37,7 +33,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 23, en cours | **Assemblage du modèle, épargne sensible au taux**, `claude/assemblage-et-epargne` (§ 1) | #323, #340, #247 | branche 1 du cadrage ci-dessous (P703, P705) ; PR #341 ; ADR d'abord ; visa |
+| 23, en cours | **Assemblage du modèle, épargne sensible au taux**, `claude/assemblage-et-epargne` (§ 1) | #323, #340, #247 | branche 1 du cadrage ci-dessous (P703, P705) ; PR #341 ; code et textes faits, rangs 6, 8 et 9 restants |
 | 24, suivante | **Première tranche** : branche 2 du cadrage | #155, tranchée d'abord ; #56 (en partie), #135, #242 | taux directeur seul, un scénario apparié, montré au mainteneur (M51, CV-5) |
 
 ### Ordre des travaux du J4
@@ -46,7 +42,7 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694) ; motifs : `docs/bloc
 
 | Rang | Travail | Conditions |
 |---|---|---|
-| 1 | ~~Trancher « Taux » (#337)~~ : **fait**, avec #263 (M54). Reste à la coder (#340) | ligne 23, en cours, avec #323 (§ 1) ; visa |
+| 1 | ~~Trancher « Taux » (#337)~~ : **fait**, avec #263 (M54). Codée (#340, `24ac60e`) | ligne 23, avec #323 (§ 1) |
 | 2 | **Première tranche, étroite** (M51, CV-5) : taux directeur, un scénario apparié, rapport en ligne de commande | #323 ; critère d'équilibre entre leviers écrit avant l'essai (M40, #56 ; P672) ; hausse saisie d'au plus **4 points** à π\* = 2 %, alerte dès 3 (P702), taux décidé ≥ 0 à la baisse ; textes de `jeu` (fiche T3, § 7.4) ; #155 tranchée avant (P704). Réglages **provisoires** : aucun verdict de ce critère ni calage n'en est tiré, scénarios rejoués après le rang 6 |
 | 3 | #148 (titres négatifs) ; #223 et #248 (taux négatif) | #223 avant d'ouvrir un second levier (M54, condition 3) |
 | 4 | Coder Dette-2 (#338) | source de ζ relue (M34) ; #55 étant fermée, #338 porte seule cette condition |
@@ -115,7 +111,7 @@ Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : h
 | #10 | Registre d'exemptions de la concordance | hors plan | aucune exemption prévue |
 | #37 | Aucun levier d'offre au socle | J4, au plus tard J7 | M26, M28 ; doit fournir le coût d'une relance, « gratuite » après la partie (M53, D6) ; « Capital » lui est laissée |
 | #46, #47, #48 | Okun ; prix administrés ; levier de répartition | J4 (#47 puis J7) | #46 avec #246 ; **#46 après la première tranche** (P704, amendant M43), branche 6 ; #48 : levier envisagé sur la marge normale plutôt que sur la norme salariale (fiche « prix », § 9) |
-| #52, #53, #63, #70, #79 | Restitutions et scénarios O2, O3 | J4 | #70 et #79 complétées par `jeu` le 28/12/2026 (m-34, P679) ; #335 au plus tard avec elles |
+| #52, #53, #63, #70, #79 | Restitutions et scénarios O2, O3 | J4 | #63 : décomposition du taux d'épargne à quatre termes et un cinquième, l'épargne sensible au taux (#340) ; #70 et #79 complétées par `jeu` le 28/12/2026 (m-34, P679) ; #335 au plus tard avec elles |
 | #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #155 (P180) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avant le levier de cible ; critère 16 amendé (P697, P699) ; sous M54, hausse brève de la cible « non classée par la lettre » (fiche T3, § 5.5, condition 8) ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère d'équilibre entre leviers (M40), à écrire avant l'essai de la première tranche |
 | #57 | Crises de crédit sous la règle F | J6 | inchangé |
 | #64 | S-ζ hors cible durable | J5 | ≠ #88 (point 4) |
@@ -143,7 +139,7 @@ Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : h
 | #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` ; taux réel rapporté à la cible (M42) ; rebond à annoncer au joueur (P696) ; textes et taux réels nommés par leur usage : fiche T3, § 7.4 et § 7.5 |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | #263 tranchée (M54) ; se reprend avec λ_e, rang 6 (fiche T3, § 1.4) ; mesures versées (M41) |
 | #246 | Coefficient d'Okun du modèle | J4, avec #46 | `macro` ; branche 6 (P704) |
-| #247 | ti → 0 quand l'inflation se désancre de π\* | **ligne 23, en cours** : se ferme avec le code de #340 (P697, fiche T3, § 2.7, règle 6) | arrêt disparu sur 120 pas, **repoussé, non supprimé** au-delà : porté à #143 le 30/12/2026 ; marque maintenue jusqu'au code (P526) |
+| #247 | ti → 0 quand l'inflation se désancre de π\* | **ligne 23, codée** avec #340 (P697), à fermer par la PR #341 | arrêt disparu sur 120 pas, **repoussé, non supprimé** au-delà : porté à #143 |
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avec #223 (rang 3) | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | **après la première tranche** (P704, amendant P498), branche 8 | ADR 0017 |
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que le mainteneur joint les textes à une session, hors du dépôt | P532, P654 ; serveur de NBER inaccessible (HTTP 403 le 24/12/2026) ; réserve « citations non relues » maintenue ; #264 → M37, M38 |
@@ -154,12 +150,12 @@ Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : h
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
-| #340 | Coder l'épargne des ménages sensible au taux (V3) | **ligne 23, en cours**, avec #323 (P703, P705) | quatorze critères validés (P706), tableau visé (P709) ; **reporté de la revue finale de la PR #339** : tests de l'étape d et des tableaux publiés d'`outils/poids_du_taux.py` |
+| #340 | Épargne des ménages sensible au taux (V3) | **ligne 23, codée** (P703, P705), à fermer par la PR #341 | visa P709 ; reste : références (rang 6), points ouverts du § 4 |
 | #338 | Coder Dette-2 (rappel de dette dans l'impôt des ménages) | **rang 4 du J4** (M53, P689) | `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; forme de b̄(π\*) à fixer d'abord par `architect` ; critères 2 et 8 à réécrire, Dette-2 s'ajoutant désormais à l'épargne sensible au taux (coût attendu 3,18, non 3,08 ; M54) |
 | #318 | Calibration restante : dix-sept paramètres sans source | **après la première tranche, avant #322** (P693, amendant M41) | change des résultats : visa ; → #272, #322 et λ_e |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40), branche 7 | avis de `jeu` d'abord ; avec #143, #247 ; plage d'usage déjà fixée au domaine garanti, l'arrêt en jeu reste à trancher (P712) |
 | #322 | Instruire ensemble a_π et a_I | **rang 5 du J4**, après #338 (M41, amendée par P689) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai, **dont un critère de marge** (P709) ; a_π ≤ 1,38 ; conditions : § 2, rang 5 ; λ_e recalé ensuite, une seule fois (P688), règle du creux corrigée d'abord |
-| #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | #323 : **ligne 23, en cours** (P705) ; #324 : J4 (M49) | #323 : ADR 0022 d'abord ; #324 ↔ #222 |
+| #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | #323 : **ligne 23, codée** (ADR 0022), à fermer par la PR #341 ; #324 : J4 (M49) | #324 ↔ #222 |
 | #333 | Marge de caisse sous choc ; propension totale | J4 (P662) | `macro` |
 | #325, #332 | Défauts mineurs différés, première et seconde séance | neuf points de #325 **faits** (PR #334), sans fermeture (P661) ; le reste au fil de l'eau (M52) | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 | #335 | Lier au script d'état stationnaire les niveaux normaux publiés dans les restitutions (ménages, investissement) | au plus tard avec les restitutions du J4 | née de #319 (P681) ; `coder`, `audit` ; aucun résultat changé ; ↔ #70, #79, #81, #82 |
@@ -205,14 +201,14 @@ M1 à M38, arrêtées du 29/09/2026 au 11/12/2026 : **texte intégral, qui fait 
 | M24 | 02/10/2026 | Production et stocks : option C, bien unique (lecture (f) révisée par M25) | `docs/blocs/production.md` § 8 ; ADR 0007 |
 | M25 | 03/10/2026 | Travail et salaires : option C ; conversion géométrique (G) | `docs/blocs/travail.md` § 8 ; ADR 0008, I |
 | M26 | 03/10/2026 | Prix : option M, coût unitaire majoré ; P_t lecture (c) | `docs/blocs/prix.md` § 8 ; ADR 0008, II |
-| M27 | 03/10/2026 | Ménages : option C, cible de richesse (clause C26 (ii) **amendée par P697** ; (d), canal rentier seul, **révisée par M54**, code à venir) | `docs/blocs/menages.md` § 8 |
+| M27 | 03/10/2026 | Ménages : option C, cible de richesse (clause C26 (ii) **amendée par P697** ; (d), canal rentier seul, **révisée par M54**, codée par #340) | `docs/blocs/menages.md` § 8 |
 | M28 | 03/10/2026 | Investissement : option S-ζ, règle de financement F | `docs/blocs/investissement.md` § 8 ; motif précisé de façon prospective par P617 (21/12/2026) |
 | M29 | 03/10/2026 | Contrat des phases : écritures d'état en phase 9 | ADR 0009 |
 | M30 | 03/10/2026 | Cible π\*_t variable d'état ; facteur Γ^e | ADR 0010 |
 | M31 | 04/10/2026 | Banque commerciale : option C | `docs/blocs/banque.md` § 8 |
 | M32 | 04/10/2026 | Banque centrale et anticipations : option C ; C15 défaut connu (cible fixe au J4 **amendée par P694** ; critère 16 **par P697 et P699** ; levier de taux décrit en niveau **par M56**) | `docs/blocs/banque_centrale.md` § 8 |
 | M33 | 04/10/2026 | État et dette : option C-HS ; A8 ; M^G\* = m × paiements bruts (règle sans cible de dette **révisée par M53**, code à venir) | `docs/blocs/finances_publiques.md` § 8 |
-| M34 | 17/11/2026 | Calibration du socle, table T1 ; #163 avant la démonstration J4 (**complétée par M54** : ε = 2,5, code à venir) | `docs/blocs/calibration.md` § 7 ; PR #162 |
+| M34 | 17/11/2026 | Calibration du socle, table T1 ; #163 avant la démonstration J4 (**complétée par M54** : ε = 2,5, codé par #340) | `docs/blocs/calibration.md` § 7 ; PR #162 |
 | M35 | 30/11/2026 | Tolérances du noyau, \|r\| ≤ ε × (S + F), révisant M22 sur son point « tolérances » (F d'une contrepartie de règlement **amendée par M45**) | ADR 0017 ; ADR 0005, 0014 et 0016 annotés ; #195, #200 |
 | M36 | 30/11/2026 | Encaisse visée du Trésor (E8), forme RD, révisant M33 sur « M^G\* = m × paiements bruts » | ADR 0005, point 13, annoté ; #219, #154 ; fiche 9 § 8 |
 | M37 | 02/12/2026 | Réouverture de #163 : source de λ_e = L. Ball (1994), tableau 5.3, borne 2,92 % d'une année ; critères C1 à C6 ; l'ancien verdict reste publié ; M34 inchangée | texte intégral : historique, partie Q, complément du rang 1 de la ligne 18 ; P469 à P475 ; `tab:calibration` |
@@ -232,7 +228,7 @@ M1 à M38, arrêtées du 29/09/2026 au 11/12/2026 : **texte intégral, qui fait 
 | M51 | 24/12/2026 | **Organisation.** CV-5 : budget de branches et première tranche étroite (§ 2). CV-7 : registre court des règles permanentes ; **chaque décision dit si elle crée une règle ou règle un cas**. CV-11 : cinq règles écrites, `git stash` refusé. CV-39 : commit de republication. CV-41 : inventaire de revue filtré, seuils fixés, 200 décisions puis question. CV-42 : dépendances Python mises à jour à la main, une fois par version. **Règles.** | `CLAUDE.md` ; ADR 0020 annoté ; #320 ; #304 ; #313 ; #315 ; #11, #14 |
 | M52 | 24 et 25/12/2026 | **Conduite de la revue de version 1.** #319 et #320 sur une branche séparée ; défauts mineurs corrigés, le reste trié ; modifications de #226, #148, #223 et #325 approuvées ; visas du 25/12 : vitesse λ_H « tenu », capital sur PIB « non tenu ». *Cas.* | #316, #325 ; #331, #332 ; PR #298 |
 | M53 | 29/12/2026 | **Fermeture budgétaire** (#317), **révisant M33** et citant M37 et M38. « Quelle règle pour un choix budgétaire permanent ? » : « **Dette-2 (Recommended)** ». L'impôt des ménages reçoit un rappel, 5 % par an de l'écart entre la dette publique et une dette visée, fonction de la cible d'inflation ; la couverture des intérêts reste entière. **Dérogation** à la règle de verdict de la fiche : l'exigence 1 (a) est manquée, 6 cas tenus sur 9 ; le verdict « non tenue » reste publié et aucun critère ne bouge (P683). Écartées : garder la règle actuelle ; Dette-2 + Taux. « Taux » s'instruit à part, « Capital » est laissée à #37. Pas encore dans le moteur : M33 le décrit jusqu'au code. **Règle** (contrat technique). | `docs/blocs/fermeture_budgetaire.md`, § 8 et § 9 ; #338 |
-| M54 | 30/12/2026 | **Lecture de l'inflation et poids du taux directeur** (#263, #337), **révisant M27** sur (d), **complétant M34** et la condition C14. « #263 et #337, à trancher ensemble : quelle inflation lisent ménages et entreprises, et comment renforcer le taux directeur ? » : « **Cible + épargne (Recommended)** ». Ménages et entreprises continuent de lire la cible ; l'épargne des ménages réagit au taux réel des dépôts (V3, H4), ε = 2,5. Onze conditions (fiche, § 5.5), dont la correction, **par une décision à part**, de la règle du creux de M37 avant le recalage de λ_e. Mainteneur prévenu : conformité non tenue aux deux bouts de la plage de ε ; coût de désinflation avec Dette-2 de 3,18 pour 2,92 au plus. M28, M30 et M32 maintenues. Pas encore dans le moteur. **Règle** (contrat technique). | `docs/blocs/taux_et_anticipations.md`, § 8 et § 9 ; `menages.md`, § 6.3 (C14) et § 8 ; issue de code #340 |
+| M54 | 30/12/2026 | **Lecture de l'inflation et poids du taux directeur** (#263, #337), **révisant M27** sur (d), **complétant M34** et la condition C14. « #263 et #337, à trancher ensemble : quelle inflation lisent ménages et entreprises, et comment renforcer le taux directeur ? » : « **Cible + épargne (Recommended)** ». Ménages et entreprises continuent de lire la cible ; l'épargne des ménages réagit au taux réel des dépôts (V3, H4), ε = 2,5. Onze conditions (fiche, § 5.5), dont la correction, **par une décision à part**, de la règle du creux de M37 avant le recalage de λ_e. Mainteneur prévenu : conformité non tenue aux deux bouts de la plage de ε ; coût de désinflation avec Dette-2 de 3,18 pour 2,92 au plus. M28, M30 et M32 maintenues. Dans le moteur depuis `24ac60e`. **Règle** (contrat technique). | `docs/blocs/taux_et_anticipations.md`, § 8 et § 9 ; `menages.md`, § 6.3 (C14) et § 8 ; issue de code #340 |
 | M55 | 30/12/2026 | **Durée de vie d'un levier** (#323), **complétant M49**. « Quand le joueur modifie un levier, sa décision tient-elle jusqu'à ce qu'il la change, ou revient-elle seule à la règle au tour suivant ? » : « **Maintenue, dans un journal (Recommended)** ». Le journal est hors de l'état ; une entrée de scénario ne vaut qu'un tour. **Règle** (contrat technique). | ADR 0022, pts 11 à 13 |
 | M56 | 30/12/2026 | **Levier de taux** (#323), **amendant les textes d'application de M32** (`tab:leviers` ; fiche 8, § 9.1), qui décrivent un niveau. « Le joueur fixe-t-il un écart à la règle (« 1 point au-dessus ») ou un niveau (« 4 % ») ? » : « **Écart, effacement déclaré (Recommended)** ». Mainteneur prévenu : à +1 point maintenu, hausse effective de 0,33 point au tour 120, effet sur l'inflation de −0,89 (tour 12) à −0,08 point (tour 120). L'exigence de persistance de la fiche 8 reste jugée sur son essai, mais aucun ordre unique du joueur ne la produit plus. Ordre « tenir le taux » non retenu. **Règle** (contrat technique). | ADR 0022, pt 14 ; fiche 8, § 9.1, annotée |
 
@@ -290,6 +286,15 @@ Source : outil de questions de la session, rapporté par elle, au vu du tableau 
 **Points ouverts au 30/12/2026**, à trancher par le mainteneur sauf mention :
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
 - **alerte de P702** : « dès 3 » dans la réponse, « au-delà de 3 » dans la fiche ; une hausse de 3 points exactement déclenche-t-elle l'alerte ? Avis de `jeu` du 30/12/2026 : oui. Avant la première tranche ; d'ici là, la lettre de la réponse vaut ;
+- **D-88-2** (#88) : à ζ = 4 et θ_G × 0,95, le motif d'exclusion (pas de racine dans C51) a disparu (−4,548 %) ; verdict de #88 suspendu (à ζ = 8, 20 statuts sur 20 tenus). Avis de `macro` : garder non exécuté, nouveau motif « fenêtre trop courte à ζ = 4 » ;
+- **P563, libellé D-88-3** : sous φ = 0, boucle explosive à 10 % seulement (1,005613), plus à 2 % (0,999954). Proposé : « point stationnaire de la forme fermée ; attraction non établie (spectre local non mesuré) » ;
+- **C51** (P712) : une racine seule, mais hors du domaine garanti, serait retenue (croissance de −0,1 %, ζ = 2, π\* = 0 : 40,68 %). Proposé : si la marge d'unicité est négative ou nulle, exiger aussi le domaine garanti. Refus aussi à ζ = 3 et 4, à π\* = 10 % ;
+- **rattrapage du niveau des prix** (critère de #236) : horizon de 720 pas trop court, « non concluant ». Avis de `monnaie` : max(720 ; 20 demi-vies) = 5 346 pas ; issue à créer ;
+- **deux critères du bloc ménages**, « changement de cible » et signe de la cible dans « délais » : publiés « non tenus depuis #340 au libellé d'origine » ; libellés à fixer, non couverts par P711 ;
+- **P710** : l'outil applique le plancher de 0,01 à toutes les séries, montants compris (`v:T_cou` : écart absolu 3,5e−16) ; à la lettre, 37 séries sur 924 par l'outil versionné, au lieu de 34 sur 903 ;
+- **P702** : +4 points joints à une dépense de −1 point donnent un taux de −0,20 % (`outils/epargne_et_borne_du_taux.py`) ; avec #223, avant la première tranche ;
+- **mention au joueur de M33** (« une hausse du taux directeur relève le revenu des ménages… ») : inexacte depuis M54, annotée ; texte de `monnaie`, à relire par `jeu` (#82) ;
+- *pour `jeu`* : relire les encadrés du joueur modifiés, avant la première tranche ;
 - **deux points du § 2**, « Autres rattachements », non compris dans P704 : critère « sans réactivation », ligne 17 de I1 ;
 - **à confirmer** : dans `c61fdf1`, valeur jointe après la réponse P680, rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; et lecture du registre, « P668, seule exception à P667 » (handoff `96dace6`, § 3) ;
 - **actions du mainteneur** : supprimer la branche distante `claude/bold-maxwell-ptoa7q`, présente le 30/12/2026 (P663) ; vérifier la liste de contournement du ruleset (#14), que l'API ne montre pas ;
