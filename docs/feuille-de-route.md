@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 30/12/2026 (`architect`) : décisions de la ligne 22 consignées, M54 et P702 à P704 ; cadrage de la version 2 **validé** (§ 2, § 9). `main` = `3c68108` ; branche de travail `claude/taux-et-anticipations`, tête `d085997`, PR #339 en brouillon.
+**Dernière mise à jour** : 30/12/2026 (`architect`) : ligne 22 achevée, décisions M54 et P702 à P704, issue de code #340 créée ; cadrage de la version 2 **validé** (§ 2, § 9). `main` = `3c68108` ; branche de travail `claude/taux-et-anticipations`, PR #339, tête `97a1bcf` avant les corrections de la revue finale.
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; de la ligne 21 : `git show 3c68108:docs/feuille-de-route.md` ; avant les allègements des 29 et 30/12/2026 : même commande à `6f5bd1f` et `d085997`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -22,11 +22,11 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 3 | **Lot A**, étape a : S0, EM, EM-R, E et le témoin | `coder` → `audit` ; `macro` | **fait** (`a845b07`, `e6bc1ca`) ; EM-R classée première |
 | 4 | **Lot B**, étapes b à d : V3 et V5, croisements, finaliste avec Dette-2 | comme au rang 3 | **fait** (`9e3ebc8`, `7179251`, `9709ad3`) ; finaliste S0 × V3, seul couple sans exigence manquée ; la règle de la borne de saisie rend 5 points |
 | 5 | Fiche, § 3.1 à § 7 ; décisions | trois experts ; `architect` ; **mainteneur** | **fait** (`50826b8`, `d085997`) : M54, P702 à P704 ; consignation dans le commit qui porte la présente mise à jour. Issue de code #340 créée (P703) |
-| 6 | **En cours.** Spécification : encadré « décidée, non codée » (P703) et phrases sur le levier de cible (P694) ; revue finale ; handoff | `docwriter`, `macro` ; vérificateurs ; session | constats traités, handoff en dernier commit |
+| 6 | Spécification : encadré « décidée, non codée » (P703) et phrases sur le levier de cible (P694) ; revue finale | `docwriter` ; `macro`, `monnaie` ; `audit`, `/code-review` ; session | **fait** : `be0a8db`, `97a1bcf`, puis les commits de corrections de la revue finale. `audit` : conforme avec réserves, aucun constat bloquant ni majeur ; `macro` et `monnaie` : validé, corrections reprises ; `/code-review` : deux défauts des outils, traités dans la PR #339. La PR sort du brouillon après le handoff, dernier commit de la branche |
 
 **Configurations** : dix mesurées, douze au plus (P697) ; aucune réserve employée.
 
-**Tailles, pour les deux lots ensemble** (P700, à la place de 850 et 550 lignes avec 25 % de marge) : 1 100 lignes d'outil et 550 de tests, plafonds fermes. **Atteintes : 1 099 et 550.** Aucune ligne de plus sur cette branche sans accord du mainteneur.
+**Tailles, pour les deux lots ensemble** (P700, à la place de 850 et 550 lignes avec 25 % de marge) : 1 100 lignes d'outil et 550 de tests, plafonds fermes. **Atteintes à la fin du lot B : 1 099 et 550.** Aucune ligne de plus sur cette branche sans accord du mainteneur.
 
 **Condition d'arrêt**, retour au mainteneur : un résultat du moteur, une empreinte ou une sortie d'un outil existant change.
 
@@ -36,7 +36,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 22, en cours | **Lecture de l'inflation et poids du taux directeur**, `claude/taux-et-anticipations` (§ 1) | #263, #337 | « Taux » lit l'inflation que #263 choisit (P692) ; PR #339, fiche T3 ; **décidée** (M54, P702, P703), rang 6 en cours |
+| 22, en cours | **Lecture de l'inflation et poids du taux directeur**, `claude/taux-et-anticipations` (§ 1) | #263, #337 | « Taux » lit l'inflation que #263 choisit (P692) ; PR #339, fiche T3 ; **décidée** (M54, P702, P703), spécifiée, non codée ; achevée, à fusionner |
 | 23, suivante | **Assemblage du modèle, épargne sensible au taux** : branche 1 du cadrage ci-dessous | #323, issue de code #340, #247 | première branche de la version 2 (P703) ; ADR d'`architect` d'abord ; visa |
 
 ### Ordre des travaux du J4
@@ -147,7 +147,7 @@ Issues à rédiger plus tard : aucune au 30/12/2026 ; l'issue de code de M54 est
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
 | #337 | Trancher « Taux » (richesse visée sensible au taux) | **ligne 22 : tranchée (M54)**, se ferme avec la PR #339 | voie V3, richesse détenue, ε = 2,5 |
-| #340 | Coder l'épargne des ménages sensible au taux (V3) | **branche 1 de la version 2**, avec #323 (P703) | création acceptée le 30/12/2026 ; `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; ADR 0014 à annoter (état) |
+| #340 | Coder l'épargne des ménages sensible au taux (V3) | **branche 1 de la version 2**, avec #323 (P703) | création acceptée le 30/12/2026 ; `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; ADR 0014 à annoter (état) ; **reporté de la revue finale de la PR #339** : tests de l'étape d et des tableaux publiés d'`outils/poids_du_taux.py` |
 | #338 | Coder Dette-2 (rappel de dette dans l'impôt des ménages) | **rang 4 du J4** (M53, P689) | `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; forme de b̄(π\*) à fixer d'abord par `architect` ; critères 2 et 8 à réécrire, Dette-2 s'ajoutant désormais à l'épargne sensible au taux (coût attendu 3,18, non 3,08 ; M54) |
 | #318 | Calibration restante : dix-sept paramètres sans source | **après la première tranche, avant #322** (P693, amendant M41) | change des résultats : visa ; → #272, #322 et λ_e |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
@@ -270,7 +270,7 @@ Source : outil de questions de la session, rapporté par elle, au vu de la fiche
 - **P704** (M51, CV-5), *règle* : question « Validez-vous le cadrage de la version 2 (simulateur, J4) proposé dans la feuille de route, § 2 ? Neuf branches, une dixième si le levier de cible s'ouvre, puis la revue de version ; point à mi-budget après Dette-2 ; tri des critères bloquants ou suivis plus tard ; dérogation à la taille pour les branches 8 et 9 ; #155 avant la première tranche, #251, #164 et #46 après. » ; réponse « **Valider (Recommended)** ». Toute branche de plus demande sa décision. Amende, sur leur seule échéance, P180, P498, M41 (CV-18) et M43 (CV-16).
 
 **Points ouverts au 30/12/2026**, à trancher par le mainteneur sauf mention :
-- **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ;
+- **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
 - **alerte de P702** : « dès 3 » dans la réponse, « au-delà de 3 » dans la fiche ; une hausse de 3 points exactement déclenche-t-elle l'alerte ? Avant la première tranche ; d'ici là, la lettre de la réponse vaut ;
 - **critères de l'issue de code** de l'épargne sensible au taux, avant le code ;
 - **deux points du § 2**, « Autres rattachements », non compris dans P704 : critère « sans réactivation », ligne 17 de I1 ;

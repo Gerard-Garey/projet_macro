@@ -64,4 +64,8 @@ Rédigée par `architect-approfondi` (Opus) le 04/10/2026, à l'acceptation de l
 - **Clause de réouverture** (délai d'un tour déterminant pour la stabilité) : non déclenchée ; la fiche 8 (§ 3.C-4 ; § 9.7) donne ρ_1 = ρ_0 par construction, π\* étant une entrée exogène absente de la rétroaction (chiffre de la fiche, non remesuré ici).
 - **Report.** `sec:cadre-calendrier` (l. 223 et 227), `sec:calibration` (l. 2411 : « paramètre typé à source unique du moteur » devient « … de la table du bloc banque centrale et anticipations ») et `tab:calibration` (l. 2453) par `docwriter` (fiche 8 § 9.8) ; `CONTEXT.md`, entrée « Cible d'inflation en vigueur (π\*_t) » (« le moteur jusqu'à la fiche 8 » devient « le bloc 8 dès le J3, qui la reconduit tant que le levier de cible est fermé »).
 
+## Annotation du 30/12/2026 (P694, amendant M32)
+
+Rédigée par `architect`, sur la décision **P694** du mainteneur du 29/12/2026. Dans l'annotation du 04/10/2026, point 3, « le levier de cible restant fermé au socle et au J4 » se lit : **fermé au socle ; ouvert en dernier au J4 si les conditions de M32 sont tenues (#54), sinon reporté sans bloquer le jalon**. Tant qu'il est fermé, le bloc 8 reconduit la cible comme décrit. M30 est inchangée, et aucun résultat ne change.
+
 Issues : #61 (décision) ; #41, #42 (jalons 4) ; #54 (mesure) ; #24 (volet « banque centrale », fiche 8) ; #72 (annotation du 04/10/2026, M32).

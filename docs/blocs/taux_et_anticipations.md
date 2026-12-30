@@ -3,7 +3,7 @@ bloc: Lecture de l'inflation et poids du taux directeur (fiche transverse T3 : b
 module: aucun module nouveau ; src/nations/blocs/menages.py et l'état du bloc ménages (code à venir)
 expert pilote: macro
 experts consultés: monnaie (règle de taux, anticipations, bornes de la hausse saisie) ; jeu
-statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; à décrire en section proposée, non codée (issue #340)
+statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; décrite en section proposée, non codée (issue #340)
 décision: M54 (30/12/2026), S0 pour #263 et V3 à ε = 2,5 pour #337 ; suites P702, P703
 issue: #263 (question A) ; #337 (question B)
 ---
@@ -777,7 +777,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 - **Interfaces.** Le bloc ménages lit en plus i_D et π\* à l'ouverture, en phase 2. Aucune ligne de flux ni phase de plus. Délai inchangé : un taux décidé au tour n agit sur le budget au tour n + 1.
 - **État stationnaire.** État de référence inchangé, x étant nul. **Arrivées après un choc permanent modifiées** : le résolveur `src/nations/scenarios/stationnaire.py` et la plage des leviers doivent lire ν_H e^{εx}. Le domaine « coefficient de richesse positif », contrôlé au chargement à x = 0, est borné en x (§ 3.0.2).
 - **Demanderaient une nouvelle décision citant M54** : une autre valeur de ε (source nouvelle, avant l'essai ou avec un nouvel essai ; jamais d'après R), une norme ϱ̄_D mobile (instabilité 13), V4, une autre lecture de l'inflation.
-- **Programmes de mesure.** Les outils des fiches T2 et T3 composent leurs variantes sur les blocs de `src/` : leur statu quo changera avec le code. La branche du code dit comment ils retrouvent l'ancien (ε = 0) avant de republier.
+- **Programmes de mesure.** Les outils des fiches T2 et T3 composent leurs variantes sur les blocs de `src/` : leur statu quo changera avec le code. La branche du code dit comment ils retrouvent l'ancien (ε = 0) avant de republier. Elle ajoute aussi les tests de l'étape d et des tableaux publiés d'`outils/poids_du_taux.py`, reportés de la revue finale de la PR #339.
 - **Chiffres à verser dans `outils/` (P566).** La borne de 4 points et la sensibilité à ε reposent sur des sondes hors dépôt [SD] [SM]. La présente branche a épuisé ses lignes d'outil (P700) : à verser avec le code, avant la première tranche.
 - **Résultats.** État de référence inchangé ; trajectoires sous choc, arrivées, plage des leviers, coût de désinflation et références de l'état perturbé modifiés : tableau avant / après et visa au vu du tableau mesuré (P667).
 
@@ -802,7 +802,7 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 
 ### 9.4 Reste à trancher par le mainteneur
 
-- La correction de la règle du creux, avant le rang 6 de P689 (condition 10). Texte à écrire par `monnaie` avant toute mesure de λ_e aux réglages de #322 ; la courbe du § 6.3 y est déclarée déjà connue.
+- La correction de la règle du creux, avant le rang 6 de P689 (condition 10) ; l'outil publiera alors lui-même « non probant » sur A7 (§ 4, note (c)), mention portée d'ici là par la seule fiche. Texte à écrire par `monnaie` avant toute mesure de λ_e aux réglages de #322 ; la courbe du § 6.3 y est déclarée déjà connue.
 - Le cas d'une hausse de 3 points exactement, pour l'alerte (P702), avant la première tranche.
 - Les critères de l'issue de code, avant le code.
 
@@ -820,3 +820,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 30/12/2026 | Avis rendus : d'accord avec la recommandation, sous conditions ; désaccords sur la borne de saisie et le texte de C14 (§ 6, § 7) | `monnaie` ; `jeu` |
 | 30/12/2026 | Réponse aux avis : corrections du § 3 au § 5, borne de saisie conseillée de 4 points, conditions ajoutées (§ 5.5, § 5.7) ; recommandation inchangée | `macro` |
 | 30/12/2026 | **Décision M54** : S0 × V3, « Cible + épargne », ε = 2,5, révisant M27 (d), complétant M34 et C14 ; hausse saisissable de 4 points, alerte dès 3 (P702) ; code sur la branche suivante (P703). § 8 et § 9 rédigés | mainteneur ; `architect` |
+| 30/12/2026 | Section proposée de la spécification (`be0a8db`), levier de cible aligné sur P694 (`97a1bcf`) ; revue finale : `audit` conforme avec réserves, aucun constat bloquant ni majeur ; `macro` et `monnaie` valident, corrections reprises. Deux reports : tests de l'étape d (#340), étiquette « non probant » de l'outil (règle du creux) | `docwriter` ; `audit`, `macro`, `monnaie` ; session principale |
