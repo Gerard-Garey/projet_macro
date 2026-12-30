@@ -9,7 +9,8 @@ Le moteur est organisé en couches (`CLAUDE.md`, « Architecture » ; ADR 0002) 
 - `etat` : schéma d'état typé et versionné, sauvegarde et reprise ;
 - `observation` : séries et exports, sans effet sur la trajectoire ;
 - `scenarios` : état initial résolu comme équilibre des règles, archétypes ;
-- `leviers` : commandes du joueur, selon le régime de souveraineté.
+- `leviers` : commandes du joueur, selon le régime de souveraineté ;
+- `assemblage` : le modèle complet, seule couche qui importe `blocs` (ADR 0022).
 
 La spécification `docs/specification/nations_et_marches.tex` fait foi : chaque
 équation qu'elle numérote porte ici une balise `# eq:<label>`, et
