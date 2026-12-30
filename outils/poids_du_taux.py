@@ -92,7 +92,8 @@ def extremites(essai) -> list[tuple[str, object]]:
 def etat_d_arrivee(essai, pi: float, s):
     """État du moteur à l'ouverture d'une arrivée `s` en forme fermée (`fb.Solution`), construit comme l'état initial résolu."""
     entrees = fb.es.entrees_stationnaires(replace(s.par, eta_r=essai.conf.eta_r or s.par.eta_r))
-    o = fb.resolveur.ouverture(fb.resolveur.etat_stationnaire(entrees, s.r, s.etat.rho_bar_L), entrees)._asdict()
+    o = fb.resolveur.ouverture(fb.resolveur.etat_stationnaire(
+        entrees, s.r, s.etat.rho_bar_L, fb.cadre(essai.conf, pi, pi).rho_bar_D), entrees)._asdict()
     postes = {nom: o[nom] for nom in initial.cat.NOMS_POSTES}
     nettes = {initial.cat.VALEUR_NETTE_FLUX[x]: initial.idt.valeur_nette_stock(postes, x) for x in initial.cat.SECTEURS}
     return replace(ft.branche(pi).etat, registre_prix=o["registre"], **postes, **nettes,

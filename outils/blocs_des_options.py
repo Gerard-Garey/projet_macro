@@ -9,7 +9,8 @@ lectures nommées. Partagé par `outils/fermeture_trajectoires.py` et par les te
 et EM-R sur des blocs déjà composés, options comprises. π^e est celle de l'ouverture ; l'État garde π* et son facteur Γ^e.
 
 **Voies du taux** (#337 ; même fiche, § 3.0.2) : `blocs_de_la_voie` pose V3 (H4) ou V5 (S3) avant la lecture de l'inflation :
-V3 lit ainsi celle des ménages.
+V3 lit ainsi celle des ménages. V3 est dans le moteur depuis #340 (M54) ; les outils des fiches T2 et T3 partent de tables à
+η_D = 0 (`TABLE_DU_STATU_QUO` d'`outils/fermeture_budgetaire.py`), le moteur redonnant alors les flux d'avant au bit.
 
 Une pièce absente (coefficient à None) laisse le bloc réel en place ; une pièce neutralisée (coefficient nul) passe par la
 sous-classe, ce qui permet d'en éprouver la fidélité.
@@ -65,7 +66,8 @@ def productivite_effective(etat, parametres, alpha: float) -> float:
 def blocs_de_l_option(socle, conf, cad, *, salaire_tendanciel: bool = False, dette_visee=None) -> tuple[object, ...]:
     """Les huit blocs du socle, ceux que `conf` touche étant remplacés par leur sous-classe. `conf` et `cad` :
     `Configuration` et `Cadre` d'`outils/fermeture_budgetaire.py`. b̄ et ϱ̄_D, données de l'état initial, sont passés à la
-    construction : le schéma d'état du moteur ne les déclare pas. `dette_visee` : état d'ouverture → b̄ du pas, à la place
+    construction : le schéma d'état du moteur ne déclare pas b̄, et « Taux » ne lit pas la norme de l'état, propre à l'H4 du
+    moteur, que la table neutralise ici (η_D = 0, #340). `dette_visee` : état d'ouverture → b̄ du pas, à la place
     de la constante `cad.b_bar` ; elle ne lit que t et π*."""
     if conf.tendanciel:
         raise ValueError(f"{conf.nom} : lecture F4 (potentiel tendanciel) sans équations au pas")

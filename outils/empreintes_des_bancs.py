@@ -140,7 +140,7 @@ arrêté n'a pas d'empreinte agrégée.
 
     uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--pas N]
         [--bancs NOM …] [--ecrire FICHIER] [--comparer FICHIER]
-        [--exclure-variables NOM …]
+        [--exclure-variables NOM …] [--eta-D X]
 
 `--racine` : arbre à mesurer (par défaut le dépôt) ; pour une version
 « avant », l'extraire **avec `src/`, `tests/` et `outils/`**
@@ -164,6 +164,13 @@ même nombre de pas, même version d'encodage). Codes de sortie :
 Avec `--exclure-variables`, les codes 0 et 3 valent tous deux « critère de
 P187 tenu » (variable du pas ajoutée, trajectoire préexistante identique) :
 3 si, en plus, les grandeurs d'ouverture diffèrent, 0 sinon.
+
+**Sensibilité de l'épargne** (`--eta-D`, P707, #340) : les bancs se construisent avec ce η_D, dans le
+sentier du script et dans ses tables ; `--comparer` ne juge alors que `montants`, sur les bancs mesurés,
+qui peuvent être un sous-ensemble de ceux de la référence (`etats` et `variables` changent par le seul
+ajout de ϱ̄_D et de ϱ_D). À η_D = 0, le moteur redonne au bit les flux d'avant la décision M54 :
+
+    uv run python outils/empreintes_des_bancs.py --eta-D 0 --comparer outils/empreintes_des_bancs_48181f4.json
 """
 
 from __future__ import annotations
@@ -314,7 +321,8 @@ class Racine:
     """Modules d'une racine : paquet `nations` de `<racine>/src`, et modules de
     `tests/invariants/` qui construisent les bancs, chargés par leur chemin."""
 
-    def __init__(self, racine: Path):
+    def __init__(self, racine: Path, variations: dict[str, float] | None = None):
+        self.variations = dict(variations or {})  # paramètres du sentier et de ses tables
         racine = Path(racine).resolve()
         source = racine / "src"
         if not (source / "nations").is_dir():
@@ -356,8 +364,8 @@ class Racine:
         nb_pas)` joue le banc par la fonction de déroulé de son test."""
         s, c = self.socle, self.complet
         if banc in (SOCLE_COMPLET, SOCLE_COMPLET_D, SOCLE_COMPLET_BF):
-            sentier = (s.sentier(pi, theta_CB=THETA_CB_DU_BANC_BF) if banc == SOCLE_COMPLET_BF
-                       else s.sentier(pi))
+            sentier = (s.sentier(pi, theta_CB=THETA_CB_DU_BANC_BF, **self.variations)
+                       if banc == SOCLE_COMPLET_BF else s.sentier(pi, **self.variations))
             bloc_9, placement = None, None
             if banc == SOCLE_COMPLET_D:
                 bloc_9 = c.bloc_9_compose(c.choc_de_theta_G(c.AU_DELA_DE_LA_MARGE[pi]))
@@ -374,11 +382,11 @@ class Racine:
             return c.blocs(s, bloc_9), s.etat_initial(sentier), derouler
         if banc == P87:
             lam = self.boucle.LAMBDA_DE_LA_TABLE
-            sentier = s.sentier(pi, lambda_e=lam)
+            sentier = s.sentier(pi, lambda_e=lam, **self.variations)
             tables = s.parametres_du_sentier(sentier, self.boucle.parametres(pi, lam))
             blocs = s.blocs(sentier, reels=self.boucle.reels(), **s.emission_x3())
         else:
-            sentier = s.sentier(pi)
+            sentier = s.sentier(pi, **self.variations)
             tables = s.parametres_du_sentier(sentier)
             if banc in (X4_SEULE, X4_X3):
                 nom = {X4_SEULE: self.j3d1.X4_SEULE, X4_X3: self.j3d1.X4_X3}[banc]
@@ -582,6 +590,23 @@ def comparer(mesure: dict, reference: dict) -> list[str]:
     return ecarts
 
 
+def comparer_montants(mesure: dict, reference: dict) -> list[str]:
+    """Écarts de la seule sous-empreinte `montants` (flux exécutés) sur les bancs mesurés, qui peuvent
+    être un sous-ensemble de ceux de la référence (P707, `--eta-D`) ; un arrêt est un écart."""
+    ecarts = [f"{cle} : mesuré {mesure.get(cle)!r}, référence {reference.get(cle)!r}"
+              for cle in ("version_encodage", "nb_pas", "points_pi")
+              if mesure.get(cle) != reference.get(cle)]
+    if ecarts:
+        return ecarts
+    for banc, par_pi in mesure["bancs"].items():
+        for pi, valeurs in par_pi.items():
+            lue = reference["bancs"].get(banc, {}).get(pi, {}).get("montants")
+            if lue is None or valeurs.get("montants") != lue:
+                ecarts.append(f"{banc}, π* = {pi}, montants : mesuré {valeurs.get('montants')}, "
+                              f"référence {lue}")
+    return ecarts
+
+
 class ExclusionIncompatible(ValueError):
     """Refus de comparer (code 2) : exclusions de la mesure et de la référence incompatibles."""
 
@@ -688,6 +713,9 @@ def main(argv=None) -> int:
     parser.add_argument("--exclure-variables", nargs="+", default=[], metavar="NOM",
                         help="variables du pas retirées de la sous-empreinte variables et des "
                              "empreintes qui en dépendent (P187) ; nom inconnu refusé (code 2)")
+    parser.add_argument("--eta-D", type=float, default=None, dest="eta_D", metavar="X",
+                        help="sensibilité de l'épargne au taux η_D des bancs, à la place de celle de la "
+                             "table ; --comparer ne juge alors que la sous-empreinte montants (P707)")
     args = parser.parse_args(argv)
     if args.pas < 1:
         parser.error("--pas doit être ≥ 1")
@@ -699,7 +727,7 @@ def main(argv=None) -> int:
         print(f"refus : référence illisible ({erreur})", file=sys.stderr)
         return REFUS
     try:
-        racine = Racine(args.racine)
+        racine = Racine(args.racine, {} if args.eta_D is None else {"eta_D": args.eta_D})
         document = empreintes(racine, bancs, args.pas, args.exclure_variables)
     except BancNonConforme as erreur:
         print(f"refus : {erreur}", file=sys.stderr)
@@ -719,6 +747,13 @@ def main(argv=None) -> int:
               f"({len(document['exclues_non_etablies'])}) : "
               f"{', '.join(document['exclues_non_etablies'])} ; inconnues non établies",
               file=sys.stderr)
+    if reference is not None and args.eta_D is not None:
+        ecarts = comparer_montants(document, reference)
+        for ligne in ecarts:
+            print(f"  ÉCART : {ligne}", file=sys.stderr)
+        if not ecarts:
+            print(f"montants identiques à {args.comparer}, η_D = {args.eta_D!r}")
+        return ECART if ecarts else code
     if reference is not None:
         try:
             non_etablies = verifier_exclusions(document, reference)

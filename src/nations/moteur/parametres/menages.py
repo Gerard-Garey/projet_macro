@@ -1,28 +1,35 @@
-"""Paramètres du bloc 5, ménages : ν_H, λ_H.
+"""Paramètres du bloc 5, ménages : ν_H, λ_H, η_D.
 
 Contrat : ADR 0012, F1 et F2 ; ADR 0013, annotation du 14/11/2026 (rang 1b de J3-d1),
 point 2 ; spécification, `sec:menages-plan`, `sec:menages-conditions` et `tab:calibration` ;
 fiche `docs/blocs/menages.md`, § 9.2 ; décision M27 ; issue #60. Valeurs fixées
 (ν_H) ou gardées (λ_H) par la décision M34 sur les sources lues que portent leurs déclarations
-(#62), égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (H3.3,
-égalité tenue par un test). Aucune unité nouvelle.
+(#62), ou arrêtée par la décision M54 (η_D, #340), égales aux valeurs par défaut de `Parametres` de `outils/etat_stationnaire.py` (H3.3,
+égalité tenue par un test). Aucune unité nouvelle : η_D est « sans dimension », sur le précédent
+d'η_r et de ζ, la source gardant « par unité de taux réel annuel, sans conversion » (sensibilité de
+niveau, non une vitesse). La fiche `docs/blocs/taux_et_anticipations.md` la nomme ε, lettre que la
+spécification réserve à la tolérance du noyau.
 
 Domaines, refusés à toute construction de la table, jamais écrêtés :
 
 - ν_H > 0, en années (un niveau, ni taux de flux ni taux de croissance : n_a y est un
   changement d'unité dans H3, non une conversion) ;
 - 0 < λ_H ≤ n_a (vitesse d'ajustement, P65), par an, taux de flux, convertie linéairement ;
+- η_D ≥ 0, sans borne haute (ADR 0022, point 23) ; η_D = 0 est une valeur économique, l'absence
+  de substitution : H4 lit alors la richesse détenue sans pondération ;
 - **condition jointe** 0 < ν_H λ_H < 1 (`sec:menages-conditions`), d'où α_Y = 1 − ν_H λ_H > 0,
   contrôlée dans `__post_init__` de la table, toute construction comprise
   (`dataclasses.replace`, `varier`).
 
 Le **coefficient de richesse** λ_H/n_a + ν_H λ_H π^{∗,pas} > γ^e lit aussi les tables de la
 production, du travail et de la banque centrale : il est contrôlé par
-`EnsembleDesParametres` (`nations.moteur.parametres.ensemble`). Le plafond de H5 n'a pas de
+`EnsembleDesParametres` (`nations.moteur.parametres.ensemble`), à ϱ_D = ϱ̄_D ; hors de la norme,
+son premier terme devient λ_H e^{−η_D(ϱ_D − ϱ̄_D)}/n_a, non contrôlé au chargement. Le plafond de H5 n'a pas de
 champ (décision du mainteneur du 03/10/2026, lecture (i)).
 
 Les labels `eq:menages-…` sont ceux de la fiche 5 (§ 9.1) ; ils ont été posés dans la
-spécification avec leurs balises au passage de `docwriter` (rang 6 de J3-d1, P62).
+spécification avec leurs balises au passage de `docwriter` (rang 6 de J3-d1, P62) ;
+`eq:menages-taux-reel-depots` l'est avec le code de #340.
 """
 
 from __future__ import annotations
@@ -67,7 +74,18 @@ LAMBDA_H = Parametre(
     "ménage représentatif) ; tab:calibration ; décision M34 ; M27 ; unité P65",
     ("eq:menages-plan-consommation",), vitesse(_N_A))
 
-PARAMETRES_DES_MENAGES = (NU_H, LAMBDA_H)
+ETA_D = Parametre(
+    "eta_D", "η_D", 2.5, "sans dimension",
+    "D. W. Elmendorf, « The Effect of Interest-Rate Changes on Household Saving and Consumption: A "
+    "Survey », Finance and Economics Discussion Series 1996-27, Federal Reserve Board, juin 1996, "
+    "tableau 8, p. 79 : calcul de court terme sur un modèle de cycle de vie, non une mesure ; forme "
+    "exponentielle et report de l'effet sur la richesse durable : choix de conception (P208) ; "
+    "décision M54 ; valeur arrêtée avant l'essai ; par unité de taux réel annuel, sans conversion "
+    "(sensibilité de niveau, non une vitesse)",
+    ("eq:menages-plan-consommation",),
+    domaine("η_D ≥ 0 (sec:menages-plan ; décision M54)", lambda x: x >= 0.0))
+
+PARAMETRES_DES_MENAGES = (NU_H, LAMBDA_H, ETA_D)
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +97,7 @@ class TableMenages:
 
     nu_H: float
     lambda_H: TauxDeFlux
+    eta_D: float
 
     def __post_init__(self) -> None:
         valider_table(self, self.DECLARATIONS)

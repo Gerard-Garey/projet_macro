@@ -136,8 +136,9 @@ def modules():
 
 @lru_cache(maxsize=None)
 def branche(pi: float, facteurs: tuple = ()):
-    """Branche du critère S1 (J3) : paramètres × facteurs, état initial résolu, activité contrôlée."""
-    return modules().rs.construire(pi, tac.ml().valeurs_absolues(facteurs))
+    """Branche du critère S1 (J3) : paramètres × facteurs, état initial résolu, activité contrôlée ; tables du statu quo de
+    la fiche, η_D = 0 (#340)."""
+    return modules().rs.construire(pi, {**fb.TABLE_DU_STATU_QUO, **tac.ml().valeurs_absolues(facteurs)})
 
 
 def assembler(essai: Essai, pi: float, tables, bloc_8=None):
@@ -756,10 +757,12 @@ def sauts_d_impot(conf) -> tuple[float, float]:
 
 # --- Contrôles d'arrêt --------------------------------------------------------------
 
-# Statu quo publié (`docs/specification/nations_et_marches.tex`, résultats du critère S1 (J3)) ; l'arrivée de
-# S2 et E-8b se lisent dans `trajectoires_apres_choc.py`.
+# Statu quo publié avant la décision M54 (#340), celui de la fiche : résultats du critère S1 (J3), arrivée de S2, E-8b et
+# P_36. Ces valeurs ne suivent pas les republications du moteur.
 RAYONS_PUBLIES = {0.0: ("0,99725", "252", "eta_r ×0.5", "0,99820015"), 0.02: ("0,99703", "233", "eta_r ×0.5", "0,99794030"),
                   0.10: ("0,99745", "271", "lambda_ti ×0.5", "0,99829056")}
+S2_PUBLIE = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # avant #340 (η_D = 0)
+E8B_PUBLIE = "0,3251"  # point, tour 120, avant #340
 P36_PUBLIE = "−0,176"  # %, remesure du 19/12/2026 (`outils/mesures_publiees.txt`, #171)
 
 
@@ -784,11 +787,11 @@ def _statu_quo_retrouve() -> None:
     pas = tac.PAS_NON_REGRESSION
     choc = derouler(((0, o, 0.0),), b.etat, pas + 1)
     for libelle, nom, base in (("r̂* − r̄ (point)", "r_hat", b.sentier.par.rbar), ("T^cou/PIB (%)", "T_cou", 0.0)):
-        _publie(tac.PUBLIES_S2[libelle], 100 * (choc.au_tour(nom, pas + 1) - base), f"statu quo, S2, {libelle}")
+        _publie(S2_PUBLIE[libelle], 100 * (choc.au_tour(nom, pas + 1) - base), f"statu quo, S2, {libelle}")
     _publie(P36_PUBLIE, ecart(STATU_QUO, hausse_de_taux(STATU_QUO, False), "p", tac.ml().modules().sc.PAS_DE_P36 + 1),
             "statu quo, P_36")
     baisse = derouler(((0, a_taux_tenu(STATU_QUO, -modules().t78.BAISSE_TENUE), 0.0),), b.etat, FIN_DE_PARTIE)
-    _publie(tac.VALEUR_E8B_TOUR_120, 100 * (baisse.au_tour("glissement", 120) - PI), "statu quo, E-8b")
+    _publie(E8B_PUBLIE, 100 * (baisse.au_tour("glissement", 120) - PI), "statu quo, E-8b")
 
 
 NEUTRALISEES = (Essai(fb.Configuration("Dette-2", phi_b=0.0)), Essai(fb.Configuration(eps=0.0)),

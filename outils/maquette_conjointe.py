@@ -675,7 +675,7 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
     Variables d'état : registre de l'indice (n_a + 1 niveaux), N_{t−1}, U_{t−1}, W_{t−1}, v^e, IN^vol,
     IN, K^vol, K, ti, y_{t−1}, T_{F,t−1}, L, D_F, YD_{t−1}, D_H, i_L, i_D, E^Bk, L^CB, Res, B_Bk, B_CB,
     M^G, E^CB, r̂*, π^e, Y^HS_{t−1}. Exogènes, tenues sur leur sentier : pr, N^pa (T1, N9), la cible
-    (BC4, levier fermé), θ_G (levier), ϱ̄_L (constante de l'état), B_H ≡ 0 (C42).
+    (BC4, levier fermé), θ_G (levier), ϱ̄_L et ϱ̄_D (constantes de l'état), B_H ≡ 0 (C42).
 
     `taux` : « regle » (BC1 à BC3) ; « exogene », taux directeur tenu à sa valeur stationnaire (BC1 et BC2
     hors de la boucle, d'où i_L et i_D constants par B1 et B2), anticipation adaptative BC3 gardée ;
@@ -705,7 +705,8 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         else:
             variables.append((nom, o[nom], PLANCHER_TAUX, False, 1.0))
     idx = {nom: i for i, (nom, *_) in enumerate(variables)}
-    pr, N_pa, pi_c, theta_G, rho_bar = o["pr"], o["N_pa"], o["pi_cible"], o["theta_G"], o["rho_bar_L"]
+    pr, N_pa, pi_c, theta_G = o["pr"], o["N_pa"], o["pi_cible"], o["theta_G"]
+    rho_bar, rho_bar_D = o["rho_bar_L"], o["rho_bar_D"]
 
     def pas(x):
         s = {nom: x[i] for nom, i in idx.items()}
@@ -738,7 +739,9 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         YD_e = Gam_e * s["YD_m1"]  # H2
         V_H = s["D_H"]  # B_H ≡ 0
         V_star = par.nu_H * n * (YD_e - pis * V_H)  # H3
-        C_plan = min(s["D_H"], max(0.0, YD_e - gam_e * V_H - par.lambda_H / n * (V_star - V_H)))  # H4, H5
+        rho_D = (1 + s["i_D"]) / (1 + pi_c) - 1  # taux réel des dépôts (eq:menages-taux-reel-depots)
+        V_ponderee = math.exp(-par.eta_D * (rho_D - rho_bar_D)) * V_H
+        C_plan = min(s["D_H"], max(0.0, YD_e - gam_e * V_H - par.lambda_H / n * (V_star - V_ponderee)))  # H4, H5
         rho_L = (1 + s["i_L"]) / (1 + pi_c) - 1  # S1
         tu_star = par.tu_bar * math.exp(par.zeta * (rho_L - rho_bar))  # S2
         I_plan = P[0] * (1 + pis) * s["ti"] * Gr * s["y_m1"] * math.exp(-par.eta_r * (rho_L - rho_bar))  # S3, S4
@@ -1276,8 +1279,8 @@ def variantes_F() -> tuple[dict[str, object], ...]:
 LEVIER_18 = "levier_pK.p_hat.ouverture"
 INTERVALLES_18 = {"lambda_w": (0.18, 1.0), "lambda_H": (0.1, 0.4)}
 SEUILS_18 = {
-    "seuil.lambda_w.min": ("lambda_w", "exogene", 2.0, "baisse"),
-    "seuil.lambda_w.max": ("lambda_w", "regle", 1.0, "hausse"),
+    "seuil.lambda_w.min": ("lambda_w", "regle", 2.0, "hausse"),
+    "seuil.lambda_w.max": ("lambda_w", "exogene", 1.0, "hausse"),
     "seuil.lambda_H.min": ("lambda_H", "exogene", 1.0, "hausse"),
     "seuil.lambda_H.max": ("lambda_H", "exogene", 2.0, "baisse"),
 }

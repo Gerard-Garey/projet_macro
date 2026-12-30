@@ -30,7 +30,7 @@ Champs de `EtatPays`, dans l'ordre :
 - les variables des **blocs** (ADR 0012, G1 (a) ; annotation du 13/11/2026,
   point 1), par radical dans l'ordre des blocs, chaque radical déclarant les
   siennes dans son module de `etat/` : `production` (v^e, IN^vol, pr, K^vol),
-  `travail` (W, U, N, N^pa), `prix` (μ̃), `menages` (YD_{t−1}), `investissement`
+  `travail` (W, U, N, N^pa), `prix` (μ̃), `menages` (YD_{t−1}, ϱ̄_D), `investissement`
   (ti, y_{t−1}, T_{F,t−1}, ϱ̄_L), `banque` (i_L, i_D), `banque_centrale` (π^e, r̂*, π*),
   `finances_publiques` (Y^HS_{t−1}).
 
@@ -63,6 +63,9 @@ liste des champs, d'un type, d'une unité ou d'une sémantique) :
   liste fermée des **conditions jointes** (`CONDITIONS_JOINTES`), évaluée à toute
   construction après les domaines par champ ; ni champ, ni type, ni unité, ni sens
   d'un champ ne change.
+- **6** (30/12/2026, #340 ; ADR 0014, annotation du 30/12/2026, rang 3 ; décision M54) : ϱ̄_D
+  (`varrho_bar_D`), soit 39 variables ; un seul incrément pour la branche ; une sauvegarde v5 est
+  refusée (D4), sans migration.
 """
 
 from __future__ import annotations
@@ -89,7 +92,7 @@ from nations.etat import (
 from nations.etat.variables import TYPES, Invariance, VariableEtat
 from nations.noyau.catalogue import NOMS_POSTES, SECTEURS, VALEUR_NETTE_FLUX
 
-VERSION_SCHEMA = 5
+VERSION_SCHEMA = 6
 
 # Longueur du registre de l'indice des prix : n_a + 1 niveaux (ADR 0008, II.3).
 # Copie de `nations.moteur.registre.NIVEAUX` (= PAS_PAR_AN.valeur + 1), que

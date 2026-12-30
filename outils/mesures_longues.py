@@ -48,7 +48,7 @@ sous le même choc, chacune à son H : d ≤ 1e−6 ; (2) (π*) : |r̂*_H − r�
 tu (B2), K^vol/(n_a y), I^vol/y contre leurs formes fermées (α) à 3 % : d ≤ 1e−6 ; (3) (Gp) : d < 1e−3
 (i) contre la forme fermée (α) à θ_G × 1,01 pour r̂*, B7 et π^e (contre π*), tu, K^vol/(n_a y),
 I^vol/y, et (ii) contre la référence pour chaque grandeur jugée. Formes fermées : `outils/
-etat_stationnaire.py` (`mesure_alpha` à 3 % ; `resoudre_alpha` à θ_G × 1,01, lecture A, ϱ̄_L tenue).
+etat_stationnaire.py` (`mesure_alpha` à 3 % ; `resoudre_alpha` à θ_G × 1,01, lecture A, ϱ̄_L et ϱ̄_D tenues).
 
 **Règle de validité** (7851801540, enveloppe « fenêtre » pour toutes les branches, 7852923628) :
 enveloppe du reste E(t) = max sur s ∈ [t − W ; t] de |x_s − x_{s−ℓ}|/(2^{ℓ/t½} − 1) · 2^{−(t−s)/t½},
@@ -159,34 +159,35 @@ LIGNE_2 = (("lambda_v", "lambda_IN", "lambda_N"), ("B1", "y/v"), False)
 LIGNE_14 = (("lambda_H",), ("B11",), True)
 
 # Horizons déclarés (P546 ; 7850363566, § 2 ; 7852923628), constantes : π̄ → branche → H. À 2 %,
-# (H à 20 t½, H à 24 t½) ; à 0 et 10 %, H à 20 t½ (lecture à π̄).
+# (H à 20 t½, H à 24 t½) ; à 0 et 10 %, H à 20 t½ (lecture à π̄). Recalculés par la même règle sous l'épargne des
+# ménages sensible au taux (#340, M54), t½ relue sur le moteur ; à 2 %, elle vient désormais de la lecture à 3 %.
 H_DECLARES: dict[float, dict[str, object]] = {
     0.02: {
-        "calibration": (4656, 5587), "lambda_v ×0.5": (4660, 5592), "lambda_v ×2": (4654, 5585),
-        "lambda_IN ×0.5": (4661, 5594), "lambda_IN ×2": (4653, 5584), "lambda_w ×0.5": (4707, 5648),
-        "lambda_w ×2": (4634, 5561), "lambda_N ×0.5": (4656, 5587), "lambda_N ×2": (4656, 5587),
-        "lambda_mu ×0.5": (4656, 5587), "lambda_mu ×2": (4656, 5587), "lambda_H ×0.5": (4280, 5136),
-        "lambda_H ×2": (4891, 5870), "lambda_ti ×0.5": (6438, 7725), "lambda_ti ×2": (4055, 4866),
-        "lambda_e ×0.5": (4682, 5618), "lambda_e ×2": (4645, 5574), "a_I ×0.5": (6575, 7890),
-        "a_I ×2": (3649, 4379), "a_pi ×0.5": (4662, 5594), "a_pi ×2": (4639, 5567),
-        "psi_xi ×0.5": (4654, 5584), "psi_xi ×2": (4661, 5593), "beta ×0.5": (4722, 5667),
-        "beta ×2": (4633, 5559), "vitesses ×0.5": (6298, 7557), "vitesses ×2": (4194, 5032)},
+        "calibration": (5506, 6607), "lambda_v ×0.5": (5507, 6608), "lambda_v ×2": (5505, 6606),
+        "lambda_IN ×0.5": (5508, 6609), "lambda_IN ×2": (5505, 6606), "lambda_w ×0.5": (5506, 6607),
+        "lambda_w ×2": (5507, 6608), "lambda_N ×0.5": (5506, 6607), "lambda_N ×2": (5506, 6607),
+        "lambda_mu ×0.5": (5506, 6607), "lambda_mu ×2": (5506, 6607), "lambda_H ×0.5": (5316, 6379),
+        "lambda_H ×2": (5622, 6747), "lambda_ti ×0.5": (8536, 10243), "lambda_ti ×2": (4643, 5572),
+        "lambda_e ×0.5": (5507, 6609), "lambda_e ×2": (5506, 6607), "a_I ×0.5": (6926, 8311),
+        "a_I ×2": (4531, 5437), "a_pi ×0.5": (5483, 6580), "a_pi ×2": (5539, 6647),
+        "psi_xi ×0.5": (5505, 6606), "psi_xi ×2": (5507, 6609), "beta ×0.5": (5510, 6612),
+        "beta ×2": (5506, 6607), "vitesses ×0.5": (8440, 10128), "vitesses ×2": (4596, 5515)},
     0.0: {
-        "calibration": 5038, "lambda_v ×0.5": 5043, "lambda_v ×2": 5036, "lambda_IN ×0.5": 5045,
-        "lambda_IN ×2": 5035, "lambda_w ×0.5": 5120, "lambda_w ×2": 5002, "lambda_N ×0.5": 5038,
-        "lambda_N ×2": 5038, "lambda_mu ×0.5": 5038, "lambda_mu ×2": 5038, "lambda_H ×0.5": 4504,
-        "lambda_H ×2": 5328, "lambda_ti ×0.5": 5663, "lambda_ti ×2": 4251, "lambda_e ×0.5": 5077,
-        "lambda_e ×2": 5021, "a_I ×0.5": 7169, "a_I ×2": 4438, "a_pi ×0.5": 5078, "a_pi ×2": 4960,
-        "psi_xi ×0.5": 5035, "psi_xi ×2": 5044, "beta ×0.5": 5136, "beta ×2": 5000,
-        "vitesses ×0.5": 5334, "vitesses ×2": 4560},
+        "calibration": 5350, "lambda_v ×0.5": 5352, "lambda_v ×2": 5349, "lambda_IN ×0.5": 5353,
+        "lambda_IN ×2": 5349, "lambda_w ×0.5": 5387, "lambda_w ×2": 5332, "lambda_N ×0.5": 5350,
+        "lambda_N ×2": 5350, "lambda_mu ×0.5": 5350, "lambda_mu ×2": 5350, "lambda_H ×0.5": 4957,
+        "lambda_H ×2": 5564, "lambda_ti ×0.5": 7187, "lambda_ti ×2": 4792, "lambda_e ×0.5": 5368,
+        "lambda_e ×2": 5342, "a_I ×0.5": 6994, "a_I ×2": 4308, "a_pi ×0.5": 5329, "a_pi ×2": 5375,
+        "psi_xi ×0.5": 5349, "psi_xi ×2": 5352, "beta ×0.5": 5394, "beta ×2": 5331,
+        "vitesses ×0.5": 7089, "vitesses ×2": 4834},
     0.10: {
-        "calibration": 5428, "lambda_v ×0.5": 5429, "lambda_v ×2": 5427, "lambda_IN ×0.5": 5430,
-        "lambda_IN ×2": 5427, "lambda_w ×0.5": 5403, "lambda_w ×2": 5440, "lambda_N ×0.5": 5428,
-        "lambda_N ×2": 5428, "lambda_mu ×0.5": 5428, "lambda_mu ×2": 5428, "lambda_H ×0.5": 5274,
-        "lambda_H ×2": 5517, "lambda_ti ×0.5": 8103, "lambda_ti ×2": 4146, "lambda_e ×0.5": 5420,
-        "lambda_e ×2": 5432, "a_I ×0.5": 7379, "a_I ×2": 3768, "a_pi ×0.5": 5417, "a_pi ×2": 5439,
-        "psi_xi ×0.5": 5427, "psi_xi ×2": 5430, "beta ×0.5": 5410, "beta ×2": 5439,
-        "vitesses ×0.5": 7978, "vitesses ×2": 4109},
+        "calibration": 6563, "lambda_v ×0.5": 6564, "lambda_v ×2": 6562, "lambda_IN ×0.5": 6564,
+        "lambda_IN ×2": 6562, "lambda_w ×0.5": 6562, "lambda_w ×2": 6563, "lambda_N ×0.5": 6563,
+        "lambda_N ×2": 6563, "lambda_mu ×0.5": 6563, "lambda_mu ×2": 6563, "lambda_H ×0.5": 6380,
+        "lambda_H ×2": 6662, "lambda_ti ×0.5": 10239, "lambda_ti ×2": 4712, "lambda_e ×0.5": 6564,
+        "lambda_e ×2": 6563, "a_I ×0.5": 7908, "a_I ×2": 5556, "a_pi ×0.5": 6568, "a_pi ×2": 6543,
+        "psi_xi ×0.5": 6562, "psi_xi ×2": 6564, "beta ×0.5": 6565, "beta ×2": 6563,
+        "vitesses ×0.5": 10119, "vitesses ×2": 4659},
 }
 # Lectures de la racine par π̄ de la colonne (P546 : à 2 %, max des lectures à 2 % et 3 %).
 PI_DES_LECTURES = {0.0: (0.0,), 0.02: (0.02, 0.03), 0.10: (0.10,)}
@@ -756,7 +757,7 @@ GRANDEURS_JUGEES = _grandeurs_jugees()
 
 def formes_fermees(pi: float) -> dict[str, dict[str, float]]:
     """Formes fermées (α) : « pi* » (marche de 2 à 3 %, `mesure_alpha`) à π̄ = 2 % ; « Gp » (θ_G ×
-    1,01, `resoudre_alpha`, lecture A, ϱ̄_L tenue, racine unique) à chaque π̄. Valeurs : r̂*, tu,
+    1,01, `resoudre_alpha`, lecture A, ϱ̄_L et ϱ̄_D tenues, racine unique) à chaque π̄. Valeurs : r̂*, tu,
     K^vol/(n_a y), I^vol/y, T^cou/PIB (Gp)."""
     m = modules()
     es = m.socle.script()
@@ -769,9 +770,9 @@ def formes_fermees(pi: float) -> dict[str, dict[str, float]]:
                          "I^vol/y": a["I^vol/y"]}
     base = dataclasses.replace(par, pi_cible=pi, n_a=N_A, rbar=0.01)
     e0 = es.etat_stationnaire(base)
-    res = es.resoudre_alpha(base, FACTEUR_G * e0["theta_G"], e0["rho_L"])
+    res = es.resoudre_alpha(base, FACTEUR_G * e0["theta_G"], es.normes_de(e0))
     r = es.racine_unique(res, f"θ_G × {FACTEUR_G}, π* = {pi!r}")["r"]
-    e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=False)
+    e1 = es.etat_stationnaire(base, r_neutre=r, **es.normes_de(e0), controler=False)
     a = es.allocations_alpha(e1, N_A)
     rendus["Gp"] = {"r̂*": r, "B7": pi, "π^e": pi, "B2": a["tu"], "K^vol/(n_a y)": a["K^vol/(n_a y)"],
                     "I^vol/y": a["I^vol/y"], "T^cou/PIB": a["T^cou/PIB"], "r̄": base.rbar}

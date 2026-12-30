@@ -54,7 +54,8 @@ tautologique) ; t_m < N − 1 ; L_{t_p} > 0 et t_p + 120 ≤ N − 1.
 
 **Commande** : `uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]`. Sortie : en-tête
 (tête Git, banc, paramètres effectifs), contrôles, une ligne par valeur publiée (convention 1, verdict),
-puis les mêmes grandeurs sous la convention 2, sans verdict. Codes de sortie sous `--strict` : 0
+puis les mêmes grandeurs sous la convention 2, sans verdict ; si le verdict est « non concluant », les seules
+mesures de la convention 1, hors verdict. Codes de sortie sous `--strict` : 0
 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0.
 
 **Liaison au texte (P242, étendue par décision du mainteneur du 01/12/2026).** `VALEURS_PUBLIEES` porte
@@ -283,6 +284,10 @@ def executer(m: Mesure, strict: bool) -> int:
     for libelle, tenu in ctrl:
         print(f"  [{'tenu' if tenu else 'NON TENU'}] {libelle}")
     if not all(tenu for _, tenu in ctrl):
+        if m.conv1 is not None:
+            print("Mesures (convention 1), hors verdict :")
+            for li in table(m):
+                print(f"  {li['grandeur']} : publiée {li['publie']} ; mesurée {_format(li['grandeur'], li['mesure'])}")
         print("Verdict : non concluant")
         return 2 if strict else 0
     print("Valeurs publiées (convention 1, retenue) :")

@@ -36,7 +36,7 @@ verdict).
 **#88, grandeurs jugées** (cinq par trajectoire, `GRANDEURS_88`) : r̂* (état t + 1, série du test
 zéro), i_CB (taux directeur du pas), tu (B2 = y/y^cap), T^cou/PIB (couverture du pas sur le PIB
 du pas, lignes 1 à 4), C/PIB (ligne 1 sur le PIB du pas). Comparateur : forme fermée (φ = 1) en la
-racine unique r de θ_G(r̂ ; π* = 2 %, n_a = 12, ϱ̄_L0, lecture A) = a·θ_G0 (`resoudre_alpha`,
+racine unique r de θ_G(r̂ ; π* = 2 %, n_a = 12, ϱ̄_L0 et ϱ̄_D0, lecture A) = a·θ_G0 (`resoudre_alpha`,
 `racine_unique`), état `etat_stationnaire(…, controler=True)` (contrôle de domaine exigé), i_CB
 de cet état, allocations `allocations_alpha`. Écart d = |x_b(T) − x_c|/max(|x_c| ; 0,01), E_c = 0,
 κ_c = +∞ (`juger(b, None, 1e−6, ferme = x_c)`), seuil 1e−6 au sens large. Horizon :
@@ -132,8 +132,11 @@ NON_EXECUTES = frozenset({(4.0, 0.95)})  # D-88-2 : racine hors de C51, aucun co
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
 NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (clés de `NATURE_NON_ROBUSTE` de S1)
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
-H_DECLARES_88 = {8.0: 5820, 4.0: 5646}  # précisions de #88, § 6 (25 t½ = 5 819,27 et 5 645,54)
-PAS_NON_REGRESSION = 4655  # H − 1 de S2 (§ 1)
+# Règle des précisions de #88, § 6, t½ relue sous l'épargne sensible au taux (#340) : 25 t½ = 6 881,75 et 6 894,06.
+H_DECLARES_88 = {8.0: 6882, 4.0: 6895}
+# H − 1 de S2 (§ 1) à la publication de `PUBLIES_S2`, d'avant #340 : pas et valeurs se republient ensemble (H − 1 de
+# S2 vaut 5 505 depuis) ; d'ici là, le contrôle signale l'écart (condition d'arrêt 3).
+PAS_NON_REGRESSION = 4655
 PUBLIES_S2 = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # spécification, verdict de S2
 PAS_5500 = 5499  # d(r̂*) au tour 5 500 (§ 10, point 6)
 PAS_DERIVEE = 1e-4  # dθ_G/dr̂ en une racine sous φ = 0 : différence centrée (pas de `_derivee_norme_tenue`)
@@ -499,9 +502,9 @@ def forme_fermee(branche, a: float) -> dict[str, float]:
     es = ml().modules().socle.script()
     base = base_fermee(branche)
     e0 = es.etat_stationnaire(base)
-    res = es.resoudre_alpha(base, a * e0["theta_G"], e0["rho_L"])
+    res = es.resoudre_alpha(base, a * e0["theta_G"], es.normes_de(e0))
     r = es.racine_unique(res, f"θ_G × {a}, ζ = {base.zeta:g}")["r"]
-    e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=True)
+    e1 = es.etat_stationnaire(base, r_neutre=r, **es.normes_de(e0), controler=True)
     return {"r̂*": r, **valeurs_fermees(base, e1), "θ_G0": e0["theta_G"], "r̄": base.rbar}
 
 
@@ -524,7 +527,7 @@ def racines_toutes(branche, a: float, phi: float):
     """Racines de θ_G(r̂) = a·θ_G0 sur [−60 % ; 100 %] (sans `racine_unique`)."""
     es = ml().modules().socle.script()
     base, e0 = base_et_reference(branche, phi)
-    return es.resoudre_alpha(base, a * e0["theta_G"], e0["rho_L"])
+    return es.resoudre_alpha(base, a * e0["theta_G"], es.normes_de(e0))
 
 
 def lignes_phi_nul(branche, sortie: list[str]) -> None:
@@ -536,7 +539,7 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
     es = ml().modules().socle.script()
     zeta = branche.sentier.par.zeta
     base, e0 = base_et_reference(branche, 0.0)
-    theta = [es._theta_alpha(base, r, e0["rho_L"]) for r in GRILLE_BALAYAGE]
+    theta = [es._theta_alpha(base, r, es.normes_de(e0)) for r in GRILLE_BALAYAGE]
     k = max((i for i, x in enumerate(theta) if not math.isnan(x)), key=lambda i: theta[i])
     sortie.append(f"  φ = 0, ζ = {zeta:g} : θ_G0 = {e0['theta_G']:.12g} ; max θ_G/θ_G0 sur la grille de "
                   f"`racines_balayage` (0,1 point) = {theta[k] / e0['theta_G']:.6f} à r̂ = "
@@ -550,14 +553,14 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
         for x in res["racines"]:
             r = x["r"]
             dans = any(y is x for y in res["dans_domaine"])
-            d = ((es._theta_alpha(base, r + PAS_DERIVEE, e0["rho_L"])
-                  - es._theta_alpha(base, r - PAS_DERIVEE, e0["rho_L"])) / (2 * PAS_DERIVEE))
+            d = ((es._theta_alpha(base, r + PAS_DERIVEE, es.normes_de(e0))
+                  - es._theta_alpha(base, r - PAS_DERIVEE, es.normes_de(e0))) / (2 * PAS_DERIVEE))
             texte = (f"    θ_G × {virgule(a)} : r̂ = {100 * r:.6f} % ; dθ_G/dr̂ = {d:+.4f} (point par point, "
                      f"signe {'+' if d > 0 else '−'}) ; dans C51 : {'oui' if dans else 'non'}")
             libelle = LIBELLE_PHI_NUL if dans else LIBELLE_HORS_C51
             if dans:
                 try:
-                    e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=True)
+                    e1 = es.etat_stationnaire(base, r_neutre=r, **es.normes_de(e0), controler=True)
                     v = valeurs_fermees(base, e1)
                     texte += (f" ; contrôle de domaine tenu ; i_CB = {100 * v['i_CB']:.6f} % ; tu = "
                               f"{v['B2']:.8f} ; C/PIB = {v['C/PIB']:.8f} ; T^cou/PIB = "

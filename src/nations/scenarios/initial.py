@@ -17,6 +17,8 @@ appliquées ici et nulle part ailleurs :
   autre π* passe par `varier` ;
 - ϱ̄_L = ϱ_{L,0} (M32, lecture (e) ; `sec:investissement-stationnaire`), par
   `stationnaire.taux` sur les mêmes opérandes (Δϱ = 0,0 exactement) ;
+- ϱ̄_D = ϱ_{D,0} (M54 ; ADR 0014, annotation du 30/12/2026, rang 3), par `stationnaire.taux`, dont
+  l'ordre d'opérations est celui de la fonction du bloc ménages : ϱ_D − ϱ̄_D = 0,0 au bit au pas 0 ;
 - θ_G résolu ; r̄, τ_H et ν_G donnés (`sec:finances_publiques-stationnaire`,
   première lecture de #44). **θ_G de l'ensemble reçu n'est pas lu** : il est
   l'inconnue de la fermeture (#44, lecture (e) de M32 ; décision S4) ;
@@ -79,7 +81,7 @@ ENTREES_DES_TABLES: types.MappingProxyType[str, tuple[str, str]] = types.Mapping
     "kappa": ("production", "kappa"),
     "g_N": ("travail", "g_N"), "U_eq": ("travail", "U_eq"),
     "mu_bar": ("prix", "mu_bar"),
-    "nu_H": ("menages", "nu_H"),
+    "nu_H": ("menages", "nu_H"), "eta_D": ("menages", "eta_D"),
     "delta": ("investissement", "delta"), "tu_bar": ("investissement", "tu_bar"),
     "lv_etoile": ("investissement", "lv_etoile"), "nu_F": ("investissement", "nu_F"),
     "zeta": ("investissement", "zeta"), "eta_r": ("investissement", "eta_r"),
@@ -97,6 +99,7 @@ OUVERTURE_DES_VARIABLES: types.MappingProxyType[str, str] = types.MappingProxyTy
     "v_e": "ve", "IN_vol": "IN_vol", "pr": "pr", "K_vol": "K_vol", "W": "W_m1", "U": "U_m1",
     "N": "N_m1", "N_pa": "N_pa", "mu_tilde": "mu_tilde_m1", "i_L": "i_L", "i_D": "i_D",
     "pi_e": "pi_e", "r_hat_etoile": "r_hat", "pi_etoile": "pi_cible", "YD_m1": "YD_m1",
+    "varrho_bar_D": "rho_bar_D",
     "ti": "ti", "y_m1": "y_m1", "T_F_m1": "T_F_m1", "varrho_bar_L": "rho_bar_L",
     "Y_HS_m1": "Y_HS_m1",
 })
@@ -184,7 +187,7 @@ def entrees_des_tables(parametres: EnsembleDesParametres,
         g_pr=p.production.g_pr.valeur, sigma=p.production.sigma, kappa=p.production.kappa,
         g_N=p.travail.g_N.valeur, U_eq=p.travail.U_eq,
         mu_bar=p.prix.mu_bar,
-        nu_H=p.menages.nu_H,
+        nu_H=p.menages.nu_H, eta_D=p.menages.eta_D,
         delta=p.investissement.delta.valeur, tu_bar=p.investissement.tu_bar,
         lv_etoile=p.investissement.lv_etoile, nu_F=p.investissement.nu_F,
         zeta=p.investissement.zeta, eta_r=p.investissement.eta_r,
@@ -217,11 +220,11 @@ def resolution(parametres: EnsembleDesParametres, normalisation: Normalisation) 
     les formes ; le contrôle de représentabilité des positions, de V^flux, des variables, du
     registre et de θ_G reste dans `etat_initial`. θ_G de `parametres` n'est pas lu."""
     entrees = entrees_des_tables(parametres, normalisation)
-    # Conventions de sélection (point 10) : r̂*_0 = r̄ ; ϱ̄_L = ϱ_{L,0} (Δϱ = 0).
+    # Conventions de sélection (point 10) : r̂*_0 = r̄ ; ϱ̄_L = ϱ_{L,0} (Δϱ = 0) ; ϱ̄_D = ϱ_{D,0}.
     r_neutre = entrees.r_bar
     try:
-        rho_bar_L = resolveur.taux(entrees, r_neutre).rho_L
-        etat = resolveur.etat_stationnaire(entrees, r_neutre, rho_bar_L)
+        normes = resolveur.taux(entrees, r_neutre)
+        etat = resolveur.etat_stationnaire(entrees, r_neutre, normes.rho_L, normes.rho_D)
         # Représentabilité avant le relevé des conditions : une grandeur non finie ou dénormale
         # est un refus d'échelle, non une condition d'existence violée en `inf`, `NaN` ou en une
         # grandeur tombée sous la plage des flottants normaux (critère de `macro`, S7).

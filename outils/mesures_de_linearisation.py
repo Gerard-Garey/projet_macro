@@ -275,13 +275,14 @@ def gain_statique(pi: float, zeta: float, phi: float, h: float = PAS_G0) -> Gain
     par = parametres_du_point(pi, zeta, phi)
     r_bar = par.rbar
     try:
-        rho = es.etat_stationnaire(par)["rho_L"]
+        normes = es.normes_de(es.etat_stationnaire(par))
 
-        def theta(p=par, r=r_bar, rho_l=rho):
-            return es.etat_stationnaire(p, r_neutre=r, rho_bar_L=rho_l, controler=True)["theta_G"]
+        def theta(p=par, r=r_bar, d_norme=0.0):  # ϱ̄_L et ϱ̄_D vont ensemble : r̂* les déplace d'autant
+            return es.etat_stationnaire(p, r_neutre=r, controler=True,
+                                        **{nom: x + d_norme for nom, x in normes.items()})["theta_G"]
 
         d_r, e_r = derivee_richardson(lambda d: theta(r=r_bar + d), h)
-        d_rho = derivee_richardson(lambda d: theta(rho_l=rho + d), h)
+        d_rho = derivee_richardson(lambda d: theta(d_norme=d), h)
         d_rbar = derivee_richardson(lambda d: theta(p=replace(par, rbar=r_bar + d)), h)
         ferme = es.sensibilite_fermeture(par, h)
         hausse = -100.0 * (theta(r=r_bar + HAUSSE_FINIE) - theta())

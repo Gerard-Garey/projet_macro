@@ -181,7 +181,7 @@ class Config:
 # --- État d'ouverture -------------------------------------------------------------
 
 # Grandeurs exogènes de l'ouverture : avancées par leur tendance, jamais perturbées.
-EXOGENES = ("pr", "N_pa", "pi_cible", "rho_bar_L", "theta_G")
+EXOGENES = ("pr", "N_pa", "pi_cible", "rho_bar_L", "rho_bar_D", "theta_G")
 # Classes de croissance par pas sur le sentier stationnaire.
 NOMINAUX = ("W_m1", "IN", "K", "L", "D_F", "D_H", "E_Bk", "YD_m1", "Y_HS_m1", "T_F_m1")
 VOLUMES = ("ve", "IN_vol", "K_vol", "y_m1")
@@ -207,7 +207,8 @@ def ouverture_resolue(par: Parametres) -> dict[str, float]:
         ve=e["ve"], IN_vol=e["IN_vol"], K_vol=e["K_vol"], y_m1=e["y"] / Gr,
         N_m1=e["N"] * (1 + par.g_N) ** (-1 / n), U_m1=par.U_eq, ti=e["ti"], i_L=e["i_L"], i_D=e["i_D"],
         r_hat=e["r_hat"], pi_e=par.pi_cible,
-        pr=e["pr"], N_pa=e["N_pa"], pi_cible=par.pi_cible, rho_bar_L=e["rho_bar_L"], theta_G=e["theta_G"],
+        pr=e["pr"], N_pa=e["N_pa"], pi_cible=par.pi_cible, rho_bar_L=e["rho_bar_L"],
+        rho_bar_D=e["rho_bar_D"], theta_G=e["theta_G"],
     )
     return o
 
@@ -236,7 +237,7 @@ def facteurs_sentier(par: Parametres) -> dict[str, float]:
     f["N_m1"] = (1 + par.g_N) ** (1 / n)
     f.update({k: 1.0 for k in CONSTANTES})
     f.update(pr=(1 + par.g_pr) ** (1 / n), N_pa=(1 + par.g_N) ** (1 / n), pi_cible=1.0, rho_bar_L=1.0,
-             theta_G=1.0)
+             rho_bar_D=1.0, theta_G=1.0)
     return f
 
 
@@ -277,7 +278,9 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
     YD_e = Gam_e * o["YD_m1"]  # H2
     V_H = o["D_H"]
     V_star = par.nu_H * n * (YD_e - pis * V_H)  # H3
-    C_regle = YD_e - gam_e * V_H - par.lambda_H / n * (V_star - V_H)  # H4
+    rho_D = (1 + o["i_D"]) / (1 + pi_c) - 1  # taux réel des dépôts (eq:menages-taux-reel-depots)
+    C_regle = YD_e - gam_e * V_H - par.lambda_H / n * (
+        V_star - math.exp(-par.eta_D * (rho_D - o["rho_bar_D"])) * V_H)  # H4
     C_plan = min(o["D_H"], max(0.0, C_regle))  # H5
     rho_L = (1 + o["i_L"]) / (1 + pi_c) - 1  # S1
     tu_star = par.tu_bar * math.exp(par.zeta * (rho_L - o["rho_bar_L"]))  # S2
@@ -361,7 +364,7 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
         i_L=i_CB + par.varpi_L, i_D=i_CB - par.varpi_D,  # B1, B2
         r_hat=r_hat_1, pi_e=pi_e_1,
         pr=pr * (1 + par.g_pr) ** (1 / n), N_pa=o["N_pa"] * (1 + par.g_N) ** (1 / n), pi_cible=pi_c,
-        rho_bar_L=o["rho_bar_L"], theta_G=o["theta_G"],
+        rho_bar_L=o["rho_bar_L"], rho_bar_D=o["rho_bar_D"], theta_G=o["theta_G"],
     )
     # Bornes de F3, B6, H5 et N6 qui mordent (argument strictement hors du domaine de la forme sans borne).
     # Un argument nul aux arrondis près (E^Bk + Π^Bk sous ϑ = 0 et ϖ = 0) n'est pas compté.

@@ -366,6 +366,9 @@ def a7(essai) -> list[Constat]:
     return rendu
 
 
+ARRETS_DE_247 = {0.0: 114, 0.02: 113, 0.10: 114}  # statu quo de la fiche (η_D = 0) : pas de l'arrêt, par cible
+
+
 def banc_247():
     return ft.modules().rs._charger("echelle_effondree_pour_lecture", ft.modules().rs.INVARIANTS / "test_echelle_effondree.py")
 
@@ -375,7 +378,7 @@ def desancrage(essai, pi: float) -> tuple[int, str]:
     """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seul le jeu de blocs est composé, voie comprise."""
     banc, socle = banc_247(), ft.modules().socle
     blocs = _composer(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi))
-    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs)
+    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs, **fb.TABLE_DU_STATU_QUO)
     return len(releve.pas), "aucun arrêt" if arret is None else " ".join(str(arret).split()).replace("|", "∣")
 
 
@@ -513,7 +516,7 @@ def controler() -> None:
     """Statu quo publié par les deux outils réutilisés, puis pas d'arrêt du banc de #247."""
     ft._statu_quo_retrouve()
     fc.controler()
-    for pi, pas in banc_247().PAS_D_ARRET_04.items():
+    for pi, pas in ARRETS_DE_247.items():
         if desancrage(S0, pi)[0] != pas:
             raise ft.ControleNonTenu(f"banc de #247, π* = {pi!r} : {desancrage(S0, pi)!r}, arrêt au pas {pas} publié")
 
