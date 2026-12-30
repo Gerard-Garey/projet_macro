@@ -1,10 +1,10 @@
 ---
 bloc: Lecture de l'inflation et poids du taux directeur (fiche transverse T3 : blocs 5, 6 et 8)
-module: aucun module nouveau ; selon la décision, src/nations/blocs/menages.py, investissement.py, banque_centrale.py et src/nations/moteur/ouverture.py
+module: aucun module nouveau ; src/nations/blocs/menages.py et l'état du bloc ménages (code à venir)
 expert pilote: macro
 experts consultés: monnaie (règle de taux, anticipations, bornes de la hausse saisie) ; jeu
-statut: en instruction ; critères du § 2 validés par le mainteneur le 29/12/2026 (P695 à P697), liste fermée ; options mesurées (lots A et B) ; § 3.1 à § 5 rédigés le 30/12/2026
-décision: —
+statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; à décrire en section proposée, non codée (issue #340)
+décision: M54 (30/12/2026), S0 pour #263 et V3 à ε = 2,5 pour #337 ; suites P702, P703
 issue: #263 (question A) ; #337 (question B)
 ---
 
@@ -713,11 +713,98 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 
 ## 8. Décision du mainteneur
 
-Non instruit. Deux décisions attendues : question A (#263), question B (#337).
+*Consignée par `architect` le 30/12/2026. Réponses données à l'outil de questions de la session, rapportées par elle et citées par leur libellé.*
+
+- **Numéro** : **M54** (`docs/feuille-de-route.md`, § 4), pour les deux questions ensemble. Deux réponses l'accompagnent ici : **P702** (borne de saisie) et **P703** (place du code). Le cadrage de la version 2, tranché dans la même séance, est P704 : il ne relève pas de cette fiche.
+- **Date** : 30/12/2026.
+- **Question** : « #263 et #337, à trancher ensemble : quelle inflation lisent ménages et entreprises, et comment renforcer le taux directeur ? »
+- **Option retenue** : « **Cible + épargne (Recommended)** », soit le couple **S0 × V3**.
+  - *Question A (#263)* : ménages et entreprises continuent de lire la cible π\*. Aucune équation ne change ; la lecture devient un choix déclaré.
+  - *Question B (#337)* : l'épargne des ménages réagit au taux réel des dépôts, par la richesse détenue (H4), avec **ε = 2,5** par unité de taux réel annuel et une norme ϱ̄_D figée à l'état initial (§ 3.0.2).
+- **Motifs** : le mainteneur retient la recommandation commune de `macro` (§ 5.1), `monnaie` (§ 6.1) et `jeu` (§ 7.1), sans autre motif rapporté.
+- **Ce dont il a été prévenu avant de répondre**
+  - La conformité ne tient pas aux deux bouts de la plage de ε : à 1,25, A3 et B5 sont manqués ; à 5, B7 l'est (§ 3.8).
+  - Le coût de désinflation avec Dette-2 atteint 3,18, pour 2,92 au plus (§ 4, étape d).
+
+**Ce que M54 change aux décisions citées**
+
+| Décision | Effet |
+|---|---|
+| **M27 (d)**, canal du taux rentier seul | **Révisée.** Un second canal s'ajoute dans H4 ; le canal rentier demeure. Le reste de M27 est maintenu, dont (a), la lecture de π\*. La clause C26 n'est pas déclenchée |
+| **M34**, table T1 | **Complétée.** Un paramètre de plus, ε = 2,5 ; aucune valeur existante ne change. ν_H = 1,1 reste constant dans V\*, mais la richesse d'arrivée vaut désormais ν_H e^{εx} années de revenu : elle bouge avec le taux réel (§ 3.0.2) |
+| **C14**, condition de `monnaie` (`menages.md`, § 6.3) | **Complétée** par le texte du § 6.6 : « ou, signe et stabilité étant tenus, rapport R hors de 1/2 à 2, lu comme au critère B5 de la fiche T3 (P697) ». Avec R = 0,18 au statu quo, elle est déclenchée : c'est le fait nouveau qui rouvre la substitution chez les ménages |
+| **M28, M30, M32**, condition C32 | Maintenues : aucune des options qui les rouvraient n'est retenue |
+
+- **Pourquoi l'ordre de recours de C14 est abrégé.** Il plaçait les ménages en dernier. Le premier recours, l'investissement, a été essayé (V5) : il manque B4, la consommation montant quand le taux monte. Les autres, règle budgétaire et calendrier de la banque, n'ont pas été mesurés.
+- **M27 et M34 décrivent le moteur jusqu'au code**, comme M33 pour Dette-2.
+
+**Conditions et réserves** : les onze conditions du § 5.5 accompagnent la décision ; la condition 3 est précisée par P702. Trois commandent la suite :
+- **règle du creux de M37 (condition 10)** : **elle n'est pas corrigée par M54.** Elle doit l'être par une décision à part du mainteneur, citant M37 et M38, avant le recalage de λ_e (rang 6 de P689) ;
+- **exigences rejugées (conditions 5, 6 et 9)** : après Dette-2, à chaque réglage de #322, et à toute retouche d'une règle de l'État qui lit π\* ;
+- **textes au joueur (conditions 4 et 11)** : rebond, cible crue aussitôt, taux lu comme durable.
+
+**Borne de saisie (P702).** Question : quelle hausse maximale du taux, au-dessus de la règle, le joueur peut-il saisir dans la première tranche, cible à 2 % ? Réponse : « **4 points, alerte dès 3 (Recommended)** ».
+- **La règle du § 2.5 rend 5 points, et ce résultat reste publié** (§ 3.7). Aucun critère n'est déplacé : 4 est une prudence d'usage.
+- Elle vaut pour la première tranche, à π\* = 2 % seulement ; elle est provisoire et se rejoue à chaque pièce ajoutée et à toute autre cible (condition 3). À la baisse, le § 2.5 est inchangé : taux décidé ≥ 0.
+- *Point de lecture, non tranché.* La réponse dit « dès 3 » ; les § 5.5 et § 7.6 disent « au-delà de 3 ». Seul le cas d'une hausse de 3 points exactement en dépend. La lettre de la réponse est retenue ici : l'alerte se déclenche à 3.
+
+**Place du code (P703).** « **Branche suivante (Recommended)** » : première branche de la version 2, avec #323, avant la première tranche. La branche de cette fiche se termine par la décision et par une section « décidée, non codée » de la spécification. La création de l'issue de code a été acceptée avec cette option.
+
+**Ce qui est écarté, et pourquoi**
+
+| Écarté | Motif |
+|---|---|
+| S0 seul, levier faible déclaré (V1) | A3, B4 et B5 manqués ; un quart de point ne se voit pas ; non jouable pour une tranche dont le taux est le seul levier (§ 7.7) |
+| E, entreprises seules | A3 et A3 bis manqués, contresens doublé ; contredit C32 |
+| EM | A5 manqué : la partie devient moins stable. Ne tient A3 que grâce à l'impôt de l'État (§ 3.4) |
+| EM-R | Seule, aucun poids donné au taux ; avec V3, B7 manqué (1,10) et borne ramenée à 2 points. Meilleur premier geste de la banque centrale : `jeu` demande qu'elle puisse être réexaminée avant l'ouverture du levier de cible, si B7 est tenu avec elle (§ 7.8, condition 3) |
+| Témoin, a_π = 1,45 | Non éligible ; transmis à #322 |
+| V2, richesse visée (H3) | B1 manqué ; même arrivée et même premier ordre que V3 |
+| V5, investissement (S3) | B4 manqué ; stabilité non mesurable sur une branche ; source de η_r non lue |
+| V4, deux coefficients et un taux lissé | Restée en réserve, non mesurée : `jeu` juge le rebond acceptable sous avertissement (§ 7.3). Un B7 manqué, quand il sera rejugé, rouvrirait la question |
+| Ouvrir à 5 points | Avec le seul levier de taux, une hausse de 5 points répétée un an plus tard mène à un taux négatif (sondes, § 3.7 et § 6.4) |
+| Coder sur la présente branche | Elle ne touche pas `src/` ; le code change les trajectoires sous choc et demande un visa |
 
 ## 9. Conséquences de la décision
 
-Non instruit.
+*Rédigé par `architect` le 30/12/2026, d'après les § 3.0.2, 3.5, 5.5, 5.6, 6 et 7. **Rien ne change dans `src/` sur cette branche.***
+
+### 9.1 Ce que l'issue de code aura à faire (issue #340)
+
+- **Équations.** H4 devient C^règle = YD^e − γ^e Ṽ − (λ_H/n_a)(V\* − e^{−εx} Ṽ), sous son label actuel, `eq:menages-plan-consommation`. Une équation nouvelle, le taux réel des dépôts lu sur la cible, ϱ_D = (1 + i_D)/(1 + π\*) − 1, sur le modèle de S1 ; label proposé `eq:menages-taux-reel-depots`, posé avec le code. x = ϱ_D − ϱ̄_D.
+- **Paramètre.** ε = 2,5, par unité de taux réel annuel, table du bloc ménages (M54). Source : Elmendorf (1996), tableau 8, calcul de court terme sur un modèle ; forme exponentielle et effet durable, « choix de conception » (P208 ; § 5.4). À nommer autrement que ε dans la spécification, où cette lettre est la tolérance du noyau.
+- **État.** ϱ̄_D, constante résolue, rangée comme ϱ̄_L (P128) : variable d'état du bloc ménages, recopiée de l'ouverture en phase 2. Le schéma d'état change donc de version : `architect` annote l'ADR 0014 (H1) avec le code.
+- **Interfaces.** Le bloc ménages lit en plus i_D et π\* à l'ouverture, en phase 2. Aucune ligne de flux ni phase de plus. Délai inchangé : un taux décidé au tour n agit sur le budget au tour n + 1.
+- **État stationnaire.** État de référence inchangé, x étant nul. **Arrivées après un choc permanent modifiées** : le résolveur `src/nations/scenarios/stationnaire.py` et la plage des leviers doivent lire ν_H e^{εx}. Le domaine « coefficient de richesse positif », contrôlé au chargement à x = 0, est borné en x (§ 3.0.2).
+- **Demanderaient une nouvelle décision citant M54** : une autre valeur de ε (source nouvelle, avant l'essai ou avec un nouvel essai ; jamais d'après R), une norme ϱ̄_D mobile (instabilité 13), V4, une autre lecture de l'inflation.
+- **Programmes de mesure.** Les outils des fiches T2 et T3 composent leurs variantes sur les blocs de `src/` : leur statu quo changera avec le code. La branche du code dit comment ils retrouvent l'ancien (ε = 0) avant de republier.
+- **Chiffres à verser dans `outils/` (P566).** La borne de 4 points et la sensibilité à ε reposent sur des sondes hors dépôt [SD] [SM]. La présente branche a épuisé ses lignes d'outil (P700) : à verser avec le code, avant la première tranche.
+- **Résultats.** État de référence inchangé ; trajectoires sous choc, arrivées, plage des leviers, coût de désinflation et références de l'état perturbé modifiés : tableau avant / après et visa au vu du tableau mesuré (P667).
+
+### 9.2 Spécification
+
+Sur la présente branche, un encadré « section proposée », sans label (P703) : équation de H4, taux réel des dépôts, norme, statut des sources, limites déclarées. L'issue de code le remplace par les équations numérotées. Sections touchées : `sec:menages` (plan, inflation lue, conditions), `sec:banque_centrale-conditions`, `sec:ecartees`, table des symboles.
+
+### 9.3 Sort des issues
+
+| Issue | Sort |
+|---|---|
+| #263 | Tranchée par M54 ; se ferme avec la PR #339. Aucun code : la lecture actuelle est gardée et déclarée |
+| #337 | Tranchée par M54 ; se ferme avec la PR #339. Le code a son issue (#340) |
+| #247 | **Reste ouverte jusqu'au code de V3**, puis se ferme avec lui (§ 2.7, règle 6). L'échec attendu de `test_echelle_effondree.py` devient un test ordinaire. Avant de la fermer : porter à #143 que l'arrêt n'est que repoussé (§ 3.9) |
+| #54 | Reste ouverte : l'ouverture du levier de cible se rejuge en fin de J4 (P694). Reçoit le critère 16 amendé (P697, P699) et le cas « non classé par la lettre » de S0 × V3 (condition 8) |
+| #322 | Reçoit deux faits contraires : le témoin plaide pour un a_π fort (§ 3.3), V3 contre (§ 6.2). A3, A5 et B7 y sont rejugés à chaque réglage essayé |
+| #143 | Reçoit le fait que l'arrêt de S6 est repoussé, non supprimé |
+| #89, #155 | Reçoivent la faille de fin de partie : une baisse du taux dans les douze derniers tours ne paie pas sa facture avant la fin (§ 7.7) |
+| #223 | Inchangée : à trancher avant d'ouvrir un second levier (condition 3) |
+| #242, #56 | Première tranche : textes du § 7.4 et du § 7.5, taux réels nommés par leur usage ; critère d'équilibre entre leviers, écrit avant l'essai |
+| #338 | Dette-2 s'ajoutera à V3, non au statu quo : ses critères 2 (trajectoires de comparaison) et 8 (coût attendu de 3,08) sont à réécrire avant sa validation ; avec V3, le coût mesuré est 3,18. Borne de saisie, A3, A5, B4, B5, B7 rejoués après son code (conditions 3, 5 et 6) |
+
+### 9.4 Reste à trancher par le mainteneur
+
+- La correction de la règle du creux, avant le rang 6 de P689 (condition 10). Texte à écrire par `monnaie` avant toute mesure de λ_e aux réglages de #322 ; la courbe du § 6.3 y est déclarée déjà connue.
+- Le cas d'une hausse de 3 points exactement, pour l'alerte (P702), avant la première tranche.
+- Les critères de l'issue de code, avant le code.
 
 ## 10. Historique de la fiche
 
@@ -732,3 +819,4 @@ Non instruit.
 | 30/12/2026 | Mesures relancées, verdicts inchangés ; trois lectures de verdict fixées par mention (A7, A2/B2, B5) ; § 3.1 à § 5 rédigés | `monnaie` ; `macro` ; session principale |
 | 30/12/2026 | Avis rendus : d'accord avec la recommandation, sous conditions ; désaccords sur la borne de saisie et le texte de C14 (§ 6, § 7) | `monnaie` ; `jeu` |
 | 30/12/2026 | Réponse aux avis : corrections du § 3 au § 5, borne de saisie conseillée de 4 points, conditions ajoutées (§ 5.5, § 5.7) ; recommandation inchangée | `macro` |
+| 30/12/2026 | **Décision M54** : S0 × V3, « Cible + épargne », ε = 2,5, révisant M27 (d), complétant M34 et C14 ; hausse saisissable de 4 points, alerte dès 3 (P702) ; code sur la branche suivante (P703). § 8 et § 9 rédigés | mainteneur ; `architect` |

@@ -1213,7 +1213,7 @@ Deux précisions conditionnent mon accord :
 ### 6.3 Conditions transmises
 
 **Fiche 8 (banque centrale et anticipations)**, en complément de C1 à C13 :
-- **C14 — Condition de signe**, à écrire avant l'essai et à mesurer avec C10 : ∂(demande totale)/∂r < 0 à la calibration et rayon de la boucle C2 < 1. Son déclenchement constitue le fait nouveau qui rouvre la question de la substitution (Q3, point 4, ordre de recours).
+- **C14 — Condition de signe**, à écrire avant l'essai et à mesurer avec C10 : ∂(demande totale)/∂r < 0 à la calibration et rayon de la boucle C2 < 1. Son déclenchement constitue le fait nouveau qui rouvre la question de la substitution (Q3, point 4, ordre de recours). *Complétée le 30/12/2026 (M54) : « ou, signe et stabilité étant tenus, rapport R hors de 1/2 à 2, lu comme au critère B5 de la fiche T3 (P697) » ; déclenchée à ce titre, R valant 0,18. Ordre de recours abrégé : motif dans `taux_et_anticipations.md`, § 8.*
 - **C15 — Superneutralité.** Le r̄ résolu et les allocations réelles (C/Y_o, V/Y_o) sont indépendants de π̄ pour π̄ ∈ {0 ; 2 % ; 10 %}. La tolérance se fixe avec #49. C'est l'extension du contrôle T2 de la fiche 4.
 - **C16 — Élasticités des ménages transmises.** Elles figurent dans la Q2 (inflation lue) et dans la Q3 (taux : effet partiel et effet d'équilibre général). Leurs délais :
   - taux du tour n → ligne 10 en phase 6 du tour n → plan du tour n + 1 ;
@@ -1584,6 +1584,8 @@ Elle est identique à C au niveau agrégé. Sa valeur ludique n'apparaît qu'ave
 **Issue proposée** (création soumise au mainteneur) : « Fiche 8 — essai d'aller-retour de la cible π\* (pas de stimulant gratuit à l'impact) », corps dans le compte rendu de la session (PR #43).
 
 ## 8. Décision du mainteneur
+
+> *Annotation du 30/12/2026 (#263, #337 ; M54, révisant M27 (d)).* L'épargne des ménages réagira aussi au taux réel des dépôts (H4, ε = 2,5), en plus du canal rentier ; la lecture de la cible π\* est maintenue, clause C26 non déclenchée : `taux_et_anticipations.md`, § 8 et § 9. M27 décrit le moteur jusqu'au code (issue #340).
 
 - **Numéro** : M27 (reporté dans `docs/feuille-de-route.md`, § 4), prise le même jour que M28 (fiche 6), décisions par paires.
 - **Date** : 03/10/2026.

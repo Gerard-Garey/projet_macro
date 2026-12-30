@@ -2162,6 +2162,8 @@ Commande type, depuis `/home/user/projet_macro` : `uv run python -I <scratchpad>
 
 ### 7.2 Table des paramètres
 
+> *Annotation du 30/12/2026 (#337 ; M54, complétant M34).* La table T1 recevra un paramètre de plus, ε = 2,5 par unité de taux réel annuel (bloc 5, H4) ; aucune valeur ci-dessous ne change. ν_H reste constant dans la richesse visée, mais la richesse d'arrivée dépendra du taux réel : `taux_et_anticipations.md`, § 8 et § 9. Code à venir (issue #340).
+
 | Paramètre (champ du script ; table du moteur) | Avant (`main`) | **T1** | T0 | Statut de la source | Section | Décision |
 |---|---|---|---|---|---|---|
 | μ̄, marge normale (`mu_bar` ; bloc 4, `MU_BAR`) | 0,25 | **0,60** | 0,60 | Source lue : BCE, *Economic Bulletin* 4/2023, part salariale de la zone euro 1998–2023, 62,4 % de la valeur ajoutée brute au prix de base ; écart au coût des facteurs contesté (AMECO ALCD2 : 63,11 %, § 1.12) | § 1 | P213 (proposée) |
