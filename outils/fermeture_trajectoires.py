@@ -142,6 +142,8 @@ def branche(pi: float, facteurs: tuple = ()):
 
 
 def assembler(essai: Essai, pi: float, tables, bloc_8=None):
+    """Ordonnanceur du socle, blocs et table des ménages de l'essai."""
+    tables = replace(tables, menages=varier(tables.menages, **essai.conf.table))
     blocs = blocs_des_options.blocs_de_l_option(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi),
                                                 salaire_tendanciel=essai.salaire_tendanciel)
     if bloc_8 is not None:

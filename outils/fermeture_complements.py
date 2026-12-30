@@ -114,7 +114,7 @@ def ratio_de_l_option(nom: str, regime=None):
     module = ft.copie_neuve(rs, "de_l_option")
 
     def construire(pi: float, valeurs: dict | None = None):
-        b = rs.construire(pi, {**fb.TABLE_DU_STATU_QUO, **(valeurs or {})})
+        b = rs.construire(pi, {**conf.table, **(valeurs or {})})
         blocs = ft.blocs_des_options.blocs_de_l_option(
             assemblage, conf, fb.cadre(conf, pi, pi), dette_visee=dette_visee_du_pas(regime) if conf.forme else None)
         return replace(b, ordonnanceur=ft.ordo.assembler(ft.PHASES, blocs, b.ordonnanceur.parametres,

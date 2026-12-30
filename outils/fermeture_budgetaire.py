@@ -67,7 +67,7 @@ SYMBOLES = {"phi_b": "φ_b", "eps": "ε", "alpha": "α"}
 B_BAR_PUBLIES = (0.20426249, 0.28858504, 0.35369638, 0.40552561, 0.44779565, 0.51270940, 0.59712175)  # `PROFIL_PI`
 
 N = 12  # pas par an
-TABLE_DU_STATU_QUO = {"eta_D": 0.0}  # par unité de taux réel annuel ; « Taux » porte ε dans H3 (T2) ou dans H4 (T3), hors du moteur
+TABLE_DU_STATU_QUO = {"eta_D": 0.0}  # par unité de taux réel annuel ; « Taux » de T2 porte ε dans H3, hors du moteur
 PI_REF = 0.02  # cible du critère 4 dont les normes sont tenues
 EFFORTS = (-5.0, -3.0, -2.0, -1.0, 1.0, 2.0, 3.0, 5.0)  # points de PIB
 EFFORTS_DE_VERDICT = tuple(k / 4 for k in range(-12, 13))
@@ -111,6 +111,11 @@ class Configuration:
     @property
     def nom(self) -> str:
         return self.famille.replace("Dette", self.forme) if self.forme else self.famille
+
+    @property
+    def table(self) -> dict[str, float]:
+        """Paramètres de la table du moteur que la configuration fixe."""
+        return dict(TABLE_DU_STATU_QUO)
 
     @property
     def phi(self) -> float:

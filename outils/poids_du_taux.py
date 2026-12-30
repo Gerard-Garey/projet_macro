@@ -4,7 +4,8 @@
 S0. Étape c : voies sous EM-R, classée première par `outils/lecture_inflation.py`. Étape d : la finaliste du tri (§ 2.7) avec
 Dette-2, puis A4 et A8 sans Dette-2. L'outil ne recommande rien. A10 et B10 sont des textes.
 
-**Principe.** Moteur inchangé : voies d'`outils/blocs_des_options.py` ; liste A, verdicts et tri d'un exemplaire neuf
+**Principe.** Moteur inchangé : V3 est le bloc réel des ménages à η_D de la table (M54, #340), V5 une voie
+d'`outils/blocs_des_options.py` ; liste A, verdicts et tri d'un exemplaire neuf
 d'`outils/lecture_inflation.py`, où la composition des blocs reçoit la voie et la table des exigences la liste B. Une exigence
 des deux listes est une seule ligne (P698). Couples mesurés en parallèle, rendus dans un ordre fixe.
 
@@ -50,8 +51,8 @@ SEUIL_B1 = 1e-6  # relatif
 
 @dataclass(frozen=True)
 class Configuration(li.Configuration):
-    """Lecture de l'inflation et voie du taux. `detenue` : ε agit sur la richesse détenue (V3), non sur la richesse visée
-    (forme 2 de T2) ; les deux ont la même arrivée, donc la même forme fermée. `eta_r` : valeur de V5."""
+    """Lecture de l'inflation et voie du taux. `detenue` : ε agit sur la richesse détenue (V3, bloc réel à η_D = ε), non sur la
+    richesse visée (forme 2 de T2) ; les deux ont la même arrivée, donc la même forme fermée. `eta_r` : valeur de V5."""
 
     detenue: bool = False
     eta_r: float | None = None
@@ -61,13 +62,16 @@ class Configuration(li.Configuration):
         voies = (("V3", self.detenue), ("forme 2", self.eps and not self.detenue), ("V5", self.eta_r), (self.forme, self.forme))
         return " × ".join((self.lecture, *(nom for nom, posee in voies if posee)))
 
+    @property
+    def table(self) -> dict[str, float]:
+        return {"eta_D": self.eps} if self.detenue else super().table
 
-def composer(socle, conf, cad, **options):
-    """Blocs du socle, option de T2, voie, puis lecture : la voie des ménages lit l'inflation que lisent les ménages."""
-    blocs = bo.blocs_de_l_option(socle, replace(conf, eps=None) if conf.detenue else conf, cad, **options)
+
+def composer(assemblage, conf, cad, **options):
+    """Blocs réels, option de T2, V5, puis lecture : H4 lit l'inflation que lisent les ménages."""
+    blocs = bo.blocs_de_l_option(assemblage, replace(conf, eps=None) if conf.detenue else conf, cad, **options)
     return bo.blocs_de_la_lecture(bo.blocs_de_la_voie(
-        blocs, conf.eps if conf.detenue else None, cad.rho_bar_D,
-        conf.eta_r and conf.eta_r / fb.es.Parametres().eta_r), conf.lecture, conf.a_pi)
+        blocs, conf.eta_r and conf.eta_r / fb.es.Parametres().eta_r), conf.lecture, conf.a_pi)
 
 
 li._composer, ft.blocs_des_options = composer, SimpleNamespace(blocs_de_l_option=composer)
@@ -299,9 +303,10 @@ def constats(essai, critere: str) -> tuple[Constat, ...]:
 li.EXIGENCES, li.lus, li.constats = EXIGENCES, lus, constats
 
 
-def mesurer(essais) -> None:
-    """Remplit la mémoire, dans l'ordre, en quatre processus ; à la suite, dans un seul fil, sans « fork » (Windows)."""
-    taches = [(e, critere) for e in essais for critere in lus(e)]
+def mesurer(essais, criteres=lus) -> None:
+    """Remplit la mémoire, dans l'ordre, en quatre processus ; à la suite, dans un seul fil, sans « fork » (Windows).
+    `criteres` : essai → exigences mesurées."""
+    taches = [(e, critere) for e in essais for critere in criteres(e)]
     with get_context("fork").Pool(4) if "fork" in get_all_start_methods() else pool.ThreadPool(1) as calcul:
         MEMOIRE.update(zip(taches, calcul.starmap(constats, taches, chunksize=1), strict=True))
 

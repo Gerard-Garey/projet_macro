@@ -65,8 +65,8 @@ class Configuration(fb.Configuration):
         return self.lecture + voie + ("" if self.a_pi is None else f", a_π = {_n(self.a_pi, 2)}")
 
 
-def _composer(socle, conf, cad, **options):
-    return bo.blocs_de_la_lecture(bo.blocs_de_l_option(socle, conf, cad, **options), conf.lecture, conf.a_pi)
+def _composer(assemblage, conf, cad, **options):
+    return bo.blocs_de_la_lecture(bo.blocs_de_l_option(assemblage, conf, cad, **options), conf.lecture, conf.a_pi)
 
 
 class Releve(ft.Releve):
@@ -375,10 +375,10 @@ def banc_247():
 
 @lru_cache(maxsize=None)
 def desancrage(essai, pi: float) -> tuple[int, str]:
-    """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seul le jeu de blocs est composé, voie comprise."""
+    """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seuls changent le jeu de blocs et la table des ménages, voie comprise."""
     banc, socle = banc_247(), ft.modules().socle
     blocs = _composer(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi))
-    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs, **fb.TABLE_DU_STATU_QUO)
+    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs, **essai.conf.table)
     return len(releve.pas), "aucun arrêt" if arret is None else " ".join(str(arret).split()).replace("|", "∣")
 
 
