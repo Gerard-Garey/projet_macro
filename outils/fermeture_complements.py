@@ -34,6 +34,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
+
 OUTILS = Path(__file__).resolve().parent
 
 
@@ -94,15 +96,15 @@ def dette_visee_du_pas(regime):
 @lru_cache(maxsize=None)
 def ratio_de_l_option(nom: str, regime=None):
     """Exemplaire neuf d'`outils/ratio_de_sacrifice.py` dont `construire` pose les blocs de l'option."""
-    rs, conf, socle = ft.modules().rs, configuration(nom), ft.modules().socle
+    rs, conf = ft.modules().rs, configuration(nom)
     module = ft.copie_neuve(rs, "de_l_option")
 
     def construire(pi: float, valeurs: dict | None = None):
         b = rs.construire(pi, valeurs)
         blocs = ft.blocs_des_options.blocs_de_l_option(
-            socle, conf, fb.cadre(conf, pi, pi), dette_visee=dette_visee_du_pas(regime) if conf.forme else None)
+            assemblage, conf, fb.cadre(conf, pi, pi), dette_visee=dette_visee_du_pas(regime) if conf.forme else None)
         return replace(b, ordonnanceur=ft.ordo.assembler(ft.PHASES, blocs, b.ordonnanceur.parametres,
-                                                         socle.ENTREES_DU_SOCLE))
+                                                         assemblage.ENTREES_DU_SOCLE))
     module.construire = construire
     return module
 

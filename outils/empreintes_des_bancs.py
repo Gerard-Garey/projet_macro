@@ -49,10 +49,11 @@ et la part 0,5 du placement raté, écrits en ligne dans le test, sont repris).
 module introuvable à l'import (`ImportError`, par exemple un fichier de
 `src/nations/blocs/` absent de la version « avant » extraite) ; banc dont les
 blocs ne sont pas, dans l'ordre canonique, un par radical, réels exactement
-pour `BLOCS_REELS_ATTENDUS` (`blocs_reels()` saute en silence un module
-absent) ; paquet `nations` chargé hors de `<racine>/src`. Un bloc est **réel**
-si sa classe est définie dans `nations.blocs.<radical>` (`type(bloc).__module__`,
-test strict : une sous-classe d'un bloc réel définie ailleurs est refusée) ;
+pour `BLOCS_REELS_ATTENDUS` (dans un arbre antérieur à l'ADR 0022,
+`blocs_reels()` saute en silence un module absent) ; paquet `nations` chargé
+hors de `<racine>/src`. Un bloc est **réel** si sa classe est définie dans
+`nations.blocs.<radical>` (`type(bloc).__module__`, test strict : une
+sous-classe d'un bloc réel définie ailleurs est refusée) ;
 seule exception, le bloc 9 composé des bancs D et BF (`BANCS_A_BLOC_9_COMPOSE`) :
 classe définie dans le module des scénarios du socle complet
 (`MODULE_DU_SOCLE_COMPLET`), de base directe unique la classe réelle (P185, m-a).
@@ -300,6 +301,15 @@ class Hacheur:
 # --------------------------------------------------------------------------
 
 
+def assemblage_de_la_racine(source: Path, socle):
+    """Module où se lisent `ENTREES_DU_SOCLE` et `derouler` : `nations.assemblage.socle` si l'arbre
+    mesuré l'a (ADR 0022), sinon `socle`, le `socle_partiel` de cet arbre, qui les définissait. Seul
+    point de l'outil qui distingue les deux cas."""
+    if (source / "nations" / "assemblage" / "socle.py").is_file():
+        return importlib.import_module("nations.assemblage.socle")
+    return socle
+
+
 class Racine:
     """Modules d'une racine : paquet `nations` de `<racine>/src`, et modules de
     `tests/invariants/` qui construisent les bancs, chargés par leur chemin."""
@@ -324,6 +334,7 @@ class Racine:
             from nations.observation.observateur import FinDePas
             invariants = racine / "tests" / "invariants"
             self.socle = _charger("socle_partiel", invariants / "socle_partiel.py")
+            self.assemblage = assemblage_de_la_racine(source, self.socle)
             self.complet = _charger(MODULE_DU_SOCLE_COMPLET,
                                     invariants / "test_socle_complet.py")
             self.boucle = _charger("empreintes_boucle_t3_bc3",
@@ -382,8 +393,8 @@ class Racine:
         initial = s.etat_initial(sentier)
 
         def derouler(observateur, nb_pas):
-            o = self.ordo.assembler(self.phases, blocs, tables, s.ENTREES_DU_SOCLE)
-            s.derouler(initial, nb_pas, o, observateur)
+            o = self.ordo.assembler(self.phases, blocs, tables, self.assemblage.ENTREES_DU_SOCLE)
+            self.assemblage.derouler(initial, nb_pas, o, observateur)
         return blocs, initial, derouler
 
 

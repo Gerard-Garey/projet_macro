@@ -85,6 +85,7 @@ import zlib
 from pathlib import Path
 from typing import NamedTuple
 
+from nations.assemblage import socle as assemblage
 from nations.etat.schema import VARIABLE, VERSION_SCHEMA
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -491,7 +492,7 @@ def empreinte(document: dict) -> str:
 
 
 def _charger(nom: str, chemin: Path):
-    """Module chargé par son chemin (`outils/` et `tests/` ne sont pas des paquets)."""
+    """Module chargé par son chemin (`outils/` n'est pas un paquet)."""
     if nom in sys.modules:
         return sys.modules[nom]
     spec = importlib.util.spec_from_file_location(nom, chemin)
@@ -503,11 +504,6 @@ def _charger(nom: str, chemin: Path):
         del sys.modules[nom]
         raise
     return module
-
-
-def _socle():
-    """Banc du socle complet (`tests/invariants/socle_partiel.py`), celui du test zéro."""
-    return _charger("socle_partiel", RACINE / "tests" / "invariants" / "socle_partiel.py")
 
 
 def _lire_etat(etat) -> dict:
@@ -535,7 +531,6 @@ def _lire_serie(serie: SerieDuTestZero) -> dict:
 
 def trajectoire(pi: float, graine: int, *, perturbee: bool, avec_serie: bool):
     """720 pas du banc à π* = `pi`, sans choc : (états à t = 0, 120 et 720 ; moyennes ou `None`)."""
-    socle = _socle()
     tables = dataclasses.replace(PARAMETRES_DE_REFERENCE, banque_centrale=varier(
         PARAMETRES_DE_REFERENCE.banque_centrale, pi_etoile=pi))
     ei = initial.etat_initial(tables, initial.NORMALISATION_DE_REFERENCE,
@@ -544,12 +539,12 @@ def trajectoire(pi: float, graine: int, *, perturbee: bool, avec_serie: bool):
     serie = SerieDuTestZero(etat, pas_par_an=ei.parametres.cadre.pas_par_an,
                             r_bar=ei.parametres.banque_centrale.r_bar.valeur) if avec_serie else None
     observateur = serie if avec_serie else ObservateurNul()
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), ei.parametres,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), ei.parametres,
+                       assemblage.ENTREES_DU_SOCLE)
     etats = {}
     for n in range(NB_PAS + 1):
         if n:
-            etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, observateur)
+            etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, observateur)
         if n in PAS_DES_ETATS:
             etats[str(n)] = _lire_etat(etat)
     return etats, _lire_serie(serie) if avec_serie else None

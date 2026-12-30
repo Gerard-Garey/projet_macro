@@ -31,6 +31,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
+
 _fc = importlib.util.spec_from_file_location("fermeture_complements_lectures",
                                              Path(__file__).resolve().parent / "fermeture_complements.py")
 sys.modules[_fc.name] = fc = importlib.util.module_from_spec(_fc)  # exemplaire neuf ; il contrôle l'origine des autres outils
@@ -155,7 +157,7 @@ def sous_cibles(essai, cibles: tuple[tuple[int, float], ...], nb_pas: int):
     """`nb_pas` pas depuis l'état résolu ; `cibles` : (pas, π* posée à son ouverture), par pas croissant."""
     b, posees = ft.branche(PI), dict(cibles)
     etat, o = b.etat, ft.assembler(essai, PI, b.ordonnanceur.parametres)
-    releve, entrees, arret = Releve(etat, o.parametres.finances_publiques.tau_H), ft.modules().socle.entrees_du_tour(), None
+    releve, entrees, arret = Releve(etat, o.parametres.finances_publiques.tau_H), assemblage.entrees_du_tour(), None
     try:
         for t in range(nb_pas):
             if t in posees:
@@ -210,11 +212,11 @@ def distance_a_S0(essai, sous_S0, choc: str) -> float | None:
 
 
 def a1(essai) -> list[Constat]:
-    lin, socle, rendu = ft.modules().lin, ft.modules().socle, []
+    lin, rendu = ft.modules().lin, []
     for pi in ft.CIBLES:
         b = ft.branche(pi)
         carte = lin.carte_du_moteur(b.etat, ft.assembler(essai, pi, b.ordonnanceur.parametres),
-                                    lin.coordonnees_du_socle(ft.N), pi, socle.ENTREES_SANS_SCENARIO)
+                                    lin.coordonnees_du_socle(ft.N), pi, assemblage.ENTREES_SANS_SCENARIO)
         rendu.append(borne(essai, f"état initial de S0 à π* = {fb._pct(pi)}, résidu d'un pas", lin.residu_point_fixe(carte),
                            "relatif", "un pas", SEUIL_INITIAL))
     tour, sous_S0 = ft.horizon(essai), replace(essai, conf=replace(essai.conf, lecture="S0", a_pi=None))
@@ -372,8 +374,8 @@ def banc_247():
 def desancrage(essai, pi: float) -> tuple[int, str]:
     """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seul le jeu de blocs est composé, voie comprise."""
     banc, socle = banc_247(), ft.modules().socle
-    lu = bo._Relais(socle, blocs_du_socle_complet=lambda: _composer(socle, essai.conf, fb.cadre(essai.conf, pi, pi)))
-    releve, arret = banc.derouler(lu, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS)
+    blocs = _composer(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi))
+    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs)
     return len(releve.pas), "aucun arrêt" if arret is None else " ".join(str(arret).split()).replace("|", "∣")
 
 

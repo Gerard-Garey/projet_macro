@@ -29,6 +29,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
 
+from nations.assemblage import socle as assemblage
 from nations.moteur.parametres import varier
 from nations.scenarios import initial
 
@@ -105,7 +106,7 @@ def residu_a_l_arrivee(essai, pi: float, levier: str, E: float, s, facteurs: tup
     tables = replace(tables, finances_publiques=varier(fp, **{levier: fp.theta_G * x if levier == "theta_G" else x}))
     try:
         return lin.residu_point_fixe(lin.carte_du_moteur(etat_d_arrivee(essai, pi, s), ft.assembler(essai, pi, tables),
-                                     lin.coordonnees_du_socle(ft.N), pi, ft.modules().socle.ENTREES_SANS_SCENARIO))
+                                     lin.coordonnees_du_socle(ft.N), pi, assemblage.ENTREES_SANS_SCENARIO))
     except (ft.ArretNoyau, ft.ArretMoteur):
         return math.inf
 

@@ -44,6 +44,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres import varier
@@ -140,11 +141,11 @@ def branche(pi: float, facteurs: tuple = ()):
 
 
 def assembler(essai: Essai, pi: float, tables, bloc_8=None):
-    blocs = blocs_des_options.blocs_de_l_option(modules().socle, essai.conf, fb.cadre(essai.conf, pi, pi),
+    blocs = blocs_des_options.blocs_de_l_option(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi),
                                                 salaire_tendanciel=essai.salaire_tendanciel)
     if bloc_8 is not None:
         blocs = tuple(bloc_8 if b.declaration.radical == "banque_centrale" else b for b in blocs)
-    return ordo.assembler(PHASES, blocs, tables, modules().socle.ENTREES_DU_SOCLE)
+    return ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
 
 
 # --- Trajectoires -------------------------------------------------------------------
@@ -217,7 +218,7 @@ def derouler(segments, etat, nb_pas: int) -> Trajectoire:
     debuts = {debut: (o, hausse) for debut, o, hausse in segments}
     ordonnanceur, en_place = debuts[0][0], 0.0
     releve = Releve(etat, ordonnanceur.parametres.finances_publiques.tau_H)
-    entrees, arret = modules().socle.entrees_du_tour(), None
+    entrees, arret = assemblage.entrees_du_tour(), None
     try:
         for t in range(nb_pas):
             if t in debuts:
@@ -399,14 +400,14 @@ def lire(essai: Essai, pi: float, facteurs: tuple = ()):
     b, m = branche(pi, facteurs), modules()
     lin, o = m.lin, assembler(essai, pi, b.ordonnanceur.parametres)
     try:
-        return lin.lecture_du_socle(b.etat, o, pi, m.socle.ENTREES_SANS_SCENARIO)
+        return lin.lecture_du_socle(b.etat, o, pi, assemblage.ENTREES_SANS_SCENARIO)
     except lin.LinearisationRefusee as exc:
         if (not isinstance(exc, lin.RacineNonAttribuable) or essai.conf == STATU_QUO.conf
                 or (not facteurs and au_centre(essai))):
             raise ControleNonTenu(f"{essai.nom}, π* = {pi!r}, {facteurs!r} : linéarisation refusée, "
                                   f"{type(exc).__name__} : {exc}") from exc
         motif = str(exc)
-    carte = lin.carte_du_moteur(b.etat, o, lin.coordonnees_du_socle(N), pi, m.socle.ENTREES_SANS_SCENARIO)
+    carte = lin.carte_du_moteur(b.etat, o, lin.coordonnees_du_socle(N), pi, assemblage.ENTREES_SANS_SCENARIO)
     structurelles = lin.lignes_structurelles_du_socle(o.parametres, pi)
     lineaire = lin.linearisation_par_regime(carte, structurelles)
     racines = lin.racines_du_socle(lineaire, structurelles["B_CB"])
@@ -638,7 +639,7 @@ def trajectoires_longues(essai: Essai) -> list[tuple[str, Trajectoire]]:
 def cout_ms(essai: Essai) -> float:
     """Médiane de cinq mesures du coût d'un pays-pas, en ms, sur 240 pas, sans observateur."""
     b = branche(PI)
-    o, entrees, mesures = assembler(essai, PI, b.ordonnanceur.parametres), modules().socle.entrees_du_tour(), []
+    o, entrees, mesures = assembler(essai, PI, b.ordonnanceur.parametres), assemblage.entrees_du_tour(), []
     for _ in range(5):
         etat, debut = b.etat, time.perf_counter()
         for _ in range(240):
@@ -807,12 +808,12 @@ def _options_neutralisees() -> None:
 
 
 def _etat_resolu_point_fixe() -> None:
-    lin, socle = modules().lin, modules().socle
+    lin = modules().lin
     for essai in ESSAIS:
         for pi in CIBLES:
             b = branche(pi)
             carte = lin.carte_du_moteur(b.etat, assembler(essai, pi, b.ordonnanceur.parametres),
-                                        lin.coordonnees_du_socle(N), pi, socle.ENTREES_SANS_SCENARIO)
+                                        lin.coordonnees_du_socle(N), pi, assemblage.ENTREES_SANS_SCENARIO)
             fb._exiger(lin.residu_point_fixe(carte), TOL, f"{essai.nom}, π* = {pi!r}, un pas depuis l'état résolu")
 
 

@@ -663,6 +663,7 @@ class Trajectoire:
 def ordonnanceur_et_etat(branche, choc: str | None, m, pi_marche: float = PI_MARCHE):
     """Ordonnanceur et état d'ouverture du pas 0 sous `choc` (composition hors de `src/`, F1) ;
     `pi_marche` : π*_0 du choc (π*), `PI_MARCHE` pour S2 (autres cibles : mesures de #241, #270)."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.phases import PHASES
@@ -672,12 +673,12 @@ def ordonnanceur_et_etat(branche, choc: str | None, m, pi_marche: float = PI_MAR
         if sc.TOURS_DU_CHOC != TOURS_DU_CHOC_G:
             raise MesureRefusee(f"choc (G) : {sc.TOURS_DU_CHOC} tours au lieu de {TOURS_DU_CHOC_G}")
         o = ordo.assembler(PHASES, sc.blocs(socle, sc.bloc_9_compose(sc.choc_de_theta_G(FACTEUR_G))),
-                           o.parametres, socle.ENTREES_DU_SOCLE)
+                           o.parametres, assemblage.ENTREES_DU_SOCLE)
     elif choc == "Gp":
         fp = o.parametres.finances_publiques
         theta = fp.theta_G * FACTEUR_G
         parametres = dataclasses.replace(o.parametres, finances_publiques=varier(fp, theta_G=theta))
-        o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), parametres, socle.ENTREES_DU_SOCLE)
+        o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), parametres, assemblage.ENTREES_DU_SOCLE)
         m.lin.controler_activite(o.parametres, {("finances_publiques", "theta_G"): theta})
     elif choc == "pi*":
         etat = dataclasses.replace(etat, pi_etoile=pi_marche)
@@ -692,13 +693,14 @@ def derouler(nom: str, branche, choc: str | None, nb_pas: int,
              pi_marche: float = PI_MARCHE) -> Trajectoire:
     """`nb_pas` pas depuis l'état résolu de `branche` sous `choc` ; arrêt du noyau ou du moteur
     relevé, jamais rattrapé autrement ; `pi_marche` : π*_0 du choc (π*) (`ordonnanceur_et_etat`)."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
     m = modules()
     o, etat = ordonnanceur_et_etat(branche, choc, m, pi_marche)
     releve = _ReleveLong(etat, o.parametres, float(branche.sentier.par.rbar), m)
-    entrees = m.socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for _ in range(nb_pas):
@@ -1122,6 +1124,7 @@ def juger_trajectoire(r: Resume, ref: Resume | None, fermees, resolues, sortie) 
 def trajectoires_e8b(nb_pas: int):
     """(choc, arrêt), (contrôle, arrêt), i_CB,0 du banc de E-8b (fixture `persistance` du test,
     à `nb_pas`)."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
     m = modules()
@@ -1133,11 +1136,11 @@ def trajectoires_e8b(nb_pas: int):
     i_cb_0 = (1.0 + sentier.par.rbar) * (1.0 + t78.PI_DU_BANC) - 1.0
     tenu = t78.bloc_8_a_taux_tenu(lambda i_regle: i_cb_0 - t78.BAISSE_TENUE, t78._taux_neutre_inchange)
     rendus = []
-    for blocs in (t78._avec_bloc_8(socle, tenu), socle.blocs_du_socle_complet()):
-        o = ordo.assembler(PHASES, blocs, tables, socle.ENTREES_DU_SOCLE)
+    for blocs in (t78._avec_bloc_8(socle, tenu), assemblage.blocs_du_socle_complet()):
+        o = ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier)
         releve = t78._ReleveDeE8b(etat)
-        _, arret = t78._arreter_ou_mener(etat, o, releve, nb_pas, socle.entrees_du_tour())
+        _, arret = t78._arreter_ou_mener(etat, o, releve, nb_pas, assemblage.entrees_du_tour())
         rendus.append((releve, arret))
     return rendus[0], rendus[1], i_cb_0
 

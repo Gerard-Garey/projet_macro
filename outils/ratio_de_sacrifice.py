@@ -143,6 +143,7 @@ from pathlib import Path
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres import varier
@@ -325,8 +326,8 @@ def construire(pi: float, valeurs: dict | None = None) -> Branche:
         PARAMETRES_DE_REFERENCE,
         **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **vals)
            for radical, vals in sorted(aux_tables.items())})
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier, parametres), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier, parametres), assemblage.ENTREES_DU_SOCLE)
     lin.controler_activite(o.parametres, {(s1.table_du_parametre(n), n): v for n, v in valeurs.items()})
     return Branche(pi, tuple(sorted(valeurs.items())), sentier, o, socle.etat_initial(sentier))
 
@@ -364,9 +365,9 @@ def horizon(rayon: float) -> tuple[float, int]:
 
 def lecture(branche: Branche):
     """Lecture de S1 (`lecture_du_socle`, contrôles de P428 compris)."""
-    socle, lin, _ = modules()
+    _, lin, _ = modules()
     return lin.lecture_du_socle(branche.etat, branche.ordonnanceur, branche.pi,
-                                socle.ENTREES_SANS_SCENARIO)
+                                assemblage.ENTREES_SANS_SCENARIO)
 
 
 # --------------------------------------------------------------------------
@@ -403,13 +404,12 @@ class Trajectoire:
 
 def trajectoire(branche: Branche, nb_pas: int, choc: float) -> Trajectoire:
     """`nb_pas` pas depuis l'état résolu, π*_0 abaissé de `choc` (0 : contrôle apparié)."""
-    socle, _, _ = modules()
     etat = branche.etat
     if choc != 0.0:
         etat = dataclasses.replace(etat, pi_etoile=etat.pi_etoile - choc)
     releve = _Releve(etat)
     passe = list(reversed(etat.registre_prix))  # P_{−13}, …, P_{−1}
-    entrees = socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for _ in range(nb_pas):
@@ -636,10 +636,10 @@ def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
     """SR_U^lin par régime : x_{k+1} = J x_k + b, x_0 = 0, b colonne structurelle de π* × (−Δ)/s_π* ;
     U_t du moteur = x_{t+1} ; mode nominal (identifié par `identifier`) retiré ; refus si une autre valeur propre est à moins
     de `SEPARATION` du mode nominal (racine quasi double : retrait non robuste dans une somme modale)."""
-    socle, lin, _ = modules()
+    _, lin, _ = modules()
     e, o = branche.etat, branche.ordonnanceur
     carte = lin.carte_du_moteur(e, o, lin.coordonnees_du_socle(len(e.registre_prix) - 1), branche.pi,
-                                socle.ENTREES_SANS_SCENARIO)
+                                assemblage.ENTREES_SANS_SCENARIO)
     j = carte.noms.index("pi_etoile")
     colonne = lin.colonnes_hors_spectre(carte, [j], lin.PAS_RELATIF)[:, 0]
     li = lec.linearisation

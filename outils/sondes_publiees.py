@@ -88,6 +88,7 @@ from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur, RefusDuMoteur
@@ -266,13 +267,13 @@ def derouler(banc, pi, nb_pas, *, modifier=None, varsigma_B=None, varsigma_L=Non
     if banc == PUBLICATION:
         bc = sc.bloc_8_compose(sc.taux_neutre_suivant_arithmetique)
         blocs = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in blocs)
-    o = ordo.assembler(PHASES, blocs, tables, socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
     etat = initial
     releve, arret = sc.ReleveParPhase(), None
     with substituer(bloc_9, encaisse_visee=FORMES_E8[forme]):
         try:
             for _ in range(nb_pas):
-                entrees = socle.entrees_du_tour(
+                entrees = assemblage.entrees_du_tour(
                     varsigma_L=0.0 if varsigma_L is None else varsigma_L(etat.t),
                     varsigma_B=0.0 if varsigma_B is None else varsigma_B(etat.t))
                 etat = ordo.executer_pas(etat, entrees, o, releve)

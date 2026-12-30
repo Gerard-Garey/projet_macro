@@ -374,6 +374,7 @@ class Choc:
 def derouler(choc: Choc, etat, nb_pas: int, r_bar: float) -> Trajectoire:
     """`nb_pas` pas depuis `etat` sous `choc` ; arrêt du noyau ou du moteur relevé, jamais
     rattrapé autrement."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
@@ -382,7 +383,7 @@ def derouler(choc: Choc, etat, nb_pas: int, r_bar: float) -> Trajectoire:
     if 0 in injections:
         etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + injections[0])
     releve = _Releve(etat, choc.avant.parametres, r_bar, m)
-    entrees = m.socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for t in range(nb_pas):
@@ -402,6 +403,7 @@ def sans_choc(branche) -> Choc:
 
 def choc_k_gp(branche, a: float) -> Choc:
     """K-Gp(a) : composition du choc (Gp) de `mesures_longues`, facteur a."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.phases import PHASES
@@ -410,7 +412,7 @@ def choc_k_gp(branche, a: float) -> Choc:
     fp = o.parametres.finances_publiques
     theta = fp.theta_G * a
     parametres = dataclasses.replace(o.parametres, finances_publiques=varier(fp, theta_G=theta))
-    o = ordo.assembler(PHASES, m.socle.blocs_du_socle_complet(), parametres, m.socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), parametres, assemblage.ENTREES_DU_SOCLE)
     m.lin.controler_activite(o.parametres, {("finances_publiques", "theta_G"): theta})
     return Choc(f"K-Gp({virgule(a)})", o, o, math.inf)
 
@@ -424,6 +426,7 @@ def choc_k_t(branche, s: float, n2: float, bc2_dans: bool, retour: bool) -> Choc
     """K-T(s ; n₂ ; BC2) : taux tenu à i_CB,0 + s aux tours 1 à n₂, puis à i_CB,0 ; BC2 dans la
     boucle (`taux_neutre_suivant`) ou hors (`_taux_neutre_inchange`) ; `retour` : la trajectoire
     dépasse n₂ (nom publié « puis i_CB,0 »)."""
+    from nations.assemblage import socle as assemblage
     from nations.blocs import banque_centrale as bloc_8
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
@@ -435,7 +438,7 @@ def choc_k_t(branche, s: float, n2: float, bc2_dans: bool, retour: bool) -> Choc
 
     def assembler(taux):
         bloc = t78.bloc_8_a_taux_tenu(lambda i_regle: taux, bc2)
-        return ordo.assembler(PHASES, t78._avec_bloc_8(socle, bloc), tables, socle.ENTREES_DU_SOCLE)
+        return ordo.assembler(PHASES, t78._avec_bloc_8(socle, bloc), tables, assemblage.ENTREES_DU_SOCLE)
     avant = assembler(i0 + s)
     apres = assembler(i0) if math.isfinite(n2) else avant
     nom = (f"K-T({'+' if s > 0 else ''}{virgule(s)} ; {'∞' if not math.isfinite(n2) else int(n2)} ; "
@@ -454,11 +457,12 @@ def tables_sous_phi(branche, phi: float):
 def choc_k_a(branche, phi: float) -> tuple[Choc, Choc]:
     """(K-A(φ), contrôle sous φ) : r̂* += Δ à l'ouverture du pas 0, −Δ à celle du pas 12,
     Δ = 0,01/(1 + π*) (banc de P_36)."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
     m = ml().modules()
-    o = ordo.assembler(PHASES, m.socle.blocs_du_socle_complet(), tables_sous_phi(branche, phi),
-                       m.socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), tables_sous_phi(branche, phi),
+                       assemblage.ENTREES_DU_SOCLE)
     delta = m.sc.HAUSSE_DE_TAUX / (1.0 + branche.etat.pi_etoile)
     choc = Choc(f"K-A({phi:g})", o, o, math.inf, ((0, delta), (m.sc.TOURS_DU_CHOC, -delta)))
     return choc, Choc(f"sans choc (φ = {phi:g})", o, o, math.inf)
