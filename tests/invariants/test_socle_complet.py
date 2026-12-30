@@ -179,20 +179,23 @@ def bloc_9_compose(modifier):
     return type("FinancesPubliquesComposee", (FinancesPubliques,), espace)()
 
 
-def blocs(socle, bloc_9=None, bloc_6=None):
+def blocs(socle, bloc_9=None, bloc_6=None, base=None):
     """Blocs du socle complet, dans leur ordre ; `bloc_9` et `bloc_6`, s'ils sont donnés,
-    remplacent les blocs réels des finances publiques et de l'investissement."""
+    remplacent ceux des finances publiques et de l'investissement. `base` : les huit blocs de
+    départ, ceux d'une variante composée hors d'ici (`outils/lecture_inflation.py`) ; les blocs
+    réels par défaut."""
+    base = socle.blocs_du_socle_complet() if base is None else base
     substituts = {"finances_publiques": bloc_9, "investissement": bloc_6}
     substituts = {radical: b for radical, b in substituts.items() if b is not None}
-    return tuple(substituts.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
+    return tuple(substituts.get(b.declaration.radical, b) for b in base)
 
 
 def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desaccord=(),
-              etat_resolu=True):
+              etat_resolu=True, base=None):
     """Ordonnanceur du socle complet. Les tables `parametres` passent par la garde du banc
     (`socle.parametres_du_sentier`, #327), `desaccord` nommant les champs qui s'écartent exprès du
     sentier ; `etat_resolu` faux : l'état d'ouverture n'est pas celui du sentier, la garde est sans
-    objet."""
+    objet. `base` : comme `blocs`."""
     if parametres is None:
         tables = socle.parametres_du_sentier(sentier)
     elif etat_resolu:
@@ -200,17 +203,19 @@ def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desacco
     else:
         assert not desaccord, "dérogation sans objet : état d'ouverture donné par l'appelant"
         tables = parametres
-    return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6), tables, socle.ENTREES_DU_SOCLE)
+    return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6, base), tables,
+                          socle.ENTREES_DU_SOCLE)
 
 
 def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
-             varsigma_B=None, varsigma_L=None, observateur=None, desaccord=()):
+             varsigma_B=None, varsigma_L=None, observateur=None, desaccord=(), base=None):
     """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
     (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
     t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon. Sans `initial`, l'état est
     celui du sentier et une table désaccordée est refusée, sauf champs nommés par `desaccord`
-    (`assembler`) ; avec `initial`, l'accord de l'état et des tables revient à l'appelant."""
-    o = assembler(socle, sentier, bloc_9, parametres, bloc_6, desaccord, initial is None)
+    (`assembler`) ; avec `initial`, l'accord de l'état et des tables revient à l'appelant.
+    `base` : comme `blocs`."""
+    o = assembler(socle, sentier, bloc_9, parametres, bloc_6, desaccord, initial is None, base)
     etat = socle.etat_initial(sentier) if initial is None else initial
     releve = Releve() if observateur is None else observateur
     for _ in range(nb_pas):

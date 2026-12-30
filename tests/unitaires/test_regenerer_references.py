@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.etat.schema import CHAMPS, CHAMPS_D_IDENTITE, VARIABLE
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -694,13 +695,12 @@ def test_trajectoire_perturbee_egale_au_banc_monte_ici():
     etats, serie = ref.trajectoire(0.02, 3, perturbee=True, avec_serie=True)
     ei = etat_initial_d_essai(0.02, 3)
     etat = pert.perturber(ei, pert.Amplitudes(relative=0.001, pi_e=0.0005, r_hat_etoile=0.0005))
-    socle = sys.modules["socle_partiel"]
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), ei.parametres,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), ei.parametres,
+                       assemblage.ENTREES_DU_SOCLE)
     temoin = SerieDuTestZero(etat, pas_par_an=12, r_bar=0.01)
     attendus = {"0": valeurs_de(etat)}
     for t in range(1, 721):
-        etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, temoin)
+        etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, temoin)
         if t in (120, 720):
             attendus[str(t)] = valeurs_de(etat)
     assert {t: e["valeurs"] for t, e in etats.items()} == attendus
