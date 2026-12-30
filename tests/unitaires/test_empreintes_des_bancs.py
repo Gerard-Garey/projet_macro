@@ -143,7 +143,7 @@ def test_arret_du_moteur_consigne_comme_ecart(emp, racine, monkeypatch, capsys):
 
 
 def test_bloc_manquant_refuse_en_appel_direct(emp, racine):
-    """`blocs_reels()` saute un module absent : le banc qui en résulte est refusé."""
+    """Un bloc réel retiré de la liste : le banc qui en résulte est refusé."""
     s = racine.socle
     sentier = s.sentier(0.02)
     reels = tuple(b for b in s.blocs_reels() if b.declaration.radical != "investissement")

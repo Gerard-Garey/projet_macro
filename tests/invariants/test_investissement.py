@@ -84,7 +84,8 @@ def derouler(socle, sentier, nb_pas, initial=None, reels=None, refus=None, param
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, PARAMETRES_DE_REFERENCE if parametres is None else parametres,
                            reels=socle.blocs_reels() if reels is None else reels, **options)
-    socle.derouler(initial, nb_pas, o, releve, refus)
+    socle.derouler(initial, nb_pas, o, releve,
+                   None if refus is None else programme_du_refus(socle, refus))
     return initial, releve
 
 
@@ -377,6 +378,11 @@ def _refus(t):
     return 0.5 if t in TOURS_DU_REFUS else 0.0
 
 
+def programme_du_refus(socle, refus):
+    """Programme des entrées du tour où ς_{L,t} = `refus`(t), ς_B nulle (ADR 0022, point 1)."""
+    return lambda t: socle.entrees_du_tour(varsigma_L=refus(t))
+
+
 def test_refus_de_credit(socle, publier):
     """Fiche 7, § 9.6, « Refus de crédit » (C31, C40 ; fiche 6) et parties ς_L de « Bornes » et
     de « Monnaie endogène » : ς_L = 0,5 aux tours 1 à 12 (entrée de scénario du tour) :
@@ -456,16 +462,17 @@ def test_reprise_exacte_sous_refus_de_credit(socle):
     identiques au bit à ceux d'une trajectoire continue de 24 pas."""
     sentier = socle.sentier(0.02)
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels())
+    programme = programme_du_refus(socle, _refus)
     continu = Releve()
-    fin_continue = socle.derouler(socle.etat_initial(sentier), 24, o, continu, _refus)
+    fin_continue = socle.derouler(socle.etat_initial(sentier), 24, o, continu, programme)
     # Contrôle d'injection (#326) : ς_L lue à chaque pas, crédit servi sous la demande au tour 1.
     assert [p["variables"]["varsigma_L"] for p in continu.pas] == [_refus(t) for t in range(24)]
     assert continu.pas[0]["18"] < continu.pas[0]["variables"]["Delta_L_d"]
-    milieu = socle.derouler(socle.etat_initial(sentier), 6, o, Releve(), _refus)
+    milieu = socle.derouler(socle.etat_initial(sentier), 6, o, Releve(), programme)
     repris, = charger(sauvegarder([milieu]))
     assert repris == milieu
     reprise = Releve()
-    fin_reprise = socle.derouler(repris, 18, o, reprise, _refus)
+    fin_reprise = socle.derouler(repris, 18, o, reprise, programme)
     assert sauvegarder([fin_reprise]) == sauvegarder([fin_continue])
     assert [p["etat"] for p in reprise.pas] == [p["etat"] for p in continu.pas[6:]]
 

@@ -318,7 +318,11 @@ IMPORTS_ADMIS = {
     # ADR 0015, point 9.7 : l'adaptateur `scenarios.initial` lit l'état, les tables du moteur et
     # le noyau ; ni `blocs` ni `observation` (l'ordonnanceur est exclu par le test de l'adaptateur).
     "scenarios": {"etat", "moteur", "noyau"},
+    # ADR 0022, points 2 et 25 (C4) : l'état initial et l'observateur viennent de l'appelant.
+    "assemblage": {"blocs", "moteur", "leviers"},
 }
+# Couches que seules celles-ci importent, hors d'elles-mêmes (ADR 0022, point 2 ; C4).
+IMPORTATEURS_ADMIS = {"blocs": {"assemblage"}, "assemblage": set()}
 
 
 def modules_de_nations():
@@ -327,20 +331,53 @@ def modules_de_nations():
         yield ".".join(relatif.parts), chemin
 
 
-def test_graphe_d_imports_des_couches():
-    """noyau n'importe rien de nations ; etat, noyau seul ; observation, etat et noyau seuls ;
-    scenarios, etat, moteur et noyau seuls (ADR 0015, point 9.7)."""
+def ecarts_du_graphe(modules):
+    """Importations hors du graphe des couches, pour une suite de (module, fichier)."""
     ecarts = []
-    for module, chemin in modules_de_nations():
+    for module, chemin in modules:
         source = couche(module)
         for importe in imports_de_nations(chemin):
             if importe.startswith("."):
                 ecarts.append(f"{module} : importation relative {importe}")
                 continue
             cible = couche(importe)
-            if source in IMPORTS_ADMIS and cible not in IMPORTS_ADMIS[source] | {source, ""}:
+            hors_de_la_source = (source in IMPORTS_ADMIS
+                                 and cible not in IMPORTS_ADMIS[source] | {source, ""})
+            ferme_a_la_source = (cible in IMPORTATEURS_ADMIS
+                                 and source not in IMPORTATEURS_ADMIS[cible] | {cible})
+            if hors_de_la_source or ferme_a_la_source:
                 ecarts.append(f"{module} importe {importe}")
-    assert ecarts == []
+    return ecarts
+
+
+def test_graphe_d_imports_des_couches():
+    """noyau n'importe rien de nations ; etat, noyau seul ; observation, etat et noyau seuls ;
+    scenarios, etat, moteur et noyau seuls (ADR 0015, point 9.7) ; assemblage, blocs, moteur et
+    leviers seuls, et elle seule importe blocs ; aucune couche ne l'importe (ADR 0022, C4)."""
+    modules = list(modules_de_nations())
+    assert "nations.assemblage.socle" in dict(modules)
+    assert ecarts_du_graphe(modules) == []
+
+
+@pytest.mark.parametrize("module, ligne, attendu", [
+    ("nations.assemblage.socle", "from nations.scenarios import initial",
+     ["nations.scenarios", "nations.scenarios.initial"]),
+    ("nations.assemblage.socle", "import nations.observation.observateur",
+     ["nations.observation.observateur"]),
+    ("nations.assemblage.socle", "from nations.etat.schema import EtatPays",
+     ["nations.etat.schema", "nations.etat.schema.EtatPays"]),
+    ("nations.moteur.phases", "from nations import blocs", ["nations.blocs"]),
+    ("nations.leviers.taux", "import nations.blocs.prix", ["nations.blocs.prix"]),
+    ("nations.moteur.phases", "import nations.assemblage", ["nations.assemblage"]),
+    ("nations.blocs.prix", "import nations.assemblage.socle", ["nations.assemblage.socle"]),
+    ("nations.assemblage.socle", "import nations.blocs.prix, nations.moteur, nations.leviers", []),
+])
+def test_le_graphe_d_imports_sait_echouer(tmp_path, module, ligne, attendu):
+    """C4 : chaque importation interdite est relevée ; celles de la couche `assemblage` ne le sont
+    pas (dernier cas)."""
+    fichier = tmp_path / "f.py"
+    fichier.write_text(ligne + "\n", encoding="utf-8")
+    assert ecarts_du_graphe([(module, fichier)]) == [f"{module} importe {i}" for i in attendu]
 
 
 def test_observation_importee_par_le_moteur_seul_et_par_son_protocole():

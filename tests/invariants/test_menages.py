@@ -107,13 +107,12 @@ def reels_du_bloc_5(socle):
     return tuple(b for b in socle.blocs_reels() if b.declaration.radical != "investissement")
 
 
-def derouler(socle, sentier, nb_pas, initial=None, reels=None, parametres=None, refus=None,
-             **options):
+def derouler(socle, sentier, nb_pas, initial=None, reels=None, parametres=None, **options):
     releve = Releve()
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, PARAMETRES_DE_REFERENCE if parametres is None else parametres,
                            reels=reels_du_bloc_5(socle) if reels is None else reels, **options)
-    socle.derouler(initial, nb_pas, o, releve, refus)
+    socle.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
