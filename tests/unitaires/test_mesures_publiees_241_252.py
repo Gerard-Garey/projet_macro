@@ -78,7 +78,7 @@ EN_ATTENTE_B = {
     "(b) élasticité de σ_Λ à lambda_e, 2 %, hausse": "0,001",
     "(b) élasticité de ω_Λ à lambda_e, 2 %, hausse": "−0,007",
     "(b) élasticité de σ_Λ à eta_r, 2 %, hausse, λ_e = 2,7": "0,43",
-    "(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux décimales, sauf": "",
+    "(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux décimales, sauf": "aucune",
 }
 EN_ATTENTE_2_A_1 = {"r̂*": "+0,10283", "tu": "+0,983",
                     "K^vol/(n_a y)": "−0,973", "I^vol/y": "−0,973", "ti": "−0,731"}
@@ -160,6 +160,17 @@ def test_racines_intercalees_et_poids_du_capital(mp):
     assert mp.chiffre_capital("eta_r ×2", 0.02, "hausse", 1.1, 0.49).reproduit
     non = mp.chiffre_capital("eta_r ×2", 0.02, "hausse", 0.4, 0.49)
     assert not non.reproduit and "non tenu (K + K^vol : 0,400000 dans z, 0,490000 dans Λ)" in non.ligne()
+
+
+def test_dix_cas_figes_dans_l_outil(mp):
+    """Les dix cas de la réserve (c), huit d'origine et deux ajoutés, sont des branches de la grille, et ne suivent pas la
+    liste du module de S1 (mutation : `NATURE_NON_ROBUSTE` lue à la place)."""
+    m = mp.modules()
+    mq = m.rs._charger("maquette_conjointe", mp.OUTILS / "maquette_conjointe.py")
+    noms = {nom for nom, _ in mq.branches_grille() + mq.branches_ajoutees()}
+    assert len(mp.CAS_DE_LA_RESERVE) == 10 and mp.CAS_AJOUTES < mp.CAS_DE_LA_RESERVE and len(mp.CAS_AJOUTES) == 2
+    assert {nom for nom, _ in mp.CAS_DE_LA_RESERVE} <= noms and {pi for _, pi in mp.CAS_DE_LA_RESERVE} <= set(m.s1.POINTS_PI)
+    assert "NATURE_NON_ROBUSTE" not in mp.chiffres_des_cas_non_robustes.__code__.co_names
 
 
 def test_differentes_a_deux_decimales(mp):
@@ -284,12 +295,13 @@ def test_exception_non_typee_en_code_2(mp, monkeypatch, capsys):
 
 def test_ecart_maximal_et_son_cas(mp):
     """L'écart publié est le maximum sur les cibles et les grandeurs, avec son cas (dénominateur
-    plancher 0,01 pour r̂*) (mutation : minimum au lieu du maximum)."""
+    plancher 0,01 pour r̂*) (mutation : minimum au lieu du maximum). Écarts posés juste sous les valeurs publiées."""
+    ferme, ecart_u = (float(m.replace(",", ".")) * 10.0 ** e for m, e in (mp.PUBLIE_ECART_FERME, mp.PUBLIE_ECART_U))
     fermes = {pi: {"r̂*": 0.005, "tu": 1.0, "K^vol/(n_a y)": 2.0, "I^vol/y": 0.1, "ti": 0.14}
               for pi in (0.02,) + mp.CIBLES}
-    arrivees = {pi: mp.Arrivee(pi, dict(fermes[pi]), 0.05 + 4.2e-10, 0.05, None) for pi in mp.CIBLES}
-    arrivees[0.10].valeurs["r̂*"] += 7.9e-9  # 7,9e−7 relatif au plancher 0,01
-    arrivees[0.04].valeurs["tu"] += 1e-7
+    arrivees = {pi: mp.Arrivee(pi, dict(fermes[pi]), 0.05 + ecart_u, 0.05, None) for pi in mp.CIBLES}
+    arrivees[0.10].valeurs["r̂*"] += 0.99 * ferme * mp.PLANCHER
+    arrivees[0.04].valeurs["tu"] += 0.1 * ferme
     rendus = {c.libelle: c for c in mp.chiffres_des_arrivees(arrivees, fermes)}
     ecart = next(c for lib, c in rendus.items() if lib.startswith("(a) écart à la forme fermée"))
     assert ecart.reproduit and rendus["(a) cas de cet écart maximal"].reproduit

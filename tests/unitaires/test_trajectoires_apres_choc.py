@@ -12,7 +12,7 @@
   signe des arrivées (r̂* − r̄ croît avec a) et du taux tenu de K-T (i_CB,0 − 0,01 aux tours 1 à
   n₂, puis i_CB,0).
 - #274 : sous φ = 0, libellé de P563 réservé aux racines de C51 (M1) ; exception non typée en code 2
-  (m1) ; nom de la branche ζ = 4 parmi les cas de `NATURE_NON_ROBUSTE` de S1 (m6).
+  (m1) ; nom de la branche ζ = 4 parmi les branches de la maquette (m6).
 - #278 : sous φ = 0, racine de C51 refusée par le contrôle de domaine « non classée ».
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
@@ -404,9 +404,10 @@ def test_exception_non_typee_en_code_2(tac, monkeypatch, capsys):
     assert "exception non typée" in capsys.readouterr().out
 
 
-def test_nom_de_la_branche_zeta_4_parmi_les_cas_de_nature_non_robuste(tac):
-    """#274, m6 : `NOMS_DE_BRANCHE[4.0]` est le nom lu par `nature_des_lectures` dans
-    `NATURE_NON_ROBUSTE` de l'outil de S1 ; harmonisé avec le nom publié, la mention « nature non
-    robuste » disparaîtrait de la sortie. Mutation : clé renommée (« zeta × 0,5 »)."""
-    noms = {nom for nom, _ in tac.ml().modules().s1.NATURE_NON_ROBUSTE}
-    assert tac.NOMS_DE_BRANCHE[4.0] in noms
+def test_nom_de_la_branche_zeta_4_parmi_les_branches_de_la_maquette(tac):
+    """#274, m6 : `NOMS_DE_BRANCHE[4.0]` est le nom que `nature_des_lectures` cherche dans
+    `NATURE_NON_ROBUSTE` de l'outil de S1, dont les noms sont ceux de la maquette ; harmonisé avec le nom publié,
+    une mention « nature non robuste » s'y perdrait. ζ ×0,5 n'est plus dans cette liste depuis #340 : le nom se
+    contrôle sur les branches elles-mêmes. Mutation : clé renommée (« zeta × 0,5 »)."""
+    branches = dict(tac.ml()._rs()._charger("maquette_conjointe", RACINE / "outils" / "maquette_conjointe.py").branches_ajoutees())
+    assert branches[tac.NOMS_DE_BRANCHE[4.0]] == tac.FACTEURS_DE_BRANCHE[4.0]

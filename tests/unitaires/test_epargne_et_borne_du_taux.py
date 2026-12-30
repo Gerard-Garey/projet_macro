@@ -23,9 +23,17 @@ CHEMIN = Path(__file__).resolve().parents[2] / "outils" / "epargne_et_borne_du_t
 
 @pytest.fixture(scope="module")
 def outil():
+    """Exemplaire neuf de l'outil et de `poids_du_taux` : l'outil change le relevé de ce dernier, dont les trajectoires sont
+    gardées en mémoire ; repris de `test_poids_du_taux.py`, il rendrait celles du relevé d'avant."""
+    deja = sys.modules.pop("poids_du_taux", None)
     spec = importlib.util.spec_from_file_location("epargne_et_borne_du_taux", CHEMIN)
     sys.modules[spec.name] = module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        del sys.modules["poids_du_taux"]
+        if deja is not None:
+            sys.modules["poids_du_taux"] = deja
     module.ft.horizon = lambda essai: 120
     return module
 
@@ -78,6 +86,47 @@ def test_une_autre_ecriture_est_vue(outil, monkeypatch):
     for tenu, code in ((True, 0), (False, 1)):
         monkeypatch.setattr(outil, "rendre", lambda tenu=tenu: ("", tenu))
         assert outil.main() == code
+
+
+def test_section_du_bloc_reel_sur_des_ecarts_poses(outil, monkeypatch):
+    """Tenu au seuil, manqué au-dessus, sur une seule trajectoire ; manqué si une exigence diffère ; chaque exigence de la fiche
+    publiée sous le critère de #340 qui la porte. Mutations : section vide et tenue ; seuil franchi ; moyenne au lieu de chaque
+    trajectoire ; exigence rattachée à un autre critère."""
+    attendus = {"3": ["A2, B2"], "6": ["A3", "A3 bis"], "7": ["A5", "A6"], "8": ["B3", "B4", "B5", "B7"]}
+    seuil, chocs = 1e-12, list(outil.CHOCS)
+    for ecart, discordant, tenu in ((seuil, None, True), (1.01 * seuil, None, False), (math.inf, None, False),
+                                    (0.0, "A5", False), (0.0, "B7", False)):
+        monkeypatch.setattr(outil, "ecarts_du_critere_2", lambda choc, e=ecart: (10, e if choc == chocs[3] else 0.0, "s", 2))
+        monkeypatch.setattr(outil, "comparer_un_critere", lambda c, d=discordant: ("tenu", "tenu", 0.0, c != d))
+        (critere_2, exigences), rendu = outil._bloc_reel()
+        assert rendu is tenu, (ecart, discordant)
+        assert f"Verdict : {'tenu' if ecart <= seuil else 'manqué'} (P710) ; à la lettre, sans plancher, 14 séries sur 70" in critere_2
+        assert all(f"| {choc} | 10 | " in critere_2 for choc in chocs)
+        lignes = [[x.strip() for x in ligne.strip("| ").split(" | ")] for ligne in exigences.splitlines() if ligne.startswith("| ")][2:]
+        lus = {n: [ligne[0] for ligne in lignes if ligne[1] == n] for n in dict.fromkeys(ligne[1] for ligne in lignes)}
+        assert lus == attendus and {ligne[0] for ligne in lignes if ligne[-1] == "non"} == {discordant} - {None}
+
+
+def test_tableau_de_sensibilite_sur_des_constats_poses(outil, monkeypatch):
+    """Chaque cellule est lue sous l'essai de sa ligne, dans le constat de sa colonne : valeurs posées, toutes distinctes.
+    Mutations : R ou borne lus sur la table (REEL) ; colonne « par quarts » remplie par « en une fois » ; plus bas taux d'une
+    autre hausse ; minimum au lieu du maximum."""
+    C, memoire = outil.li.Constat, {}
+    for k, essai in enumerate(outil.SENSIBILITE, 1):
+        def pose(critere, *grandeurs, tenu=k != 2, essai=essai):
+            memoire[essai, critere] = tuple(C(essai.nom, g, x, "", "", "seuil", tenu) for g, x in grandeurs)
+        pose("A3", ("(a) tour 1", k + 0.01), ("(a) tour 2", k + 0.11), ("(b) tour 1", k + 0.12), ("(b) tour 2", k + 0.02))
+        pose("A6", ("A6", 1.0), tenu=True)
+        pose("B5", ("R = ∣A∣/∣B∣", k + 0.21), ("A", k + 0.22), tenu=True)
+        pose("B7", *((f"taux {s}, retrait {nom} : pic", k + x) for s, nom, x in (
+            ("+1", "en une fois", 0.31), ("+1", "par quarts", 0.42), ("−1", "en une fois", 0.32), ("−1", "par quarts", 0.41))))
+        pose("B3", ("taux +4, 12 tours : plus bas i_CB", k - 0.9), ("taux +5, 12 tours : plus bas i_CB", k + 0.52),
+             ("taux +5, 60 tours : plus bas i_CB", k + 0.51), ("borne de saisie d'une hausse", k))
+    monkeypatch.setattr(outil.pt, "MEMOIRE", memoire)
+    lignes = [[x.strip() for x in ligne.strip("| ").split(" | ")] for ligne in outil._sensibilite().splitlines()
+              if ligne.startswith("| ")][2:]
+    assert lignes == [[eta, f"{k},110", f"{k},120", mot, f"{k},210", "tenu", f"{k},320", f"{k},420", mot, f"{k},51", str(k)]
+                      for k, (eta, mot) in enumerate((("1,25", "tenu"), ("2,50", "manqué"), ("5,00", "tenu")), 1)]
 
 
 def test_plus_bas_taux_refait_sur_le_moteur(outil, monkeypatch):

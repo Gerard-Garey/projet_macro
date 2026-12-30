@@ -453,7 +453,7 @@ def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
     for label, num in maquette.lignes_paragraphes(lignes):
         places.setdefault(label, []).append(num)
     assert all(nums == sorted(set(nums)) for nums in places.values())
-    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.02"]
+    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.1"]
     x = maquette.evaluer(c, lignes, fiches)
     assert len(x["reperes"]) == len(x["lignes"]) + len(x["lignes_fiches"]) > 0
     for num in (n for nums in places.values() for n in nums):
@@ -1231,10 +1231,10 @@ def test_frontieres_publiees_refusent_un_passage_multiple(maquette, monkeypatch)
     psi = {"prix.frontiere_psi": maquette.BORNES_PSI, "prix.frontiere_psi.vitesses×2": maquette.BORNES_PSI_VITESSES_2}
     zeta = {"c62.zeta_c.pi0.phi0": maquette.BORNES_ZETA, "fiches.socle.zeta_c.pi0.phi0": maquette.BORNES_ZETA,
             "c62.zeta_bascule.pi0.02": maquette.BORNES_ZETA_C62}
-    phi = {f"finances.phi_star.pi{pi}": (0.0, 1.0) for pi in ("0.02", "0.1")}
+    phi = {c.ident: (0.0, 1.0) for c in maquette.releve() if c.ident.startswith("finances.phi_star.")}
     lti = {c.ident: maquette.BORNES_LAMBDA_TI for c in maquette.releve()
            if c.ident.startswith("investissement.frontiere_lambda_ti.")}
-    assert len(lti) == 5
+    assert len(lti) == 5 and phi
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     try:
         for ident, bornes in (psi | zeta | phi | lti).items():
@@ -1541,7 +1541,8 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
     fiches = maquette.lire_fiches()
     recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
     fiche9 = "docs/blocs/finances_publiques.md"
-    assert {(fiche9, "0,244"), (fiche9, "0,604")} <= recenses
+    en_vigueur = {(fiche9, c.publie) for c in maquette.releve() if c.ident.startswith("finances.phi_star.") and fiche9 in c.ou}
+    assert en_vigueur and en_vigueur <= recenses
     assert not {(fiche9, "0,286"), (fiche9, "0,632"), (fiche9, "0,282"), (fiche9, "0,620"), (fiche9, "0,270"),
                 (fiche9, "0,615")} & recenses
     assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
@@ -1563,34 +1564,39 @@ def test_exclusions_localisees_ecrites_une_fois_hors_barre(maquette):
         assert len(ecrits) == 1, (fichier, trouve[0], nombre)
 
 
-def _fiches_sans_phi_star_dans_l_annotation(maquette):
-    """Fiches relevées, en mémoire, où 0,604 (φ* à 10 %) est retiré de l'annotation du 30/11/2026 de la fiche de
-    calibration ; rend aussi le numéro de la ligne du constat de #168 (base 1)."""
+EXCLU_LOCALISE = "0,604"  # frontière en h de la calibration indicative, seul nombre d'`EXCLUS_LIGNES`
+
+
+def _fiches_a_phi_star_pose(maquette, phi_star):
+    """Fiches relevées, en mémoire, où φ* à 10 % est écrit `phi_star` dans l'annotation du 30/11/2026 de la fiche de
+    calibration ; rend aussi les numéros (base 1) de cette ligne et de celle du constat de #168. Le cas de #237, φ* égal
+    au nombre exclu sur la ligne du constat, se pose ainsi quelle que soit la valeur publiée de φ*."""
     cal = "docs/blocs/calibration.md"
+    assert [n for *_, n in maquette.EXCLUS_LIGNES] == [EXCLU_LOCALISE]
+    (publie,) = [c.publie for c in maquette.releve() if c.ident == "finances.phi_star.pi0.1"]
     fiches = {f: list(l) for f, l in maquette.lire_fiches().items()}
     annotation = [i for i, l in enumerate(fiches[cal]) if l.startswith("> *Annotation du 30/11/2026 (#131, P415")]
     constat = [i + 1 for i, l in enumerate(fiches[cal])
                if l.startswith("> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;")]
-    assert len(annotation) == len(constat) == 1 and "0,604" in fiches[cal][annotation[0]]
-    fiches[cal][annotation[0]] = fiches[cal][annotation[0]].replace("0,604", "0,6xx")
-    return fiches, constat[0]
+    assert len(annotation) == len(constat) == 1 and publie in maquette.sans_barres_md(fiches[cal][annotation[0]])
+    fiches[cal][annotation[0]] = fiches[cal][annotation[0]].replace(publie, phi_star)
+    return fiches, annotation[0] + 1, constat[0]
 
 
 def test_exclusion_localisee_ne_couvre_pas_un_chiffre_releve(maquette):
-    """#237 (Q7) : 0,604 de la ligne du constat de #168 (frontière en h de la calibration indicative) ne se lit plus
-    comme φ* à 10 % (`finances.phi_star.pi0.1`) : φ* retiré de l'annotation qui le publie, la recherche du motif ne
-    renvoie plus aucune ligne de la fiche de calibration."""
+    """#237 (Q7) : 0,604 de la ligne du constat de #168 (frontière en h de la calibration indicative) ne se lit pas
+    comme φ* à 10 % (`finances.phi_star.pi0.1`), même si φ* prend cette valeur : φ* retiré de l'annotation qui le
+    publie, la recherche du motif ne renvoie aucune ligne de la fiche de calibration."""
     cal = "docs/blocs/calibration.md"
-    fiches, _ = _fiches_sans_phi_star_dans_l_annotation(maquette)
-    assert maquette.lignes_du_motif_fiches(fiches, "0,604", (cal,)) == []
-    # Témoin : sur les fiches du dépôt, φ* se lit dans l'annotation, et seulement là dans cette fiche.
-    reelles = maquette.lire_fiches()
-    annotation = next(i for i, l in enumerate(reelles[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
-    assert maquette.lignes_du_motif_fiches(reelles, "0,604", (cal,)) == [f"calibration.md:{annotation}"]
+    fiches, _, _ = _fiches_a_phi_star_pose(maquette, "0,6xx")
+    assert maquette.lignes_du_motif_fiches(fiches, EXCLU_LOCALISE, (cal,)) == []
+    # Témoin : φ* écrit 0,604 se lit dans l'annotation, et seulement là dans cette fiche.
+    fiches, annotation, _ = _fiches_a_phi_star_pose(maquette, EXCLU_LOCALISE)
+    assert maquette.lignes_du_motif_fiches(fiches, EXCLU_LOCALISE, (cal,)) == [f"calibration.md:{annotation}"]
 
 
 def test_exclusion_localisee_hors_des_manquants(maquette):
-    """#237 (Q7) : si φ* à 10 % était publié 0,603, l'occurrence de 0,604 sur la ligne du constat de #168 ne serait pas
+    """#237 (Q7) : si φ* à 10 %, écrit 0,604, était relevé 0,603, l'occurrence de 0,604 sur la ligne du constat de #168 ne serait pas
     parmi les nombres recensés manquants (exclusion localisée), alors que celle de l'annotation, non exclue, le
     serait (témoin)."""
     cal = "docs/blocs/calibration.md"
@@ -1598,13 +1604,11 @@ def test_exclusion_localisee_hors_des_manquants(maquette):
               for c in maquette.releve()]
     assert any(c.publie == "0,603" for c in releve)
     couverts = {(label, c.publie.replace("{,}", ",")) for c in releve for label in c.ou}
-    fiches = maquette.lire_fiches()
+    fiches, annotation, constat = _fiches_a_phi_star_pose(maquette, EXCLU_LOCALISE)
     manquants = [x for x in maquette.recenser_fiches(fiches)
                  if (x[0], x[2]) not in couverts and (x[0], x[2]) not in maquette.EXCLUS]
-    _, constat = _fiches_sans_phi_star_dans_l_annotation(maquette)
-    annotation = next(i for i, l in enumerate(fiches[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
-    assert (cal, constat, "0,604") not in manquants
-    assert (cal, annotation, "0,604") in manquants
+    assert (cal, constat, EXCLU_LOCALISE) not in manquants
+    assert (cal, annotation, EXCLU_LOCALISE) in manquants
 
 
 def _ligne_de(carte, nom):

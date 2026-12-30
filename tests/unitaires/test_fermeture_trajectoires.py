@@ -608,6 +608,16 @@ def test_valeur_publiee_comparee_a_sa_precision(outil):
     assert outil.CONTROLES == (outil._statu_quo_retrouve, outil._options_neutralisees, outil._etat_resolu_point_fixe)
 
 
+def test_statu_quo_publie_retrouve_a_son_propre_pas(outil, monkeypatch):
+    """S2, P_36 et E-8b du statu quo de la fiche, hors des lectures de S1, longues : retrouvés au pas de leur publication, non
+    à celui de l'horizon en vigueur, que suit `PAS_NON_REGRESSION`. Mutation : pas lu dans `trajectoires_apres_choc.py`."""
+    monkeypatch.setattr(outil, "RAYONS_PUBLIES", {})
+    outil._statu_quo_retrouve()
+    monkeypatch.setattr(outil, "PAS_S2_PUBLIE", outil.tac.ml().H_DECLARES[0.02]["calibration"][0] - 1)
+    with pytest.raises(outil.ControleNonTenu, match="S2, r̂"):
+        outil._statu_quo_retrouve()
+
+
 def test_sortie_du_statu_quo(outil, monkeypatch):
     """Toutes les sections se rendent sur le statu quo seul, grille réduite : colonnes régulières, ni valeur non finie ni
     zéro négatif ; chiffres [R] de la fiche retrouvés, sauf quatre ; 720 pas ne valent pas 20 demi-vies, et 5 (b) le dit."""
