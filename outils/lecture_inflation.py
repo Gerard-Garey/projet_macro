@@ -113,6 +113,7 @@ def exiger_injection(essai, choc, *attendu) -> None:
 
 
 ft.lire, ft.demi_vie, ft._exiger_injection = lire, demi_vie, exiger_injection
+ft.time = SimpleNamespace(perf_counter=ft.time.process_time)  # A9 : temps processeur, insensible à la charge de la machine
 
 
 class Constat(NamedTuple):

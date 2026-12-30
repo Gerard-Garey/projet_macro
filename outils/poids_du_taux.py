@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import importlib.util
 import math
-import multiprocessing
 import sys
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import product
+from multiprocessing import get_all_start_methods, get_context, pool
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -298,10 +298,10 @@ li.EXIGENCES, li.lus, li.constats = EXIGENCES, lus, constats
 
 
 def mesurer(essais) -> None:
-    """Remplit la mémoire en quatre processus : chaque exigence est calculée seule et rangée sous sa clé, dans l'ordre."""
+    """Remplit la mémoire, dans l'ordre, en quatre processus ; à la suite, dans un seul fil, sans « fork » (Windows)."""
     taches = [(e, critere) for e in essais for critere in lus(e)]
-    with multiprocessing.get_context("fork").Pool(4) as pool:
-        MEMOIRE.update(zip(taches, pool.starmap(constats, taches, chunksize=1), strict=True))
+    with get_context("fork").Pool(4) if "fork" in get_all_start_methods() else pool.ThreadPool(1) as calcul:
+        MEMOIRE.update(zip(taches, calcul.starmap(constats, taches, chunksize=1), strict=True))
 
 
 def valeur(essai, critere: str, debut: str) -> float | None:
