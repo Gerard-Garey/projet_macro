@@ -4,6 +4,7 @@ valeur mesurée d'une option n'est figée. Trajectoires réelles bornées à 120
 import importlib.util
 import math
 import sys
+import time
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
@@ -127,6 +128,14 @@ def test_verdicts_des_marches(outil, pose, sens):
         assert lire("A3 bis", glissement={24: .1001, 120: .5001, **g}) is MANQUE, g
     juges = [outil.borne(outil.EM, "", x, "", "", 0.1, bas).tenu for x in (0.1, None, math.nan) for bas in (False, True)]
     assert juges == [TENU, TENU, MANQUE, MANQUE, MUET, MUET]  # seuil compris ; arrêt ; non mesurable
+
+
+def test_horloge_du_systeme_intacte(outil):
+    """L'horloge de processeur d'A9 est posée sur l'exemplaire de l'outil, jamais sur le module `time`, que tout le processus
+    partage. Mutation : `ft.time.perf_counter` remplacée en place."""
+    assert outil.ft.time is not time and outil.ft.time.perf_counter is time.process_time
+    assert time.perf_counter.__name__ == "perf_counter" != time.process_time.__name__
+    assert outil.fc._charger("fermeture_trajectoires").time is time  # exemplaire partagé des outils de T2
 
 
 def test_verdict_a1(outil, pose):
