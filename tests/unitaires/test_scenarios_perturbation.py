@@ -86,7 +86,7 @@ def bits(etat):
 
 
 def test_deux_appels_identiques_au_bit(resolu):
-    assert len(schema.CHAMPS) == 40  # deux champs d'identité et 38 variables d'état
+    assert len(schema.CHAMPS) == 41  # deux champs d'identité et 39 variables d'état
     premier = pt.perturber(resolu, pt.AMPLITUDES_F2)
     second = pt.perturber(resolu, pt.AMPLITUDES_F2)
     assert bits(premier) == bits(second) and premier == second
@@ -401,4 +401,4 @@ def test_etat_perturbe_sauvegarde_puis_recharge_identique(resolu):
     perturbe = pt.perturber(resolu, pt.AMPLITUDES_F2)
     (repris,) = sauvegarde.charger(sauvegarde.sauvegarder([perturbe]))
     assert repris == perturbe and bits(repris) == bits(perturbe)
-    assert schema.VERSION_SCHEMA == 5
+    assert schema.VERSION_SCHEMA == 6

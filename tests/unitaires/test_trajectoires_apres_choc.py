@@ -40,6 +40,11 @@ def _charger(nom, chemin):
     return module
 
 
+# g_119 − π* de E-8b sous l'épargne sensible au taux (#340, M54), point ; le littéral de l'outil, encore celui du texte
+# (0,3251), se republie avec lui. Les essais courts prennent cette valeur, que leur contrôle de composition (ii) juge.
+E8B_MESURE = "0,4028"
+
+
 @pytest.fixture(scope="module")
 def tac():
     return _charger("trajectoires_apres_choc", RACINE / "outils" / "trajectoires_apres_choc.py")
@@ -47,8 +52,19 @@ def tac():
 
 @pytest.fixture(scope="module")
 def court(tac):
-    """Sortie et code de l'essai court sous `--strict`."""
-    return tac.executer(["--court", "--strict"])
+    """Sortie et code de l'essai court sous `--strict`, contre `E8B_MESURE`."""
+    with pytest.MonkeyPatch.context() as contexte:
+        contexte.setattr(tac, "VALEUR_E8B_TOUR_120", E8B_MESURE)
+        return tac.executer(["--court", "--strict"])
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "#340 : E-8b publié avant l'épargne sensible au taux (M54), à republier : 0,3251 point publié, 0,4028 mesuré"))
+def test_valeur_publiee_de_e8b(tac):
+    """Le littéral de l'outil, lié au texte, est la mesure ; toute autre valeur que l'ancienne échoue hors de la marque."""
+    if tac.VALEUR_E8B_TOUR_120 not in (E8B_MESURE, "0,3251"):
+        pytest.fail(f"littéral inattendu : {tac.VALEUR_E8B_TOUR_120}")
+    assert tac.VALEUR_E8B_TOUR_120 == E8B_MESURE
 
 
 def test_ecart_au_plancher_et_zero_positif(tac):
@@ -193,7 +209,9 @@ def test_empreinte_normalisee_jetons_non_numeriques_intacts(tac):
 def test_deux_essais_courts_de_meme_empreinte_normalisee(tac, court):
     """R277-7 (1) : deux exécutions de l'essai court ont la même empreinte normalisée, et les mêmes
     lignes hors des durées. Mutation tuée : durées hors de la normalisation."""
-    lignes, _ = tac.executer(["--court", "--strict"])
+    with pytest.MonkeyPatch.context() as contexte:
+        contexte.setattr(tac, "VALEUR_E8B_TOUR_120", E8B_MESURE)
+        lignes, _ = tac.executer(["--court", "--strict"])
     assert lignes[-1] == court[0][-1]
     assert ([x for x in lignes[:-2] if not x.startswith("Durée")]
             == [x for x in court[0][:-2] if not x.startswith("Durée")])
@@ -209,21 +227,32 @@ def test_comparaison_au_bit(tac):
 
 
 def test_horizons_declares_contre_les_racines_lues_avant_l_essai(tac):
-    """H = ⌈25 t½⌉ pour les t½ déclarées (précisions de #88, § 6 : 232,7708 et 225,8215 pas) ;
-    H′ = H − ⌈5 t½⌉ = 4 656 et 4 516 ; T′ − W − ℓ > 0 ; non-régression au pas H − 1 de S2.
-    Mutations : k = 24 ; H′ calculé sur T ; table des H permutée."""
+    """H = ⌈25 t½⌉ pour les t½ lues par l'outil sous l'épargne sensible au taux (#340 : 275,2699 et 275,7622 pas,
+    lectures à 3 % ; 232,7708 et 225,8215 aux précisions de #88, § 6) ; H′ = H − ⌈5 t½⌉ = 5 505 et 5 516.
+    T′ − W − ℓ > 0 à ζ = 8 (verdict) ; à ζ = 4 (sensibilité, hors verdict), la période de 5 253 pas dépasse l'horizon :
+    « arrêt sans verdict », constat à rapporter. Mutations : k = 24 ; H′ calculé sur T ; table des H permutée."""
     ml = tac.ml()
-    lus = {8.0: (232.7708, 1742.45), 4.0: (225.8215, 3415.46)}
-    attendu_hp = {8.0: 4656, 4.0: 4516}
+    lus = {8.0: (275.26993, 2338.486), 4.0: (275.76222, 5253.289)}
+    attendu_hp = {8.0: 5505, 4.0: 5516}
     for zeta, (t_demi, periode) in lus.items():
         racine = ml.Racine(t_demi, periode, "déclarée")
         H = tac.H_DECLARES_88[zeta]
         ml.controler_horizon(H, racine, tac.K_DEMI_VIES)
         assert H == ml.horizon(racine, tac.K_DEMI_VIES)
         assert H - racine.D == attendu_hp[zeta]
-        assert H - 1 - racine.D - racine.W - racine.ell > 0
-    assert tac.PAS_NON_REGRESSION == ml.H_DECLARES[0.02]["calibration"][0] - 1
+        assert (H - 1 - racine.D - racine.W - racine.ell > 0) == (zeta == tac.ZETA_VERDICT)
     assert tac.NON_EXECUTES == {(4.0, 0.95)}
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "#340 : `PAS_NON_REGRESSION` et `PUBLIES_S2`, d'avant l'épargne sensible au taux (M54), se republient ensemble : pas "
+    "4 655, publié ; 5 505, H − 1 de S2 recalculé"))
+def test_pas_de_non_regression_de_s2(tac):
+    """Non-régression au pas H − 1 de S2 ; un autre pas que les deux nommés échoue hors de la marque."""
+    attendu = tac.ml().H_DECLARES[0.02]["calibration"][0] - 1
+    if attendu != 5505 or tac.PAS_NON_REGRESSION not in (4655, attendu):
+        pytest.fail(f"H − 1 = {attendu}, pas de non-régression {tac.PAS_NON_REGRESSION}")
+    assert tac.PAS_NON_REGRESSION == attendu
 
 
 def _valeurs(lignes, motif):
@@ -278,8 +307,10 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
     """§ 13, condition 4, des précisions de #88 : un domaine d'enveloppe vide sans arrêt du moteur
     (série r̂* de K-Gp(1,05) tronquée : `enveloppe` lève `HorsDuDomaine`) publie « condition d'arrêt
     4 … : rapport au mainteneur » à ζ = 8 et « signalé : condition d'arrêt 4 … » à ζ = 4 ; le décompte
-    reste celui de S2 (un seul cas, le statut compté par `agreger`). Mutations : ligne omise ; ligne
-    ajoutée à `arrets` (deux cas)."""
+    reste celui de S2 (un seul cas par statut, compté par `agreger`), donc autant de cas que de lignes « condition
+    d'arrêt ». Sous l'épargne sensible au taux (#340), deux autres lignes s'y ajoutent : i_CB de K-Gp(1,05), non
+    concluant à l'horizon court, et θ_G × 0,95 à ζ = 4, dont la racine (−4,55 %) est entrée dans C51 (écart à D-88-2,
+    à rapporter au mainteneur). Mutations : ligne omise ; ligne ajoutée à `arrets` (un cas de trop)."""
     vraie = tac.series_88
     ml = tac.ml()
 
@@ -290,6 +321,7 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
             rendus["r̂*"] = ml.Serie(s.dernier - 5, s.valeurs[-6:])
         return rendus
     monkeypatch.setattr(tac, "series_88", series_88)
+    monkeypatch.setattr(tac, "VALEUR_E8B_TOUR_120", E8B_MESURE)
     lignes, code = tac.executer(["--court", "--strict"])
     assert code == 0
     r8 = [ligne for ligne in lignes if ligne.startswith("  condition d'arrêt 4 : K-Gp(1,05), ζ = 8, r̂* : "
@@ -297,7 +329,12 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
     r4 = [ligne for ligne in lignes if ligne.startswith("  signalé : condition d'arrêt 4 : K-Gp(1,05), ζ = 4, "
                                                        "r̂* : arrêt sans verdict")]
     assert len(r8) == 1 and r8[0].endswith(": rapport au mainteneur") and len(r4) == 1
-    assert ("agrégation de l'essai court (aucun verdict) : arrêt, aucun verdict (condition d'arrêt : 1 cas, "
+    arrets = [ligne for ligne in lignes if ligne.startswith("  condition d'arrêt ")]
+    assert [ligne for ligne in arrets if ligne != r8[0]] == [
+        "  condition d'arrêt 4 : K-Gp(1,05), ζ = 8, i_CB : non concluant (racine) : rapport au mainteneur",
+        "  condition d'arrêt 1 : θ_G × 0,95, ζ = 4 : 1 racine(s) dans C51, écart à D-88-2 (non exécuté) : rapport au "
+        "mainteneur"]
+    assert (f"agrégation de l'essai court (aucun verdict) : arrêt, aucun verdict (condition d'arrêt : {len(arrets)} cas, "
             "rapport au mainteneur)") in lignes
 
 
@@ -341,10 +378,10 @@ def test_racine_de_c51_refusee_par_le_controle_de_domaine_non_classee(tac, monke
     es = M.modules().socle.script()
     vrai = es.etat_stationnaire
 
-    def refuse_en_racine(base, r_neutre=None, rho_bar_L=None, controler=True):
+    def refuse_en_racine(base, r_neutre=None, controler=True, **normes):
         if r_neutre is not None and controler:
             raise es.HorsDomaine("motif construit")
-        return vrai(base, r_neutre=r_neutre, rho_bar_L=rho_bar_L, controler=controler)
+        return vrai(base, r_neutre=r_neutre, controler=controler, **normes)
 
     monkeypatch.setattr(es, "etat_stationnaire", refuse_en_racine)
     sortie = []

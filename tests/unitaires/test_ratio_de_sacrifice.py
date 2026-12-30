@@ -6,7 +6,8 @@
   les trois ratios dans la section de l'anticipation (`sec:banque_centrale-anticipation`), les trois
   valeurs de la lecture D dans le texte de la section de la calibration (`sec:calibration`) ; la
   reproduction est vérifiée par `tests/invariants/test_ratio_de_sacrifice.py`.
-- λ_e de la table est le λ retenu par la règle C3 sur la courbe publiée par la dernière exécution de
+- λ_e de la table tient la borne, et est le λ retenu par la règle C3 (échec attendu, #322), sur la courbe
+  publiée par la dernière exécution de
   `--grille` (`COURBE_PUBLIEE`), sans réexécuter la grille ; la courbe couvre G′ puis le contrôle de
   monotonie M exactement, et le λ retenu est le premier point qui tient la borne de Ball (1994), 2,92 %
   (aucune non-monotonie), dans G′.
@@ -37,6 +38,7 @@
 """
 
 import importlib.util
+import math
 import re
 import sys
 import types
@@ -117,17 +119,30 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("10,61").search("10,615") and not _motif("10,61").search("110,61")
 
 
-def test_lambda_e_de_la_table_retenu_par_la_courbe_publiee(outil):
-    """λ_e de la table (et du script, égalité H3.3) = λ retenu par la règle C3 sur `COURBE_PUBLIEE`, premier
-    point qui tient la borne, dans G′ et au plus `LAMBDA_MAXIMAL` ; courbe sur G′ puis M exactement."""
+def test_lambda_e_de_la_table_tient_la_borne_sur_la_courbe_publiee(outil):
+    """Borne (C2), séparée de la règle de choix : λ_e de la table (et du script, égalité H3.3) est dans G′, au plus
+    `LAMBDA_MAXIMAL`, et au moins égal au λ retenu par la règle C3 sur `COURBE_PUBLIEE`, donc sous la borne, sur une
+    courbe complète et sans remontée. La courbe est remesurée autour de la borne par
+    `tests/invariants/test_ratio_de_sacrifice.py`."""
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     assert [x for x, _ in outil.COURBE_PUBLIEE] == list(outil.GRILLE + outil.GRILLE_MONOTONIE)
     retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
-    assert retenu == premier == lam
+    assert retenu == premier <= lam and dict(outil.COURBE_PUBLIEE)[lam] <= outil.BORNE_BALL
     assert outil.remontees(outil.COURBE_PUBLIEE) == []  # aucune remontée : pas d'arrêt de C3 (M1)
     assert lam in outil.GRILLE and lam <= outil.LAMBDA_MAXIMAL
     script = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py")
     assert script.Parametres().lambda_e == lam
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "#322 : règle C3 de M37, désigne 2,4 sous M54 ; recalage unique (P688)"))
+def test_lambda_e_de_la_table_retenu_par_la_regle_de_choix(outil):
+    """Règle de choix (C3) : λ_e de la table = λ retenu. Tout autre λ retenu que 2,4 échoue hors de la marque."""
+    retenu, _ = outil.regle(outil.COURBE_PUBLIEE)
+    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    if retenu not in (lam, 2.4):
+        pytest.fail(f"λ retenu {retenu!r} : ni celui de la table, ni 2,4")
+    assert retenu == lam
 
 
 def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(outil):
@@ -138,6 +153,14 @@ def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(ou
     assert outil.remontees(outil.COURBE_PUBLIEE) == []
     retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
     assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
+
+
+def test_litteral_sans_valeur_de_la_lecture_d(outil):
+    """#340 : « sans valeur sous la lettre de Ball » concorde avec une mesure sans valeur, et avec elle seule ; un nombre
+    publié ne concorde jamais avec elle. Le motif lit ce littéral dans le texte. Mutation : concordance inconditionnelle."""
+    assert [outil.comparer(outil.SANS_VALEUR_D, x)[2] for x in (math.nan, 2.8346, 0.0, math.inf)] == [True] + [False] * 3
+    assert not outil.comparer("2,8346", math.nan)[2]
+    assert _motif(outil.SANS_VALEUR_D).search("$\\mathit{SR}$ est sans valeur sous la lettre de Ball à 2,3")
 
 
 def test_lambda_e_publie_egal_a_la_table(outil):
@@ -466,7 +489,7 @@ def test_main_refus_du_plateau_non_concluant_code_2(outil, monkeypatch, capsys):
     assert "Verdict : non concluant (mesure interrompue : MesureRefusee : plateau absent" in sortie
 
 
-def _defaut_substitue(outil, monkeypatch, refus_a=None):
+def _defaut_substitue(outil, monkeypatch, refus_a=None, choix=True):
     """`executer_defaut` sur des mesures artificielles (aucune trajectoire, aucune lecture de S1) : λ_e de la
     table 2,5, contrôles tenus, aucune branche de sensibilité ni point de D5 ; la mesure à λ_e = `refus_a`
     lève `refus_a[1]`. Rend la sortie de `executer_defaut(strict=True)` et son code."""
@@ -485,7 +508,7 @@ def _defaut_substitue(outil, monkeypatch, refus_a=None):
     monkeypatch.setattr(outil, "mesurer", mesurer)
     monkeypatch.setattr(outil, "publier_mesure", lambda m: [("R0 : essai", True)])
     monkeypatch.setattr(outil, "controles", lambda m: [("R0 : essai", True)])
-    monkeypatch.setattr(outil, "retenu_par_la_courbe_publiee", lambda lam: True)
+    monkeypatch.setattr(outil, "retenu_par_la_courbe_publiee", lambda lam: choix)
     monkeypatch.setattr(outil, "BRANCHES_DE_SENSIBILITE", ())
     monkeypatch.setattr(outil, "POINTS_PI_D5", ())
     return outil.executer_defaut(True)
@@ -672,9 +695,15 @@ def test_main_code_0_tenu(outil, grille_substituee, capsys):
 
 
 def test_main_code_1_non_tenu(outil, grille_substituee, capsys):
-    courbe, _ = grille_substituee
+    courbe, table = grille_substituee
     _remplir(outil, courbe, lambda lam: outil.BORNE_BALL + (0.5 if lam < 1.0 else -0.5))
     assert outil.main(["--grille", "--strict"]) == 1  # table à 0,3 ≠ λ retenu 1,0
+    sortie = capsys.readouterr().out
+    assert "Borne (C2) : SR_Y^Ball = 3.4200 % pour 2.92 % au plus à λ_e = 0.3 : non tenu\n" in sortie
+    assert "Règle de choix (C3) : λ_e de la table 0.3, λ retenu 1 : non tenu\n" in sortie
+    table["lambda_e"] = 2.5  # borne tenue, règle de choix non tenue
+    assert outil.main(["--grille", "--strict"]) == 1
+    assert "Borne (C2) : SR_Y^Ball = 2.4200 % pour 2.92 % au plus à λ_e = 2.5 : tenu\n" in capsys.readouterr().out
     assert outil.main(["--grille"]) == 0  # sans --strict, toujours 0
     _remplir(outil, courbe, lambda lam: outil.BORNE_BALL + 1.0)
     assert outil.main(["--grille", "--strict"]) == 1
@@ -710,12 +739,27 @@ def test_verdict_tenu_qualifie_par_c4_bis(outil):
         "a_π", "a_π", "a_I", "a_I"]
 
 
-def test_verdict_de_la_courbe_publiee_retient_lambda_e_de_la_table(outil):
-    """Le verdict « λ_e de la table = λ retenu par la courbe publiée » de `executer_defaut` est tenu à λ_e de
-    la table, et à lui seul parmi ses voisins de G′."""
-    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
-    assert outil.retenu_par_la_courbe_publiee(lam)
-    assert not outil.retenu_par_la_courbe_publiee(lam + 0.1)
+def test_verdict_de_la_courbe_publiee_au_seul_lambda_retenu(outil):
+    """Le verdict de la règle de choix de `executer_defaut` est tenu au λ retenu par la courbe, et à lui seul parmi
+    les points de G′."""
+    retenu, _ = outil.regle(outil.COURBE_PUBLIEE)
+    assert [lam for lam in outil.GRILLE if outil.retenu_par_la_courbe_publiee(lam)] == [retenu]
+
+
+@pytest.mark.parametrize(("borne_tenue", "choix_tenu"), [(True, True), (True, False), (False, False)])
+def test_borne_et_regle_de_choix_sur_deux_lignes(outil, monkeypatch, capsys, borne_tenue, choix_tenu):
+    """M54, P688 : la borne et la règle de choix ont chacune leur ligne et leur verdict ; une règle de choix non tenue
+    n'est pas lue comme une borne manquée, et rend quand même le code 1. Mutation : un seul verdict en bloc."""
+    if not borne_tenue:
+        monkeypatch.setattr(outil, "BORNE_BALL", 2.0)
+    code = _defaut_substitue(outil, monkeypatch, choix=choix_tenu)
+    lignes = capsys.readouterr().out.splitlines()
+    [borne] = [ligne for ligne in lignes if ligne.startswith("Borne (C2) : ")]
+    [choix] = [ligne for ligne in lignes if ligne.startswith("Règle de choix (C3) : ")]
+    assert borne.endswith(" à λ_e = 2.5 : " + ("tenu" if borne_tenue else "non tenu"))
+    assert choix.startswith("Règle de choix (C3) : λ_e de la table 2.5, λ retenu ")
+    assert choix.endswith(" : " + ("tenu" if choix_tenu else "non tenu"))
+    assert code == (0 if borne_tenue and choix_tenu else 1)
 
 
 def test_verdict_de_la_courbe_publiee_exige_les_conditions_de_c3(outil, monkeypatch):

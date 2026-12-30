@@ -52,7 +52,7 @@ CADRE = CadreDouble()
 # rang 4 de J3-d1 ; schéma v5, Y_HS_m1, #132), valeurs d'essai dans leurs domaines.
 VARIABLES_DES_BLOCS = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W": 0.8,
                        "U": 0.05, "N": 0.95, "N_pa": 1.0, "mu_tilde": 0.22314355131420976,
-                       "YD_m1": 0.7, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
+                       "YD_m1": 0.7, "varrho_bar_D": 0.0002, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
                        "varrho_bar_L": 0.0296, "i_L": 0.0502, "i_D": 0.0202, "pi_e": 0.02,
                        "r_hat_etoile": 0.01, "pi_etoile": 0.02, "Y_HS_m1": 0.8}
 

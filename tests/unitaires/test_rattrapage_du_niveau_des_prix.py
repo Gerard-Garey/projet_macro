@@ -5,9 +5,9 @@ de `VALEURS_PUBLIEES` figure hors de `\\barre{…}` dans le paragraphe « Énonc
 neutre retenu par la règle » de `sec:banque_centrale-restitution`, avec son unité (« N\\,\\% » ou
 « pas N ») ; et l'outil la reproduit à la précision publiée (pourcentage publié en entier : 0,5 point ;
 à une décimale, part en 120 tours et réduction après le pic : 0,05 point, décision du mainteneur du
-01/12/2026 au rang 4 de #163 ; indice de pas : égalité exacte), contrôles de validité tenus, code 0 sous
-`--strict`. Codes 1
-(discordance) et 2 (non concluant) vérifiés sur une mesure altérée. Propriétés P1 et P2 du critère de
+01/12/2026 au rang 4 de #163 ; indice de pas : égalité exacte). Depuis #340, un contrôle de validité n'est
+pas tenu : verdict « non concluant », code 2 sous `--strict`, mesures imprimées hors verdict. Codes 0 et 1
+(discordance) vérifiés sur une mesure altérée. Propriétés P1 et P2 du critère de
 #236 à λ_e de la table (décision 3 de #236, décision du mainteneur du 01/12/2026 au rang 4 de #163 :
 `LAMBDAS_131` inchangé, la valeur calibrée couverte ici). Une mesure (trois trajectoires de 720 pas,
 environ 1,5 s) pour tout le module.
@@ -32,6 +32,15 @@ def _charger(nom, chemin):
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+# Mesure sous l'épargne sensible au taux (#340, M54), à republier. Le dépassement du choc R n'est plus encadré par les
+# 720 pas de la mesure (creux au dernier pas, 719 ; au pas 746 si l'on prolonge) : l'outil rend « non concluant ».
+EN_ATTENTE_340 = {
+    "choc R : part rattrapée en 120 tours, %": "64,7", "choc R : pas d'annulation, pas": "461",
+    "choc R : dépassement, % de l'écart initial": "6", "choc R : pas du dépassement, pas": "719",
+    "choc A : pas du pic, pas": "32", "choc A : réduction 120 tours après le pic, %": "72,9"}
+CONTROLE_340 = "t_m intérieur : "  # seul contrôle de validité non tenu
 
 
 @pytest.fixture(scope="module")
@@ -92,23 +101,58 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("x, pas", "342").search("pas 342,5") and _motif("x, pas", "342").search("pas 342, puis")
 
 
-def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure, capsys):
-    if not all(tenu for _, tenu in outil.controles(mesure)):
-        pytest.fail(f"contrôles de validité en échec : {outil.controles(mesure)}")
+def test_mesures_en_attente_de_republication(outil, mesure):
+    """#340 : l'écart au texte est celui d'`EN_ATTENTE_340`, valeur par valeur, et le seul contrôle non tenu est celui
+    du creux intérieur ; toute autre mesure est un défaut. À vider avec la republication."""
+    assert [libelle.startswith(CONTROLE_340) for libelle, tenu in outil.controles(mesure) if not tenu] == [True]
+    en_ecart = {li["grandeur"]: li["mesure"] for li in outil.table(mesure) if li["verdict"] != "égal"}
+    assert set(en_ecart) == set(EN_ATTENTE_340)
+    assert {g: x for g, x in en_ecart.items() if not outil.comparer_valeur(g, EN_ATTENTE_340[g], x)[2]} == {}
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
+def test_aucune_mesure_en_attente():
+    assert not EN_ATTENTE_340
+
+
+def test_mesures_imprimees_sous_un_verdict_non_concluant(outil, mesure, capsys):
+    """#340 : creux du choc R hors des 720 pas, verdict « non concluant », code 2 sous `--strict` ; les sept mesures de la
+    convention 1 sont imprimées avant lui, sans verdict par ligne ; aucune si le franchissement manque. Mutations :
+    mesures non imprimées ; code 0 ou 1 ; lecture d'une convention absente."""
+    assert outil.executer(mesure, strict=True) == 2
+    lignes = capsys.readouterr().out.splitlines()
+    titre = lignes.index("Mesures (convention 1), hors verdict :")
+    assert lignes[titre + 8:] == ["Verdict : non concluant"]
+    for ligne, li in zip(lignes[titre + 1:titre + 8], outil.table(mesure), strict=True):
+        assert ligne == f"  {li['grandeur']} : publiée {li['publie']} ; mesurée " + outil._format(li["grandeur"], li["mesure"])
+    assert outil.executer(dataclasses.replace(mesure, t_0=None, conv1=None, conv2=None), strict=True) == 2
+    assert "hors verdict" not in capsys.readouterr().out
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "#340 : rattrapage du niveau des prix publié avant l'épargne sensible au taux (M54), à republier"))
+def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure):
+    """Cause de l'échec attendu : `test_mesures_en_attente_de_republication`. Le verdict de l'outil, « non concluant »,
+    est jugé par `test_mesures_imprimees_sous_un_verdict_non_concluant` et ne dépend pas des valeurs publiées."""
     lignes = outil.table(mesure)
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
     assert seuils == {"50,0": 0.05 + 1e-12, "81": 0.5 + 1e-12, "12": 0.5 + 1e-12, "83,3": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
-    assert outil.executer(mesure, strict=True) == 0
-    assert "Verdict : reproduit" in capsys.readouterr().out
 
 
-def test_codes_de_discordance_et_de_non_concluant(outil, mesure, capsys):
+def test_codes_de_discordance_et_de_non_concluant(outil, mesure, monkeypatch, capsys):
     """Code 1 si une valeur s'écarte (pas du pic décalé d'un pas : seule la ligne « choc A : pas du
     pic, pas » s'écarte), 2 si un contrôle de validité échoue (arrêt capté) ; sans `--strict`, 0. Le
-    décompte publié est celui des verdicts « écart » de la table de la mesure altérée."""
+    décompte publié est celui des verdicts « écart » de la table de la mesure altérée. Les codes se jugent contre des
+    valeurs publiées égales à la mesure, creux ramené d'un pas à l'intérieur (#340) : code 0 d'abord."""
+    mesure = dataclasses.replace(mesure, pas_du_depassement=min(mesure.pas_du_depassement, outil.N - 2))
+    monkeypatch.setattr(outil, "VALEURS_PUBLIEES", tuple(
+        (section, grandeur, (f"{f(mesure):d}" if grandeur.endswith(", pas") else f"{f(mesure):.1f}").replace(".", ","),
+         f, categorie) for section, grandeur, _, f, categorie in outil.VALEURS_PUBLIEES))
+    assert outil.executer(mesure, strict=True) == 0
+    assert "Verdict : reproduit" in capsys.readouterr().out
     decale = dataclasses.replace(mesure, pic=mesure.pic + 1)
     table = outil.table(decale)
     en_ecart = [li["grandeur"] for li in table if li["verdict"] == "écart"]

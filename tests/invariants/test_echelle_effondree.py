@@ -57,13 +57,13 @@ T_ETOILE = 8
 EPS = sc.CADRE.tolerance_identite_pas
 
 
-def derouler(socle, pi, theta_Tr, pas_rates, nb_pas, observateur=None, base=None):
+def derouler(socle, pi, theta_Tr, pas_rates, nb_pas, observateur=None, base=None, **variations):
     """Socle complet, θ_Tr composé à tous les pas, ς_B = 1 aux pas `pas_rates` : (relevé, arrêt
     du noyau ou du moteur, ou None). `base` : blocs de départ (`sc.blocs`), les blocs réels par
-    défaut."""
+    défaut ; `variations` : paramètres du sentier et de ses tables (`socle.sentier`)."""
     releve, arret = (sc.ReleveParPhase() if observateur is None else observateur), None
     try:
-        sc.derouler(socle, socle.sentier(pi), nb_pas, observateur=releve, base=base,
+        sc.derouler(socle, socle.sentier(pi, **variations), nb_pas, observateur=releve, base=base,
                     bloc_9=sc.bloc_9_compose(lambda t, table: varier(table, theta_Tr=theta_Tr)),
                     varsigma_B=lambda t: 1.0 if t in pas_rates else 0.0)
     except (ArretNoyau, ArretMoteur) as e:
@@ -99,16 +99,23 @@ def espionner_le_second_temps(monkeypatch):
     return releves
 
 
-# Pas du refus attendu à θ_Tr = 0,4, par π* (#247, M38 : λ_e = 2,5, mesure du 11/12/2026).
+# Pas du refus à θ_Tr = 0,4 sans l'épargne sensible au taux (η_D = 0), par π* (#247, M38 : λ_e = 2,5, mesure du
+# 11/12/2026) : phase 5, bloc investissement, ti = 0 hors du domaine de S6 (ϱ_L déflaté par π*, S1, M28 : tu* explose).
 PAS_D_ARRET_04 = {0.0: 114, 0.02: 113, 0.10: 114}
 
 
-@pytest.mark.parametrize("theta_Tr", [0.35, pytest.param(0.4, marks=pytest.mark.xfail(
-    strict=True, raises=ArretMoteur,
-    reason="#163, #247, M38 : à λ_e = 2,5 (mesure du 11/12/2026), arrêt au pas 114 à π* = 0 %, "
-           "113 à 2 %, 114 à 10 % (113 aux trois π* à λ_e = 2,7, décision du mainteneur du "
-           "02/12/2026), phase 5, bloc investissement, ti = 0 hors du domaine S6 (ϱ_L déflaté par "
-           "π*, S1, M28 : tu* explose) ; à λ_e = 0,30, arrêt déjà au pas 138, hors fenêtre"))])
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_arret_de_247_sans_epargne_sensible_au_taux(socle, pi):
+    """Témoin de #247 (#340, critère 11) : à η_D = 0, le banc à θ_Tr = 0,4 s'arrête toujours, au pas et par le
+    refus d'avant ; c'est donc bien l'épargne sensible au taux qui mène le test suivant au bout des 120 pas, et le
+    banc reste assez sévère pour arrêter le moteur. L'arrêt n'est que repoussé (#143)."""
+    releve, arret = derouler(socle, pi, 0.4, PAS_RATES_195, NB_PAS, eta_D=0.0)
+    assert type(arret) is RefusDuMoteur, repr(arret)
+    assert (arret.t, arret.etape, arret.bloc, arret.nom) == (PAS_D_ARRET_04[pi], "5", "investissement", "ti")
+    assert len(releve.pas) == PAS_D_ARRET_04[pi]
+
+
+@pytest.mark.parametrize("theta_Tr", [0.35, 0.4])
 @pytest.mark.parametrize("pi", POINTS_PI)
 def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi, theta_Tr,
                                                           publier):
@@ -126,15 +133,6 @@ def test_banc_195_sans_arret_sous_la_regle_des_flux_bruts(socle, monkeypatch, pi
                 f"instances jugées au second temps (|r| > ε S) : {len(second)} ; règles et "
                 f"objets : {regles} ; max |r| / (ε (S + F)) = {pire:.3e}"])
     assert pire <= 1.0  # critère propre au noyau, vérifié avant tout arrêt
-    if arret is not None and theta_Tr == 0.4:
-        # seul échec admis par la marque de θ_Tr = 0,4 : le refus attendu (`RefusDuMoteur`), au
-        # pas de `PAS_D_ARRET_04` pour ce π*, phase 5, bloc investissement, ti ; tout autre arrêt
-        # fait échouer le test (AssertionError, hors marque) ; type établi avant la lecture des
-        # champs, qu'un arrêt d'un autre type (`DefautComptable`) ne porte pas tous (#250)
-        assert type(arret) is RefusDuMoteur, repr(arret)
-        assert (arret.t, arret.etape, arret.bloc, arret.nom) == (
-            PAS_D_ARRET_04[pi], "5", "investissement", "ti"), repr(arret)
-        raise arret
     assert arret is None, repr(arret)  # « sans arrêt »
     assert len(releve.pas) == NB_PAS
 

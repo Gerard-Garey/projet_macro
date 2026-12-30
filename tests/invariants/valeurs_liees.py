@@ -17,7 +17,14 @@ qui changent avec le processeur. **Limite déclarée** : une valeur sans phrase 
 sa section et une seule occurrence suffit ; une répétition restée périmée ailleurs dans la section
 n'est pas vue.
 
-**Republier** : corriger ici le littéral et dans le texte la valeur, dans un même commit de
+**Valeur en attente de republication** : `A_REPUBLIER` nomme les liens dont la mesure ne reproduit plus
+le littéral, encore celui du texte, avec les valeurs mesurées ; `MOTIFS_PERIMES`, ceux dont la ligne publiée
+n'a plus la forme que lit le motif, avec la ligne d'aujourd'hui et la raison. L'écart y est attendu,
+strictement, et la mesure comparée à celle du registre : une autre valeur, une ligne absente, ou un lien qui
+reproduit de nouveau le littéral (marque à retirer) est une erreur. C'est l'échec
+attendu d'un lien ; le test qui mesure, lui, garde son verdict et n'est pas marqué.
+
+**Republier** : corriger ici le littéral et dans le texte la valeur, et retirer la marque, dans un même commit de
 republication (`CLAUDE.md`, « Git et GitHub »).
 
 Champs de `Lien` :
@@ -310,6 +317,131 @@ def ecarts(lien, lignes, comparer):
         return [str(defaut)]
     return [f"mesuré {x:.12g}, publié {v} ({', '.join(s for s, _ in lien.textes)})"
             for v, x in zip(lien.valeurs, lues, strict=True) if not comparer(v.replace(" ", ""), x)[2]]
+
+
+def cle(lien, liens=LIENS):
+    """(test, cas, rang) du lien : rang parmi les liens du même test et du même cas, dans l'ordre du registre."""
+    memes = [x for x in liens if (x.fichier, x.fonction, x.cas) == (lien.fichier, lien.fonction, lien.cas)]
+    return lien.fonction, " ; ".join(f"{k} = {v}" for k, v in lien.cas.items()), next(
+        i for i, x in enumerate(memes) if x is lien)
+
+
+# Liens en attente de republication (#340, décision M54 : épargne des ménages sensible au taux) → valeurs mesurées, dans
+# l'ordre et à la précision de celles du lien.
+A_REPUBLIER: dict[tuple[str, str, int], tuple[str, ...]] = {
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.0", 0): ("0,025256",),
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.02", 0): ("0,031709",),
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.1", 0): ("0,053371",),
+    (_E2, "pi = 0.02", 0): ("4", "10"),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.0", 0): ("4", "14"),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.02", 0): ("4", "14"),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.1", 0): ("4", "14"),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.0", 0): ("3", "16"),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.02", 0): ("3", "16"),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.1", 0): ("3", "16"),
+    (_T154, "theta_Tr = 0.3 ; part = 1.0 ; pi = 0.0", 0): ("2", "17"),
+    (_T154, "theta_Tr = 0.3 ; part = 1.0 ; pi = 0.02", 0): ("2", "17"),
+    (_T154, "theta_Tr = 0.3 ; part = 1.0 ; pi = 0.1", 0): ("2", "17"),
+    (_E2, "pi = 0.02", 1): ("0,965188",),
+    (_E2, "pi = 0.02", 2): ("0,980369",),
+    (_E2, "pi = 0.02", 3): ("0,995542",),
+    (_E3, "pi = 0.02", 0): ("6",),
+    (_E3, "pi = 0.02", 1): ("1",),
+    (_E3, "pi = 0.02", 2): ("1",),
+    (_E3, "pi = 0.02", 3): ("1",),
+    (_E4, "pi = 0.02 ; choc = G", 0): ("0,153",),
+    (_E4, "pi = 0.02 ; choc = Tr", 0): ("0,184",),
+    ("test_bornes_d_de_la_fiche_5_en_o2", "pi = 0.0", 0): ("0,998149",),
+    ("test_refus_de_credit", "", 0): ("0,74", "15", "0,37", "27"),
+    ("test_bornes_c_de_la_fiche_6_signe_et_delai", "pi = 0.02", 0): ("1,9",),
+    ("test_refus_de_credit", "", 1): ("96,9", "81,3"),
+    ("test_refus_de_credit", "", 2): ("17", "-8,0"),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.1", 1): ("9",),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.1", 1): ("-22,4",),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.1", 2): ("-24,0",),
+    (_CLIQUET, "", 0): ("0,047882",),
+    (_CLIQUET, "", 1): ("1,647", "1,263"),
+    (_CLIQUET, "", 2): ("2,246", "1,459"),
+    (_CLIQUET, "", 3): ("2,641", "2,120"),
+    (_CLIQUET, "", 8): ("1263,000", "14"),
+    (_CAISSE, "pi = 0.1", 2): ("2,5",),
+    ("test_caisse_sur_le_moteur", "pi = 0.02", 0): ("2,15", "15"),
+    ("test_caisse_sur_le_moteur", "pi = 0.1", 0): ("10,17", "15"),
+    (_CAISSE, "pi = 0.0", 3): ("9,50",),
+    (_CAISSE, "pi = 0.02", 3): ("13,41",),
+    (_CAISSE, "pi = 0.1", 3): ("41,54",),
+    ("test_caisse_sur_le_moteur", "pi = 0.0", 0): ("0,29", "0,1537", "15"),
+    (_T219, "scenario = T1 (θ_Tr = 0,3, ς_B = 0,95) ; pi = 0.0 ; nu_G = 1.15", 0): ("14",),
+    (_T219, "scenario = T1 (θ_Tr = 0,3, ς_B = 0,95) ; pi = 0.02 ; nu_G = 1.15", 0): ("8",),
+    (_T219, "scenario = T1' (θ_Tr = 0,1, ς_B = 1) ; pi = 0.0 ; nu_G = 1.15", 0): ("13",),
+    (_T219, "scenario = T1' (θ_Tr = 0,1, ς_B = 1) ; pi = 0.02 ; nu_G = 1.15", 0): ("7",),
+    (_T219, "scenario = T1' (θ_Tr = 0,1, ς_B = 1) ; pi = 0.1 ; nu_G = 1.15", 0): ("0",),
+    (_T219, "scenario = T2 (θ_G × 0,5) ; pi = 0.0 ; nu_G = 1.15", 0): ("94",),
+    (_T219, "scenario = T2 (θ_G × 0,5) ; pi = 0.02 ; nu_G = 1.15", 0): ("14",),
+    (_T219, "scenario = T2 (θ_G × 0,5) ; pi = 0.1 ; nu_G = 1.15", 0): ("0",),
+    (_T219_VI, "pi = 0.02", 0): ("6", "19"),
+    (_T219_VI, "pi = 0.0", 1): ("-7,59",),
+    (_T219_VI, "pi = 0.02", 1): ("-5,78",),
+    (_T219_VI, "pi = 0.1", 1): ("1,708",),
+    ("test_temps_de_doublement_sous_phi_nul", "pi = 0.1", 0): ("460", "461"),
+    ("test_temps_de_doublement_en_regime_lineaire", "pi = 0.1", 0): ("2616",),
+}
+
+
+class MotifPerime(NamedTuple):
+    """Lien dont la mesure ne s'écrit plus sous la forme que lit son motif : la phrase du texte est à récrire, non la
+    seule valeur. `motif`, `valeurs`, `echelle` : la ligne publiée aujourd'hui et ce qu'on y lit ; `raison` : ce qui
+    a changé."""
+
+    motif: str
+    valeurs: tuple[str, ...]
+    raison: str
+    echelle: float = 1.0
+
+
+_PLAFONNEE = rf"part plafonnée maximale {NOMBRE} \(pas (\d+)\)"
+_NON_VERSEE = rf"part non versée maximale {NOMBRE} \(pas (\d+)\)"
+_PAS_DU_CLIQUET = (r"actif aux pas \[(\d+), (\d+), (\d+), (\d+)\]", ("12", "15", "16", "17"))
+_MAXIMUM_DEPLACE = "le maximum n'est plus au pas 12, dernier du placement raté"
+_PAS_NON_ACTIF = "le plafond de E1 ne mord plus après le pas 17 : quatre pas actifs au lieu de sept"
+MOTIFS_PERIMES: dict[tuple[str, str, int], MotifPerime] = {
+    (_T154, "theta_Tr = 0.0 ; part = 1.0 ; pi = 0.02", 0): MotifPerime(_PLAFONNEE, ("0,079", "9"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.0 ; part = 1.0 ; pi = 0.1", 0): MotifPerime(_PLAFONNEE, ("0,379", "9"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.0", 1): MotifPerime(_PLAFONNEE, ("0,514", "7"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.02", 1): MotifPerime(_PLAFONNEE, ("0,569", "7"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.1", 2): MotifPerime(_PLAFONNEE, ("0,883", "9"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.0", 1): MotifPerime(_NON_VERSEE, ("0,0115", "5"), _MAXIMUM_DEPLACE),
+    (_T154, "theta_Tr = 0.3 ; part = 1.0 ; pi = 0.1", 1): MotifPerime(_NON_VERSEE, ("0,5912", "7"), _MAXIMUM_DEPLACE),
+    (_CLIQUET, "", 4): MotifPerime(*_PAS_DU_CLIQUET, _PAS_NON_ACTIF),
+    (_CLIQUET, "", 5): MotifPerime(*_PAS_DU_CLIQUET, _PAS_NON_ACTIF),
+    (_CLIQUET, "", 6): MotifPerime(*_PAS_DU_CLIQUET, _PAS_NON_ACTIF),
+    (_CLIQUET, "", 7): MotifPerime(*_PAS_DU_CLIQUET, _PAS_NON_ACTIF),
+    (_T219_VI, "pi = 0.0", 0): MotifPerime(
+        r"pas où i_CB < 0 : (\d+) à (\d+), (\d+) à (\d+), (\d+) à (\d+) \((\d+) pas\)",
+        ("4", "21", "35", "45", "55", "187", "162"), "trois intervalles de taux négatif au lieu de deux"),
+    (_T219_VI, "pi = 0.1", 0): MotifPerime(r"pas où i_CB < 0 : aucun$", (), "le taux directeur reste positif"),
+    ("test_temps_de_doublement_sous_phi_nul", "pi = 0.1", 1): MotifPerime(
+        r"^\s*aucun arrêt sur (\d+) pas", ("720",), "la trajectoire va au bout des 720 pas, sans arrêt"),
+}
+
+
+def defauts(lien, lignes, comparer, attendus=A_REPUBLIER, perimes=MOTIFS_PERIMES, liens=LIENS):
+    """`ecarts` du lien. En attente de republication, l'écart au littéral est attendu, strictement, et la mesure doit
+    être celle que nomme le registre : une ligne absente, une autre mesure ou un retour au littéral est un défaut. Pour
+    un motif périmé, le motif du lien ne doit lire aucune ligne, et celui de remplacement la mesure nommée."""
+    ici = cle(lien, liens)
+    if ici in perimes:
+        perime = perimes[ici]
+        if any(re.search(lien.motif, ligne) for ligne in lignes):
+            return [f"{ici} : motif lu de nouveau, marque de `MOTIFS_PERIMES` à retirer"]
+        lien = lien._replace(motif=perime.motif, valeurs=perime.valeurs, echelle=perime.echelle)
+        return [f"{ici}, motif périmé : {d}" for d in ecarts(lien, lignes, comparer)]
+    if ici not in attendus:
+        return ecarts(lien, lignes, comparer)
+    autres = ecarts(lien._replace(valeurs=attendus[ici]), lignes, comparer)
+    if autres:
+        return [f"{ici}, en attente de republication, autre mesure que celle du registre : {d}" for d in autres]
+    return [] if ecarts(lien, lignes, comparer) else [f"{ici} : reproduit, marque de `A_REPUBLIER` à retirer"]
 
 
 def designe(lien, fichier, fonction, parametres):

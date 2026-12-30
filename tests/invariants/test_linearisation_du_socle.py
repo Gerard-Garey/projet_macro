@@ -82,11 +82,11 @@ def test_lecture_du_socle_sur_la_branche_de_reference(branche, lectures, lineari
     li = lecture.linearisation
     assert len(li.noms) == 36 and sum(n.startswith("registre_prix[") for n in li.noms) == 13
     assert li.residu <= lin_.SEUIL_POINT_FIXE
-    assert {s.nom for s in li.structurelles} == {"pr", "N_pa", "pi_etoile", "varrho_bar_L",
+    assert {s.nom for s in li.structurelles} == {"pr", "N_pa", "pi_etoile", "varrho_bar_L", "varrho_bar_D",
                                                   "B_CB", "B_H", "Res", "T_F_m1"}
     # 1/Γ̄ lu sur `facteur_de_tendance`, jamais sur le facteur du sentier du script (Q2).
     inverse = 1.0 / lin_.facteur_de_tendance("u.m.", branche[pi][0].parametres, pi)
-    attendues = {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "B_CB": inverse,
+    attendues = {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "varrho_bar_D": 1.0, "B_CB": inverse,
                  "B_H": inverse, "Res": 0.0, "T_F_m1": 0.0}
     assert lecture.inverse_gamma == inverse
     for s in li.structurelles:

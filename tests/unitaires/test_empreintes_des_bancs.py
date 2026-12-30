@@ -586,3 +586,21 @@ def test_reference_comparee_par_la_ci_est_celle_du_readme():
             for f in ("README.md", ".github/workflows/ci.yml")}
     assert lues["README.md"] == lues[".github/workflows/ci.yml"] and len(lues["README.md"]) == 1
     assert (RACINE / lues["README.md"][0]).is_file()
+
+
+def test_eta_D_ne_juge_que_les_montants(emp, tmp_path, capsys):
+    """P707 (#340) : `--eta-D` fait varier la sensibilité de l'épargne dans le sentier et ses tables, et `--comparer` n'y
+    juge que `montants`, sur les bancs mesurés, sous-ensemble admis de la référence. À η_D = 0, les montants du
+    banc D se reproduisent ; ils diffèrent à 2,5. L'égalité au fichier publié, sur 720 pas, est la commande du critère. Le nombre de pas doit être celui de la
+    référence. Mutation : option lue et non transmise au sentier ; comparaison de l'empreinte entière."""
+    reference = tmp_path / "reference.json"
+    banc = ["--bancs", "socle complet D", "--pas", "40"]
+    assert emp.main([*banc, "--eta-D", "0", "--ecrire", str(reference)]) == 0
+    assert emp.main([*banc, "--eta-D", "0", "--comparer", str(reference)]) == 0
+    assert "montants identiques" in capsys.readouterr().out
+    assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 1
+    assert "montants : mesuré" in capsys.readouterr().err
+    publiee = json.loads((emp.RACINE_DU_DEPOT / "outils" / "empreintes_des_bancs_48181f4.json").read_text())
+    mesure = json.loads(reference.read_text())
+    assert emp.comparer_montants(mesure, publiee) == ["nb_pas : mesuré 40, référence 720"]
+    assert emp.comparer_montants({**publiee, "bancs": {"essai pur": publiee["bancs"]["essai pur"]}}, publiee) == []

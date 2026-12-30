@@ -25,7 +25,7 @@ from nations.blocs.banque import Banque
 from nations.blocs.banque_centrale import BanqueCentrale
 from nations.blocs.finances_publiques import FinancesPubliques
 from nations.blocs.investissement import Investissement
-from nations.blocs.menages import Menages
+from nations.blocs.menages import Menages, taux_reel_des_depots
 from nations.blocs.prix import Prix
 from nations.blocs.production import Production
 from nations.blocs.travail import Travail
@@ -197,6 +197,9 @@ def test_pi_etoile_lu_sur_la_table_et_conventions_de_l_etat_initial(pi):
     assert etat.pi_e == etat.pi_etoile == recues.banque_centrale.pi_etoile.valeur == pi
     assert etat.r_hat_etoile == recues.banque_centrale.r_bar.valeur
     assert etat.varrho_bar_L == (1 + etat.i_L) / (1 + pi) - 1
+    # ϱ̄_D = ϱ_{D,0} par la fonction du bloc : x = 0 au bit à l'ouverture du pas 0 (ADR 0014,
+    # annotation du 30/12/2026 (rang 3), point 4 ; #340).
+    assert etat.varrho_bar_D == taux_reel_des_depots(etat.i_D, etat.pi_etoile)
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
@@ -311,10 +314,10 @@ def _ecart_au_sentier(rendu, nb_pas):
     facteurs = {"v_e": G_r, "IN_vol": G_r, "pr": f_pr, "K_vol": G_r, "W": f_pr * f_P, "U": 1.0,
                 "N": f_N, "N_pa": f_N, "mu_tilde": 1.0, "i_L": 1.0, "i_D": 1.0, "pi_e": 1.0,
                 "r_hat_etoile": 1.0, "pi_etoile": 1.0, "YD_m1": Gamma, "ti": 1.0, "y_m1": G_r,
-                "T_F_m1": Gamma, "varrho_bar_L": 1.0, "Y_HS_m1": Gamma}
+                "T_F_m1": Gamma, "varrho_bar_D": 1.0, "varrho_bar_L": 1.0, "Y_HS_m1": Gamma}
     assert set(facteurs) == {v.nom for v in schema.VARIABLES_DES_BLOCS}
     facteurs |= dict.fromkeys(cat.NOMS_POSTES, Gamma)
-    taux = {"i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "varrho_bar_L"}
+    taux = {"i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "varrho_bar_D", "varrho_bar_L"}
     ordonnanceur = assembler(
         PHASES, (Production(), Travail(), Prix(), Menages(), Investissement(), Banque(),
                  BanqueCentrale(), FinancesPubliques()),

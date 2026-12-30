@@ -722,7 +722,8 @@ def _residu_d_un_pas(outil, blocs_des_options, conf, executee, salaire_tendancie
     v_flux = {catalogue.VALEUR_NETTE_FLUX[x]: valeur_nette_stock(positions, x) for x in catalogue.SECTEURS}
     etat = schema.EtatPays(identifiant="A", graine=1, t=0, registre_prix=o["registre"], **positions, **v_flux,
                            **variables)
-    tables = PARAMETRES_DE_REFERENCE
+    tables = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages,
+                                                             **outil.TABLE_DU_STATU_QUO))
     assert initial.entrees_des_tables(tables, initial.NORMALISATION_DE_REFERENCE) == (
         outil.es.entrees_stationnaires(outil.reference(0.02).par))
     tables = replace(tables, finances_publiques=varier(tables.finances_publiques, theta_G=theta, phi=conf.phi))
@@ -730,7 +731,7 @@ def _residu_d_un_pas(outil, blocs_des_options, conf, executee, salaire_tendancie
         PHASES, blocs_des_options.blocs_de_l_option(assemblage, executee, cad, salaire_tendanciel=salaire_tendanciel),
         tables, assemblage.ENTREES_DU_SOCLE), ObservateurNul())
     e, constants = s.etat, ("U", "N", "N_pa", "mu_tilde", "i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "ti",
-                            "varrho_bar_L")
+                            "varrho_bar_D", "varrho_bar_L")
     volumes = ("v_e", "IN_vol", "pr", "K_vol", "y_m1")
     facteurs = {nom: 1.0 if nom in constants else e.Gr if nom in volumes else e.Gam
                 for nom in (*positions, *v_flux, *variables)}

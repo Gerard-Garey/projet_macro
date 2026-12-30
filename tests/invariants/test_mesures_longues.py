@@ -135,11 +135,15 @@ def test_e8b_court_premier_ecart_positif(sortie_courte):
 
 def test_periode_lue_sur_toutes_les_lectures(ml):
     """Décision 1 (commentaire 7854476242) : à 2 %, P est lue sur les lectures à 2 et 3 % (deux
-    régimes chacune) ; référence : P = 1 742,45 tours (lecture à 3 %), W = 1 743 pas, t½ = 232,77
-    (lecture à 2 %) ; nature de chaque lecture publiée, 3 % hors de la grille de S1. Mutation tuée :
-    P lue sur la seule lecture retenue (1 646,20, W = 1 647)."""
+    régimes chacune) ; référence, sous l'épargne sensible au taux (#340) : P = 2 338,49 tours,
+    W = 2 339 pas, t½ = 275,27, toutes deux de la lecture à 3 % (1 742,45, 1 743 et 232,77, t½ lue à
+    2 %, avant) ; l'horizon déclaré est celui que rend la règle sur cette racine ; nature de chaque
+    lecture publiée, 3 % hors de la grille de S1. Mutation tuée : lecture à 2 % seule (P = 2 230,64,
+    t½ = 267,26)."""
     racine, pi_lu = ml.racine_de_la_branche((), 0.02, ml.REFERENCE)
-    assert pi_lu == 0.02 and racine.t_demi == pytest.approx(232.7708, abs=1e-4)
-    assert racine.periode == pytest.approx(1742.45, abs=0.01) and racine.W == 1743
+    assert pi_lu == 0.03 and racine.t_demi == pytest.approx(275.2699, abs=1e-4)
+    assert racine.periode == pytest.approx(2338.49, abs=0.01) and racine.W == 2339
+    for choc in ("G", "pi*"):
+        ml.controler_horizon(ml.horizon_declare(0.02, ml.REFERENCE, choc), racine, ml.DEMI_VIES[choc])
     assert "3 % : " in racine.nature and "robustesse non évaluée" in racine.nature
 

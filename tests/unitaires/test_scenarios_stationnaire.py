@@ -110,8 +110,10 @@ def entrees(stationnaire, **variations):
 
 
 def etat_initial(e):
-    """État résolu sous les conventions de l'état initial : r̂* = r̄, ϱ̄_L = ϱ_L (ADR 0015, point 10)."""
-    return resolveur.etat_stationnaire(e, e.r_bar, resolveur.taux(e, e.r_bar).rho_L)
+    """État résolu sous les conventions de l'état initial : r̂* = r̄, ϱ̄_L = ϱ_L (ADR 0015, point 10),
+    ϱ̄_D = ϱ_D (#340)."""
+    normes = resolveur.taux(e, e.r_bar)
+    return resolveur.etat_stationnaire(e, e.r_bar, normes.rho_L, normes.rho_D)
 
 
 def imports(chemin):
@@ -191,11 +193,11 @@ def test_deux_resolutions_identiques_et_valeurs_immuables(stationnaire):
 def test_entrees_sans_defaut_sous_les_noms_des_tables():
     for champ in fields(resolveur.EntreesStationnaires):
         assert champ.default is dataclasses.MISSING and champ.default_factory is dataclasses.MISSING, champ.name
-    assert len(fields(resolveur.EntreesStationnaires)) == 28
+    assert len(fields(resolveur.EntreesStationnaires)) == 29
 
 
 def test_entrees_sans_vitesse_ni_entree_de_scenario(stationnaire):
-    """28 des 42 champs de `Parametres` sont lus ; les 14 autres sont les douze vitesses et gains et ς_L, ς_B."""
+    """29 des 43 champs de `Parametres` sont lus ; les 14 autres sont les douze vitesses et gains et ς_L, ς_B."""
     correspondance = stationnaire.CORRESPONDANCE_DES_ENTREES
     assert list(correspondance) == [c.name for c in fields(resolveur.EntreesStationnaires)]
     lus = set(correspondance.values())
@@ -222,6 +224,33 @@ def test_la_norme_de_l_etat_initial_donne_un_ecart_de_taux_nul_exactement(statio
     assert etat.d_rho == 0.0
     assert etat.tu == e.tu_bar
     assert etat.rho_bar_L == etat.rho_L == resolveur.taux(e, e.r_bar).rho_L
+    assert etat.rho_bar_D == etat.rho_D == resolveur.taux(e, e.r_bar).rho_D
+    assert etat.k == e.nu_H * e.pas_par_an * (1 - e.tau_H)  # facteur e^0 = 1 : ν_H retrouvé au bit
+
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+@pytest.mark.parametrize("ecart", [-0.02, 0.01, 0.05])
+def test_richesse_d_arrivee_hors_de_la_norme(stationnaire, pi, ecart):
+    """#340 (M54) : à r̂* = r̄ + `ecart`, normes tenues, la richesse d'arrivée vaut ν_H e^{η_D x} années de
+    revenu de Haig-Simons, x = ϱ_D − ϱ̄_D = `ecart` (forme de Fisher) ; à η_D = 0, ν_H. Attendu
+    recalculé ici. Mutations : signe de l'exposant ; facteur oublié dans le numérateur de D_H ou dans D1."""
+    for eta_D in (2.5, 0.0):
+        e = replace(entrees(stationnaire, pi_cible=pi), eta_D=eta_D)
+        normes = resolveur.taux(e, e.r_bar)
+        etat = resolveur.etat_stationnaire(e, e.r_bar + ecart, normes.rho_L, normes.rho_D)
+        assert etat.rho_D - etat.rho_bar_D == pytest.approx(ecart, abs=1e-15)
+        richesse = etat.D_H / (e.pas_par_an * (etat.YD - etat.pis * etat.D_H))
+        assert richesse == pytest.approx(e.nu_H * math.exp(eta_D * ecart), rel=1e-12)
+
+
+def test_normes_du_script_ensemble_ou_aucune(stationnaire):
+    """`etat_stationnaire` du script refuse une seule des deux normes : une arrivée tient les deux."""
+    par = replace(stationnaire.Parametres(), nu_G=stationnaire.NU_G_RETENU)
+    e = stationnaire.etat_stationnaire(par)
+    assert stationnaire.etat_stationnaire(par, **stationnaire.normes_de(e)) == e
+    for norme in stationnaire.normes_de(e).items():
+        with pytest.raises(ValueError, match="ensemble"):
+            stationnaire.etat_stationnaire(par, **dict([norme]))
 
 
 @pytest.mark.parametrize("n_a", [4, 12, 52])
@@ -229,8 +258,8 @@ def test_registre_de_n_a_plus_un_niveaux(stationnaire, n_a):
     e = entrees(stationnaire, n_a=n_a)
     o = resolveur.ouverture(etat_initial(e), e)
     assert len(o.registre) == n_a + 1
-    assert len(resolveur.EtatStationnaire._fields) == 89
-    assert len(resolveur.Ouverture._fields) == 35
+    assert len(resolveur.EtatStationnaire._fields) == 91
+    assert len(resolveur.Ouverture._fields) == 36
     for type_ in (resolveur.Facteurs, resolveur.Taux, resolveur.EtatStationnaire, resolveur.Ouverture):
         assert type_._field_defaults == {}, type_.__name__
 
@@ -376,7 +405,7 @@ def test_bornes_larges_et_strictes_des_six_conditions_de_226(stationnaire):
 def entrees_au_pole(nu_H, nu_G):
     """Entrées où D1 = 1 − ν_H/2 et D2 = 1 − ν_G/2 au bit (n_a = 1, π* = g = 0, i_CB = r̄ = 0,5, τ_H = 0)."""
     return resolveur.EntreesStationnaires(
-        pas_par_an=1, g_pr=0.0, sigma=1.0, kappa=1.0, g_N=0.0, U_eq=0.05, mu_bar=0.6, nu_H=nu_H, delta=0.05,
+        pas_par_an=1, g_pr=0.0, sigma=1.0, kappa=1.0, g_N=0.0, U_eq=0.05, mu_bar=0.6, nu_H=nu_H, eta_D=0.0, delta=0.05,
         tu_bar=0.8, lv_etoile=0.4, nu_F=0.1, zeta=0.0, eta_r=0.0, varpi_L=0.0, varpi_D=0.0, vartheta=0.1,
         pi_etoile=0.0, r_bar=0.5, theta_CB=0.0, tau_H=0.0, tau_F=0.0, theta_Tr=0.0, phi=1.0, nu_G=nu_G,
         p_0=1.0, pr_0=1.0, N_pa_0=1.0)

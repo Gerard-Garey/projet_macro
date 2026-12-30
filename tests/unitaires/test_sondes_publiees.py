@@ -4,11 +4,9 @@
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
-import ast
 import dataclasses
 import importlib.util
 import math
-import re
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -93,6 +91,15 @@ def test_verdict_faux_publie_sans_interruption(sp, monkeypatch):
         assert code == 1 and any("non tenu" in l for l in lignes), sonde
 
 
+@pytest.fixture
+def arrets_connus(sp, monkeypatch):
+    """Liste construite des refus connus, celle d'avant #340 : les tests du jugement ne dépendent pas de la
+    liste en vigueur, vide."""
+    connus = {(sp.EN_VIGUEUR, sp.BANC_195, 0.4, pi): t for pi, t in ((0.0, 114), (0.02, 113), (0.10, 114))}
+    monkeypatch.setattr(sp, "ARRETS_CONNUS", connus)
+    return connus
+
+
 def _mesure_de_rejeu(sp, cas):
     """Mesure de rejeu sans défaut : fenêtre entière, ou refus connu (#247) à son pas."""
     t = sp.ARRETS_CONNUS.get(cas)
@@ -108,9 +115,9 @@ def _mesure_de_rejeu(sp, cas):
     (0, {"pas": 119}, 1),  # pas manquant sans arrêt
     (3, {"pas": 113, "arret": dict(type="RefusDuMoteur", t=113, etape="5", bloc="investissement", nom="ti")}, 1),
     (3, {"pas": 114, "arret": dict(type="RefusDuMoteur", t=114, etape="5", bloc="prix", nom="p")}, 1),
-    (3, {"pas": 120, "arret": None}, 1),  # refus connu disparu : la liste est à lever avec #247
+    (3, {"pas": 120, "arret": None}, 1),  # refus connu disparu : la liste est à lever
 ])
-def test_rejeu_exact_juge_les_pas_et_les_arrets(sp, monkeypatch, rang, defaut, code):
+def test_rejeu_exact_juge_les_pas_et_les_arrets(sp, arrets_connus, monkeypatch, rang, defaut, code):
     """#331 : dans une seule configuration, un arrêt, un pas manquant, un refus connu à un autre pas,
     d'une autre nature ou disparu est « non tenu », code 1, les autres verdicts restant tenus (mutation :
     arrêt relevé et jamais lu)."""
@@ -125,7 +132,7 @@ def test_rejeu_exact_juge_les_pas_et_les_arrets(sp, monkeypatch, rang, defaut, c
     assert [("pas clos et rejoués dans" in l) for l in lignes if "mesuré non tenu" in l] == [True] * code
 
 
-def test_libelles_du_rejeu_disent_les_pas_clos(sp, monkeypatch):
+def test_libelles_du_rejeu_disent_les_pas_clos(sp, arrets_connus, monkeypatch):
     """Le verdict de fenêtre dit les configurations arrêtées, tirées d'`ARRETS_CONNUS` et non écrites en dur ;
     les trois verdicts suivants portent « les pas clos » (mutation : décompte ou pas littéral)."""
     monkeypatch.setattr(sp, "mesurer_rejeu", lambda *cas: _mesure_de_rejeu(sp, cas))
@@ -142,11 +149,19 @@ def test_libelles_du_rejeu_disent_les_pas_clos(sp, monkeypatch):
         "de #247, au pas attendu (7, 9)")
 
 
-def test_arrets_connus_egaux_a_la_marque_de_247(sp):
-    """Une seule liste de pas attendus : celle de `PAS_D_ARRET_04`, en échec attendu strict (#247)."""
-    source = (RACINE / "tests" / "invariants" / "test_echelle_effondree.py").read_text(encoding="utf-8")
-    pas = ast.literal_eval(re.search(r"^PAS_D_ARRET_04 = (.+)$", source, re.M).group(1))
-    assert sp.ARRETS_CONNUS == {(sp.EN_VIGUEUR, sp.BANC_195, 0.4, pi): t for pi, t in pas.items()}
+def test_aucun_arret_connu_en_vigueur(sp, monkeypatch):
+    """Depuis #340, aucun refus connu : le libellé en vigueur dit les douze configurations sans arrêt, et un arrêt
+    de #247 qui reviendrait serait « non tenu » (mutation : ancienne liste gardée)."""
+    assert sp.ARRETS_CONNUS == {}
+    monkeypatch.setattr(sp, "mesurer_rejeu", lambda *cas: _mesure_de_rejeu(sp, cas))
+    lignes, code = sp.publier(sp.rejeu_exact(1))
+    assert code == 0 and any("[en vigueur] 120 pas clos et rejoués dans chacune des 12 configurations, sans arrêt"
+                             in l for l in lignes)
+    vise = (sp.EN_VIGUEUR, sp.BANC_195, 0.4, 0.02)
+    arret = _arret(sp, type="RefusDuMoteur", t=113, etape="5", bloc="investissement", nom="ti")
+    monkeypatch.setattr(sp, "mesurer_rejeu", lambda *cas: _mesure_de_rejeu(sp, cas) | (
+        {"pas": 113, "arret": arret} if cas == vise else {}))
+    assert sp.publier(sp.rejeu_exact(1))[1] == 1
 
 
 def test_repartition_dans_l_ordre_des_cas(sp):
@@ -226,6 +241,28 @@ def test_forme_anterieure_arretee_forme_du_moteur_sans_cliquet(sp):
     ancien = sp.mesurer_forme(sp.PUBLICATION, sp.ANTERIEURE, sp.T1, 0.0)
     assert ancien["arret"]["t"] == 13 and sp._arret_de_caisse(ancien["arret"])
     assert sp._sans_cliquet(sp.mesurer_forme(sp.PUBLICATION, sp.MOTEUR, sp.T1, 0.0))
+
+
+# Arrêts de caisse publiés sur le banc en vigueur et disparus sous l'épargne sensible au taux (#340, M54), à republier
+# (`ARRETS_DE_CAISSE_PUBLIES`) : (scénario, π*) → pas plafonnés par E1 sur 120 pas, sans arrêt.
+EN_ATTENTE_340 = {("T2", 0.02): "12 à 47"}
+
+
+def test_arrets_de_caisse_en_attente_de_republication(sp):
+    """#340 : sur le banc en vigueur, les arrêts publiés de la forme antérieure de E8 sont ceux mesurés, hors de ceux
+    d'`EN_ATTENTE_340`, qui vont au bout des 120 pas avec la fenêtre nommée ; le libellé du verdict dit les cas publiés.
+    Mutations : arrêt attendu sans être lu ; banc de la publication mesuré à la place."""
+    publies = sp.ARRETS_DE_CAISSE_PUBLIES[sp.EN_VIGUEUR]
+    mesures = {cas: sp.mesurer_forme(sp.EN_VIGUEUR, sp.ANTERIEURE, *cas) for cas in publies}
+    sans_arret = {cas: sp.fenetre(m["E1"]) for cas, m in mesures.items() if m["arret"] is None}
+    assert sans_arret == EN_ATTENTE_340
+    assert all(sp._arret_de_caisse(m["arret"]) for cas, m in mesures.items() if cas not in EN_ATTENTE_340)
+    assert sp._libelle_des_arrets(sp.ARRETS_DE_CAISSE_PUBLIES[sp.PUBLICATION]) == "T2 à 2 %, T1 à 0 et 2 %"
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
+def test_aucun_arret_en_attente():
+    assert not EN_ATTENTE_340
 
 
 def test_refus_total_sans_borne_surveillee(sp):

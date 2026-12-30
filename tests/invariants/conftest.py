@@ -200,7 +200,7 @@ def publier(request):
     if not liens or not (publiees or request.node.stash.get(_REUSSI, False)):
         return
     comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
-    defauts = [d for lien in liens for d in registre.ecarts(lien, publiees, comparer)]
+    defauts = [d for lien in liens for d in registre.defauts(lien, publiees, comparer)]
     if defauts:
         pytest.fail("valeurs publiées dans la spécification à republier (#301, "
                     "tests/invariants/valeurs_liees.py) : " + " ; ".join(defauts), pytrace=False)

@@ -42,10 +42,10 @@ OUVERTURE = {"D_H": 600.0, "D_F": 400.0, "L": 500.0, "B_H": 200.0, "B_Bk": 300.0
              "B_CB": 100.0, "Res": 50.0, "L_CB": 20.0, "M_G": 150.0, "K": 900.0, "IN": 100.0}
 
 # Variables d'état des blocs (schéma v4, YD_m1 au rang 3, ti, y_m1, T_F_m1, varrho_bar_L au
-# rang 4 de J3-d1 ; schéma v5, Y_HS_m1, #132), valeurs d'essai dans leurs domaines.
+# rang 4 de J3-d1 ; schéma v5, Y_HS_m1, #132 ; schéma v6, varrho_bar_D, #340), valeurs d'essai dans leurs domaines.
 VARIABLES_DES_BLOCS = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W": 0.8,
                        "U": 0.05, "N": 0.95, "N_pa": 1.0, "mu_tilde": 0.22314355131420976,
-                       "YD_m1": 0.7, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
+                       "YD_m1": 0.7, "varrho_bar_D": 0.0002, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
                        "varrho_bar_L": 0.0296, "i_L": 0.0502, "i_D": 0.0202, "pi_e": 0.02,
                        "r_hat_etoile": 0.01, "pi_etoile": 0.02, "Y_HS_m1": 0.8}
 
@@ -151,8 +151,8 @@ def test_champs_engendres_des_declarations():
     assert [f.name for f in dataclasses.fields(EtatPays)] == list(CHAMPS)
     for f in dataclasses.fields(EtatPays):
         assert f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
-    # Schéma v5 (ADR 0013, annotation du 15/11/2026 (rang 1b de J3-d2), point 2 ; #132).
-    assert VERSION_SCHEMA == 5
+    # Schéma v6 (ADR 0014, annotation du 30/12/2026 (rang 3), point 2 ; #340).
+    assert VERSION_SCHEMA == 6
 
 
 def test_empreinte_calendaire_de_14_variables():
@@ -204,14 +204,14 @@ def test_variables_du_noyau_positions_et_v_flux():
     # Décompte de l'état : 14 (empreinte) + 11 + 5 scalaires, plus les dix variables des
     # blocs du schéma v2, π*, r̂*, i_L et i_D (schéma v3, rangs 3 à 5 de J3-c, #61, #91, #90),
     # YD_{t−1} (schéma v4, rang 3 de J3-d1, #60), ti, y_{t−1}, T_{F,t−1} et ϱ̄_L (schéma v4,
-    # rang 4 de J3-d1, #67), Y^HS_{t−1} (schéma v5, rang 3 de J3-d2, #132).
+    # rang 4 de J3-d1, #67), Y^HS_{t−1} (schéma v5, rang 3 de J3-d2, #132), ϱ̄_D (schéma v6, #340).
     assert {v.proprietaire for v in VARIABLES} == {
         "moteur", "noyau", "production", "travail", "prix", "menages", "investissement",
         "banque", "banque_centrale", "finances_publiques"}
-    assert sum(v.longueur for v in VARIABLES) == 50
+    assert sum(v.longueur for v in VARIABLES) == 51
 
 
-def test_variables_des_blocs_du_schema_v5():
+def test_variables_des_blocs_du_schema_v6():
     """ADR 0012, annotation du 13/11/2026, point 1.2 : nom, propriétaire, phase d'écriture,
     unité et invariance des dix variables du schéma v2, à la suite de celles du noyau, par
     radical dans l'ordre des blocs puis dans l'ordre de la table ; ADR 0013, annotation du
@@ -225,7 +225,9 @@ def test_variables_des_blocs_du_schema_v5():
     (`varrho_bar_L`, phase 2, par an, taux de croissance), propriétaire `investissement`,
     entre `menages` et `banque` ; annotation du 15/11/2026 (rang 1b de J3-d2), point 2 (#132) :
     Y^HS_{t−1} (`Y_HS_m1`), propriétaire `finances_publiques`, dernier radical, écrite en
-    phase 7, u.m. par pas, nominale."""
+    phase 7, u.m. par pas, nominale ; ADR 0014, annotation du 30/12/2026 (rang 3), point 1 (#340) :
+    ϱ̄_D (`varrho_bar_D`), propriétaire `menages`, après YD_{t−1}, écrite en phase 2, par an, taux
+    de croissance, sans dimension."""
     blocs = [(v.nom, v.proprietaire, v.phase_ecriture, v.unite, v.type, v.longueur,
               v.invariance) for v in VARIABLES if v.proprietaire not in ("moteur", "noyau")]
     assert blocs == [
@@ -239,6 +241,8 @@ def test_variables_des_blocs_du_schema_v5():
         ("N_pa", "travail", "4", "personnes", float, 1, Invariance.VOLUME),
         ("mu_tilde", "prix", "5", "sans dimension", float, 1, Invariance.SANS_DIMENSION),
         ("YD_m1", "menages", "9", "u.m. par pas", float, 1, Invariance.NOMINAL),
+        ("varrho_bar_D", "menages", "2", "par an, taux de croissance", float, 1,
+         Invariance.SANS_DIMENSION),
         ("ti", "investissement", "5", "fraction", float, 1, Invariance.SANS_DIMENSION),
         ("y_m1", "investissement", "5", "u.v. par pas", float, 1, Invariance.VOLUME),
         ("T_F_m1", "investissement", "9", "u.m. par pas", float, 1, Invariance.NOMINAL),
@@ -254,7 +258,7 @@ def test_variables_des_blocs_du_schema_v5():
          Invariance.SANS_DIMENSION),
         ("Y_HS_m1", "finances_publiques", "7", "u.m. par pas", float, 1, Invariance.NOMINAL),
     ]
-    assert CHAMPS[-20:] == tuple(nom for nom, *_ in blocs)
+    assert CHAMPS[-21:] == tuple(nom for nom, *_ in blocs)
     # W (point 1.3), YD_{t−1} et T_{F,t−1} (schéma v4), Y^HS_{t−1} (schéma v5) sont les variables
     # nominales des blocs.
     assert [nom for nom, *_, inv in blocs if inv is Invariance.NOMINAL] == [
@@ -276,11 +280,11 @@ def test_variables_des_blocs_du_schema_v5():
                                           + investissement.VARIABLES
                                           + banque.VARIABLES + banque_centrale.VARIABLES
                                           + finances_publiques.VARIABLES)
-    # r̂*, i_L, i_D, YD_{t−1}, T_{F,t−1}, ϱ̄_L et Y^HS_{t−1} : finitude seule, sans domaine propre
+    # r̂*, i_L, i_D, YD_{t−1}, ϱ̄_D, T_{F,t−1}, ϱ̄_L et Y^HS_{t−1} : finitude seule, sans domaine propre
     # (ADR 0013, annotation du 14/11/2026, point 4 ; annotation du 14/11/2026 (rang 1b de
     # J3-d1), point 1). μ̃ a un domaine de représentabilité depuis #158 (ADR 0016, point 18.1).
     assert set(schema.DOMAINES_DES_BLOCS) == {v[0] for v in blocs} - {
-        "r_hat_etoile", "i_L", "i_D", "YD_m1", "T_F_m1", "varrho_bar_L", "Y_HS_m1"}
+        "r_hat_etoile", "i_L", "i_D", "YD_m1", "varrho_bar_D", "T_F_m1", "varrho_bar_L", "Y_HS_m1"}
 
 
 def test_cloture_du_noyau_couvre_exactement_ses_variables_d_etat():
@@ -427,10 +431,10 @@ NON_FINIS = (math.inf, -math.inf, math.nan)
 
 
 def test_toutes_les_variables_flottantes_sont_couvertes():
-    """Les variables `float` du schéma v5 : onze positions, cinq V^flux, vingt variables des
-    blocs (i_L, i_D, r̂*, π*, YD_{t−1}, ti, y_{t−1}, T_{F,t−1}, ϱ̄_L et Y^HS_{t−1} comprises) ;
+    """Les variables `float` du schéma v6 : onze positions, cinq V^flux, vingt et une variables des
+    blocs (i_L, i_D, r̂*, π*, YD_{t−1}, ϱ̄_D, ti, y_{t−1}, T_{F,t−1}, ϱ̄_L et Y^HS_{t−1} comprises) ;
     aucune autre variable numérique que `t` (entier) et le registre (n-uplet)."""
-    assert len(VARIABLES_FLOTTANTES) == 36
+    assert len(VARIABLES_FLOTTANTES) == 37
     assert set(VARIABLES_FLOTTANTES) == (set(cat.NOMS_POSTES) | set(cat.VALEUR_NETTE_FLUX.values())
                                          | {v.nom for v in schema.VARIABLES_DES_BLOCS})
     assert {v.nom for v in schema.VARIABLES if v.type is not float} == {"t", "registre_prix"}
@@ -704,7 +708,7 @@ def test_document_utf8_non_echappe_et_un_champ_par_ligne():
     assert "État-α".encode() in document
     assert b"\\u" not in document
     lignes = document.decode("utf-8").splitlines()
-    assert lignes[:5] == ["{", ' "version": 5,', ' "pays": [', "  {", '   "identifiant": "État-α",']
+    assert lignes[:5] == ["{", ' "version": 6,', ' "pays": [', "  {", '   "identifiant": "État-α",']
     # Un champ par ligne, trois espaces devant (profondeur 3), et un niveau du registre par ligne.
     for nom in CHAMPS:
         assert sum(1 for ligne in lignes if ligne.startswith(f'   "{nom}": ')) == 1
@@ -766,7 +770,7 @@ def retirer_champ(champ):
     return modifier
 
 
-@pytest.mark.parametrize("version", [0, 1, 2, 3, 4, 6, "5", 5.0, True, None])
+@pytest.mark.parametrize("version", [0, 1, 2, 3, 4, 5, 7, "6", 6.0, True, None])
 def test_version_differente_refusee(version):
     with pytest.raises(SauvegardeRefusee, match="version") as refus:
         charger(document_modifie(remplacer("version", version)))
@@ -776,7 +780,7 @@ def test_version_differente_refusee(version):
 def test_version_refusee_avant_tout_diagnostic_de_champ():
     """Une sauvegarde d'une autre version est refusée comme telle, même si ses champs diffèrent."""
     def modifier(racine):
-        racine["version"] = 6
+        racine["version"] = 7
         racine["pays"][0]["champ_futur"] = 1.0
     with pytest.raises(SauvegardeRefusee, match="version"):
         charger(document_modifie(modifier))
@@ -784,7 +788,7 @@ def test_version_refusee_avant_tout_diagnostic_de_champ():
 
 def test_sauvegarde_v1_refusee_avec_diagnostic():
     """ADR 0012, D4 et annotation du 13/11/2026, point 1.5 : une sauvegarde au format v1
-    (version 1, sans les variables des blocs) est refusée sous le schéma v5, avec un
+    (version 1, sans les variables des blocs) est refusée sous le schéma v6, avec un
     diagnostic qui nomme la version lue et la seule admise, sans migration."""
     def en_v1(racine):
         racine["version"] = 1
@@ -792,7 +796,7 @@ def test_sauvegarde_v1_refusee_avec_diagnostic():
             for v in schema.VARIABLES_DES_BLOCS:
                 del pays[v.nom]
     with pytest.raises(SauvegardeRefusee,
-                       match="version du schéma 1 : seule la version 5 est admise "
+                       match="version du schéma 1 : seule la version 6 est admise "
                              "\\(aucune migration\\)") as refus:
         charger(document_modifie(en_v1))
     assert refus.value.champ == "version"
@@ -800,7 +804,7 @@ def test_sauvegarde_v1_refusee_avec_diagnostic():
 
 def test_sauvegarde_v2_refusee_avec_diagnostic():
     """ADR 0012, D4 ; ADR 0013, annotation du 14/11/2026, point 3 (critère de #61) : une
-    sauvegarde au format v2 (version 2, sans π*) est refusée sous le schéma v5, avec un
+    sauvegarde au format v2 (version 2, sans π*) est refusée sous le schéma v6, avec un
     diagnostic qui nomme la version lue et la seule admise, sans migration ; la même, au seul
     numéro de version près, l'est encore (le champ manquant n'est pas le motif)."""
     def en_v2(racine):
@@ -808,7 +812,7 @@ def test_sauvegarde_v2_refusee_avec_diagnostic():
         for pays in racine["pays"]:
             del pays["pi_etoile"]
     with pytest.raises(SauvegardeRefusee,
-                       match="version du schéma 2 : seule la version 5 est admise "
+                       match="version du schéma 2 : seule la version 6 est admise "
                              "\\(aucune migration\\)") as refus:
         charger(document_modifie(en_v2))
     assert refus.value.champ == "version"
@@ -820,7 +824,7 @@ def test_sauvegarde_v2_refusee_avec_diagnostic():
 def test_sauvegarde_v3_refusee_avec_diagnostic():
     """ADR 0012, D4 ; ADR 0013, annotation du 14/11/2026 (rang 1b de J3-d1), point 1 (critère
     de #60) : une sauvegarde au format v3 (version 3, sans YD_{t−1}) est refusée sous le schéma
-    v5, avec un diagnostic qui nomme la version lue et la seule admise, sans migration ; la
+    v6, avec un diagnostic qui nomme la version lue et la seule admise, sans migration ; la
     même, au seul numéro de version près, l'est encore (le champ manquant n'est pas le
     motif)."""
     def en_v3(racine):
@@ -828,7 +832,7 @@ def test_sauvegarde_v3_refusee_avec_diagnostic():
         for pays in racine["pays"]:
             del pays["YD_m1"]
     with pytest.raises(SauvegardeRefusee,
-                       match="version du schéma 3 : seule la version 5 est admise "
+                       match="version du schéma 3 : seule la version 6 est admise "
                              "\\(aucune migration\\)") as refus:
         charger(document_modifie(en_v3))
     assert refus.value.champ == "version"
@@ -839,7 +843,7 @@ def test_sauvegarde_v3_refusee_avec_diagnostic():
 
 def test_sauvegarde_v4_refusee_avec_diagnostic():
     """ADR 0012, D4 ; ADR 0013, annotation du 15/11/2026 (rang 1b de J3-d2), point 2 (#132) :
-    une sauvegarde au format v4 (version 4, sans Y^HS_{t−1}) est refusée sous le schéma v5, avec
+    une sauvegarde au format v4 (version 4, sans Y^HS_{t−1}) est refusée sous le schéma v6, avec
     un diagnostic qui nomme la version lue et la seule admise, sans migration ; la même, au seul
     numéro de version près, l'est encore (le champ manquant n'est pas le motif)."""
     def en_v4(racine):
@@ -847,12 +851,30 @@ def test_sauvegarde_v4_refusee_avec_diagnostic():
         for pays in racine["pays"]:
             del pays["Y_HS_m1"]
     with pytest.raises(SauvegardeRefusee,
-                       match="version du schéma 4 : seule la version 5 est admise "
+                       match="version du schéma 4 : seule la version 6 est admise "
                              "\\(aucune migration\\)") as refus:
         charger(document_modifie(en_v4))
     assert refus.value.champ == "version"
     with pytest.raises(SauvegardeRefusee, match="version du schéma 4") as refus:
         charger(document_modifie(remplacer("version", 4)))
+    assert refus.value.champ == "version"
+
+
+def test_sauvegarde_v5_refusee_avec_diagnostic():
+    """ADR 0014, annotation du 30/12/2026 (rang 3), point 2 (#340) : une sauvegarde au format v5
+    (version 5, sans ϱ̄_D) est refusée sous le schéma v6, avec un diagnostic qui nomme la version lue
+    et la seule admise, sans migration ; la même, au seul numéro de version près, l'est encore."""
+    def en_v5(racine):
+        racine["version"] = 5
+        for pays in racine["pays"]:
+            del pays["varrho_bar_D"]
+    with pytest.raises(SauvegardeRefusee,
+                       match="version du schéma 5 : seule la version 6 est admise "
+                             "\\(aucune migration\\)") as refus:
+        charger(document_modifie(en_v5))
+    assert refus.value.champ == "version"
+    with pytest.raises(SauvegardeRefusee, match="version du schéma 5") as refus:
+        charger(document_modifie(remplacer("version", 5)))
     assert refus.value.champ == "version"
 
 
@@ -940,11 +962,11 @@ def test_pays_hors_ordre_ou_en_double_refuse(identifiants, motif):
 @pytest.mark.parametrize("document, motif", [
     (b"", "JSON invalide"),
     (b"[]", "racine"),
-    (b'{"version": 5}', "champ manquant"),
+    (b'{"version": 6}', "champ manquant"),
     (b'{"pays": []}', "champ manquant"),
-    (b'{"version": 5, "pays": {}}', "liste des pays"),
-    (b'{"version": 5, "pays": [4]}', "objet JSON"),
-    (b'{"version": 5, "version": 5, "pays": []}', "clé en double"),
+    (b'{"version": 6, "pays": {}}', "liste des pays"),
+    (b'{"version": 6, "pays": [4]}', "objet JSON"),
+    (b'{"version": 6, "version": 6, "pays": []}', "clé en double"),
     (b"\xff\xfe", "UTF-8"),
 ])
 def test_document_mal_forme_refuse(document, motif):

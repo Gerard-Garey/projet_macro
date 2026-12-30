@@ -46,7 +46,7 @@ def test_dette_visee_du_pas(outil):
 
 
 def test_exemplaire_de_l_option(outil):
-    """Statu quo : mêmes trajectoires au bit que l'outil d'origine, qui garde sa construction ; Dette-2 s'en écarte, et le
+    """Statu quo : mêmes trajectoires au bit que l'outil d'origine à η_D = 0, qui garde sa construction ; Dette-2 s'en écarte, et le
     choc abaisse b̄ dans la seule trajectoire choquée : l'impôt y est plus lourd qu'à b̄ constante."""
     rs = outil.ft.modules().rs
     origine = rs.construire
@@ -55,7 +55,7 @@ def test_exemplaire_de_l_option(outil):
         module = outil.ratio_de_l_option(nom, regime)
         trajectoires[nom, regime] = module.paire(module.construire(0.02), 60)
     assert rs.construire is origine
-    temoin = rs.paire(rs.construire(0.02), 60)
+    temoin = rs.paire(rs.construire(0.02, outil.fb.TABLE_DU_STATU_QUO), 60)
     for a, b in zip(trajectoires["Statu quo", None], temoin, strict=True):
         assert np.array_equal(a.y, b.y) and np.array_equal(a.prix, b.prix)
     immediate, constante = trajectoires["Dette-2", None], trajectoires["Dette-2", outil.CONSTANTE]
@@ -64,11 +64,12 @@ def test_exemplaire_de_l_option(outil):
 
 
 def test_controle_d_arret_sur_les_valeurs_publiees(outil, monkeypatch):
-    """Les quatre valeurs publiées sont celles de `ratio_de_sacrifice.py` ; un écart, ou un contrôle manqué, arrête."""
+    """Les valeurs du statu quo de la fiche (η_D = 0, d'avant #340) sont figées dans l'outil et ne suivent pas les
+    republications de `ratio_de_sacrifice.py` ; un écart, ou un contrôle manqué, arrête."""
+    assert outil.SR_PUBLIES == {"C": "2,8748", "D": "2,8346", "SR_U": "2,58", "SR_Y": "2,86"}
+    assert float(outil.SR_PUBLIES["C"].replace(",", ".")) == round(dict(outil.COURBE_DU_STATU_QUO)[2.5], 4)
     rs = outil.ft.modules().rs
-    assert float(outil.SR_PUBLIES["C"].replace(",", ".")) == round(dict(rs.COURBE_PUBLIEE)[2.5], 4)
-    publiees = {valeur for _, _, valeur, *_ in rs.VALEURS_PUBLIEES}
-    assert {outil.SR_PUBLIES[x] for x in ("D", "SR_U", "SR_Y")} <= publiees
+    assert [lam for lam, _ in outil.COURBE_DU_STATU_QUO] == [*rs.GRILLE, *rs.GRILLE_MONOTONIE]
 
     def desinflation(nom, regime=None):
         m = SimpleNamespace(ball=SimpleNamespace(valeur=valeur), ball_d=SimpleNamespace(valeur=lecture_d), sr_u=2.577,
@@ -150,7 +151,7 @@ def test_regle_C3(outil):
     """La règle est celle de l'outil d'origine ; un point non concluant, une remontée ou un λ_e au-delà de 4 ne rendent
     aucune valeur, et disent pourquoi."""
     rs = outil.ft.modules().rs
-    points = [outil.Point(lam, valeur, "", 100) for lam, valeur in rs.COURBE_PUBLIEE]
+    points = [outil.Point(lam, valeur, "", 100) for lam, valeur in outil.COURBE_DU_STATU_QUO]
 
     def lire(modifier):
         return outil.lecture_de_la_regle(rs, [modifier(p) for p in points])

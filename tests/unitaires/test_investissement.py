@@ -162,7 +162,7 @@ def _etat(ouverture, **variables):
     v = {cat.VALEUR_NETTE_FLUX[s]: idt.valeur_nette_stock(ouverture, s) for s in cat.SECTEURS}
     base = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W": 0.8, "U": 0.05,
             "N": 0.95, "N_pa": 1.0, "mu_tilde": 0.2, "YD_m1": 80.0, "ti": 0.14, "y_m1": 1.0,
-            "T_F_m1": 0.0, "varrho_bar_L": 0.0296, "i_L": 0.03, "i_D": 0.03, "pi_e": 0.02,
+            "T_F_m1": 0.0, "varrho_bar_D": 0.0002, "varrho_bar_L": 0.0296, "i_L": 0.03, "i_D": 0.03, "pi_e": 0.02,
             "r_hat_etoile": 0.01, "pi_etoile": 0.02, "Y_HS_m1": 80.0}
     base.update(variables)
     return schema.EtatPays(identifiant="A", graine=1, t=0,
@@ -591,13 +591,13 @@ def test_distribution_positive_sous_un_ecart_de_taux_de_moins_deux_points(statio
     """Fiche 6, § 9.6, « Bornes » (d) (classe (a), forme fermée) : à ζ calibré (ζ = 8, table, M34),
     Δϱ = −2 points permanent, la baisse portant sur le taux directeur, écarts du bloc banque
     constants (lecture retenue par M33 ; `sec:investissement-financement`) : état stationnaire du
-    script à r = r̄ − 0,02 et ϱ̄_L de l'état résolu (Δϱ = Δr) ; distribution Div_F/(Div_F + FU) > 0,
+    script à r = r̄ − 0,02, ϱ̄_L et ϱ̄_D de l'état résolu (Δϱ = Δr) ; distribution Div_F/(Div_F + FU) > 0,
     à π* ∈ {0 ; 2 ; 10 %}."""
     for pi in POINTS_PI:
         par = dataclasses.replace(stationnaire.Parametres(), pi_cible=pi, nu_G=1.15)
         assert par.zeta == TABLE.zeta
-        norme = stationnaire.etat_stationnaire(par)["rho_L"]
-        e = stationnaire.etat_stationnaire(par, r_neutre=par.rbar - 0.02, rho_bar_L=norme,
+        normes = stationnaire.normes_de(stationnaire.etat_stationnaire(par))
+        e = stationnaire.etat_stationnaire(par, r_neutre=par.rbar - 0.02, **normes,
                                            controler=False)
         assert abs(e["d_rho"] + 0.02) <= 1e-12
         assert e["Div_F"] / (e["Div_F"] + e["FU"]) > 0.0, pi

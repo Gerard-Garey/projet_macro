@@ -262,7 +262,7 @@ VARIATIONS_DES_TABLES_7_ET_8 = (
     ("banque_centrale", "pi_etoile", "pi_cible", 0.05, 0.03),
     ("banque_centrale", "r_bar", "rbar", 0.015, 0.005),
 )
-# Les treize entrées du résolveur lues dans les tables des blocs 2 à 6 (#327), mêmes colonnes.
+# Les quatorze entrées du résolveur lues dans les tables des blocs 2 à 6 (#327), mêmes colonnes.
 VARIATIONS_DES_TABLES_2_A_6 = (
     ("production", "g_pr", "g_pr", 0.015, 0.025),
     ("production", "sigma", "sigma", 0.3, 0.2),
@@ -271,6 +271,7 @@ VARIATIONS_DES_TABLES_2_A_6 = (
     ("travail", "U_eq", "U_eq", 0.06, 0.04),
     ("prix", "mu_bar", "mu_bar", 0.5, 0.55),
     ("menages", "nu_H", "nu_H", 1.05, 1.15),
+    ("menages", "eta_D", "eta_D", 1.25, 5.0),
     ("investissement", "delta", "delta", 0.055, 0.045),
     ("investissement", "tu_bar", "tu_bar", 0.82, 0.78),
     ("investissement", "lv_etoile", "lv", 0.38, 0.42),
@@ -449,8 +450,8 @@ def test_stationnarite_partielle(trajectoires, socle, pi, publier):
 # --------------------------------------------------------------------------
 
 
-def test_reprise_a_la_frontiere_de_tour_sous_le_schema_v5(socle):
-    """D4 : sauvegarde v5 après la phase 9 du pas 359, rechargée : trajectoire, clôtures et
+def test_reprise_a_la_frontiere_de_tour_sous_le_schema_v6(socle):
+    """D4 : sauvegarde v6 après la phase 9 du pas 359, rechargée : trajectoire, clôtures et
     états identiques au bit à ceux d'une trajectoire continue, variables des blocs comprises,
     π* comprise (critère de #61), YD_{t−1} comprise (critère de #60), ti, y_{t−1}, T_{F,t−1} et
     ϱ̄_L comprises (#67), Y^HS_{t−1} comprise (#132)."""
@@ -461,7 +462,7 @@ def test_reprise_a_la_frontiere_de_tour_sous_le_schema_v5(socle):
     avant, apres = Empreinte(), Empreinte()
     milieu = assemblage.derouler(socle.etat_initial(sentier), NB_PAS // 2, o, avant)
     document = sauvegarder([milieu])
-    assert b'"version": 5' in document and b'"mu_tilde"' in document
+    assert b'"version": 6' in document and b'"mu_tilde"' in document
     assert b'"Y_HS_m1"' in document
     assert b'"pi_etoile"' in document and b'"YD_m1"' in document
     assert b'"ti"' in document and b'"varrho_bar_L"' in document

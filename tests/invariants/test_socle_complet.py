@@ -683,7 +683,7 @@ def test_domaine_d_une_variable_d_etat_de_bloc_controle_une_fois_par_pas(socle, 
     final, _ = derouler(socle, sentier, nb_pas, initial=initial, parametres=tables)
     assert final == temoin
     blocs = {v.nom for v in schema.VARIABLES_DES_BLOCS}
-    assert len(blocs) == 20
+    assert len(blocs) == 21
     compte = {nom: appels.count(nom) for nom in schema.CHAMPS}
     assert compte == {nom: nb_pas for nom in schema.CHAMPS}
     assert len(appels) == nb_pas * len(schema.CHAMPS)
@@ -1888,7 +1888,7 @@ class Empreinte:
 
 def test_reprise_exacte_sous_phi_nul_et_placement_rate(socle):
     """Critère 2 (phases et empreinte) : reprise exacte, y compris sous φ = 0 et ς_B ≠ 0 :
-    sauvegarde v5 rechargée aux pas 1 et 30 d'une trajectoire de 60 pas (ς_B = 0,3 aux pas 10 à
+    sauvegarde v6 rechargée aux pas 1 et 30 d'une trajectoire de 60 pas (ς_B = 0,3 aux pas 10 à
     40) ; clôtures et états identiques au bit à ceux de la trajectoire continue."""
     sentier = socle.sentier(0.02)
     tables = socle.parametres_du_sentier(sentier)
@@ -1908,7 +1908,7 @@ def test_reprise_exacte_sous_phi_nul_et_placement_rate(socle):
         milieu, _ = derouler(socle, sentier, k, parametres=tables, varsigma_B=part,
                              observateur=avant, desaccord=("phi",))
         document = sauvegarder([milieu])
-        assert b'"version": 5' in document and b'"Y_HS_m1"' in document
+        assert b'"version": 6' in document and b'"Y_HS_m1"' in document
         repris, = charger(document)
         assert repris == milieu
         fin_reprise, _ = derouler(socle, sentier, 60 - k, initial=repris, parametres=tables,

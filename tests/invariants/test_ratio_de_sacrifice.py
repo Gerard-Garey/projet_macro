@@ -23,8 +23,9 @@ cas sont indexés par une liste statique (`range(7)`, décompte contrôlé par
 `test_valeurs_liees_au_texte_au_nombre_de_sept`) et l'outil est chargé par la fixture `outil` : une erreur
 d'import de l'outil n'est pas une erreur de collecte du module, qui masquerait T1 à T3 (#261, point 4).
 Une valeur changée avant sa republication (P242) est en échec attendu strict, avec renvoi à l'issue qui la
-republie (`_REPUBLIEES`, indexé par le rang de la valeur, vide depuis la republication à λ_e = 2,5 : #244
-et #257, M38).
+republie (`_REPUBLIEES`, indexé par le rang de la valeur) ; sa mesure y est nommée, et toute autre mesure fait
+échouer le test hors de la marque. La courbe de la règle de choix (`COURBE_PUBLIEE`) est remesurée à λ_e = 2,3, 2,4
+et 2,5, autour de la borne de 2,92 % (#340).
 """
 
 import importlib.util
@@ -91,13 +92,11 @@ def test_t2_prime_signe(outil, mesure, publier):
     assert mesure.sr_u > 0.0
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="ancien critère de T2 (01/12/2026, #163), "
-                   "non tenu (2,6567 < 2,7068 à λ_e = 2,5 ; 2,5729 < 2,6213 à 2,7), ancien verdict publié : clause mal "
-                   "posée, le cumul oscille sous la paire dominante complexe ; correction prospective du 02/12/2026, "
-                   "T2′ (P471) ; pas un défaut à corriger")
 def test_t2_profil_critere_du_1er_decembre(outil, mesure):
-    """Ancienne clause de profil de T2 (critère du 01/12/2026), gardée comme trace : SR_U partiel à 720 tours
-    > SR_U partiel à 120 tours."""
+    """Ancienne clause de profil de T2 (critère du 01/12/2026, #163), gardée comme trace : SR_U partiel à 720 tours
+    > SR_U partiel à 120 tours. Clause mal posée (le cumul oscille sous la paire dominante complexe), remplacée par
+    T2′ (P471) ; non tenue avant #340 (2,6567 < 2,7068 à λ_e = 2,5), tenue depuis, sous une paire de période plus
+    longue : l'ancien verdict reste publié."""
     partiels = {T: outil.sr_u(mesure.choc, mesure.controle, T) for T in TOURS_T2}
     assert partiels[720] > partiels[120]
 
@@ -114,8 +113,9 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 
 # Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
 # commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
-# dans `VALEURS_PUBLIEES`.
-_REPUBLIEES: dict[int, str] = {}
+# dans `VALEURS_PUBLIEES` → mesure (None : aucune valeur, l'inflation tendancielle n'a plus de pic strict avant
+# son creux ; épargne des ménages sensible au taux, #340, M54).
+_REPUBLIEES: dict[int, str | None] = {2: "2,8677", 3: "2,8575", 4: None, 5: None, 6: None}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
@@ -142,13 +142,31 @@ def mesures_par_lambda(outil, mesure):
 
 
 @pytest.mark.parametrize("indice", [
-    pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=_REPUBLIEES[i])]
+    pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+        f"#340 : valeur à republier (M54) ; mesuré : {_REPUBLIEES[i] or 'aucune valeur'}"))]
                  if i in _REPUBLIEES else [])
     for i in range(NB_VALEURS_LIEES)], ids=IDS_DES_VALEURS_LIEES)
 def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, indice):
     """Chaque valeur de `VALEURS_PUBLIEES` est reproduite à la précision publiée (arrondi au plus proche
-    de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`), sur la mesure de son λ_e."""
+    de la dernière décimale, `comparer` d'`outils/etat_stationnaire.py`), sur la mesure de son λ_e. Une valeur de
+    `_REPUBLIEES` doit l'être par la mesure nommée : sinon, échec hors de la marque. Une mesure sans valeur n'est
+    admise que sous le littéral `SANS_VALEUR_D`."""
     _, grandeur, publie, fonction, _, lam = outil.VALEURS_PUBLIEES[indice]
     valeur = fonction(mesure if lam is None else mesures_par_lambda(lam))
     ecart, seuil, ok = outil.comparer(publie, valeur)
-    assert ok and math.isfinite(valeur), (grandeur, publie, valeur, ecart, seuil)
+    if indice in _REPUBLIEES and not ok:
+        attendue = _REPUBLIEES[indice]
+        if not (math.isnan(valeur) if attendue is None else outil.comparer(attendue, valeur)[2]):
+            pytest.fail(f"{grandeur} : mesuré {valeur!r}, {attendue!r} attendu avant republication")
+    assert ok and (math.isfinite(valeur) or publie == outil.SANS_VALEUR_D), (grandeur, publie, valeur, ecart, seuil)
+
+
+def test_courbe_de_la_regle_de_choix_remesuree_autour_de_la_borne(outil, mesures_par_lambda):
+    """#340, constat M2 de l'audit : la règle C3 se lit sur une courbe mesurée, non périmée. À λ_e = 2,3, 2,4 et 2,5,
+    SR_Y^Ball du moteur retrouve `COURBE_PUBLIEE` à ses six décimales, et la borne de 2,92 % passe entre 2,3 et 2,4 :
+    la règle désigne 2,4, et 2,5 la tient aussi. Limite : les 44 autres points ne sont remesurés que par `--grille`.
+    Mutation : courbe d'avant #340."""
+    courbe = dict(outil.COURBE_PUBLIEE)
+    mesures = {lam: mesures_par_lambda(lam).ball.valeur for lam in (2.3, 2.4, 2.5)}
+    assert {lam: round(x, 6) for lam, x in mesures.items()} == {lam: courbe[lam] for lam in mesures}
+    assert mesures[2.3] > outil.BORNE_BALL >= mesures[2.4] > mesures[2.5]

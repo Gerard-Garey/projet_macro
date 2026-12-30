@@ -28,6 +28,73 @@ from nations.assemblage import socle as assemblage
 RACINE = Path(__file__).resolve().parents[2]
 
 
+# Chiffres de #241 et de #252 publiés avant l'épargne sensible au taux (#340, M54), à republier : libellé → mesure à
+# l'arrondi publié. L'écart au texte est exigé, et la mesure doit être celle-ci ; vide après la republication.
+EN_ATTENTE_A = {
+    "(a) ti de 2 à 1 %, forme fermée, η_r = 0": "−0,973 %",
+    "(a) ti de 2 à 1 %, forme fermée, η_r = 2": "−0,731 %",
+}
+EN_ATTENTE_B = {
+    "(b) écart de module de la paire sous λ*, min sur les huit cas et les deux régimes": "0,0e−5",
+    "(b) cas de ce minimum": "a_I ×2 à 2 %",
+    "(b) écart de module de la paire sous λ*, max sur les huit cas et les deux régimes": "1,2e−3",
+    "(b) écart de module, eta_r ×2 à 2 %, régime de hausse": "1,2e−3",
+    "(b) écart de module, eta_r ×2 à 2 %, régime de baisse": "1,2e−3",
+    "(b) écart de module, lambda_ti ×2 à 2 %, régime de hausse": "2,3e−4",
+    "(b) écart de module, lambda_ti ×2 à 2 %, régime de baisse": "2,3e−4",
+    "(b) écart de module, lambda_ti ×2 à 10 %, régime de hausse": "1,3e−4",
+    "(b) écart de module, lambda_ti ×2 à 10 %, régime de baisse": "1,3e−4",
+    "(b) λ* réelle positive, dix cas × deux régimes": "10 lectures sur 20",
+    "(b) ti et r̂* parmi les quatre premiers participants de la paire sous λ*, dix cas × deux régimes":
+        "10 lectures sur 20",
+    "(b) contrôle de la racine suivante : aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes":
+        "18 lectures sur 20 ; exceptions : eta_r ×2 à 2 %, deux régimes",
+    "(b) cinq premiers participants de Λ, 2 %, hausse": "ti, K^vol, B_Bk, r̂*, W",
+    "(b) facteur de participation de ti, 2 %, hausse": "0,83",
+    "(b) facteur de participation de r̂*, 2 %, hausse": "0,27",
+    "(b) facteur de participation de W, 2 %, hausse": "0,26",
+    "(b) facteur de participation de K, 2 %, hausse": "0,19",
+    "(b) facteur de participation de K^vol, 2 %, hausse": "0,33",
+    "(b) composante du vecteur propre à droite sur i_D, 2 %, hausse": "0,48",
+    "(b) cinq premiers participants de Λ, 2 %, baisse": "ti, K^vol, B_Bk, r̂*, W",
+    "(b) facteur de participation de ti, 2 %, baisse": "0,83",
+    "(b) facteur de participation de r̂*, 2 %, baisse": "0,27",
+    "(b) facteur de participation de W, 2 %, baisse": "0,26",
+    "(b) facteur de participation de K, 2 %, baisse": "0,19",
+    "(b) facteur de participation de K^vol, 2 %, baisse": "0,33",
+    "(b) composante du vecteur propre à droite sur i_D, 2 %, baisse": "0,48",
+    "(b) deux premiers participants de Λ, 10 %, hausse": "ti, B_Bk",
+    "(b) deux premiers participants de Λ, 10 %, baisse": "ti, B_Bk",
+    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse": "0,43",
+    "(b) élasticité de σ_Λ à a_I, 2 %, hausse": "0,34",
+    "(b) élasticité de σ_Λ à lambda_ti, 2 %, hausse": "0,51",
+    "(b) élasticité de ω_Λ à lambda_ti, 2 %, hausse": "1,03",
+    "(b) élasticité de ω_Λ à zeta, 2 %, hausse": "0,78",
+    "(b) élasticité de ω_Λ à a_I, 2 %, hausse": "0,17",
+    "(b) élasticité de ω_Λ à eta_r, 2 %, hausse": "−0,39",
+    "(b) élasticité de ω_Λ,n à eta_r, 2 %, hausse": "−0,02",
+    "(b) élasticité de ξ_Λ à eta_r, 2 %, hausse": "0,44",
+    "(b) élasticité de ω_Λ,n à zeta, 2 %, hausse": "0,43",
+    "(b) élasticité de σ_Λ à lambda_e, 2 %, hausse": "0,001",
+    "(b) élasticité de ω_Λ à lambda_e, 2 %, hausse": "−0,007",
+    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse, λ_e = 2,7": "0,43",
+    "(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux décimales, sauf": "",
+}
+EN_ATTENTE_2_A_1 = {"r̂*": "+0,10283", "tu": "+0,983",
+                    "K^vol/(n_a y)": "−0,973", "I^vol/y": "−0,973", "ti": "−0,731"}
+EN_ATTENTE_PROFIL_K = {0.0: "−2,32", 0.01: "−0,97", 0.03: "+0,67",
+                       0.04: "+1,07", 0.06: "+1,20", 0.1: "−0,94"}
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
+def test_aucune_mesure_en_attente():
+    assert not (EN_ATTENTE_A or EN_ATTENTE_B or EN_ATTENTE_2_A_1 or EN_ATTENTE_PROFIL_K)
+
+
+def _non_reproduits(chiffres):
+    return {c.libelle: c.mesure_arrondie for c in chiffres if c.compare and not c.reproduit}
+
+
 @pytest.fixture(scope="module")
 def mp():
     nom = "mesures_publiees_241_252"
@@ -236,19 +303,20 @@ def test_ecart_maximal_et_son_cas(mp):
 
 def test_formes_fermees_du_groupe_a(mp):
     """Chiffres publiés d'après les formes fermées seules reproduits ; variations de 2 à 1 % et
-    profil de K^vol/(n_a y) des formes fermées à l'arrondi des chiffres publiés à l'arrivée
+    profil de K^vol/(n_a y) des formes fermées à l'arrondi des chiffres publiés à l'arrivée, hors de
+    ceux que nomment les `EN_ATTENTE_…`, dont la mesure est exigée
     (mutations : η_r non substitué, référence à 1 % au lieu de 2 %)."""
     rendus = mp.chiffres_des_formes_fermees()
-    assert len(rendus) == 9 and all(c.reproduit for c in rendus), [c.ligne() for c in rendus]
+    assert len(rendus) == 9 and _non_reproduits(rendus) == EN_ATTENTE_A, [c.ligne() for c in rendus]
     assert "|variation relative|" in rendus[2].ligne()  # « 0 » publié : invariance (R3)
     f2 = mp.forme_fermee(mp.PI_REF)
     f1 = mp.forme_fermee(mp.PI_UN)
-    for g, (publie, _) in mp.PUBLIES_2_A_1.items():
-        assert mp.chiffre_decimal(g, publie, mp.variation(g, f1[g], f2[g]), lapack=False).reproduit
-    for pi, publie in mp.PUBLIES_PROFIL_K.items():
-        x = mp.forme_fermee(pi)["K^vol/(n_a y)"]
-        assert mp.chiffre_decimal("K", publie, mp.variation("K", x, f2["K^vol/(n_a y)"]),
-                                  lapack=False).reproduit
+    assert _non_reproduits(mp.chiffre_decimal(g, publie, mp.variation(g, f1[g], f2[g]), lapack=False)
+                           for g, (publie, _) in mp.PUBLIES_2_A_1.items()) == EN_ATTENTE_2_A_1
+    profil = {pi: mp.chiffre_decimal("K", publie, mp.variation("K", mp.forme_fermee(pi)["K^vol/(n_a y)"],
+                                                               f2["K^vol/(n_a y)"]), lapack=False)
+              for pi, publie in mp.PUBLIES_PROFIL_K.items()}
+    assert {pi: c.mesure_arrondie for pi, c in profil.items() if not c.reproduit} == EN_ATTENTE_PROFIL_K
 
 
 class _SansReleve:
@@ -290,7 +358,7 @@ def test_marche_courte_porte_la_cible_et_releve_ti(mp):
 
 CONTROLE_RACINE_SUIVANTE = "(b) contrôle de la racine suivante"
 ENONCE_D1 = "(b) élasticités à λ_e = 2,7 identiques"
-EN_ATTENTE_DU_TEXTE = (CONTROLE_RACINE_SUIVANTE, ENONCE_D1)  # échecs attendus ci-dessous
+ENONCES = (CONTROLE_RACINE_SUIVANTE, ENONCE_D1)  # deux phrases du texte, tests suivants
 
 
 @pytest.fixture(scope="module")
@@ -300,30 +368,25 @@ def groupe_b(mp):
 
 def test_groupe_b_reproduit(groupe_b):
     """Chaque chiffre du groupe (b) (réserve (c) de S1, « Nature de la paire », λ_e = 2,7 (D1),
-    poids du capital (D2)) est reproduit à l'arrondi publié, hors des deux énoncés que le texte doit
-    corriger (tests suivants) ; chacun est marqué issu de LAPACK ; les deux lignes d'information de
-    D1 ne sont pas comparées."""
+    poids du capital (D2)) est reproduit à l'arrondi publié, hors de ceux d'`EN_ATTENTE_B`, dont la
+    mesure est exigée (deux énoncés compris, tests suivants) ; chacun est marqué issu de LAPACK ; les
+    deux lignes d'information de D1 ne sont pas comparées."""
     assert len(groupe_b) == 61
-    assert [c.ligne() for c in groupe_b
-            if c.compare and not c.reproduit and not c.libelle.startswith(EN_ATTENTE_DU_TEXTE)] == []
+    assert _non_reproduits(groupe_b) == EN_ATTENTE_B
     assert all(c.lapack for c in groupe_b)
     informations = [c for c in groupe_b if not c.compare]
-    assert [c.mesure_arrondie for c in informations] == ["0,004", "−0,010"]
+    assert [c.mesure_arrondie for c in informations] == ["0,001", "−0,006"]  # « 0,004 » et « −0,010 » avant #340
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
 
 
-def test_controle_de_la_racine_suivante(groupe_b):
-    """R1 (`monnaie`) : la ligne de contrôle (aucune racine réelle entre λ* et la paire, en module,
-    dix cas × deux régimes) reproduit l'énoncé du texte."""
-    controle = next(c for c in groupe_b if c.libelle.startswith(CONTROLE_RACINE_SUIVANTE))
-    assert controle.reproduit, controle.ligne()
-
-
-def test_enonce_des_elasticites_a_lambda_e_2_7(groupe_b):
-    """D1 : la liste mesurée des élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5
-    reproduit l'énoncé du texte."""
-    enonce = next(c for c in groupe_b if c.libelle.startswith(ENONCE_D1))
-    assert enonce.reproduit, enonce.ligne()
+@pytest.mark.parametrize("enonce", ENONCES)
+def test_enonces_du_texte(groupe_b, enonce):
+    """R1 (`monnaie`), aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes ; D1, liste des
+    élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5 : chaque ligne reproduit l'énoncé du texte, ou sa
+    mesure en attente de republication."""
+    [ligne] = [c for c in groupe_b if c.libelle.startswith(enonce)]
+    assert ligne.reproduit == (ligne.libelle not in EN_ATTENTE_B), ligne.ligne()
+    assert ligne.reproduit or ligne.mesure_arrondie == EN_ATTENTE_B[ligne.libelle], ligne.ligne()
 
 
 def test_sortie_empreintes_et_code(mp, monkeypatch):

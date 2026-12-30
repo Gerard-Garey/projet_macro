@@ -186,7 +186,7 @@ def sentier(pi: float, **variations: float) -> Sentier:
     # Part de la banque centrale à l'émission (BC5), paramètre que `un_pas` ne publie pas.
     s["theta_CB"] = par.theta_CB
     # Norme ϱ̄_L, constante résolue que le bloc 6 recopie à chaque pas (P128) : valeur d'ouverture.
-    s["rho_bar_L"] = o["rho_bar_L"]
+    s["rho_bar_L"], s["rho_bar_D"] = o["rho_bar_L"], o["rho_bar_D"]
     n = par.n_a
     f = es.facteurs(par)
     facteurs = {
@@ -225,7 +225,8 @@ VARIABLES_D_ETAT = {
     "i_L": ("i_L_1", CONSTANTE), "i_D": ("i_D_1", CONSTANTE), "pi_e": ("pi_e_1", CONSTANTE),
     "r_hat_etoile": ("r_hat_1", CONSTANTE), "pi_etoile": ("pi_cible_1", CONSTANTE),
     # Bloc 5 (schéma v4, #60) : YD_t, écrit en phase 9, retenu pour le pas suivant.
-    "YD_m1": ("YD", NOMINAL),
+    # ϱ̄_D recopiée en phase 2 (schéma v6, #340).
+    "YD_m1": ("YD", NOMINAL), "varrho_bar_D": ("rho_bar_D", CONSTANTE),
     # Bloc 6 (schéma v4, #67) : ti_{t+1} (S6) et y_t en phase 5 ; T_{F,t} en phase 9 ; ϱ̄_L
     # recopiée en phase 2 (P128).
     "ti": ("ti_1", CONSTANTE), "y_m1": ("y", VOLUME), "T_F_m1": ("T_F", NOMINAL),
