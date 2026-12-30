@@ -103,4 +103,8 @@ Qualifiés par `architect-approfondi` (Opus) le 04/10/2026, sur délégation du 
   - une limite de détention ou une prime fait décider la banque en phase 7 sur une information du pas : la banque revient parmi les écrivains de la phase 7, avec un ordre interne déclaré ;
   - une prime sur i_B écrite par un bloc en phase 1 (option (β)) : scission du siège du bloc 8 en phase 1.
 
+## Annotation du 30/12/2026 (P694, amendant M32)
+
+Rédigée par `architect`. § Décision, « Date de π\* dans l'assiette » : « soit au socle et au J4 (levier de cible fermé, M32) » se lit « tant que le levier de cible est fermé : au socle, et au J4 jusqu'à son ouverture éventuelle, en dernier et sous les conditions de M32 (P694, ADR 0010, annotation du 30/12/2026) ». La date retenue, π\*^pas_t, est inchangée ; elle aura un effet si le levier s'ouvre.
+
 Issues : #73 (décision M33), #72 (M32, points tranchés avec M33), #71 (lecture (f) de M31) ; #26 (points 1 et 3 : perte de la banque centrale, M^G\*) ; #17 (ADR 0005 annoté) ; #61 (ADR 0010 annoté) ; #78 (limite de détention et coût de la dette) ; issue « noyau » et « ordonnanceur » de la branche n° 5 (tests de J2, à créer).

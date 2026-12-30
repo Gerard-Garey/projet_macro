@@ -1213,7 +1213,7 @@ Deux précisions conditionnent mon accord :
 ### 6.3 Conditions transmises
 
 **Fiche 8 (banque centrale et anticipations)**, en complément de C1 à C13 :
-- **C14 — Condition de signe**, à écrire avant l'essai et à mesurer avec C10 : ∂(demande totale)/∂r < 0 à la calibration et rayon de la boucle C2 < 1. Son déclenchement constitue le fait nouveau qui rouvre la question de la substitution (Q3, point 4, ordre de recours).
+- **C14 — Condition de signe**, à écrire avant l'essai et à mesurer avec C10 : ∂(demande totale)/∂r < 0 à la calibration et rayon de la boucle C2 < 1. Son déclenchement constitue le fait nouveau qui rouvre la question de la substitution (Q3, point 4, ordre de recours). *Complétée le 30/12/2026 (M54) : « ou, signe et stabilité étant tenus, rapport R hors de 1/2 à 2, lu comme au critère B5 de la fiche T3 (P697) » ; déclenchée à ce titre, R valant 0,18. Ordre de recours abrégé : motif dans `taux_et_anticipations.md`, § 8.*
 - **C15 — Superneutralité.** Le r̄ résolu et les allocations réelles (C/Y_o, V/Y_o) sont indépendants de π̄ pour π̄ ∈ {0 ; 2 % ; 10 %}. La tolérance se fixe avec #49. C'est l'extension du contrôle T2 de la fiche 4.
 - **C16 — Élasticités des ménages transmises.** Elles figurent dans la Q2 (inflation lue) et dans la Q3 (taux : effet partiel et effet d'équilibre général). Leurs délais :
   - taux du tour n → ligne 10 en phase 6 du tour n → plan du tour n + 1 ;
@@ -1258,7 +1258,7 @@ Deux précisions conditionnent mon accord :
 - **(b) avec la loi de π^e de la fiche 8** : candidate à une réouverture, pas au socle. Avantages : exacte hors C2 si C1 tient ; un changement de cible n'entre que par la crédibilité. Risque : une loi qui suit le glissement avec un fort poids d'impact réintroduit la boucle du § 3.C-10, point 3. Une loi à gain faible devrait atténuer l'oscillation de 17 à 19 tours, au prix d'un retard (hypothèse, non vérifiée).
 - **C26 (fiche 8) — clause de réouverture de la Q10 vers (b)**, écrite avant l'essai. Trois conditions :
   - (i) C1 tient ;
-  - (ii) la boucle conjointe complète (SN, C, M, ménages avec π^lu = π_s = π^e, règle de taux, loi de π^e) a un rayon < 1, régimes H et B, θ_H = 0,8 et 1, à la calibration et sur la grille ×0,5 / ×2, gain de la loi de π^e compris ;
+  - (ii) la boucle conjointe complète (SN, C, M, ménages avec π^lu = π_s = π^e, règle de taux, loi de π^e) a un rayon < 1, régimes H et B, θ_H = 0,8 et 1, à la calibration et sur la grille ×0,5 / ×2, gain de la loi de π^e compris ; *amendée le 29/12/2026 (P697) : jugée sur le moteur tel qu'il est, qui distribue le résultat des entreprises dans le pas (θ_H = 1) ; θ_H = 0,8 est sans objet (`taux_et_anticipations.md`, § 2.6)* ;
   - (iii) contrôle de séparation : la même boucle avec π^lu = π\*, pour attribuer une instabilité aux ménages ou aux salaires.
   Si une condition échoue, (c) reste. Une réouverture est une décision citant M27.
 - **C16 mise à jour** : sous (c), l'élasticité du plan au glissement est nulle à l'impact ; l'effet d'encaisses réelles passe par le revenu nominal, qui croît plus vite que V (0,9637 contre 0,9859 à prix figés, § 3.C-10, point 6.1). L'élasticité transmise devient celle du plan à π\*.
@@ -1584,6 +1584,8 @@ Elle est identique à C au niveau agrégé. Sa valeur ludique n'apparaît qu'ave
 **Issue proposée** (création soumise au mainteneur) : « Fiche 8 — essai d'aller-retour de la cible π\* (pas de stimulant gratuit à l'impact) », corps dans le compte rendu de la session (PR #43).
 
 ## 8. Décision du mainteneur
+
+> *Annotation du 30/12/2026 (#263, #337 ; M54, révisant M27 (d)).* L'épargne des ménages réagira aussi au taux réel des dépôts (H4, ε = 2,5), en plus du canal rentier ; la lecture de la cible π\* est maintenue, clause C26 non déclenchée : `taux_et_anticipations.md`, § 8 et § 9. M27 décrit le moteur jusqu'au code (issue #340).
 
 - **Numéro** : M27 (reporté dans `docs/feuille-de-route.md`, § 4), prise le même jour que M28 (fiche 6), décisions par paires.
 - **Date** : 03/10/2026.

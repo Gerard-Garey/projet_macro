@@ -1,47 +1,47 @@
-# Handoff — claude/fermeture-budgetaire (29 décembre 2026, fin de branche)
+# Handoff — claude/taux-et-anticipations (30 décembre 2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `40fc113` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `a1c00f0` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
 >
-> Batteries : unitaires sur l'arbre de `40fc113`, 3 529 passés, 2 sautés, 7 échecs attendus ; concordance et matrices sans écart ; invariants sur `509993a`, 1 111 passés, 3 sautés, 6 échecs attendus (seule la documentation change ensuite). CI de `40fc113` : les cinq travaux verts, empreintes comprises ; annotations lues, aucune autre que la dépréciation de Node.js 20 (#332). Fable : 0 sur 3.
+> Batteries sur `a1c00f0` : unitaires, 3 565 passés, 2 sautés, 7 échecs attendus ; invariants, 1 111 passés, 3 sautés, 6 échecs attendus ; concordance et matrices sans écart. CI de `a1c00f0` : cinq travaux verts, empreintes comprises. Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-**La branche est terminée ; le mainteneur fusionne la PR #336** (commit de fusion). Ensuite :
+**La ligne 22 est achevée ; il reste à fusionner la PR #339** (commit de fusion, par le mainteneur), puis à vérifier que #263 et #337 sont fermées, et elles seules.
 
-1. Vérifier que #317 est fermée, et elle seule ; que `docs/handoff.md` est dans `main`.
-2. `architect` : point d'étape, ligne 21 rangée parmi les branches fusionnées, issues ouvertes recomptées.
-3. Cadrage de la version 2 avec le mainteneur (M40, M51), qui n'est plus bloqué. Ordre retenu : P689, feuille de route, § 2. Premier travail : **#337** (« Taux »), dont les critères sont à valider avant tout essai.
+Ensuite, **première branche de la version 2** (feuille de route, § 2, branche 1) : #323, #340 et #247. Dans l'ordre :
+1. point d'étape d'`architect` après la fusion ;
+2. ADR d'`architect` sur l'assemblage du modèle dans `src/` et la durée de vie des leviers (#323) ; un ADR d'architecture se rédige avec Fable (`docs/agents/routage.md`, § 3) ;
+3. **avant tout code de #340**, validation par le mainteneur de ses quatorze critères ;
+4. code, tableau avant / après et visa.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir :
-
-- **Dette-2 est décidée, non codée** (M53, #338). Le moteur exécute toujours la règle de M33 ; `src/` est inchangé.
-- **Les sondes marquées [S] dans la fiche ne sont pas dans le dépôt** : leurs scripts disparaissent avec le conteneur. `audit` en a recalculé la plupart. Une valeur [S] qui fonderait une décision est à verser d'abord dans `outils/` (P566), en premier la plage de rigueur sans taux négatif « en chemin » (fiche, § 9.1).
-- **Les cas 8 et 9 sur 9 « sans titres négatifs » ne sont pas des cas tenus** : ils dépendent de #148 (fiche, § 5.5).
-- **Avant le code de #338**, un point de forme revient à `architect` : où calculer b̄(π\*), dont la forme fermée est dans `src/nations/scenarios/stationnaire.py`, qu'un bloc n'importe pas (fiche, § 9.2).
-- **`CONTEXT.md`** ne définit ni « rappel de dette » ni « dette visée » : à faire au plus tard avec #338.
-- **Empreintes des deux nouveaux outils** : brutes, comparables sur une même machine seulement ; aucune règle de normalisation adoptée.
+**Rien d'engagé.** Points à connaître, écrits ailleurs mais faciles à manquer :
+- **La borne de 4 points et la sensibilité à ε reposent sur des sondes hors dépôt**, disparues avec le conteneur : à verser dans `outils/` avec #340 (P566). Les plafonds de P700 sont atteints sur la présente branche (1 100 lignes d'outil, 550 de tests) et ne valent que pour elle.
+- **S0 × V3 ne tient A3 que grâce à l'impôt de couverture E4**, qui lit la cible (fiche T3, § 3.4) : toute retouche d'une règle de l'État qui la lit oblige à rejouer A3.
+- **Windows** : le repli sans `fork` d'`outils/poids_du_taux.py` a été simulé, non exécuté sur un poste Windows ; durée du calcul séquentiel inconnue.
+- Constats mineurs reportés à #340 : tests de l'étape d et des tableaux publiés ; test de l'horloge ; coûts de la fiche en temps horaire.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #336.**
-- **Au cadrage de la version 2** (feuille de route, § 4, points ouverts du 29/12) : place de #318 avant ou après la première tranche du J4 ; ouverture du levier de cible pendant le J4 (M32 et P689) ; bornes provisoires de la hausse de taux saisie, à proposer par `monnaie` ; #263 avant ou avec #337.
-- **P689 amende M41, M44 et P398** pour le seul levier de taux : dit en séance après la réponse, sans retour du mainteneur.
-- **Critères de #337 et de #338** : à valider avant tout essai et avant tout code.
-- **Source à lire** : Rachel et Summers (2019) et Bohn (1998), inaccessibles depuis la session cloud (fiche, § 3.0).
-- **Hérités de la PR #334, sans réponse** : valeur 0,625 de la condition C52 (`c61fdf1`) ; lecture « P668, seule exception à P667 » ; suppression de la branche distante `claude/bold-maxwell-ptoa7q` (P663) ; liste de contournement du ruleset (#14) ; textes de Ball (#264).
+- **La fusion de la PR #339.**
+- **Avant le code de #340** : ses quatorze critères.
+- **Avant la première tranche** : une hausse de 3 points exactement déclenche-t-elle l'alerte ? P702 dit « dès 3 », la fiche « au-delà de 3 » ; la lettre de P702 s'applique d'ici là. Durée d'une partie (#155).
+- **Avant le recalage de λ_e** (rang 6 de P689) : correction de la règle du creux de M37, texte à écrire par `monnaie` avant toute mesure (fiche T3, § 6.3). Non décidée.
+- **Hérités, sans réponse** : valeur 0,625 de la condition C52 (`c61fdf1`) ; lecture « P668, seule exception à P667 » ; suppression de la branche distante `claude/bold-maxwell-ptoa7q` (P663) ; liste de contournement du ruleset (#14) ; textes de Ball (#264) ; fenêtre du critère « sans réactivation » et ligne 17 de I1 (feuille de route, § 2).
 
-Décisions non consignées : aucune (M53, P686 à P691 sont dans la feuille de route, § 4). Issues proposées non créées : aucune.
+Décisions non consignées : aucune (M54 et P702 à P704 sont dans la feuille de route, § 4). Commentaires d'issues proposés et non publiés : aucun ; sept ont été publiés le 30/12/2026, sur accord (#54, #89, #143, #155, #263, #322, #338). Les critères 2 et 8 de #338 sont à réécrire avant leur validation.
 
 ## 4. Renvois
 
-- **PR #336** : résultats des deux lots, escalades, contrôles ; commentaires : brief du lot 2, bilans du journal des agents.
-- **Fiche** : `docs/blocs/fermeture_budgetaire.md` ; comparaison § 4, avis § 5 à § 7, décision § 8, conséquences § 9.
-- **Commits du 29/12** : lot 2 `b3159f3` et `46bc6ae` ; fiche `1ae8b37` ; décisions `7d560e0` ; spécification `51ee0a0` ; README `509993a` ; retouches de la revue finale `40fc113`.
-- **Issues** : créées #337 et #338 ; commentées #89, #148, #223, #321 et #322.
+- **PR #339** : tableaux des deux lots, décisions, réserves, escalades.
+- **Fiche T3**, `docs/blocs/taux_et_anticipations.md` : tableau § 4, avis § 5 à § 7, décision § 8, suites § 9.
+- **Issue de code** : #340.
+- **Commits** : fiche `50826b8`, `d085997` ; décisions `ed0ac28` ; spécification `be0a8db`, `97a1bcf`, `dadeb51` ; corrections de la revue finale `79ebef2`, `fd736d6`, `975919a`, `2470546`, `a1c00f0`.
+- **Feuille de route** : § 1 (ligne 22), § 2 (cadrage de la version 2), § 4 (M54, P702 à P704).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect-approfondi` pour le point d'étape et le cadrage de la version 2.
-- `macro-approfondi` (pilote), `monnaie-approfondi` et `jeu-approfondi` pour #337.
+- `architect` : point d'étape ; `architect-approfondi` avec Fable : ADR de #323, puis annotation de l'ADR 0014 pour #340.
+- `coder`, puis `audit` : #340 ; `macro` valide, `monnaie` consulté.
+- `monnaie-approfondi` : texte de la règle du creux, quand le mainteneur ouvrira cette décision.
