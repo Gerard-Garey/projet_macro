@@ -130,7 +130,7 @@ ZETA_VERDICT = 8.0
 ZETAS = (8.0, 4.0)
 NON_EXECUTES = frozenset({(4.0, 0.95)})  # D-88-2 : racine hors de C51, aucun comparateur
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
-NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (clés de `NATURE_NON_ROBUSTE` de S1)
+NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (ceux de `NATURE_NON_ROBUSTE` de S1)
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
 # Règle des précisions de #88, § 6, t½ relue sous l'épargne sensible au taux (#340) : 25 t½ = 6 881,75 et 6 894,06.
 H_DECLARES_88 = {8.0: 6882, 4.0: 6895}

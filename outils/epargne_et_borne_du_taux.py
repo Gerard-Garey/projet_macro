@@ -6,7 +6,8 @@
    un moteur sans elle ; `src/` la porte depuis M54 et `outils/poids_du_taux.py` lit ce bloc réel. La composition d'origine
    n'est gardée qu'ici (ADR 0022, point 23), en témoin : H4 y est écrite autrement, sur le bloc réel à η_D = 0.
    Critère 2 : sept trajectoires de 120 tours (contrôle ; dépense, taux et cible à ±1), toutes les variables d'état, du pas et
-   du relevé, écart relatif de dénominateur max(|x| ; 0,01) au plus à 1e−12 (P706, P710) ; à côté, les séries hors seuil à la
+   du relevé, écart relatif de dénominateur max(|x| ; 0,01) au plus à 1e−12 (P706, P710). Le plancher de 0,01 vaut ici pour
+   toutes les séries, ce qui est plus large que la lettre de P710, « pour un taux ». À côté, les séries hors seuil à la
    lettre, sans dénominateur plancher. Critères 3, 6, 7 et 8 : exigences de `poids_du_taux.py` sous les deux, mêmes verdicts.
 2. *Sensibilité* : A3, B5 et B7 à η_D = 1,25 et 5, et borne de saisie (fiche, § 3.8). Hors verdict : le verdict est à 2,5.
 3. *Plus bas taux directeur* sur 120 tours après une hausse de 3, 4 ou 5 points tenue 12 tours et retirée en une fois : seule,

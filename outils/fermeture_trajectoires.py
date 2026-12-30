@@ -764,6 +764,7 @@ def sauts_d_impot(conf) -> tuple[float, float]:
 RAYONS_PUBLIES = {0.0: ("0,99725", "252", "eta_r ×0.5", "0,99820015"), 0.02: ("0,99703", "233", "eta_r ×0.5", "0,99794030"),
                   0.10: ("0,99745", "271", "lambda_ti ×0.5", "0,99829056")}
 S2_PUBLIE = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # avant #340 (η_D = 0)
+PAS_S2_PUBLIE = 4655  # H − 1 de S2 à cette publication ; celui de `trajectoires_apres_choc.py` suit l'horizon en vigueur
 E8B_PUBLIE = "0,3251"  # point, tour 120, avant #340
 P36_PUBLIE = "−0,176"  # %, remesure du 19/12/2026 (`outils/mesures_publiees.txt`, #171)
 
@@ -786,7 +787,7 @@ def _statu_quo_retrouve() -> None:
     b, tables = branche(PI), branche(PI).ordonnanceur.parametres
     fp = tables.finances_publiques
     o = assembler(STATU_QUO, PI, replace(tables, finances_publiques=varier(fp, theta_G=1.01 * fp.theta_G)))
-    pas = tac.PAS_NON_REGRESSION
+    pas = PAS_S2_PUBLIE
     choc = derouler(((0, o, 0.0),), b.etat, pas + 1)
     for libelle, nom, base in (("r̂* − r̄ (point)", "r_hat", b.sentier.par.rbar), ("T^cou/PIB (%)", "T_cou", 0.0)):
         _publie(S2_PUBLIE[libelle], 100 * (choc.au_tour(nom, pas + 1) - base), f"statu quo, S2, {libelle}")

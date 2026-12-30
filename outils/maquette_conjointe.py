@@ -1605,6 +1605,11 @@ def _en_annees(tours: float | None, n_a: int) -> float | None:
     return None if tours is None else tours / n_a
 
 
+def _milliers(publie: str) -> str:
+    """Entier tel que l'écrit la spécification, milliers séparés par « \\, » (« 2125 » en « 2\\,125 »)."""
+    return f"{int(publie):,}".replace(",", "\\,")
+
+
 def _virgule(x: float) -> str:
     return f"{x:g}".replace(".", ",")
 
@@ -1928,15 +1933,16 @@ def releve() -> list[Chiffre]:
     ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002949", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: abs(lectures_socle(0.10, "baisse").suivante.imag), ou=socle_bc)
-    ajouter("socle.periode.pi0.1.hausse", "2125", "période", "socle",
+    periode = "2125"
+    ajouter("socle.periode.pi0.1.hausse", periode, "période", "socle",
             "2π/|arg λ| de la racine dominante (c), π̄ = 10 %, régime de hausse",
-            lambda: nature_racine(lectures_socle(0.10, "hausse").suivante)[1], motif="2\\,125", ou=socle_bc)
+            lambda: nature_racine(lectures_socle(0.10, "hausse").suivante)[1], motif=_milliers(periode), ou=socle_bc)
     ajouter("socle.demi_vie.pi0.02", "233", "demi-vie", "socle",
             "ln 0,5/ln du rayon à 2 % (lecture (c), régime de hausse)",
-            lambda: math.log(0.5) / math.log(lectures_socle(0.02, "hausse").rayon_c), motif="233")
+            lambda: math.log(0.5) / math.log(lectures_socle(0.02, "hausse").rayon_c))
     ajouter("socle.demi_vie.pi0", "252", "demi-vie", "socle",
             "ln 0,5/ln du rayon à 0 % (lecture (c), régime de hausse)",
-            lambda: math.log(0.5) / math.log(lectures_socle(0.0, "hausse").rayon_c), motif="252", ou=socle_bc)
+            lambda: math.log(0.5) / math.log(lectures_socle(0.0, "hausse").rayon_c), ou=socle_bc)
     for pi, pub in ((0.0, "0,998351"), (0.02, "0,996705"), (0.10, "0,990453")):
         ajouter(f"socle.inv_gamma.pi{pi:g}", pub, "racine", "socle",
                 f"1/Γ̄ à π̄ = {pi:.0%}, racine double des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)})",
@@ -1992,8 +1998,7 @@ def releve() -> list[Chiffre]:
             f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, pire des deux régimes, lecture (c), π̄ = 2 %",
             lambda: rayon_c(_ensemble_sans_aI()), ou=socle_bc)
     ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse", "0,999992", "rayon", "socle",
-            f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, régime de hausse, π̄ = 2 %, lecture (c), racine "
-            "réelle",
+            f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, régime de hausse, π̄ = 2 %, lecture (c)",
             lambda: lectures(_ensemble_sans_aI(), "hausse").rayon_c, ou=socle_bc)
     # Écart à 1 de cette racine réelle, publié en 10⁻⁶ (a_I ÷ 1000) et en 10⁻⁵ (a_I ÷ 100) : remesure mise
     # à l'échelle de la puissance de dix publiée.
@@ -2051,10 +2056,11 @@ def releve() -> list[Chiffre]:
     # 1,0099817, 1,004956, 1,000370 et 0,0909 (λ_e = 2,5) sont relevés plus bas avec la fiche de calibration qui les
     # cite aussi ; 0,244, 0,604, 1,000969 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues
     # (`EXCLUS`).
-    ajouter("c62.periode.phi0.pi0.02", "3961", "période", "socle",
+    periode = "3961"
+    ajouter("c62.periode.phi0.pi0.02", periode, "période", "socle",
             "2π/|arg λ| de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
-            lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1], motif="3\\,961",
-            ou=socle_fp)
+            lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1],
+            motif=_milliers(periode), ou=socle_fp)
     ajouter("c62.doublement.phi0.pi0.02", "716", "doublement", "socle",
             "ln 2/ln du rayon à φ = 0, π̄ = 2 % (enveloppe), en tours", lambda: doublement(rayon_phi(0.02, 0.0)),
             motif="716", ou=socle_fp + fiche9)
@@ -2081,7 +2087,8 @@ def releve() -> list[Chiffre]:
             lambda: zeta_critique(0.0), ou=socle_fp, cause=cause_zeta_c)
 
     # Instabilité 18 et variantes écartées de F (#280 ; P617 amendée par P636) : calculs de `calculs_18`. Une borne de
-    # plage se cherche par la plage entière, telle qu'écrite : ses deux bornes ne se lisent que l'une avec l'autre.
+    # plage se cherche par la plage entière, telle qu'écrite : ses deux bornes ne se lisent que l'une avec l'autre. Une
+    # plage réduite à une valeur s'écrit par cette seule valeur.
     tab18, fiche6, c18 = ("tab:instabilites",), ("docs/blocs/investissement.md",), calculs_18()
     levier = "levier sur p K^vol, quatre écritures, λ_ti de base et ×2, deux régimes"
     depots = "dépôts sur les ventes du pas, seuls ou avec le levier, λ_ti de base et ×2, deux régimes, trois taux"
@@ -2104,7 +2111,7 @@ def releve() -> list[Chiffre]:
                                               f"taux {taux}, λ_ti ×{f_ti:g}, régime de {regime}",
                                               rayon_18(nom, taux, f_ti, regime), *INTERVALLES_18[nom])
             ajouter(f"instabilite18.{ident}.{quel}", pub, nature, "socle", hypothese, c18[f"{ident}.{quel}"],
-                    motif=" à ".join(pubs), ou=tab18 + ecartees + fiche6, cause=cause)
+                    motif=" à ".join(dict.fromkeys(pubs)), ou=tab18 + ecartees + fiche6, cause=cause)
     # Trois chiffres de la fiche, § 3.N, à sa calibration indicative, non reproduits : valeurs d'origine (#168), citées
     # par la spécification à côté de leur remesure dans les mêmes conditions.
     for ident, pub, motif, pub_origine, motif_origine, quoi in (
@@ -2522,8 +2529,8 @@ EXCLUS: dict[tuple[str, str], str] = {
 }
 
 # Nombres exclus sur une seule ligne de fiche, quand la clé (fichier, nombre) d'`EXCLUS` ne suffit pas : le même nombre
-# est relevé dans la fiche pour une autre grandeur. Clé : (fichier, début exact de la ligne, nombre) ; chaque
-# occurrence hors valeur barrée est blanchie dans `recenser_fiches` et `lignes_du_motif_fiches`
+# est relevé dans la fiche pour une autre grandeur, ou l'a été et peut le redevenir. Clé : (fichier, début exact de la
+# ligne, nombre) ; chaque occurrence hors valeur barrée est blanchie dans `recenser_fiches` et `lignes_du_motif_fiches`
 # (`sans_exclus_localises`), et ne couvre donc aucun chiffre du relevé.
 EXCLUS_LIGNES: dict[tuple[str, str, str], str] = {
     ("docs/blocs/calibration.md", "> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;", "0,604"):
