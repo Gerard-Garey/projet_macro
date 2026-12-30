@@ -317,14 +317,14 @@ Notation : ϱ_D = (1 + i_D)/(1 + π^lu) − 1, avec la lecture des ménages ; x 
 - **[SD]** : sonde de `macro`, 30/12/2026, **hors dépôt**. Elle explique, elle ne fonde aucun verdict. Un chiffre [SD] qui fonderait la décision est à verser d'abord dans `outils/` (P566), dont le plafond de lignes est atteint (P700).
 - **[SM]** : sonde de `monnaie`, même jour, hors dépôt.
 - **Découpage par question**, admis par le gabarit : les rubriques communes (comptes, coût, état) sont dites une fois par question.
-- **Sources** : § 3.0.5. Aucune source nouvelle n'a été lue pour cette instruction.
+- **Sources** : § 3.0.5. Aucune source nouvelle n'a été lue pour cette instruction ; `monnaie` a relu celle de ε le 30/12/2026 (§ 6.6), et `macro` en a vérifié les tableaux 8 et 10.
 
 ### 3.2 D'où viennent les options (v1.5 et v2.0)
 
 | Origine | Inflation lue | Taux et consommation | Mesure |
 |---|---|---|---|
 | **A. v1.5** (`archive/v1.5/Nations_et_Marches_v1_5.tex`) | π^e partout : taux réel du crédit (l. 564), consommation d'Euler (`eq:cH`), règle de taux, avec un plafond sur π^e (l. 1019) | par l'équation d'Euler, pour une partie des ménages | non mesuré |
-| **B. v2.0** (`archive/v2.0/prototype/model.py`) | π^e partout : ménages (l. 806), entreprises (l. 854), règle de taux (l. 1371) | par un plan d'épargne calculé à chaque pas | non mesuré ici |
+| **B. v2.0** (`archive/v2.0/prototype/model.py`) | π^e partout : ménages (l. 806), entreprises (l. 854), règle de taux, avec le même plafond sur π^e (l. 1371) | par un plan d'épargne calculé à chaque pas | non mesuré ici |
 | **v3, statu quo** | π\*, sauf les salaires (§ 1.2) | revenu d'intérêts seul (M27 (d)) | (LA), (LB) |
 
 EM-R est donc la lecture la plus proche des deux premières tentatives. Leurs consommations ne sont pas reprises : la première n'a jamais été garantie exécutée, la seconde optimise à chaque pas, ce que l'architecture exclut.
@@ -339,7 +339,7 @@ EM-R est donc la lecture la plus proche des deux premières tentatives. Leurs co
 | **E** | La bosse double : +0,40 point au tour 4 ; glissement à contresens de 0,20 point | A3 et A3 bis manqués ; contredit C32 | Pire que S0. **Écartée** : EM et EM-R tiennent A2, elle ne devient pas candidate (§ 2.7, règle 4) |
 | **EM** | Plus de contresens. Mais après un point de dépense, l'écart d'inflation reste à 1,13 point au tour 120, contre 0,84 | **A5 manqué** : le taux ne monte pas assez vite face à π^e | La cible agit dans le bon sens, la partie est moins stable |
 | **EM-R** | Aucune exigence A manquée. La banque centrale **relève** le taux de 0,50 point quand la cible baisse d'un point | Impôt de couverture : +0,53 point de PIB au tour 1, contre +0,18 | Un premier geste lisible, et un saut d'impôt à expliquer |
-| **Témoin**, EM à a_π = 1,45 | Tient A2 au centre, A3, A3 bis et A5 ; taux +0,44 point au tour 1 | non éligible | Presque EM-R : c'est surtout la **force** de la réaction du taux qui compte. À transmettre à #322 |
+| **Témoin**, EM à a_π = 1,45 | Tient A2 au centre, A3, A3 bis et A5 ; taux +0,44 point au tour 1 | non éligible | Presque EM-R : c'est surtout la **force** de la réaction du taux qui compte. À transmettre à #322, avec le fait contraire mesuré sous V3 (§ 6.2) |
 
 EM-R est classée première : aucune exigence A manquée, contre une pour EM. Elle est croisée avec V3 et V5.
 
@@ -350,7 +350,7 @@ EM-R est classée première : aucune exigence A manquée, contre une pour EM. El
 **La cause : l'impôt de l'État.** L'État lit toujours π\*. Son impôt de couverture (E4) compare le taux directeur à un taux de référence calculé sur la cible.
 1. La cible baisse d'un point : le taux de référence baisse aussitôt de 1,01 point, le taux directeur de 0,51 seulement.
 2. L'impôt monte de 0,18 point de PIB au tour 1 (LA). Les ménages reçoivent au même tour 0,18 point d'intérêts en moins, par les dividendes de la banque.
-3. Leur revenu baisse donc de 0,36 point de PIB. Au tour 2, ils réduisent leur consommation de 0,31 % [M], pour 0,32 mesuré.
+3. Leur revenu baisse donc de 0,36 point de PIB au premier ordre, 0,35 mesuré [SD]. Au tour 2, ils réduisent leur consommation de 0,31 % [M], pour 0,32 mesuré.
 
 **La preuve** [SD]. On garde EM, et on laisse les seules règles de l'État sur l'ancienne cible.
 
@@ -360,10 +360,10 @@ EM-R est classée première : aucune exigence A manquée, contre une pour EM. El
 | E4 sur l'ancienne cible | +0,01 % | 0,05 % | 0,07 point |
 | tout l'État sur l'ancienne cible | 0,00 % | **0,13 %** | **0,17 point** |
 
-E4 explique donc tout l'écart du tour 2. Avec tout l'État sur l'ancienne cible, EM manquerait A3, comme prédit : la prédiction raisonnait sur les ménages, les entreprises et la banque centrale, et oubliait l'État.
+Avec E4 sur l'ancienne cible, l'impôt baisse de 0,18 point au lieu de monter de 0,18 : il compense les intérêts perdus, à 0,01 point de PIB près. E4 explique donc tout l'écart du tour 2. Avec tout l'État sur l'ancienne cible, EM manquerait A3, comme prédit : la prédiction raisonnait sur les ménages, les entreprises et la banque centrale, et oubliait l'État.
 
 **Ce que cela change**
-- **EM ne tient A3 que grâce à l'État.** EM-R le tient aussi sans lui, parce que sa banque centrale relève le taux [SD]. La consommation y baisse des mêmes 0,32 % au tour 2 : l'impôt monte de 0,53 point, les intérêts reçus de 0,18.
+- **EM ne tient A3 que grâce à l'État.** EM-R le tient aussi sans lui, parce que sa banque centrale relève le taux [SD]. La consommation y baisse des mêmes 0,32 % au tour 2 : l'impôt monte de 0,53 point, les intérêts reçus de 0,18. La perte de revenu est la même que sous EM, 0,35 point de PIB au tour 1 [SD].
 - **S0 × V3 en dépend aussi.** Avec E4 sur l'ancienne cible, sa consommation monterait de 0,28 % au tour 2, et A3 (b) serait manqué [SD]. Toute retouche de E4 oblige donc à rejouer A3.
 
 ### 3.5 Question B : les voies
@@ -401,6 +401,7 @@ Les deux programmes jugent vingt-sept prédictions : vingt-deux confirmées, qua
 | S0 × V3 : borne de saisie de 3 ou 4 points | 5 (LB) | Prédiction tirée de la forme 2, juste sous zéro à +5 points (−0,06 %). V3 freine un peu moins pour une forte hausse (1 − e^{−εx} < e^{εx} − 1) : +0,03 %. L'écart entre 4 et 5 tient à moins de 0,1 point |
 
 - **Confirmées, parmi les plus utiles** : bosse aggravée sous E ; A3 tenu sous EM-R ; saut d'impôt de 0,53 point ; S0 × V3 semblable à la forme 2 à 0,9 % près sur A5, A7, B4, B5 et B7, avec le même rayon à 1,9e−10 près ; R de V5 (0,61 pour 0,63).
+- **Précision sur le saut d'impôt d'EM-R.** Le § 2.5 le dit « sans effet au premier ordre sur le revenu privé net ». C'est exact du **supplément** par rapport à EM : 0,36 point d'impôt en plus, rendu par 0,36 point d'intérêts. Le revenu net des ménages est le même sous EM et EM-R (−0,35 point de PIB au tour 1) [SD]. Ce n'est pas vrai du saut entier : par rapport au contrôle, ce revenu baisse. La prédiction n'est pas démentie, mais sa rédaction prêtait à confusion. Les programmes n'en jugent que la valeur, 0,53, confirmée : le compte ci-dessus ne change pas.
 - **Non mesurées** : EM × V3 (EM n'est pas classée première) ; critère 1 (a) de T2 (§ 2.6).
 - **Aucune prédiction chiffrée n'avait été écrite** pour EM-R × V3, dont le rebond manque B7.
 
@@ -421,18 +422,19 @@ Les deux programmes jugent vingt-sept prédictions : vingt-deux confirmées, qua
 - **Avec Dette-2, la même règle rend 4 points** : à +5, le taux descend à 0,017 % pour 12 tours et à −0,016 % pour 60 [SD].
 - **À ε = 5, elle rend 3 points** [SD].
 - **Retirée par quarts, une hausse de 5 points** laisse le taux au-dessus de 2,4 % [SD] : le danger vient du retrait brutal.
+- **Hausses en série pendant 120 tours**, pire de douze calendriers : 0,90 % à +3, 0,21 % à +4, **−0,46 %** à +5 [SD]. La borne de 5 peut donc céder avec le seul levier de taux ; celle de 4 tient. D'où l'avis final du § 5.5, condition 3 : la règle rend 5, j'ouvrirais à 4.
 
 ### 3.8 Sensibilité à ε, hors verdict
 
 Le verdict se rend à ε = 2,5 (§ 2). Sous S0 × V3, **les deux bouts de la grille manquent une exigence** [SD] :
 
-| ε | A3 (b), C^vol (≤ 0,1 %) | B5, R (≥ 0,5) | B7, retrait en une fois (< 1) | Plus bas taux à +5 points |
+| ε | A3 (b), C^vol (≤ 0,1 %) | B5, R (≥ 0,5) | B7, retrait en une fois (< 1) | Plus bas taux à +5 points (la plus basse des deux durées) |
 |---|---|---|---|---|
 | 1,25 | **0,35** | **0,46** | 0,65 | 0,59 % |
 | **2,5** (LB) | 0 | 0,73 | 0,82 | 0,03 % |
 | 5 | 0 | 1,35 | **1,085** | −1,45 % |
 
-- Ces trois critères sont tenus ensemble pour ε compris entre 2,05 et 4,25 environ [SD]. La lecture d'Elmendorf faite pour T2 donnait 2,3 à 4,5 à l'impact (T2, § 3.0) : les deux plages se recouvrent en grande partie.
+- Ces trois critères sont tenus ensemble pour ε compris entre 2,05 et 4,25 environ [SD]. La lecture d'Elmendorf faite pour T2 donnait 2,3 à 4,5 à l'impact (T2, § 3.0 ; 2,1 à 4,0 recalculé depuis les élasticités du tableau 8, § 6.6) : les deux plages se recouvrent en grande partie.
 - **Conséquence.** La conformité de S0 × V3 n'est pas robuste à toute la grille. La stabilité, elle, l'est (B2, LB).
 - **Interdit** : prendre cette plage pour choisir ε. La valeur reste 2,5, arrêtée avant l'essai. Une source nouvelle qui la déplacerait hors de la plage rouvrirait la décision.
 - EM-R × V3 n'est pas plus robuste : B5 manqué à 1,25 ; A3 (a), A6 et B7 manqués à 5 [SD].
@@ -482,6 +484,8 @@ Verdicts du lot A (LA) et du lot B (LB), à la valeur centrale. Équations : § 
 
 ## 5. Avis de l'expert pilote
 
+*`macro`, 30/12/2026. Révisé le même jour après les avis de `monnaie` (§ 6) et de `jeu` (§ 7), qui portent sur la première version. Points changés : § 5.7.*
+
 ### 5.1 Recommandation
 
 **Question A (#263) : garder la lecture actuelle, S0, et la déclarer.** Ménages et entreprises raisonnent avec la cible, les salaires avec l'inflation constatée. Changer la lecture ne renforce pas le taux et, avec V3, aggrave le rebond.
@@ -502,35 +506,39 @@ Les deux réponses vont ensemble : **sans V3, garder S0 laisse A3 manqué.** Si 
 ### 5.3 Ce qui plaide contre la recommandation
 
 1. **V3 compense le défaut d'A3, elle ne le supprime pas.** Les ménages croient toujours aussitôt à la nouvelle cible. Le taux réel qu'ils lisent monte, et ce frein l'emporte sur la poussée. Cela dépend de ε : à 1,25, A3 et B5 sont manqués [SD].
-2. **ε est mal connu.** Sa source mesure un effet de court terme et est contestée ; l'effet durable serait plus fort. À 5, B7 est manqué [SD].
-3. **Le rebond est fort.** B7 est tenu sur le glissement (0,82). Mais sur l'inflation mensuelle annualisée, le rebond dépasse le pic (1,41 contre 1,38 point), comme sur la consommation (1,34 contre 1,32 %) (LB). `jeu` dira si c'est acceptable ; sinon, V4 est en réserve (§ 3.0.2).
-4. **Le coût d'une désinflation avec Dette-2 vaut 3,18, pour 2,92 au plus.** Avec la forme 2, qui a le même effet au premier ordre, la règle de M37 ne concluait pas sur λ_e (T2, § 5.7). **C'est le risque le plus lourd** : le recalage unique du rang 6 peut échouer.
+2. **ε est mal connu.** Sa source calcule, sur un modèle de cycle de vie, un effet de court terme ; un autre modèle de la même étude donne le signe contraire. L'effet durable serait plus fort, et il est contesté. À 5, B7 est manqué [SD].
+3. **Le rebond est fort.** B7 est tenu sur le glissement (0,82). Mais sur l'inflation mensuelle annualisée, le rebond dépasse le pic (1,41 contre 1,38 point), comme sur la consommation (1,34 contre 1,32 %) (LB). `jeu` le juge acceptable si le joueur est averti et peut l'éviter (§ 7.3) ; V4 reste en réserve (§ 3.0.2).
+4. **Le coût d'une désinflation avec Dette-2 vaut 3,18, pour 2,92 au plus.** Avec la forme 2, qui a le même effet au premier ordre, la règle de M37 ne concluait pas sur λ_e (T2, § 5.7). La règle de M37, rejouée sur S0 × V3 avec Dette-2, ne conclut pas non plus [SM] (§ 6.3). **C'est le risque le plus lourd** : le recalage unique du rang 6 peut échouer. Il est surtout de méthode : la règle retient des creux passagers à λ_e faible ; hors de ces points, la courbe descend et passe sous la borne à partir de 3,3 [SM].
 5. **La lecture reste peu réaliste quand l'inflation s'emballe.** À 50 % d'inflation, les ménages déflatent encore par 2 %. Le modèle en sort plus stable, pour une raison fausse. Deux travaux connus par extrait seulement (§ 3.0.5) suggèrent que le public suit mal la cible.
 6. **EM-R est plus propre sur le fond** : aucune exigence A manquée, un premier geste de la banque centrale dans le bon sens. Si la liste B n'existait pas, elle serait mon choix pour la question A.
+7. **La conformité dépend aussi de la règle de taux.** Parmi les quatre valeurs d'a_π essayées par `monnaie` (§ 6.2), S0 × V3 tient les six exigences relues (A3, A5, A6, B4, B5, B7) à 0,5 et 1 ; à 0,25, A3 est manqué ; à 1,45, A3 et B7 le sont [SM ; A3, A5, B5 et B7 retrouvés par `macro`]. À a_π = 1, B7 n'a presque plus de marge (0,97). V3 réduit donc le choix laissé à #322.
 
-**Pourquoi je maintiens l'avis.** Les points 1 et 2 portent sur la grille ; les critères jugent la valeur centrale, fixée avant l'essai. Les points 3 et 4 ont une étape de contrôle déjà prévue. EM-R × V3 rouvre en plus M27 (a), M28, M30 et M32, et manque une exigence validée par le mainteneur (P696). Le statu quo laisse au joueur un levier principal qui ne pèse rien.
+**Pourquoi je maintiens l'avis.** Les points 1 et 2 portent sur la grille ; les critères jugent la valeur centrale, fixée avant l'essai. Le point 3 est accepté par `jeu` sous avertissement. Le point 4 demande de corriger la règle du creux avant le rang 6, ce qui peut se faire. Le point 7 ne touche pas le réglage en vigueur (0,5) : il borne le travail de #322, sans changer la décision d'aujourd'hui. EM-R × V3 rouvre en plus M27 (a), M28, M30 et M32, et manque une exigence validée par le mainteneur (P696). Le statu quo laisse au joueur un levier principal qui ne pèse rien.
 
 ### 5.4 Textes demandés par A10 et B10
 
+- **Phrases** : les trois ci-dessous sont ma première version. `jeu` les réécrit au § 7.5, et **je retiens les siennes**.
 - **Pour le joueur, S0** : « Les ménages et les entreprises comptent sur votre cible d'inflation. Les salariés, eux, regardent l'inflation des derniers mois. »
 - **Pour le joueur, V3** : « Quand les dépôts rapportent plus, les ménages épargnent d'abord et dépensent ensuite. Si vous baissez le taux d'un coup, cette dépense revient d'un coup. »
 - **Changement de cible sous S0 × V3** (baisse d'un point, tour 1, LB) : taux directeur −0,51 point ; impôt +0,18 point de PIB ; taux réel constaté −0,51 point, taux réel rapporté à la cible +0,49. Les deux taux réels affichés (M42) partent en sens contraires, et les ménages suivent le second : à expliquer.
 - **Variante EM-R** : « Tous regardent l'inflation des derniers mois. » Taux directeur +0,50 point, impôt +0,53 point de PIB.
-- **Source de ε** : Elmendorf (1996), tableau 8, lu pour T2, effet de court terme. La forme exponentielle et le report de cet effet sur la richesse durable sont des **choix de conception** (P208) ; l'effet durable propre n'est pas représenté.
+- **Source de ε** : Elmendorf (1996), tableau 8, relue par `monnaie` le 30/12/2026 ; calcul de court terme sur un modèle de cycle de vie, pour une hausse **permanente** du taux. V3 suppose donc que les ménages croient durable chaque taux affiché : choix de conception, à déclarer (§ 6.6). La forme exponentielle et le report de cet effet sur la richesse durable sont des **choix de conception** (P208) ; l'effet durable propre n'est pas représenté.
 - **Source de η_r (V5)** : extrait seulement, donc « choix de conception, source non lue ». Aucun effet durable.
 - **Lecture π\*** : choix de conception déclaré (M27, M28, M30), non un fait établi.
 
 ### 5.5 Conditions si S0 × V3 est retenue
 
-1. **Relire la source de ε avant de coder.** ε ne change pas sans source nouvelle, et jamais d'après R.
+1. **Source de ε relue** (`monnaie`, 30/12/2026) ; ε ne change pas sans source nouvelle, et jamais d'après R.
 2. **Norme ϱ̄_D figée**, rangée avec l'état comme ϱ̄_L (instabilité 13).
-3. **Borne de hausse de 5 points, provisoire** (P689), pour la première tranche seule. La règle du § 2.5 est rejouée à chaque pièce ajoutée ; avec Dette-2, elle rendrait 4 [SD]. #223 est tranchée avant d'ouvrir un second levier.
-4. **Rebond annoncé au joueur** (P696), avec le conseil de retirer une hausse par étapes.
-5. **Après Dette-2 et #322** : A3, A5, B4, B5, B7 et le coût de désinflation rejugés. Si la règle de M37 ne conclut pas au rang 6, la borne est publiée « non tenue » et le mainteneur tranche.
-6. **E4 modifiée** : A3 rejoué (§ 3.4).
-7. **Ajout à C14** (`monnaie`) : « ou, signe et stabilité étant tenus, rapport R hors du repère 1/2 à 2, une fois ce critère adopté comme exigence du J4 ».
+3. **Borne de hausse : ouvrir à 4 points, à π\* = 2 %, avec une alerte au-delà de 3** (`monnaie`, § 6.4 ; `jeu`, § 7.6). La règle du § 2.5 rend 5, et ce résultat reste publié ; ouvrir à 4 est une prudence d'usage, que le mainteneur accepte ou refuse, non un critère déplacé. Motif : 5 peut céder avec le seul levier de taux, 4 non (§ 3.7), et 4 est ce que la règle rendra avec Dette-2 [SD]. Borne provisoire (P689), rejouée à chaque pièce ajoutée et à toute autre cible. #223 est tranchée avant d'ouvrir un second levier.
+4. **Rebond annoncé au joueur** (P696), dès la première tranche, par les textes de `jeu` (§ 7.4) : un quart de la hausse tous les six mois, et le piège du retour à la règle.
+5. **Après Dette-2 et #322** : A3, A5, B4, B5, B7 et le coût de désinflation rejugés. Si la règle de M37 ne conclut pas au rang 6, même corrigée (condition 10), la borne est publiée « non tenue » et le mainteneur tranche.
+6. **E4, ou toute autre règle de l'État qui lit π\*, modifiée ou ajoutée** (dont b̄(π\*) de Dette-2) : A3 rejoué (§ 3.4).
+7. **Ajout à C14** (`monnaie`, § 6.6) : « ou, signe et stabilité étant tenus, rapport R hors de 1/2 à 2, lu comme au critère B5 de la fiche T3 (P697) ». La décision dit aussi pourquoi l'ordre de recours est abrégé : V5 manque B4, les autres recours n'ont pas été mesurés.
 8. **#54** : sous S0 × V3, une hausse de cible d'un ou trois tours est « non classée par la lettre » (G_24 de +0,006 et +0,039 %, G_60 négatif) (LB). À signaler, sans contrepartie exigée (§ 2.6).
-9. **#322** reçoit le résultat du témoin (§ 3.3).
+9. **#322** reçoit le résultat du témoin (§ 3.3) et le tableau d'a_π du § 6.2, qui vont en sens contraires. A3, A5 et B7 sont rejugés à chaque réglage essayé ; un réglage qui en fait manquer un sous V3 revient au mainteneur.
+10. **Règle du creux de M37 corrigée avant le rang 6**, par une décision à part citant M37 et M38 : texte écrit avant toute mesure de λ_e aux réglages de #322, courbe du § 6.3 déclarée déjà connue.
+11. **Déclaré dans la spécification et au joueur** : la cible est crue aussitôt, et chaque taux affiché est lu comme durable (§ 6.7).
 
 **Visa.** Coder V3 ne change pas l'état de référence, mais change les trajectoires sous choc : tableau avant / après et visa du mainteneur.
 
@@ -538,13 +546,170 @@ Les deux réponses vont ensemble : **sans V3, garder S0 laisse A3 manqué.** Si 
 
 Je conseille la **branche 1 du cadrage** (feuille de route, § 2), avec #323 : la pièce y entre dans le moteur assemblé, avant la première tranche, sans rouvrir le périmètre de la branche actuelle, qui ne touche pas `src/`. La branche actuelle se limite à la décision et à une section « décidée, non codée » de la spécification, comme pour Dette-2.
 
+### 5.7 Points révisés après les avis
+
+| Point | Première version | Version retenue | Origine |
+|---|---|---|---|
+| Borne de hausse | 5 points, provisoire | 4 points à π\* = 2 %, alerte au-delà de 3 ; la règle rend toujours 5 | `monnaie`, § 6.4 ; `jeu`, § 7.6 |
+| Ajout à C14 | « une fois ce critère adopté comme exigence du J4 » | renvoi au critère B5 | `monnaie`, § 6.6 |
+| Source de ε | à relire avant de coder | relue ; calcul sur un modèle, non une mesure | `monnaie`, § 6.6 |
+| Recalage de λ_e | risque signalé | règle du creux à corriger avant le rang 6 | `monnaie`, § 6.3 |
+| #322 | reçoit le témoin | reçoit aussi la sensibilité de V3 à a_π | `monnaie`, § 6.2 |
+| Phrases, rebond | trois phrases ; « par étapes » | textes de `jeu`, un quart tous les six mois | `jeu`, § 7.4 et § 7.5 |
+
+**La recommandation ne change pas** : S0 pour #263, V3 à ε = 2,5 pour #337.
+
 ## 6. Avis de l'expert consulté
 
-Non instruit. L'avis de `monnaie` rendu avant l'essai est intégré aux § 1 à § 3.0.
+*`monnaie`, 30/12/2026. Avis formé sur le § 4 et les sorties (LA) et (LB), puis confronté au § 5. Critères et coefficients inchangés (P262).* **[SM]** : sonde de `monnaie`, hors dépôt, sans verdict ; à verser dans `outils/` si la décision s'appuie dessus (P566). [M] et [SD] : comme au § 3.
+
+### 6.1 Position
+
+| Question | Position | En bref |
+|---|---|---|
+| **A (#263)** | **D'accord : garder S0**, avec V3 | Choix de cohérence avec la règle de taux actuelle, non lecture plus juste. À rejuger avec #322 |
+| **B (#337)** | **D'accord : retenir V3**, ε = 2,5 | Seul couple sans exigence manquée. Le coût de désinflation et ε restent ouverts |
+
+**Deux désaccords avec le § 5.5** : la borne de saisie (§ 6.4) ; le texte ajouté à C14 (§ 6.6).
+
+### 6.2 Question A : pourquoi S0 tient avec la règle de taux actuelle
+
+- **S0 et BC1 vont ensemble** [M]. La règle relève le taux de 0,5 point par point d'inflation. Sous S0, ménages et entreprises y voient 0,5 point de taux réel en plus : la demande freine. Sous EM, ils voient 0,5 point en moins, tant que l'action intégrale n'a pas joué : d'où A5 manqué. EM-R corrige ce défaut en ajoutant π^e à la règle. **Ne jamais changer la lecture sans la règle, ni l'inverse sans rejouer A3, A5 et B7.**
+- **EM-R est la meilleure forme pour une banque centrale**, et je rejoins `macro` : sans la liste B, je la choisirais. Mais avec V3 elle manque B7 (1,10) et ramène la borne de hausse à 2 points (LB). L'explication du § 3.5 tient en ordre de grandeur : après une hausse d'un point, le plus bas taux est 0,69 point plus bas que sous S0 × V3 (LB) ; la baisse de π^e, d'environ un point, y suffit [M].
+- **Ce que S0 suppose** : une cible crue aussitôt et sans réserve par les ménages et les entreprises. C'est une simplification déclarée, non un fait. Elle n'allège presque pas la désinflation : 2,87 sous S0, 2,85 sous EM-R (LA). Ce coût vient surtout des salaires, qui lisent π^e dans les deux cas.
+- **Fait nouveau pour #322** [SM]. S0 × V3 n'est conforme que pour une partie des réglages, a_I restant à 0,25 :
+
+| a_π | A3 | R (B5) | B7, une fois ; quarts (hausse) |
+|---|---|---|---|
+| 0,25 | **manqué**, (b) : 0,23 % | 0,74 | 0,75 ; 0,41 |
+| 0,5 (LB) | tenu | 0,73 | 0,82 ; 0,29 |
+| 1 | tenu | 0,72 | 0,97 ; 0,47 |
+| 1,45 | **manqué**, (a) : 0,39 % et 0,33 point | 0,85 | **1,15 ; 0,82** |
+
+Le témoin du § 3.3 plaide pour un a_π fort, V3 contre : **#322 doit recevoir les deux faits**. A5, A6 et B4 sont tenus aux quatre valeurs.
+
+### 6.3 Coût de désinflation : le risque sur λ_e est réel, mais il est de méthode
+**Règle de M37 rejouée en entier, 47 points, contrôles tous tenus** [SM] :
+
+| Configuration | À λ_e = 2,5 | Lecture de la règle |
+|---|---|---|
+| S0 × V3 | 2,86 | concluante ; plus petite valeur admise : 2,4 |
+| S0 × V3 avec Dette-2 | 3,18 | **non concluante** : la courbe remonte à λ_e = 0,3 et 0,4 |
+
+- **La remontée vient du repérage du creux.** À λ_e = 0,2 et 0,3, la règle retient un creux passager, aux tours 17 et 18 : le ratio y est même négatif. À 0,4, elle retient le tour 142. C'est le défaut de la note (c) du § 4.
+- **Hors de ces deux points, la courbe descend sans remonter** et passe sous 2,92 à partir de 3,3. La borne est donc accessible dans la grille (4 au plus). Le rayon n'y bouge pas au centre (0,9969). **3,3 est indicatif : aucune valeur n'est proposée**, et #322 peut la déplacer.
+- **Une partie du dépassement est un effet de date.** Avec Dette-2, le creux retenu passe du tour 443 au tour 85. Lu au creux local suivant (tour 292), le ratio serait de 2,923, juste au-dessus de la borne.
+- **Conséquence.** `macro` écrit que le recalage « peut échouer ». Je précise : à règle inchangée, il s'arrêtera sans doute, comme ici. **Condition** : corriger la règle du creux avant le rang 6, dans une décision à part citant M37 et M38. Le texte s'écrit avant toute mesure de λ_e aux gains de #322, et la courbe ci-dessus y est déclarée comme déjà connue.
+- **Avant Dette-2, aucun calage n'est défait** : 2,86 tient la borne. Que la règle rende 2,4 n'appelle aucun changement (P688, recalage unique).
+- **Dette-2 ne défait pas le reste** : A3, A3 bis, B4 et B7, que l'étape d ne lisait pas, sont tenus (B7 : 0,81 et 0,28) [SM].
+
+### 6.4 Borne de saisie : la mesure rend 5, je conseille d'ouvrir à 4
+
+La règle du § 2.5 est la mienne. Elle rend 5 et ce résultat reste publié. Mais elle ne teste qu'une hausse isolée, et la marge n'est que de 0,03 point. Plus bas taux directeur, S0 × V3 [SM] :
+
+| Hausse, puis retrait en une fois | +3 | +4 | +5 |
+|---|---|---|---|
+| deux hausses, pire de 18 calendriers | 0,93 % | 0,26 % | **−0,41 %** |
+| 12 tours, à π\* = 1 % | 0,20 % | **−0,39 %** | **−0,98 %** |
+| 12 tours, à π\* = 0 % | **−0,81 %** | **−1,40 %** | **−1,99 %** |
+
+- **Quatre points** : la borne résiste à deux hausses enchaînées, et c'est celle que la règle rendra avec Dette-2 ; elle ne changerait donc pas au rang 4. C'est une prudence d'usage que le mainteneur peut refuser, non un critère déplacé.
+- **Elle ne vaut qu'à π\* = 2 %.** À 1 %, la règle rend 3 points ; à 0 %, 1 point [SM]. L'écrire avec la borne.
+- **Aucune borne sur le taux ne remplace #223.** Un point et demi de PIB de dépense en moins suffit, **sans aucune hausse**, à mener le taux à −0,14 % [SM]. D'accord avec `macro` : #223 est tranchée avant tout second levier, ce que l'ordre de P689 prévoit (rang 3). Il faudra un mécanisme, ou un taux négatif assumé et affiché, non une borne de plus.
+
+### 6.5 Impôt de couverture (§ 3.4) : raisonnement confirmé, à dire plus simplement
+
+- **Contrôlé** [SM] : scripts relus, trois lignes du tableau retrouvées, marches de −1 et +1. Sous S0 × V3 avec E4 sur l'ancienne cible, seule A3 (b) est manquée (0,28 %) ; A3 (a) reste tenue.
+- **La cause exacte est le taux de référence, non le taux directeur** [M]. E4 rend aux ménages ce qu'une baisse du taux directeur leur retire. Reste la baisse du taux de référence : 1,01 point sur une dette de 0,35 année de PIB, soit 0,36 point de PIB de revenu en moins. **C'est pourquoi EM et EM-R donnent le même −0,32 %**, alors que leurs taux partent en sens contraires.
+- **Portée.** La nouvelle cible passe dans l'impôt en un seul tour. A3 dépend donc d'un réglage budgétaire : la condition 6 du § 5.5 est nécessaire. Je l'étends à toute règle qui lit π\*, dont b̄(π\*) de Dette-2.
+
+### 6.6 ε et C14
+
+- **Source relue ce jour** : D. Elmendorf (1996), FEDS 1996-27, tableau 8, p. 79. Le taux d'épargne y monte de 0,01 à 0,02 par point de taux. Recalculé depuis ses élasticités (0,54 à 1,42, taux initial de 4 %), l'effet va de 0,9 à 1,8 point de revenu, soit **ε ≈ 2,1 à 4,0** à l'impact [M]. La valeur de 2,5 y reste. La condition 1 du § 5.5 est remplie.
+- **Son statut est plus faible que le § 5 ne le dit.** Ce n'est pas une mesure, mais un **calcul sur un modèle de cycle de vie**. Le tableau 10 (p. 81), avec un autre modèle, donne le signe contraire : −0,01 à −0,02. L'auteur juge l'effet « probablement positif » et toute estimation précise impossible (p. 55).
+- **Durée du choc.** Ce calcul porte sur une hausse **permanente**. Pour un an, la même élasticité de substitution (0,33) ne donnerait qu'environ 0,3 % de consommation [M, ordre de grandeur], contre 1,1 % à l'impact sous V3. **V3 suppose donc que les ménages croient durable chaque taux affiché** : choix de conception à déclarer. B4, B5 et B7, lus sur douze tours, en dépendent.
+- **Conséquence.** À ε = 1,25, A3 et B5 sont manqués ; à 5, B7 l'est [SD]. La conformité vaut à la valeur centrale, non sur la grille. Je maintiens 2,5, fixée avant l'essai ; je ne la dis pas établie.
+- **C14 : ajout nécessaire, texte à changer.** « Une fois ce critère adopté comme exigence du J4 » n'est pas encore vrai : la condition ne jouerait pas. Texte proposé : « ou, signe et stabilité étant tenus, rapport R hors de 1/2 à 2, lu comme au critère B5 de la fiche T3 (P697) ». La décision dira aussi pourquoi l'ordre de recours est abrégé : l'investissement, premier recours, est essayé (V5) et manque B4 ; les autres n'ont pas été mesurés.
+
+### 6.7 Conditions, en plus de celles du § 5.5
+
+1. Règle du creux corrigée avant le rang 6 (§ 6.3).
+2. Borne de 4 points, dite « à π\* = 2 % » (§ 6.4).
+3. #322 reçoit le tableau du § 6.2 avec le témoin ; A3 et B7 y sont rejugés à chaque réglage essayé.
+4. Déclaré au joueur et dans la spécification : cible crue aussitôt ; chaque taux lu comme durable.
+
+**Non mesuré** : EM-R × V3 sous d'autres gains ; a_π et a_I changés ensemble avec V3 ; plancher du taux ; désinflation de plus d'un point (#325).
 
 ## 7. Avis de `jeu`
 
-Non instruit. L'avis de `jeu` rendu avant l'essai est intégré aux § 1 et § 2.
+*`jeu`, 30/12/2026. Avis formé sur les § 3 et 4 et sur les sorties (LA) et (LB), puis confronté au § 5. Aucun critère ne bouge (P262). `jeu` ne juge pas la justesse économique. **[SJ]** : sonde de `jeu`, même jour, hors dépôt, sur les fonctions de `poids_du_taux.py` ; elle éclaire et ne fonde aucun verdict (P566). Écarts au contrôle, S0 × V3, cible de 2 %, sauf mention. L'affichage a un cran de 0,1.*
+
+### 7.1 En bref
+
+- **#337 : favorable sous conditions** (§ 7.8) à V3, ε = 2,5. Elle donne au taux un effet visible, du bon signe, face au budget. Accord avec `macro` sur le choix ; **désaccord** sur la borne (condition 3 du § 5.5) ; **complément** sur le retrait (condition 4).
+- **#263 : favorable sous conditions** à S0 avec V3 ; **défavorable** à S0 seul. Accord avec `macro`.
+- **V4 : non.** Le rebond est acceptable si le joueur est averti et dispose d'un moyen de l'éviter. Il l'a déjà.
+
+### 7.2 Option par option
+
+| Couple | Ce que le joueur voit | Stratégies | Risque principal | Lisibilité |
+|---|---|---|---|---|
+| **S0 seul** | Un point de taux : inflation −0,28 point au tour 14 ; un quart de point ne se voit pas (LA, LB) | Le budget domine (R = 0,18) | Levier sans effet perçu ; consommation à contresens | **à revoir** |
+| **EM-R seule** | Cible plus basse : le taux **monte** de 0,50 point (LA) | Comme S0 : R = 0,18 [SD] | Impôt +0,53 point de PIB au tour 1 (LA) | geste **lisible** ; impôt **à clarifier** |
+| **S0 × V3** | Un point de taux : consommation −1,3 % au tour 4, production −1,2 % au tour 8, inflation −1,0 point au tour 14 (LB) | Le taux et le budget comptent | Le retrait brusque rend presque tout | **à clarifier** : le rebond |
+| **S0 × V5**, **EM-R × V5** | Inflation −0,84 et −0,80 point, mais la consommation **monte** : +0,21 et +0,29 % (LB) | Taux utile, effet inexplicable côté ménages | Contresens | **à revoir** |
+| **EM-R × V3** | Comme S0 × V3, rebond plus fort que l'effet : 1,04 contre 0,94 point (LB) | Hausse limitée à 2 points | Annuler défait plus qu'on n'a fait | **à revoir** |
+
+### 7.3 Le rebond, et la réponse sur V4
+
+**Le fait est gênant, et B7 ne le voyait pas.** `jeu` a écrit B7 sur le glissement, qui lisse. Sur l'inflation mensuelle annualisée, le rebond vaut 1,41 point pour un pic de 1,38 ; sur la consommation, 1,34 % pour 1,32 (LB). Au cran de 0,1, le joueur verra deux mouvements **égaux**. Il faut donc lui dire « presque tout l'effet est rendu », et non « une partie ». Le verdict de B7 reste « tenu ».
+
+**V4 n'est pas nécessaire**, pour trois raisons. Seul un B7 manqué, quand il sera rejugé après Dette-2 et #322, rouvrirait la question.
+1. **Le joueur peut l'éviter.** Retirée par quarts, un tous les six tours, la même hausse ne rend que 0,41 point d'inflation mensuelle et 0,29 de glissement (LB). C'est un savoir-faire à apprendre, donc du jeu.
+2. **Une bonne part vient du retour à la règle.** Après un an de hausse, la règle a baissé sa prescription. « Suivre la règle » fait passer le taux de 3,54 à 2,49 %, **sous** son départ de 3,02 %. Ramené à 3,02 % et tenu deux ans, le taux ne laisse qu'un rebond de 0,48 point sur l'inflation mensuelle et de 0,38 sur le glissement [SJ].
+3. **V4 coûte en clarté** : un taux de long terme caché de plus, et deux coefficients sans source suffisante (§ 3.0.2). Son gain n'est qu'une estimation à la main. Le rebond de V3, lui, se raconte : l'épargne d'hier est dépensée aujourd'hui.
+
+### 7.4 L'avertissement (P696)
+
+« Retirer par étapes » ne suffit pas : un quart de la hausse **par mois** laisse encore 1,34 point de rebond d'inflation mensuelle, contre 1,41 ; tous les trois mois, 0,70 [SJ] ; tous les six mois, 0,41 (LB). Le conseil doit donner le rythme et le piège de la règle. « Taux de départ » : celui du tour qui précède l'écart.
+
+| Moment | Endroit | Texte |
+|---|---|---|
+| **Saisie** d'un écart à la prescription | sous le levier, avant validation | « Vos ménages vont épargner plus et dépenser moins. L'effet sur l'inflation culmine au bout d'un an environ. Cette épargne sera dépensée quand vous relâcherez le taux : prévoyez votre sortie. » |
+| **Tant que l'écart dure** | ligne du taux, tableau du tour | « Taux actuel 3,5 %. Taux de départ 3,0 %. La règle demande maintenant 2,5 %. » |
+| **Retrait** de plus d'un quart de la hausse, ou retour à « suivre la règle » | avant validation, à confirmer | « Attention : la règle est passée sous votre taux de départ. Tout relâcher d'un coup rendrait presque tout l'effet obtenu, en un an environ. Pour en garder l'essentiel, retirez un quart de la hausse tous les six mois. » |
+
+Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la consommation de 1,44 %, pour un gain de 1,34 (LB). Premier emploi : le rapport de la première tranche du J4 ; suivi dans #242. L'interface affiche des valeurs du moteur ; elle ne calcule pas de prévision.
+
+### 7.5 Les phrases (A10)
+
+| Lecture ou voie | Verdict | Phrase proposée |
+|---|---|---|
+| **S0** | **à clarifier** : ne dit ni « aussitôt » ni « même si les prix s'emballent » | « Les ménages et les entreprises croient votre cible d'inflation, dès que vous l'annoncez et même si les prix s'en écartent. Les salariés, eux, regardent la hausse des prix des derniers mois. » |
+| **EM-R** | **à clarifier** : « tous » est faux, l'État lit la cible ; le geste n'est pas expliqué | « Ménages, entreprises et salariés jugent sur la hausse des prix des derniers mois. Pour les convaincre d'une cible plus basse, la banque centrale commence par relever son taux, et l'impôt monte aussitôt. » |
+| **V3** | **à clarifier** : ne parle pas des prix, et « d'un coup » n'a pas de repère | « Taux plus haut : les ménages épargnent plus, dépensent moins, et les prix ralentissent. Cette dépense est reportée, pas supprimée : elle revient quand le taux redescend. » |
+
+**Deux taux réels (M42).** Après une baisse de cible, l'un perd 0,51 point et l'autre en gagne 0,49 (LB). **Le conflit existe aussi à cible fixe** : au tour 13, quand une hausse est retirée, le taux réel constaté est 0,4 point au-dessus du contrôle et le taux rapporté à la cible 0,5 point au-dessous, alors que la consommation repart au tour 14 [SJ]. L'explication est donc due dès la première tranche. Garder les deux, mais les nommer par leur usage : « **taux réel qui guide les dépenses** (taux moins cible) », en premier ; « **taux réel constaté** (taux moins inflation des douze derniers mois) », en second. S'ils divergent : « Vos ménages et vos entreprises suivent le premier. Le second réagit plus tard, avec les prix. »
+
+### 7.6 Borne de 5 points et taux négatif
+
+- **5 points : accepté comme garde-fou, pas comme plage de jeu.** À +3 points, l'inflation descend déjà à −0,9 % et la production recule de 3,6 % ; à +5, −2,8 % et 5,8 % [SJ].
+- **Désaccord avec la condition 3 du § 5.5.** Trancher #223 « avant un second levier » laisse un trou : une hausse de 5 points **répétée un an plus tard** mène à −0,41 % avec le seul levier de taux (§ 3.7). Le cas est donc possible dès la première tranche. **Demande** : au-delà de 3 points, prévenir : « Une hausse de cette taille, suivie d'un autre choc, peut conduire à un taux négatif. » À 3 points, aucun des cas du § 3.7 ne passe sous zéro. Si le taux devient négatif, l'afficher tel quel et le signaler, sans le masquer.
+
+### 7.7 Équilibre entre leviers et stratégies
+
+- **R = 0,73 : bon équilibre.** Le budget reste plus fort, le taux devient un vrai second levier. Ils se combinent : avec un point de dépense en plus, un point de taux tenu ramène le pic d'inflation de 1,35 à 0,56 point ; au statu quo, de 1,63 à 1,32 seulement [SJ]. Mais R dit la force du choc, non le gain gardé : au tour 36, les prix n'ont baissé que de 0,27 %, contre 0,18 au statu quo (LB).
+- **B13 : pas de relance gratuite sur dix ans**, y compris tenue (« perdant »). Mais « sans effet » se lit mal : un point de baisse pendant un an donne +0,80 % de production sur ces douze tours, et presque tout est rendu au tour 24 (+0,06 % en cumul) [SJ]. **Faille de fin de partie** : lancée dans les douze derniers tours, la relance laisse +0,8 % de production au dernier tour, et sa facture tombe après la fin. À porter à #89 et #155 ; ce n'est pas un motif de refus.
+- **Aller-retour de la cible, « non classé » : acceptable.** Gain au tour 24 de +0,006 et +0,039 %, sous l'affichage, et négatif au tour 60 (LB). Tenu un an, il a un coût visible. Aucune stratégie dominante parmi les essais mesurés ; le levier reste fermé jusqu'à la fin du J4 (P694).
+- **S0 seul, « levier faible déclaré » : non jouable pour la première tranche**, dont le taux est le seul levier. Le déclarer serait honnête, mais ne donnerait rien à décider. Si le mainteneur le retient, il faut changer le levier de cette tranche.
+- **EM-R : son premier geste est le plus lisible de tous**, et son saut d'impôt (trois fois celui de S0) s'annonce en une phrase. `jeu` la préférerait pour le levier de cible. Mais seule, elle ne donne aucun poids au taux ; avec V3, elle manque B7 et réduit la hausse à 2 points. Le geste quotidien passe avant un levier ouvert en dernier.
+
+### 7.8 Conditions, pour les deux questions
+
+1. Phrases du § 7.5, et taux réels nommés par leur usage, dès la première tranche.
+2. Avertissement du § 7.4 à ses trois moments ; taux de départ, taux actuel et prescription affichés ensemble ; alerte au-delà de 3 points de hausse. Le tout dès la première tranche.
+3. Avant d'ouvrir le levier de cible : annoncer que baisser la cible fait d'abord **baisser** le taux de 0,51 point et monter l'impôt de 0,18 point de PIB. EM-R peut être réexaminée à ce moment si B7 est tenu avec elle.
+4. B7 rejugé après Dette-2 et #322, avec publication de l'inflation mensuelle et de la consommation. Si la décision doit citer le retour au taux de départ [SJ], le verser d'abord dans `outils/` (P566, P700).
 
 ## 8. Décision du mainteneur
 
@@ -565,3 +730,5 @@ Non instruit.
 | 29/12/2026 | Lot A mesuré, `audit` conforme avec réserves ; trois lectures précisées avant le lot B, dont le compte des cas instables (P701) | `coder`, `audit` ; `monnaie` ; mainteneur |
 | 29/12/2026 | Lot B mesuré (`uv run python outils/poids_du_taux.py`), `audit` conforme avec réserves ; sondes [S28] de la forme 2 remesurées, aucun verdict changé (P262). § 3.1 à § 7 à écrire | `coder`, `audit` ; session principale |
 | 30/12/2026 | Mesures relancées, verdicts inchangés ; trois lectures de verdict fixées par mention (A7, A2/B2, B5) ; § 3.1 à § 5 rédigés | `monnaie` ; `macro` ; session principale |
+| 30/12/2026 | Avis rendus : d'accord avec la recommandation, sous conditions ; désaccords sur la borne de saisie et le texte de C14 (§ 6, § 7) | `monnaie` ; `jeu` |
+| 30/12/2026 | Réponse aux avis : corrections du § 3 au § 5, borne de saisie conseillée de 4 points, conditions ajoutées (§ 5.5, § 5.7) ; recommandation inchangée | `macro` |
