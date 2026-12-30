@@ -501,7 +501,7 @@ def _defaut_substitue(outil, monkeypatch, refus_a=None, choix=True):
         if refus_a is not None and lam == refus_a[0]:
             raise refus_a[1]
         return types.SimpleNamespace(
-            pi=pi, parametres={"lambda_e": lam}, sr_u=2.58, sr_y=2.86, ball=ball(2.87), ball_d=ball(2.9),
+            pi=pi, parametres={"lambda_e": lam}, sr_u=2.58, sr_y=2.87, ball=ball(2.86), ball_d=ball(2.9),
             lineaire={outil.REGIME_DU_CRITERE: types.SimpleNamespace(infini=2.58)})
     monkeypatch.setattr(outil, "tete_git", lambda: "essai")
     monkeypatch.setattr(outil, "valeur_de_la_table", lambda nom: {"lambda_e": 2.5}[nom])

@@ -3,7 +3,7 @@
 
 - groupe (a) : chiffres des formes fermées (ti selon η_r, invariance de I^vol/y, K^vol/(n_a y) et tu
   en η_r) reproduits ; variations de 2 à 1 % et profil de K^vol/(n_a y) des formes fermées à
-  l'arrondi des chiffres publiés à l'arrivée (l'arrivée égale la forme fermée à 8e−7 près) ;
+  l'arrondi des chiffres publiés à l'arrivée (l'arrivée égale la forme fermée à 2,6e−6 près) ;
   lecture d'une marche courte (π*_0 porté à la cible, ti relevé à l'état t + 1) ;
 - groupe (b) : chaque chiffre reproduit (lectures de S1, quelques secondes) ;
 - fonctions de lecture : comparaison à l'arrondi publié (décimales, notation scientifique, texte,
@@ -28,67 +28,12 @@ from nations.assemblage import socle as assemblage
 RACINE = Path(__file__).resolve().parents[2]
 
 
-# Chiffres de #241 et de #252 publiés avant l'épargne sensible au taux (#340, M54), à republier : libellé → mesure à
-# l'arrondi publié. L'écart au texte est exigé, et la mesure doit être celle-ci ; vide après la republication.
-EN_ATTENTE_A = {
-    "(a) ti de 2 à 1 %, forme fermée, η_r = 0": "−0,973 %",
-    "(a) ti de 2 à 1 %, forme fermée, η_r = 2": "−0,731 %",
-}
-EN_ATTENTE_B = {
-    "(b) écart de module de la paire sous λ*, min sur les huit cas et les deux régimes": "0,0e−5",
-    "(b) cas de ce minimum": "a_I ×2 à 2 %",
-    "(b) écart de module de la paire sous λ*, max sur les huit cas et les deux régimes": "1,2e−3",
-    "(b) écart de module, eta_r ×2 à 2 %, régime de hausse": "1,2e−3",
-    "(b) écart de module, eta_r ×2 à 2 %, régime de baisse": "1,2e−3",
-    "(b) écart de module, lambda_ti ×2 à 2 %, régime de hausse": "2,3e−4",
-    "(b) écart de module, lambda_ti ×2 à 2 %, régime de baisse": "2,3e−4",
-    "(b) écart de module, lambda_ti ×2 à 10 %, régime de hausse": "1,3e−4",
-    "(b) écart de module, lambda_ti ×2 à 10 %, régime de baisse": "1,3e−4",
-    "(b) λ* réelle positive, dix cas × deux régimes": "10 lectures sur 20",
-    "(b) ti et r̂* parmi les quatre premiers participants de la paire sous λ*, dix cas × deux régimes":
-        "10 lectures sur 20",
-    "(b) contrôle de la racine suivante : aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes":
-        "18 lectures sur 20 ; exceptions : eta_r ×2 à 2 %, deux régimes",
-    "(b) cinq premiers participants de Λ, 2 %, hausse": "ti, K^vol, B_Bk, r̂*, W",
-    "(b) facteur de participation de ti, 2 %, hausse": "0,83",
-    "(b) facteur de participation de r̂*, 2 %, hausse": "0,27",
-    "(b) facteur de participation de W, 2 %, hausse": "0,26",
-    "(b) facteur de participation de K, 2 %, hausse": "0,19",
-    "(b) facteur de participation de K^vol, 2 %, hausse": "0,33",
-    "(b) composante du vecteur propre à droite sur i_D, 2 %, hausse": "0,48",
-    "(b) cinq premiers participants de Λ, 2 %, baisse": "ti, K^vol, B_Bk, r̂*, W",
-    "(b) facteur de participation de ti, 2 %, baisse": "0,83",
-    "(b) facteur de participation de r̂*, 2 %, baisse": "0,27",
-    "(b) facteur de participation de W, 2 %, baisse": "0,26",
-    "(b) facteur de participation de K, 2 %, baisse": "0,19",
-    "(b) facteur de participation de K^vol, 2 %, baisse": "0,33",
-    "(b) composante du vecteur propre à droite sur i_D, 2 %, baisse": "0,48",
-    "(b) deux premiers participants de Λ, 10 %, hausse": "ti, B_Bk",
-    "(b) deux premiers participants de Λ, 10 %, baisse": "ti, B_Bk",
-    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse": "0,43",
-    "(b) élasticité de σ_Λ à a_I, 2 %, hausse": "0,34",
-    "(b) élasticité de σ_Λ à lambda_ti, 2 %, hausse": "0,51",
-    "(b) élasticité de ω_Λ à lambda_ti, 2 %, hausse": "1,03",
-    "(b) élasticité de ω_Λ à zeta, 2 %, hausse": "0,78",
-    "(b) élasticité de ω_Λ à a_I, 2 %, hausse": "0,17",
-    "(b) élasticité de ω_Λ à eta_r, 2 %, hausse": "−0,39",
-    "(b) élasticité de ω_Λ,n à eta_r, 2 %, hausse": "−0,02",
-    "(b) élasticité de ξ_Λ à eta_r, 2 %, hausse": "0,44",
-    "(b) élasticité de ω_Λ,n à zeta, 2 %, hausse": "0,43",
-    "(b) élasticité de σ_Λ à lambda_e, 2 %, hausse": "0,001",
-    "(b) élasticité de ω_Λ à lambda_e, 2 %, hausse": "−0,007",
-    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse, λ_e = 2,7": "0,43",
-    "(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux décimales, sauf": "aucune",
-}
-EN_ATTENTE_2_A_1 = {"r̂*": "+0,10283", "tu": "+0,983",
-                    "K^vol/(n_a y)": "−0,973", "I^vol/y": "−0,973", "ti": "−0,731"}
-EN_ATTENTE_PROFIL_K = {0.0: "−2,32", 0.01: "−0,97", 0.03: "+0,67",
-                       0.04: "+1,07", 0.06: "+1,20", 0.1: "−0,94"}
-
-
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
-def test_aucune_mesure_en_attente():
-    assert not (EN_ATTENTE_A or EN_ATTENTE_B or EN_ATTENTE_2_A_1 or EN_ATTENTE_PROFIL_K)
+# Chiffres de #241 et de #252 en attente de republication : libellé → mesure à l'arrondi publié. L'écart au texte est
+# exigé, et la mesure doit être celle-ci. Vides depuis la republication de #340.
+EN_ATTENTE_A: dict[str, str] = {}
+EN_ATTENTE_B: dict[str, str] = {}
+EN_ATTENTE_2_A_1: dict[str, str] = {}
+EN_ATTENTE_PROFIL_K: dict[float, str] = {}
 
 
 def _non_reproduits(chiffres):
@@ -264,7 +209,7 @@ def test_paire_sous_la_racine_et_classement(mp):
 
 
 def test_arrivees_synthetiques(mp):
-    """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (8e−7
+    """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (2,6e−6
     publié) et la ligne le dit ; un arrêt donne une ligne « non reproduit » (mutations : écart
     maximal pris en minimum, arrêt ignoré). L'arrivée arrêtée porte des NaN, comme celle que rend
     `arrivee_de_la_marche`, et la ligne du cas de l'écart maximal la nomme (#270, m2 ; mutation :

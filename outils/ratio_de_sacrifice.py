@@ -223,7 +223,7 @@ MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 # contrôle R en échec. `tests/invariants/test_ratio_de_sacrifice.py` la remesure à λ_e = 2,3, 2,4 et 2,5, autour
 # de la borne : une courbe périmée y échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
 # `outils/fermeture_complements.py` (`COURBE_DU_STATU_QUO`).
-TETE_DE_LA_COURBE = "commit code: de #340"  # commit dont l'outil a mesuré la courbe
+TETE_DE_LA_COURBE = "24ac60e"  # commit dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
     (0.20, 15.630335), (0.30, 11.263996), (0.40, 8.891804), (0.50, 7.471173), (0.60, 6.528878),
     (0.70, 6.143079), (0.80, 5.671292), (0.90, 5.293913), (1.00, 4.989510), (1.10, 4.742662),
@@ -250,15 +250,15 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str, float | None], ...] = 
     (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P", None),
     (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
      lambda m: m.sr_u, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,86",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,87",
      lambda m: m.sr_y, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,87",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,86",
      lambda m: m.ball.valeur, "T", None),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", "2,9339",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.3),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,4", "2,8824",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,4", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.4),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,5", "2,8346",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,5", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.5),
 )
 

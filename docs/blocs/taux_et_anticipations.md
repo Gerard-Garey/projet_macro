@@ -249,6 +249,7 @@ Notation : ϱ_D = (1 + i_D)/(1 + π^lu) − 1, avec la lecture des ménages ; x 
 | **V4**, *en réserve* | V3, avec εx remplacé par ε_c(ϱ_D − ϱ^ℓ) + ε_ℓ(ϱ^ℓ − ϱ̄_D) ; ϱ^ℓ_{t+1} = ϱ^ℓ_t + (λ_ϱ/n_a)(ϱ_D,t − ϱ^ℓ_t) ; ϱ^ℓ_0 = ϱ̄_D | comme V3, plus un état |
 
 - **V3 [M].** À l'arrivée, V\* = e^{−εx} Ṽ, donc Ṽ = ν_H e^{εx} n_a(YD^e − π^{lu,pas} Ṽ) : l'arrivée de la forme 2, **sans λ_H**. Même effet au premier ordre, −(λ_H/n_a) ε x Ṽ. La condition ν_t λ_H < 1 disparaît. Reste le coefficient de richesse positif : au centre, x < 102 points à π\* = 2 % et 68 à 10 % ; à λ_H × 0,5, 69 et 30. Le rythme d'ajustement effectif devient λ_H e^{−εx} : à déclarer.
+- *[Annotation du 30/12/2026 (#340, M54) : V3 n'est plus une variante composée. Le bloc ménages de `src/` la porte (η_D = 2,5, le ε de cette fiche), et `outils/poids_du_taux.py` lit ce bloc sous « S0 × V3 ». La forme composée d'origine est gardée en témoin dans `outils/epargne_et_borne_du_taux.py`, qui compare les deux. « S0 » y désigne désormais l'ancien modèle, à η_D = 0.]*
 - **V3 : le rebond est dans la forme.** Quand le taux monte, les ménages épargnent plus tôt ; quand il redescend, ils redépensent cette épargne. V4 l'atténuerait, en équilibre partiel (+0,13 % du revenu contre +0,37 %, `monnaie`) [M].
 - **V5** : `ti` absorbe l'effet de η_r, donc aucun effet durable. À dire en B10.
 
@@ -300,7 +301,7 @@ Notation : ϱ_D = (1 + i_D)/(1 + π^lu) − 1, avec la lecture des ménages ; x 
 
 - **Réutilisés tels quels** : `outils/fermeture_trajectoires.py` (assemblage, contrôles, linéarisation, critères 15 et 8, coût) ; `outils/fermeture_complements.py` et `outils/ratio_de_sacrifice.py` (désinflation, règle de M37).
 - La règle de M37 n'est rejouée que si 2,92 est dépassé.
-- Les variantes se composent en mémoire. `src/` et les sorties des outils existants ne changent pas. V4 n'est codée que si sa réserve est déclenchée.
+- Les variantes se composent en mémoire. `src/` et les sorties des outils existants ne changent pas. V4 n'est codée que si sa réserve est déclenchée. *[Annotation du 30/12/2026 (#340, M54) : vrai lors de l'instruction. Depuis, V3 est dans `src/` ; sa forme composée n'est gardée qu'en témoin, dans `outils/epargne_et_borne_du_taux.py` (§ 3.0.2).]*
 
 #### 3.0.5 Sources
 
@@ -331,7 +332,7 @@ EM-R est donc la lecture la plus proche des deux premières tentatives. Leurs co
 
 ### 3.3 Question A : les lectures, une par une
 
-Équations : § 3.0.1. Pour S0, EM et EM-R : même état initial et même arrivée que S0 (A1, LA), aucun état nouveau, comptes tenus sans ligne nouvelle, 0,57 à 0,75 ms par pays-pas pour un budget de 4,33 (LA).
+Équations : § 3.0.1. Pour S0, EM et EM-R : même état initial et même arrivée que S0 (A1, LA), aucun état nouveau, comptes tenus sans ligne nouvelle, 0,57 à 0,75 ms par pays-pas pour un budget de 4,33 (LA). *[Annotation du 30/12/2026 (#340) : coûts remesurés en temps processeur, machine chargée : S0 0,75, EM 0,68, EM-R 0,70 ms par pays-pas ; 0,63 à 0,72 au repos. Critère A9 toujours tenu.]*
 
 | | Ce qui est mesuré (LA) | Défaut | Ce que le joueur verrait |
 |---|---|---|---|
@@ -368,7 +369,7 @@ Avec E4 sur l'ancienne cible, l'impôt baisse de 0,18 point au lieu de monter de
 
 ### 3.5 Question B : les voies
 
-Équations : § 3.0.2. V3 et V5 tiennent B1, B3 (a) et B11 sous les deux lectures ; de 0,60 à 0,90 ms par pays-pas (LB).
+Équations : § 3.0.2. V3 et V5 tiennent B1, B3 (a) et B11 sous les deux lectures ; de 0,60 à 0,90 ms par pays-pas (LB). *[Annotation du 30/12/2026 (#340) : coûts remesurés en temps processeur, machine chargée : S0 0,67, S0 × V5 0,70, S0 × V3 0,66, EM-R × V5 0,73, EM-R × V3 0,68 ms par pays-pas ; 0,63 à 0,72 au repos. Critère B11 toujours tenu.]*
 
 | | S0 × V3 | S0 × V5 | EM-R × V3 | EM-R × V5 |
 |---|---|---|---|---|
@@ -416,13 +417,15 @@ Les deux programmes jugent vingt-sept prédictions : vingt-deux confirmées, qua
 | seule (LB) | 1,21 % | 0,62 % | 0,03 % |
 | répétée un an plus tard | 0,93 % | 0,26 % | **−0,41 %** |
 | avec un demi-point de PIB de dépense en moins | 0,80 % | 0,21 % | **−0,38 %** |
-| avec un point de PIB de dépense en moins | 0,39 % | **−0,20 %** | **−0,79 %** |
+| avec un point de PIB de dépense en moins | 0,39 % | **−0,20 %** | ~~−0,79 %~~ **−0,78 %** |
 
 - **Un taux négatif n'arrête pas le moteur** : B3 (a) est tenu même à −3,29 % (LB, EM-R × V3). Le risque porte sur le sens économique et l'affichage : c'est l'objet de #223.
 - **Avec Dette-2, la même règle rend 4 points** : à +5, le taux descend à 0,017 % pour 12 tours et à −0,016 % pour 60 [SD].
 - **À ε = 5, elle rend 3 points** [SD].
 - **Retirée par quarts, une hausse de 5 points** laisse le taux au-dessus de 2,4 % [SD] : le danger vient du retrait brutal.
 - **Hausses en série pendant 120 tours**, pire de douze calendriers : 0,90 % à +3, 0,21 % à +4, **−0,46 %** à +5 [SD]. La borne de 5 peut donc céder avec le seul levier de taux ; celle de 4 tient. D'où l'avis final du § 5.5, condition 3 : la règle rend 5, j'ouvrirais à 4.
+
+*Annotation du 30/12/2026 (#340, P566).* Les trois lignes du tableau alors issues de sondes [SD], et les hausses en série, sont maintenant publiées par `uv run python outils/epargne_et_borne_du_taux.py`, tableau « Plus bas taux directeur sur 120 tours ». Toutes sont retrouvées, sauf une au dernier chiffre : −0,78 % au lieu de −0,79 % (−0,7845 mesuré). **À noter pour la borne de P702** : une hausse de 4 points jointe à un point de PIB de dépense en moins mène à −0,20 %. La borne de 4 points ne garantit donc un taux positif que si le taux est le seul levier (#223). Restent des sondes [SD] : le cas de Dette-2 et le retrait par quarts.
 
 ### 3.8 Sensibilité à ε, hors verdict
 
@@ -438,6 +441,8 @@ Le verdict se rend à ε = 2,5 (§ 2). Sous S0 × V3, **les deux bouts de la gri
 - **Conséquence.** La conformité de S0 × V3 n'est pas robuste à toute la grille. La stabilité, elle, l'est (B2, LB).
 - **Interdit** : prendre cette plage pour choisir ε. La valeur reste 2,5, arrêtée avant l'essai. Une source nouvelle qui la déplacerait hors de la plage rouvrirait la décision.
 - EM-R × V3 n'est pas plus robuste : B5 manqué à 1,25 ; A3 (a), A6 et B7 manqués à 5 [SD].
+
+*Annotation du 30/12/2026 (#340, P566).* Les lignes ε = 1,25 et ε = 5 du tableau sont maintenant publiées par `uv run python outils/epargne_et_borne_du_taux.py`, tableau « Sensibilité à η_D », et retrouvées ; la borne de saisie de 3 points à ε = 5 aussi (§ 3.7). Restent des sondes [SD] : la plage de 2,05 à 4,25 et la ligne sur EM-R × V3.
 
 ### 3.9 #247 : l'arrêt est repoussé, non supprimé
 
@@ -842,3 +847,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 30/12/2026 | **Décision M54** : S0 × V3, « Cible + épargne », ε = 2,5, révisant M27 (d), complétant M34 et C14 ; hausse saisissable de 4 points, alerte dès 3 (P702) ; code sur la branche suivante (P703). § 8 et § 9 rédigés | mainteneur ; `architect` |
 | 30/12/2026 | Section proposée de la spécification (`be0a8db`), levier de cible aligné sur P694 (`97a1bcf`) ; revue finale : `audit` conforme avec réserves, aucun constat bloquant ni majeur ; `macro` et `monnaie` valident, corrections reprises. Deux reports : tests de l'étape d (#340), étiquette « non probant » de l'outil (règle du creux) | `docwriter` ; `audit`, `macro`, `monnaie` ; session principale |
 | 30/12/2026 | Visa du tableau avant / après de #340 ; marge de stabilité et limite de a_π apprises après M54, M54 maintenue ; textes corrigés de E-7a, C43, clause de #80 et C51 (P709 à P712). Annotations aux § 6.2 et § 8 | mainteneur ; `macro`, `monnaie` ; `architect` |
+| 30/12/2026 | Annotations après le code de #340 : V3 portée par le bloc réel (§ 3.0.2, § 3.0.4), coûts en temps processeur (§ 3.3, § 3.5), lignes des § 3.7 et § 3.8 versées dans `outils/`, une valeur corrigée (−0,78 %) | `coder` ; `architect` |

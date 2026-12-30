@@ -7,20 +7,21 @@ rang 6, à λ_e = 0,2). Republié à λ_e = 0,30 (#163, visa du mainteneur du 02
 toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936. À λ_e = 2,5, table en
 vigueur (M38) : « < 1 » à toutes les branches ; pire branche des trois π̄, « λ_ti ×0,5 » à
 π̄ = 10 %, ρ_c = 0,99829056 (« η_r ×0,5 » à π̄ = 0 : 0,99820015), publiée par
-`test_verdict_s1_sur_la_grille`.
+`test_verdict_s1_sur_la_grille`. Sous l'épargne sensible au taux (#340, M54) : « < 1 » à toutes les
+branches ; pire branche « λ_ti ×0,5 » aux trois π̄, ρ_c = 0,99807284, 0,99830631 et 0,99864693 à 0, 2 et 10 %.
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
   stabilité du système commuté entre les deux, qui relève de F2 et de S2 ;
 - (b) la convergence est lente : demi-vies de λ* de 177,8 à 589,5 tours (environ 15 à 49 ans à
-  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5 (mesurées par le test) ; aucun cycle
-  n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
-  980 à 4036 à λ_e = 2,5) ;
+  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5, de 215 à 512 depuis #340 (mesurées par le
+  test) ; aucun cycle n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
+  980 à 4036 à λ_e = 2,5, au moins 1 163 depuis #340) ;
 - (c) la nature de la racine dominante n'est pas robuste près d'une égalité des deux régimes ou
-  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 et
-  2 %, vitesses ×2 à 10 %, η_r ×2, ζ ×0,5 à 0 et 2 %), λ* est publiée « nature non robuste,
+  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 %,
+  η_r ×2 à 2 %, λ_ti ×2, vitesses ×2 à 2 et 10 %, depuis #340), λ* est publiée « nature non robuste,
   période non publiée » au lieu de sa nature et de sa période, avec l'écart des rayons des deux
-  régimes. La liste est exactement celle des cas observés au rang 6 où λ* est réelle positive
+  régimes. La liste est exactement celle des cas observés où λ* est réelle positive
   (le seul critère qui la sépare du reste de la grille, audit n2), sans seuil nouveau ; elle est
   contrôlée dans les deux sens : une racine réelle hors de la liste, ou un cas de la liste
   redevenu complexe, fait échouer le test (audit n1).
@@ -112,11 +113,11 @@ RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "eta_D", "a_I", "a_pi", "lam
 # les deux sens dans `test_nature_de_la_racine_dominante`. Constante de test observée (P423) : à
 # λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
 # 10 %) le devient (régime de baisse), d'où neuf cas. À λ_e = 2,7 (#163 sous Ball, 1994, PR #240),
-# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas.
+# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas. Sous l'épargne sensible au
+# taux (#340, M54), cinq des dix redeviennent complexes et deux s'ajoutent, d'où sept cas.
 NATURE_NON_ROBUSTE = frozenset({
-    ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
-    ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
-    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})
+    ("a_I ×2", 0.0), ("eta_r ×2", 0.02), ("lambda_ti ×2", 0.0), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10),
+    ("vitesses ×2", 0.02), ("vitesses ×2", 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -362,24 +363,14 @@ def test_verdict_s1_sur_la_grille(grille, linearisation, pi, publier):
     assert all(v == "< 1" for _, _, v in verdicts), [v for v in verdicts if v[2] != "< 1"]
 
 
-# Liste mesurée sous l'épargne sensible au taux (#340, M54), à republier à la place de `NATURE_NON_ROBUSTE`.
-NATURE_MESUREE_340 = frozenset({
-    ("a_I ×2", 0.0), ("eta_r ×2", 0.02), ("lambda_ti ×2", 0.0), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10),
-    ("vitesses ×2", 0.02), ("vitesses ×2", 0.10)})
-
-
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "#340 : liste publiée avant l'épargne sensible au taux (M54), à republier ; mesuré : 7 cas sur 93, `NATURE_MESUREE_340`"))
 def test_nature_de_la_racine_dominante(grille, linearisation):
     """Réserve (c) du visa : λ* (régime pire) est complexe hors de `NATURE_NON_ROBUSTE`, réelle sur la
-    liste, aux trois π̄ ; contrôle dans les deux sens. Une liste autre que les deux nommées échoue hors de la marque."""
+    liste, aux trois π̄ ; contrôle dans les deux sens."""
     reelles = set()
     for b in grille[0]:
         lus = b.lecture.lectures
         if lus[max(linearisation.REGIMES, key=lambda r: lus[r].rayon)].nature != "complexe":
             reelles.add((b.nom, b.pi))
-    if reelles not in (NATURE_NON_ROBUSTE, NATURE_MESUREE_340):
-        pytest.fail(f"racines réelles observées, ni celles publiées ni celles mesurées à #340 : {sorted(reelles)}")
     assert reelles == NATURE_NON_ROBUSTE, (sorted(reelles - NATURE_NON_ROBUSTE), sorted(NATURE_NON_ROBUSTE - reelles))
 
 

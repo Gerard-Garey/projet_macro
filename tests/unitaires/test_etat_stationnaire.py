@@ -83,53 +83,10 @@ ECARTS_PUBLIES = set(ANCIENNES_PUBLIEES)
 # richesse d'arrivée vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)}, et la lecture (α) en dépend. Les propriétés de la lecture (α) écrites
 # avant elle sont tenues à η_D = 0 (`base_sans_substitution`) ; celles qui les remplacent, à η_D de la table.
 #
-# Valeurs publiées en attente de republication (#340) : (section, grandeur) → valeur du script à la dernière décimale
+# Valeurs publiées en attente de republication, vide depuis celle de #340 : (section, grandeur) → valeur du script à la dernière décimale
 # publiée. L'écart est exigé, et la mesure doit être celle-ci : toute autre valeur du script, comme un retour à la
 # valeur publiée, est un défaut.
-A_REPUBLIER_340 = {
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 0 %, %"): "1,254",
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 1 %, %"): "1,103",
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 3 %, %"): "0,936",
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 4 %, %"): "0,904",
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 6 %, %"): "0,925",
-    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 10 %, %"): "1,260",
-    ("sec:banque_centrale-conditions", "r̄_α(0) − r̄_α(10 %), point"): "-0,007",
-    ("sec:banque_centrale-conditions", "écart maximal de r̄_α sur le profil, point"): "0,356",
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 %, point"): "-0,06",
-    ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point"): "0,415",
-    ("fiche 9 § 3.C", "(α) : C/PIB à 10 % moins à 2 %, point"): "-0,211",
-    ("fiche 9 § 6.3", "(α) : max − min de C/PIB, point"): "0,626",
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point"): "0,182",
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point"): "0,342",
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point"): "-0,085",
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point"): "0,075",
-    ("sec:banque_centrale-stationnaire",
-     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point"): "+0,179",
-    ("sec:banque_centrale-stationnaire",
-     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point"): "+0,330",
-    ("sec:banque_centrale-stationnaire",
-     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point"): "-0,123",
-    ("sec:banque_centrale-stationnaire",
-     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point"): "0,009",
-    ("sec:banque_centrale-conditions", "Δr̄_α, verdict (ζ = 8), point"): "0,260",
-    ("sec:banque_centrale-conditions", "(α) : écart de C/Y_o, point"): "0,821",
-    ("sec:banque_centrale-conditions", "(α) : écart de ti, point"): "0,243",
-    ("sec:banque_centrale-conditions", "(α) : écart de tu, point"): "1,897",
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point"): "0,940",
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point"): "0,260",
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point"): "0,1598",
-    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point"): "0,1582",
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point"): "-0,26",
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point"): "-0,06",
-    ("sec:banque_centrale-conditions", "canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point"): "0,163",
-    ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %"): "0,8623",
-    ("fiche 8 § 9.6", "r̄_α(3 %) à ζ = 8, %"): "0,9357",
-}
-
-
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
-def test_aucune_valeur_a_republier():
-    assert not A_REPUBLIER_340
+A_REPUBLIER_340: dict[tuple[str, str], str] = {}
 
 
 @pytest.fixture(scope="module")
@@ -2054,8 +2011,46 @@ ANCIENNES_M34_62 = {
 }
 ANCIENNES_M34 = ANCIENNES_M34_55 | ANCIENNES_M34_92 | ANCIENNES_M34_130 | ANCIENNES_M34_62
 # Valeurs publiées avant l'épargne des ménages sensible au taux (#340, M54), remplacées par sa republication : à η_D = 0,
-# comme sous `ENTREES_D_ORIGINE`. Vide avant elle.
-ANCIENNES_340: dict[tuple[str, str], str] = {}
+# comme sous `ENTREES_D_ORIGINE`.
+ANCIENNES_340: dict[tuple[str, str], str] = {
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 0 %, %"): "1,270",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 1 %, %"): "1,109",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 3 %, %"): "0,932",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 4 %, %"): "0,899",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 6 %, %"): "0,922",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 10 %, %"): "1,278",
+    ("sec:banque_centrale-conditions", "r̄_α(0) − r̄_α(10 %), point"): "-0,008",
+    ("sec:banque_centrale-conditions", "écart maximal de r̄_α sur le profil, point"): "0,379",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 %, point"): "-0,07",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point"): "0,433",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 10 % moins à 2 %, point"): "-0,191",
+    ("fiche 9 § 6.3", "(α) : max − min de C/PIB, point"): "0,624",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point"): "0,160",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point"): "0,320",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point"): "-0,107",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point"): "0,053",
+    ("sec:banque_centrale-stationnaire",
+     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point"): "+0,157",
+    ("sec:banque_centrale-stationnaire",
+     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point"): "+0,308",
+    ("sec:banque_centrale-stationnaire",
+     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point"): "-0,131",
+    ("sec:banque_centrale-stationnaire",
+     "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point"): "0,001",
+    ("sec:banque_centrale-conditions", "Δr̄_α, verdict (ζ = 8), point"): "0,278",
+    ("sec:banque_centrale-conditions", "(α) : écart de C/Y_o, point"): "0,854",
+    ("sec:banque_centrale-conditions", "(α) : écart de ti, point"): "0,257",
+    ("sec:banque_centrale-conditions", "(α) : écart de tu, point"): "2,003",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point"): "1,197",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point"): "0,278",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point"): "0,1614",
+    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point"): "0,1598",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point"): "-0,33",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point"): "-0,07",
+    ("sec:banque_centrale-conditions", "canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point"): "0,182",
+    ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %"): "0,8451",
+    ("fiche 8 § 9.6", "r̄_α(3 %) à ζ = 8, %"): "0,9320",
+}
 
 
 def test_valeurs_publiees_toutes_egales(stationnaire, resultat):
@@ -2605,15 +2600,13 @@ def test_minimum_de_delta_r_alpha_en_zeta(stationnaire, base):
     """« Δr̄_α […] atteint sur la grille de ζ mesurée, de 2 à 200, un minimum de 0,160 point (0,1598) vers
     ζ ≈ 63 (0,1614 à ζ = 68, où était le minimum, 0,1428 barré, à la calibration indicative) » : le minimum, point
     anguleux où r̄_α(0) rejoint r̄_α(2 %) (P273), est localisé par `minimum_delta_r_alpha_en_zeta` (bissection sur
-    [2 ; 200]) ; sa valeur est égale à 0,1598 à la table T1 et, en contre-épreuve sous `ENTREES_D_ORIGINE`, à
+    [2 ; 200]) ; sa valeur est égale à 0,1582 à la table T1 et, en contre-épreuve sous `ENTREES_D_ORIGINE`, à
     0,1428 (valeur barrée). Test de position, sans littéral de ζ (#173) : l'argmin sur les ζ entiers mesurés est
     ⌊ζ*⌋ ou ⌈ζ*⌉ ; Δr̄_α(ζ*) est strictement sous Δr̄_α en chaque ζ entier de ⌊ζ*⌋ − `DEMI_LARGEUR_ZETA_ENTIERE` à
     ⌈ζ*⌉ + `DEMI_LARGEUR_ZETA_ENTIERE`, aux multiples de `PAS_GRILLE_ZETA` de 5 à 200, à 2, 200 et 1 000 ; sur ces
     points et ζ*, Δr̄_α décroît strictement jusqu'à ζ*, puis croît strictement (unimodalité, #172, point 4).
-    À la table T1, sous l'épargne sensible au taux (#340), le minimum est celui d'`A_REPUBLIER_340` ; 0,1598 valait
-    à η_D = 0."""
-    en_attente = A_REPUBLIER_340["sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point"]
-    for calc, publie in ((stationnaire.Calculs(base), en_attente),
+    0,1598, publié avant l'épargne sensible au taux (#340), valait à η_D = 0."""
+    for calc, publie in ((stationnaire.Calculs(base), "0,1582"),
                          (stationnaire.Calculs(replace(base, **stationnaire.ENTREES_D_ORIGINE)), "0,1428")):
         zeta_min, delta_min = stationnaire.minimum_delta_r_alpha_en_zeta(calc)
         assert 2.0 < zeta_min < 200.0
@@ -3379,11 +3372,9 @@ def test_priorite_entre_motifs_d_invariance(stationnaire, section_superneutralit
     assert ligne.endswith(" : V_H/(n_a YD^HS) sans objet ; G/PIB sans objet : " + motif), ligne
 
 
-def test_ligne_refusee_constat_publie_code_0(stationnaire, base_sans_substitution, monkeypatch, capsys):
+def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):
     """C3 de l'audit de #173 : une ligne « refusée » est un constat publié, comme « état non publié », et non un refus
-    de domaine des paramètres : `main` sort en code 0, la table imprimée en entier, bilan accordé au singulier. À
-    η_D = 0, table des valeurs publiées d'avant #340 : aucune autre ligne n'est en écart."""
-    monkeypatch.setattr(stationnaire, "Parametres", lambda: base_sans_substitution)
+    de domaine des paramètres : `main` sort en code 0, la table imprimée en entier, bilan accordé au singulier."""
     def refus(calc, *args):
         raise stationnaire.MinimumNonEncadre("refus simulé")
     monkeypatch.setattr(stationnaire, "minimum_delta_r_alpha_en_zeta", refus)

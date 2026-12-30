@@ -13,7 +13,8 @@ porterait sans la barrer est refusée de même.
 
 **Ce qui est jugé**, par outil (`OUTILS`) :
 - le code de sortie, égal au code publié : 0, sauf `mesures_de_linearisation.py` (1, la ligne 4 du
-  critère I1 est non tenue, #272) ;
+  critère I1 est non tenue, #272) et `trajectoires_apres_choc.py` (2, θ_G × 0,95 à ζ = 4 à rapporter au
+  mainteneur, décision D-88-2, depuis #340) ;
 - l'empreinte **normalisée**, quand la spécification en publie une (`mesures_longues.py`,
   `trajectoires_apres_choc.py`, `mesures_de_linearisation.py`).
 
@@ -90,7 +91,7 @@ class Outil:
 
 OUTILS = {
     "mesures_longues": Outil(("--strict",), 0, NORMALISEE),
-    "trajectoires_apres_choc": Outil(("--strict",), 0, NORMALISEE),
+    "trajectoires_apres_choc": Outil(("--strict",), 2, NORMALISEE),
     "mesures_de_linearisation": Outil(("--strict",), 1, NORMALISEE),
     "forme_arithmetique_131": Outil(("--strict",), 0, BRUTE),
     "mesures_publiees_241_252": Outil((), 0, None),

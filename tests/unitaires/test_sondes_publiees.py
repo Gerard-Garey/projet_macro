@@ -243,9 +243,9 @@ def test_forme_anterieure_arretee_forme_du_moteur_sans_cliquet(sp):
     assert sp._sans_cliquet(sp.mesurer_forme(sp.PUBLICATION, sp.MOTEUR, sp.T1, 0.0))
 
 
-# Arrêts de caisse publiés sur le banc en vigueur et disparus sous l'épargne sensible au taux (#340, M54), à republier
-# (`ARRETS_DE_CAISSE_PUBLIES`) : (scénario, π*) → pas plafonnés par E1 sur 120 pas, sans arrêt.
-EN_ATTENTE_340 = {("T2", 0.02): "12 à 47"}
+# Arrêts de caisse publiés sur le banc en vigueur (`ARRETS_DE_CAISSE_PUBLIES`) et qui n'y sont plus mesurés, à republier :
+# (scénario, π*) → pas plafonnés par E1 sur 120 pas, sans arrêt. Vide depuis la republication de #340 (T2 à 2 %).
+EN_ATTENTE_340: dict[tuple[str, float], str] = {}
 
 
 def test_arrets_de_caisse_en_attente_de_republication(sp):
@@ -258,11 +258,6 @@ def test_arrets_de_caisse_en_attente_de_republication(sp):
     assert sans_arret == EN_ATTENTE_340
     assert all(sp._arret_de_caisse(m["arret"]) for cas, m in mesures.items() if cas not in EN_ATTENTE_340)
     assert sp._libelle_des_arrets(sp.ARRETS_DE_CAISSE_PUBLIES[sp.PUBLICATION]) == "T2 à 2 %, T1 à 0 et 2 %"
-
-
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
-def test_aucun_arret_en_attente():
-    assert not EN_ATTENTE_340
 
 
 def test_refus_total_sans_borne_surveillee(sp):

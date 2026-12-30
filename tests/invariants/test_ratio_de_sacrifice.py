@@ -114,8 +114,8 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 # Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
 # commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
 # dans `VALEURS_PUBLIEES` → mesure (None : aucune valeur, l'inflation tendancielle n'a plus de pic strict avant
-# son creux ; épargne des ménages sensible au taux, #340, M54).
-_REPUBLIEES: dict[int, str | None] = {2: "2,8677", 3: "2,8575", 4: None, 5: None, 6: None}
+# son creux). Vide depuis la republication de #340.
+_REPUBLIEES: dict[int, str | None] = {}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):

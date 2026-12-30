@@ -210,11 +210,6 @@ def test_lien_au_motif_perime():
     assert lire(absent, "x : aucun") == [] and "0 lignes" in lire(absent, "x : 3")[0]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
-def test_aucun_lien_en_attente():
-    assert not (registre.A_REPUBLIER or registre.MOTIFS_PERIMES)
-
-
 def test_marques_du_registre():
     """Chaque marque désigne un lien du registre, une seule fois et dans un seul dictionnaire ; elle a autant de valeurs que
     son lien, dont une au moins diffère du littéral ; un motif périmé a autant de valeurs que de groupes, et sa raison."""

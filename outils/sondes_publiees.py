@@ -934,7 +934,7 @@ FENETRES_PUBLIEES = {
 # Arrêts de caisse non arrondis publiés sous la forme antérieure, par banc : (scénario, π*).
 ARRETS_DE_CAISSE_PUBLIES = {
     PUBLICATION: ((T2, 0.02), (T1, 0.0), (T1, 0.02)),
-    EN_VIGUEUR: ((T2, 0.02), (T1, 0.0), (T1, 0.02)),
+    EN_VIGUEUR: ((T1, 0.0), (T1, 0.02)),
 }
 
 

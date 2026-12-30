@@ -16,7 +16,7 @@ du pas 0 portée à π* ∈ `CIBLES` (choc (π*) de `outils/mesures_longues.py`,
 du pas, définitions de `mesures_longues`) :
 - écart à la forme fermée en lecture (α) (`etat_stationnaire.mesure_alpha(par, π*, 12)`, `par` du
   sentier à 2 %) de r̂*, tu, K^vol/(n_a y), I^vol/y et ti, |x − f|/max(|f| ; 0,01), maximum sur les
-  six cibles et les cinq grandeurs, et son cas ; borne publiée « au plus » : x ≤ 8e−7 contrôlé en
+  six cibles et les cinq grandeurs, et son cas ; borne publiée « au plus » : x ≤ 2,6e−6 contrôlé en
   plus de l'arrondi ;
 - |U − U^eq|, maximum sur les six cibles (U^eq relu sur les paramètres de l'ordonnanceur) ;
 - de 2 à 1 %, à l'arrivée : r̂* en point (x − f₂ %), tu, K^vol/(n_a y), I^vol/y et ti en variation
@@ -113,46 +113,46 @@ LIBELLES_RACINE = {"σ": "σ_Λ", "ω": "ω_Λ", "ω_n": "ω_Λ,n", "ξ": "ξ_Λ
 
 # Chiffres publiés (texte de la spécification, à la française) ---------------------------------
 # (a), de 2 à 1 %, à l'arrivée : grandeur → (publié, unité).
-PUBLIES_2_A_1 = {"r̂*": ("+0,10925", "point"), "tu": ("+1,035", "%"), "K^vol/(n_a y)": ("−1,024", "%"),
-                 "I^vol/y": ("−1,024", "%"), "ti": ("−0,769", "%")}
-PUBLIES_PROFIL_K = {0.0: "−2,44", 0.01: "−1,02", 0.03: "+0,70", 0.04: "+1,12", 0.06: "+1,22",
-                    0.10: "−1,08"}
-PUBLIES_TI_ETA_R = {0.0: "−1,024", 2.0: "−0,769", 8.0: "0"}
-PUBLIE_ECART_FERME = ("8", -7)  # 8·10⁻⁷, mantisse et exposant
+PUBLIES_2_A_1 = {"r̂*": ("+0,10283", "point"), "tu": ("+0,983", "%"), "K^vol/(n_a y)": ("−0,973", "%"),
+                 "I^vol/y": ("−0,973", "%"), "ti": ("−0,731", "%")}
+PUBLIES_PROFIL_K = {0.0: "−2,32", 0.01: "−0,97", 0.03: "+0,67", 0.04: "+1,07", 0.06: "+1,20",
+                    0.10: "−0,94"}
+PUBLIES_TI_ETA_R = {0.0: "−0,973", 2.0: "−0,731", 8.0: "0"}
+PUBLIE_ECART_FERME = ("2,6", -6)  # 2,6·10⁻⁶, mantisse et exposant
 PUBLIE_PIRE_CAS = "r̂* à 10 %"
-PUBLIE_ECART_U = ("4,2", -10)
+PUBLIE_ECART_U = ("2,6", -9)
 # (b), réserve (c) du critère S1 (J3).
-PUBLIE_ECART_MIN = ("9,8", -5)
-PUBLIE_CAS_MIN = "vitesses ×2 à 10 %"
-PUBLIE_ECART_MAX = ("2,2", -3)
+PUBLIE_ECART_MIN = ("0,0", -5)
+PUBLIE_CAS_MIN = "a_I ×2 à 2 %"
+PUBLIE_ECART_MAX = ("1,2", -3)
 PUBLIE_CAS_MAX = "eta_r ×2 à 2 %"
-PUBLIES_CAS_AJOUTES = {0.02: ("1,1", -4), 0.10: ("2,7", -4)}
-PUBLIE_REELLES = "20 lectures sur 20"
-PUBLIE_TI_ET_R = "20 lectures sur 20"
+PUBLIES_CAS_AJOUTES = {0.02: ("2,3", -4), 0.10: ("1,3", -4)}
+PUBLIE_REELLES = "10 lectures sur 20"
+PUBLIE_TI_ET_R = "10 lectures sur 20"
 # (b), « Nature de la paire ».
-PUBLIE_CINQ_PREMIERS = "ti, r̂*, W, K, K^vol"
-PUBLIES_DEUX_PREMIERS = {0.0: "ti, r̂*", 0.10: "ti, r̂*"}
-PUBLIES_PARTICIPATION = (("ti", "0,66"), ("r_hat_etoile", "0,46"), ("W", "0,38"), ("K", "0,27"),
-                         ("K_vol", "0,22"))
-PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,47"))
+PUBLIE_CINQ_PREMIERS = "ti, K^vol, B_Bk, r̂*, W"
+PUBLIES_DEUX_PREMIERS = {0.0: "ti, r̂*", 0.10: "ti, B_Bk"}
+PUBLIES_PARTICIPATION = (("ti", "0,83"), ("r_hat_etoile", "0,27"), ("W", "0,26"), ("K", "0,19"),
+                         ("K_vol", "0,33"))
+PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,48"))
 # (paramètre, grandeur de Λ, publié), dans l'ordre du texte.
 PUBLIES_ELASTICITES = (
-    ("eta_r", "σ", "0,62"), ("a_I", "σ", "0,57"), ("lambda_ti", "σ", "0,25"),
-    ("lambda_ti", "ω", "0,81"), ("zeta", "ω", "0,65"), ("a_I", "ω", "0,38"), ("eta_r", "ω", "−0,34"),
-    ("eta_r", "ω_n", "0,02"), ("eta_r", "ξ", "0,60"), ("zeta", "ω_n", "0,39"),
-    ("lambda_e", "σ", "0,005"), ("lambda_e", "ω", "−0,011"))
+    ("eta_r", "σ", "0,43"), ("a_I", "σ", "0,34"), ("lambda_ti", "σ", "0,51"),
+    ("lambda_ti", "ω", "1,03"), ("zeta", "ω", "0,78"), ("a_I", "ω", "0,17"), ("eta_r", "ω", "−0,39"),
+    ("eta_r", "ω_n", "−0,02"), ("eta_r", "ξ", "0,44"), ("zeta", "ω_n", "0,43"),
+    ("lambda_e", "σ", "0,001"), ("lambda_e", "ω", "−0,007"))
 # λ_e = 2,7 : valeur de la table T1 avant la décision M38 (barrée au tableau de calibration),
 # substituée en valeur absolue ; élasticités publiées « identiques à deux décimales » à celles de
 # λ_e = 2,5, sauf celles de la liste (décision D1 du mainteneur, 20/12/2026).
 LAMBDA_E_ANCIEN = 2.7
-PUBLIE_SIGMA_ETA_R_2_7 = "0,61"
+PUBLIE_SIGMA_ETA_R_2_7 = "0,43"
 # Énoncé en vigueur (spécification, « Nature de la paire », corrigé au commit 3d3a396, #270, D1) :
 # « sauf les élasticités de l'amortissement σ_Λ et de l'amortissement relatif ξ_Λ à η_r ».
-PUBLIE_SAUF_2_7 = "σ_Λ à eta_r, ξ_Λ à eta_r"
+PUBLIE_SAUF_2_7 = "aucune"
 INFORMATIONS_2_7 = (("lambda_e", "σ"), ("lambda_e", "ω"))  # à publier, D1 : trois décimales
 # Énoncé en vigueur de la réserve (c), corrigé au commit 3d3a396 (lecture A, décision du
 # 20/12/2026) : la paire est la racine suivante en module dans 16 lectures sur 20, exceptions nommées.
-PUBLIE_RACINE_SUIVANTE = "16 lectures sur 20 ; exceptions : eta_r ×2 à 0 % et 2 %, deux régimes"
+PUBLIE_RACINE_SUIVANTE = "18 lectures sur 20 ; exceptions : eta_r ×2 à 2 %, deux régimes"
 # Critère de `macro` (D2, écrit avant l'essai) : « poids du capital croissant avec η_r et
 # décroissant avec ζ » — somme des participations de K et de K^vol dans la paire z sous λ* aux cas
 # η_r ×2 et ζ ×0,5 supérieure à celle de Λ à la référence, même π̄, même régime.

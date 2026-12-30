@@ -34,12 +34,9 @@ def _charger(nom, chemin):
     return module
 
 
-# Mesure sous l'épargne sensible au taux (#340, M54), à republier. Le dépassement du choc R n'est plus encadré par les
-# 720 pas de la mesure (creux au dernier pas, 719 ; au pas 746 si l'on prolonge) : l'outil rend « non concluant ».
-EN_ATTENTE_340 = {
-    "choc R : part rattrapée en 120 tours, %": "64,7", "choc R : pas d'annulation, pas": "461",
-    "choc R : dépassement, % de l'écart initial": "6", "choc R : pas du dépassement, pas": "719",
-    "choc A : pas du pic, pas": "32", "choc A : réduction 120 tours après le pic, %": "72,9"}
+# Mesures en attente de republication, vide depuis celle de #340. Sous l'épargne sensible au taux (M54), le dépassement
+# du choc R n'est plus encadré par les 720 pas de la mesure (creux au dernier pas, 719) : l'outil rend « non concluant ».
+EN_ATTENTE_340: dict[str, str] = {}
 CONTROLE_340 = "t_m intérieur : "  # seul contrôle de validité non tenu
 
 
@@ -110,11 +107,6 @@ def test_mesures_en_attente_de_republication(outil, mesure):
     assert {g: x for g, x in en_ecart.items() if not outil.comparer_valeur(g, EN_ATTENTE_340[g], x)[2]} == {}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#340 : à republier")
-def test_aucune_mesure_en_attente():
-    assert not EN_ATTENTE_340
-
-
 def test_mesures_imprimees_sous_un_verdict_non_concluant(outil, mesure, capsys):
     """#340 : creux du choc R hors des 720 pas, verdict « non concluant », code 2 sous `--strict` ; les sept mesures de la
     convention 1 sont imprimées avant lui, sans verdict par ligne ; aucune si le franchissement manque. Mutations :
@@ -129,16 +121,13 @@ def test_mesures_imprimees_sous_un_verdict_non_concluant(outil, mesure, capsys):
     assert "hors verdict" not in capsys.readouterr().out
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "#340 : rattrapage du niveau des prix publié avant l'épargne sensible au taux (M54), à republier"))
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure):
-    """Cause de l'échec attendu : `test_mesures_en_attente_de_republication`. Le verdict de l'outil, « non concluant »,
-    est jugé par `test_mesures_imprimees_sous_un_verdict_non_concluant` et ne dépend pas des valeurs publiées."""
+    """Chaque mesure égale la valeur publiée. Le verdict de l'outil, « non concluant », est jugé par `test_mesures_imprimees_sous_un_verdict_non_concluant` et ne dépend pas des valeurs publiées."""
     lignes = outil.table(mesure)
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
-    assert seuils == {"50,0": 0.05 + 1e-12, "81": 0.5 + 1e-12, "12": 0.5 + 1e-12, "83,3": 0.05 + 1e-12}
+    assert seuils == {"64,7": 0.05 + 1e-12, "81": 0.5 + 1e-12, "6": 0.5 + 1e-12, "72,9": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
 
 

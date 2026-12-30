@@ -2,8 +2,8 @@
 
 Bornes et motifs de la plage d'usage des leviers budgétaires (domaine garanti, #340) et de la recherche élargie, taux
 directeur nul, sensibilités de long terme : valeurs mesurées par l'outil, tenues à la précision affichée. Le texte
-(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte encore celles d'avant #340 ; le lien au texte (valeurs lues
-hors de `\\barre{…}`) reste à écrire avec le commit qui les republiera. Les propriétés (signes, ordre, croissance de la
+(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes depuis la republication de #340 ; le lien au texte (valeurs lues
+hors de `\\barre{…}`) reste à écrire. Les propriétés (signes, ordre, croissance de la
 fermeture en r̂*, linéarité à η_D = 0) et la seconde route (balayage d'`outils/etat_stationnaire.py`) ne dépendent pas de ces valeurs.
 """
 

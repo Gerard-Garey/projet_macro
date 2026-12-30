@@ -40,8 +40,7 @@ def _charger(nom, chemin):
     return module
 
 
-# g_119 − π* de E-8b sous l'épargne sensible au taux (#340, M54), point ; le littéral de l'outil, encore celui du texte
-# (0,3251), se republie avec lui. Les essais courts prennent cette valeur, que leur contrôle de composition (ii) juge.
+# g_119 − π* de E-8b sous l'épargne sensible au taux (#340, M54), point ; 0,3251 avant. Les essais courts prennent cette valeur, que leur contrôle de composition (ii) juge.
 E8B_MESURE = "0,4028"
 
 
@@ -58,12 +57,8 @@ def court(tac):
         return tac.executer(["--court", "--strict"])
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "#340 : E-8b publié avant l'épargne sensible au taux (M54), à republier : 0,3251 point publié, 0,4028 mesuré"))
 def test_valeur_publiee_de_e8b(tac):
-    """Le littéral de l'outil, lié au texte, est la mesure ; toute autre valeur que l'ancienne échoue hors de la marque."""
-    if tac.VALEUR_E8B_TOUR_120 not in (E8B_MESURE, "0,3251"):
-        pytest.fail(f"littéral inattendu : {tac.VALEUR_E8B_TOUR_120}")
+    """Le littéral de l'outil, lié au texte, est la mesure."""
     assert tac.VALEUR_E8B_TOUR_120 == E8B_MESURE
 
 
@@ -244,15 +239,9 @@ def test_horizons_declares_contre_les_racines_lues_avant_l_essai(tac):
     assert tac.NON_EXECUTES == {(4.0, 0.95)}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "#340 : `PAS_NON_REGRESSION` et `PUBLIES_S2`, d'avant l'épargne sensible au taux (M54), se republient ensemble : pas "
-    "4 655, publié ; 5 505, H − 1 de S2 recalculé"))
 def test_pas_de_non_regression_de_s2(tac):
-    """Non-régression au pas H − 1 de S2 ; un autre pas que les deux nommés échoue hors de la marque."""
-    attendu = tac.ml().H_DECLARES[0.02]["calibration"][0] - 1
-    if attendu != 5505 or tac.PAS_NON_REGRESSION not in (4655, attendu):
-        pytest.fail(f"H − 1 = {attendu}, pas de non-régression {tac.PAS_NON_REGRESSION}")
-    assert tac.PAS_NON_REGRESSION == attendu
+    """Non-régression au pas H − 1 de S2."""
+    assert tac.PAS_NON_REGRESSION == tac.ml().H_DECLARES[0.02]["calibration"][0] - 1 == 5505
 
 
 def _valeurs(lignes, motif):
