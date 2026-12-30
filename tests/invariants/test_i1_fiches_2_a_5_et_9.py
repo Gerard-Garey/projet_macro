@@ -3,7 +3,7 @@ de la ligne 14).
 
 **Banc** (convention des critères de `macro`, écrits avant l'essai au rang 1 de la ligne 14,
 historique, partie J, complément du rang 1 de la ligne 14, `17c26c2`) : tour n = pas t = n − 1 ;
-« socle complet » = huit blocs réels, aucun bloc d'essai (`socle.blocs_du_socle_complet()`), état
+« socle complet » = huit blocs réels, aucun bloc d'essai (`assemblage.blocs_du_socle_complet()`), état
 initial du moteur (`nations.scenarios.initial.etat_initial`, `socle.etat_initial`), table T1,
 n_a = 12, ν_G = 1,15 (`socle.parametres_du_sentier`) ; chocs injectés **par composition dans
 `tests/`** (F1 : `bloc_9_compose`, table du bloc 9 lue au pas d'ouverture ; tables de vitesses

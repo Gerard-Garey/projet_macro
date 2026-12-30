@@ -45,6 +45,7 @@ import warnings
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES
@@ -269,8 +270,8 @@ def mesurer_part(socle, radical: str, reels=()) -> tuple[float, list[float], int
         blocs = tuple(envelopper(b, durees) if b.declaration.radical == radical else b
                       for b in blocs)
         o = ordo.assembler(PHASES, blocs, socle.parametres_du_sentier(sentier),
-                           socle.ENTREES_DU_SOCLE)
-        socle.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
+                           assemblage.ENTREES_DU_SOCLE)
+        assemblage.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
         parts.append(durees[0] * 1e3 / NB_PAS_DU_COUT)
         appels = durees[1]
     return min(parts), parts, appels
@@ -283,12 +284,12 @@ def test_budget_par_pays_semaine(socle, publier):
     pays), min sur 5 répétitions, en ms par pas mensuel. La construction de l'état initial est
     comprise, une fois par répétition : CT majore le coût d'un pas."""
     sentier = socle.sentier(PI_DE_LA_PART)
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier), assemblage.ENTREES_DU_SOCLE)
     durees = []
     for _ in range(REPETITIONS_DU_COUT):
         debut = time.perf_counter()
-        socle.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
+        assemblage.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
         durees.append((time.perf_counter() - debut) * 1e3 / NB_PAS_DU_COUT)
     cout = min(durees)
     publier("Coût du socle complet (critère G1, #292), état initial compris", [
@@ -339,12 +340,12 @@ def test_instrument_de_la_part_d_un_bloc(socle, publier):
     durees = [0.0, 0]
     blocs = tuple(envelopper(b, durees) if b.declaration.radical == "production" else b
                   for b in socle.blocs(sentier))
-    o = ordo.assembler(PHASES, blocs, PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, blocs, PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)
     debut = time.perf_counter()
-    fin = socle.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
+    fin = assemblage.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT, o, ObservateurNul())
     total = time.perf_counter() - debut
-    reference = socle.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT,
-                               socle.ordonnanceur(sentier), ObservateurNul())
+    reference = assemblage.derouler(socle.etat_initial(sentier), NB_PAS_DU_COUT,
+                                    socle.ordonnanceur(sentier), ObservateurNul())
     assert fin == reference
     nb_sieges = len(socle.declaration_d_essai("production").sieges)
     assert durees[1] == NB_PAS_DU_COUT * nb_sieges
@@ -364,7 +365,7 @@ def test_part_de_chaque_bloc_reel(socle, publier):
     (alerte non bloquante au-dessus de 0,2760 ms) sur la plateforme de référence ; projection
     cumulée publiée sans seuil. Depuis le bloc 9 réel (#132, J3-d2), mesurée sur le socle complet
     (`blocs_du_socle_complet`, blocs 2 à 9 réels, aucun bloc d'essai)."""
-    reels = socle.blocs_du_socle_complet()
+    reels = assemblage.blocs_du_socle_complet()
     lignes, parts = [], {}
     for bloc in reels:
         radical = bloc.declaration.radical

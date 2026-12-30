@@ -35,6 +35,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs.prix import Prix
 from nations.blocs.production import Production
 from nations.blocs.travail import Travail
@@ -115,7 +116,7 @@ def derouler(socle, sentier, nb_pas, initial=None, observateur=None, **options):
     releve = Releve()
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = releve if observateur is None else Double(releve, observateur)
-    socle.derouler(initial, nb_pas, ordonnanceur(socle, sentier, **options), o)
+    assemblage.derouler(initial, nb_pas, ordonnanceur(socle, sentier, **options), o)
     return initial, releve
 
 
@@ -388,7 +389,7 @@ def test_phases_lecture_hors_ordre_refusee(socle, lecture, motif):
     ordonnanceur(socle, sentier)
     blocs = socle.blocs(sentier, reels=(Production(), Travail(), _fautif(lecture)))
     with pytest.raises(DefautDeDeclaration, match=motif):
-        ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
+        ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)
 
 
 # --------------------------------------------------------------------------

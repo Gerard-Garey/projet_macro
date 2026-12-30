@@ -4,7 +4,7 @@
 **Banc commun** (critères écrits avant l'essai au rang 2 de la ligne 14 bis par `macro`, pilote,
 `monnaie` consulté ; historique de la feuille de route, « Complément du rang 2 de la ligne 14
 bis », « Convention et banc communs » ; décisions P358, P370 et P371) : tour n = pas t = n − 1 ;
-socle complet, blocs 2 à 9 réels (`socle.blocs_du_socle_complet()`), état initial résolu
+socle complet, blocs 2 à 9 réels (`assemblage.blocs_du_socle_complet()`), état initial résolu
 (`socle.etat_initial`), tables `socle.parametres_du_sentier(socle.sentier(π*))` = T1 (n_a = 12,
 ζ = 8, ν_G = 1,15, ν_F = 1/6 an, lv* = 0,4, τ_F = 0, θ_Tr = 0, θ_CB = 0) ; π* ∈ {0 ; 2 % ;
 10 %}. Chocs par composition dans `tests/` (F1) : `bloc_9_compose` (méthode d'étape réelle sur

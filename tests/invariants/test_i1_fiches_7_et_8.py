@@ -2,7 +2,7 @@
 
 **Banc commun des lignes (e)** (critères écrits avant l'essai par `monnaie`, historique, partie J,
 complément du rang 1 de la ligne 14, `17c26c2` ; décisions P328 à P332, feuille de route § 4) :
-socle complet `socle.blocs_du_socle_complet()`, tables `socle.parametres_du_sentier(
+socle complet `assemblage.blocs_du_socle_complet()`, tables `socle.parametres_du_sentier(
 socle.sentier(0.02))` (T1, ζ = 8, ν_G = 1,15, n_a = 12), état `socle.etat_initial`, contrôle
 apparié sans choc, chocs par composition dans `tests/` (F1). Aucun arrêt du noyau ni refus du
 moteur ; sinon « non mesurable » et rapport. Chaque composition qui copie le corps de `phase_1`
@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import banque as bloc_7
 from nations.blocs import banque_centrale as bloc_8
 from nations.blocs.banque_centrale import BanqueCentrale
@@ -389,14 +390,14 @@ def _trajectoire_e8a(socle, pi_0):
     """H pas du socle complet aux tables du sentier à 2 %, π*_0 = `pi_0` dans l'état d'ouverture
     du pas 0 (BC4 la reconduit) : (relevé, arrêt ou None)."""
     sentier = socle.sentier(PI_DU_BANC)
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier), assemblage.ENTREES_DU_SOCLE)
     etat = socle.etat_initial(sentier)
     if pi_0 != etat.pi_etoile:
         etat = schema.EtatPays(**{**{c: getattr(etat, c) for c in schema.CHAMPS},
                                   "pi_etoile": pi_0})
     releve = _ReleveDeE8a(etat)
-    _, arret = _arreter_ou_mener(etat, o, releve, H_E8A, socle.entrees_du_tour())
+    _, arret = _arreter_ou_mener(etat, o, releve, H_E8A, assemblage.entrees_du_tour())
     return releve, arret
 
 
@@ -503,8 +504,9 @@ def bloc_8_a_taux_tenu(taux_directeur, taux_neutre):
 
 
 def _avec_bloc_8(socle, bloc):
+    """Socle complet dont le bloc 8 est `bloc` ; `socle` n'est plus lu, des outils le passent."""
     return tuple(bloc if b.declaration.radical == "banque_centrale" else b
-                 for b in socle.blocs_du_socle_complet())
+                 for b in assemblage.blocs_du_socle_complet())
 
 
 def _taux_neutre_inchange(r_hat, pi_prec, pi_etoile, a_I_pas):
@@ -531,18 +533,18 @@ def test_e8b_k2_sous_classe_neutre_au_bit(socle):
     for bloc in (BanqueCentrale(), bloc_8_a_taux_tenu(lambda i_regle: math.nextafter(i_regle, 1.0),
                                                       bloc_8.taux_neutre_suivant)):
         releve = sc.Releve()
-        ordo.executer_pas(socle.etat_initial(sentier, choc_pi_e0=0.01), socle.entrees_du_tour(),
+        ordo.executer_pas(socle.etat_initial(sentier, choc_pi_e0=0.01), assemblage.entrees_du_tour(),
                           ordo.assembler(PHASES, _avec_bloc_8(socle, bloc), tables,
-                                         socle.ENTREES_DU_SOCLE), releve)
+                                         assemblage.ENTREES_DU_SOCLE), releve)
         pas_0.append(releve.pas[0]["variables"]["i_CB"])
     assert pas_0[1] == math.nextafter(pas_0[0], 1.0), pas_0
     suites = []
-    for blocs_du_banc in (socle.blocs_du_socle_complet(), _avec_bloc_8(socle, compose)):
-        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+    for blocs_du_banc in (assemblage.blocs_du_socle_complet(), _avec_bloc_8(socle, compose)):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = sc.Releve()
         for _ in range(NB_PAS_K2_E8B):
-            etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, releve)
+            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, releve)
         suites.append([sc._au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                    "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])
@@ -587,11 +589,11 @@ def persistance(socle):
     i_cb_0 = (1.0 + sentier.par.rbar) * (1.0 + PI_DU_BANC) - 1.0
     tenu = bloc_8_a_taux_tenu(lambda i_regle: i_cb_0 - BAISSE_TENUE, _taux_neutre_inchange)
     rendus = []
-    for blocs_du_banc in (_avec_bloc_8(socle, tenu), socle.blocs_du_socle_complet()):
-        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+    for blocs_du_banc in (_avec_bloc_8(socle, tenu), assemblage.blocs_du_socle_complet()):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier)
         releve = _ReleveDeE8b(etat)
-        _, arret = _arreter_ou_mener(etat, o, releve, H_E8B, socle.entrees_du_tour())
+        _, arret = _arreter_ou_mener(etat, o, releve, H_E8B, assemblage.entrees_du_tour())
         rendus.append((releve, arret))
     return rendus[0], rendus[1], i_cb_0
 

@@ -25,6 +25,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs.production import Production
 from nations.etat import schema
 from nations.moteur import ordonnanceur as ordo
@@ -97,7 +98,7 @@ def emploi_egal_a_la_demande(socle):
 def derouler(socle, sentier, nb_pas, initial=None, **options):
     releve = Releve()
     initial = socle.etat_initial(sentier) if initial is None else initial
-    socle.derouler(initial, nb_pas, ordonnanceur(socle, sentier, **options), releve)
+    assemblage.derouler(initial, nb_pas, ordonnanceur(socle, sentier, **options), releve)
     return initial, releve
 
 
@@ -366,7 +367,7 @@ def test_phases_lecture_hors_ordre_refusee(socle, etape, lecture, motif):
     ordonnanceur(socle, sentier)
     blocs = socle.blocs(sentier, reels=(_fautif(etape, lecture),))
     with pytest.raises(DefautDeDeclaration, match=motif):
-        ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
+        ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)
 
 
 def test_le_bloc_reel_est_trouve_par_le_socle(socle):
@@ -377,11 +378,11 @@ def test_le_bloc_reel_est_trouve_par_le_socle(socle):
     reels = socle.blocs_reels()
     modules = sorted(p.stem for p in (socle.RACINE / "src" / "nations" / "blocs").glob("*.py")
                      if p.name != "__init__.py")
-    assert sorted(b.declaration.radical for b in socle.blocs_du_socle_complet()) == modules
+    assert sorted(b.declaration.radical for b in assemblage.blocs_du_socle_complet()) == modules
     assert sorted(b.declaration.radical for b in reels) == [
         m for m in modules if m != "finances_publiques"]
     assert type(reels[0]) is Production
     blocs = socle.blocs(socle.sentier(0.02), reels=reels)
     assert [b.declaration.radical for b in blocs] == list(socle.RADICAUX)
     assert type(blocs[0]) is Production
-    ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
+    ordo.assembler(socle.PHASES, blocs, socle.PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)

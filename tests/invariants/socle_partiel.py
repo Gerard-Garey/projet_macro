@@ -100,13 +100,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
-from nations.assemblage.socle import (
-    ENTREES_DU_SOCLE,
-    ENTREES_SANS_SCENARIO,
-    blocs_du_socle_complet,
-    derouler,
-    entrees_du_tour,
-)
+from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
 from nations.blocs.banque import refinancement
 from nations.etat import schema
@@ -133,9 +127,8 @@ ETIQUETTE = "π^e exogène (bloc d'essai 8) ; émission aux montants du sentier 
 GRAINE = 20261113
 NU_G = 1.15  # ν_G retenu (décision du mainteneur du 05/10/2026, #84) ; synthèse du rang 1a, § 6
 POINTS_PI = (0.0, 0.02, 0.10)
-# Les noms importés de `nations.assemblage.socle` (ADR 0022, K2) restent lisibles ici le temps que
-# leurs lecteurs passent à `src/` (K3, K4). Les blocs d'essai 6 et 9 ne lisent pas les entrées du
-# tour (X3 lit ς_B du sentier).
+# Entrées du tour : `assemblage.ENTREES_DU_SOCLE` ; les blocs d'essai 6 et 9 ne les lisent pas (X3
+# lit ς_B du sentier).
 
 
 def script():
@@ -538,7 +531,7 @@ def blocs_reels() -> tuple[object, ...]:
     """Les blocs réels des bancs partiels (blocs 2 à 8), dans l'ordre des radicaux : ceux du socle
     complet sans le bloc 9 (#132). Les bancs de P87 et de J3-d1 gardent le bloc d'essai 9 (X1 à
     X4 ; ADR 0013, annotation du 15/11/2026 (J3-d2), point 6)."""
-    return blocs_du_socle_complet()[:-1]
+    return assemblage.blocs_du_socle_complet()[:-1]
 
 
 # Paramètres des tables des blocs 7 et 8 que lit le script pour construire le sentier : radical
@@ -668,7 +661,8 @@ def ordonnanceur(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE, **options
     """Ordonnanceur du socle partiel d'essai, aux tables de référence par défaut, les tables
     alignées sur le sentier ou refusées (R1, `parametres_du_sentier`)."""
     return ordo.assembler(PHASES, blocs(sentier, **options),
-                          parametres_du_sentier(sentier, parametres), ENTREES_DU_SOCLE)
+                          parametres_du_sentier(sentier, parametres),
+                          assemblage.ENTREES_DU_SOCLE)
 
 
 # --------------------------------------------------------------------------

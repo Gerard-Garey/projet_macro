@@ -23,6 +23,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import investissement as bloc
 from nations.etat.sauvegarde import charger, sauvegarder
 from nations.moteur.conversions import TauxDeFlux, par_pas
@@ -84,8 +85,8 @@ def derouler(socle, sentier, nb_pas, initial=None, reels=None, refus=None, param
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, PARAMETRES_DE_REFERENCE if parametres is None else parametres,
                            reels=socle.blocs_reels() if reels is None else reels, **options)
-    socle.derouler(initial, nb_pas, o, releve,
-                   None if refus is None else programme_du_refus(socle, refus))
+    assemblage.derouler(initial, nb_pas, o, releve,
+                        None if refus is None else programme_du_refus(refus))
     return initial, releve
 
 
@@ -378,9 +379,9 @@ def _refus(t):
     return 0.5 if t in TOURS_DU_REFUS else 0.0
 
 
-def programme_du_refus(socle, refus):
+def programme_du_refus(refus):
     """Programme des entrées du tour où ς_{L,t} = `refus`(t), ς_B nulle (ADR 0022, point 1)."""
-    return lambda t: socle.entrees_du_tour(varsigma_L=refus(t))
+    return lambda t: assemblage.entrees_du_tour(varsigma_L=refus(t))
 
 
 def test_refus_de_credit(socle, publier):
@@ -462,17 +463,17 @@ def test_reprise_exacte_sous_refus_de_credit(socle):
     identiques au bit à ceux d'une trajectoire continue de 24 pas."""
     sentier = socle.sentier(0.02)
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels())
-    programme = programme_du_refus(socle, _refus)
+    programme = programme_du_refus(_refus)
     continu = Releve()
-    fin_continue = socle.derouler(socle.etat_initial(sentier), 24, o, continu, programme)
+    fin_continue = assemblage.derouler(socle.etat_initial(sentier), 24, o, continu, programme)
     # Contrôle d'injection (#326) : ς_L lue à chaque pas, crédit servi sous la demande au tour 1.
     assert [p["variables"]["varsigma_L"] for p in continu.pas] == [_refus(t) for t in range(24)]
     assert continu.pas[0]["18"] < continu.pas[0]["variables"]["Delta_L_d"]
-    milieu = socle.derouler(socle.etat_initial(sentier), 6, o, Releve(), programme)
+    milieu = assemblage.derouler(socle.etat_initial(sentier), 6, o, Releve(), programme)
     repris, = charger(sauvegarder([milieu]))
     assert repris == milieu
     reprise = Releve()
-    fin_reprise = socle.derouler(repris, 18, o, reprise, programme)
+    fin_reprise = assemblage.derouler(repris, 18, o, reprise, programme)
     assert sauvegarder([fin_reprise]) == sauvegarder([fin_continue])
     assert [p["etat"] for p in reprise.pas] == [p["etat"] for p in continu.pas[6:]]
 
@@ -1001,7 +1002,7 @@ def test_depassement_de_l_exponentielle_refuse_par_le_moteur(socle):
     initial = dataclasses.replace(socle.etat_initial(sentier), i_L=1000.0)
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels())
     with pytest.raises(DepassementNumerique) as refus:
-        ordo.executer_pas(initial, socle.ENTREES_SANS_SCENARIO, o, Releve())
+        ordo.executer_pas(initial, assemblage.ENTREES_SANS_SCENARIO, o, Releve())
     assert (refus.value.t, refus.value.etape, refus.value.bloc) == (0, "2", "investissement")
 
 
@@ -1025,7 +1026,7 @@ def test_part_visee_nulle_refusee_par_le_moteur(socle):
     i_L = (1.0 + initial.pi_etoile) * (1.0 + initial.varrho_bar_L + haut + 0.01) - 1.0
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels())
     with pytest.raises(RefusDuMoteur) as refus:
-        ordo.executer_pas(dataclasses.replace(initial, i_L=i_L), socle.ENTREES_SANS_SCENARIO, o,
+        ordo.executer_pas(dataclasses.replace(initial, i_L=i_L), assemblage.ENTREES_SANS_SCENARIO, o,
                           Releve())
     assert (refus.value.t, refus.value.etape, refus.value.bloc, refus.value.nom) == (
         0, "5", "investissement", "ti")

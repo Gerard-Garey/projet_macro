@@ -12,6 +12,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
+
 CHEMIN = Path(__file__).resolve().parents[2] / "outils" / "poids_du_taux.py"
 PI_E, CIBLE, MANQUE, TENU, MUET = 0.05, 0.01, False, True, None
 
@@ -48,7 +50,7 @@ def _pas(outil, essai, etat, facteurs=()):
             vu.v, vu.etat = dict(e.variables_du_pas), e.etat
         else:
             vu.termes.update({(ligne, nom): x for ligne, termes in e.montants for nom, x in termes})
-    ft.ordo.executer_pas(etat, ft.modules().socle.entrees_du_tour(), ft.assembler(
+    ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), ft.assembler(
         essai, 0.02, ft.branche(0.02, facteurs).ordonnanceur.parametres), SimpleNamespace(relever=relever))
     return vu.v, vu.termes, vu.etat
 

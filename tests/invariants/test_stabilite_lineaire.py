@@ -97,6 +97,7 @@ import time
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -161,8 +162,8 @@ def construire(socle, linearisation, pi, facteurs):
         PARAMETRES_DE_REFERENCE,
         **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **valeurs)
            for radical, valeurs in sorted(aux_tables.items())})
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier, parametres), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier, parametres), assemblage.ENTREES_DU_SOCLE)
     attendues = {(table_du_parametre(nom), nom): getattr(base, nom) * f for nom, f in facteurs}
     linearisation.controler_activite(o.parametres, attendues)
     return o, socle.etat_initial(sentier), attendues
@@ -172,7 +173,7 @@ def lire_branche(socle, linearisation, pi, facteurs):
     """Lecture de S1 d'une branche (contrôles de P428 au pas de l'outil), valeurs attendues et
     paramètres de l'ordonnanceur."""
     o, e, attendues = construire(socle, linearisation, pi, facteurs)
-    return (linearisation.lecture_du_socle(e, o, pi, socle.ENTREES_SANS_SCENARIO), attendues,
+    return (linearisation.lecture_du_socle(e, o, pi, assemblage.ENTREES_SANS_SCENARIO), attendues,
             o.parametres)
 
 
@@ -229,8 +230,8 @@ def test_variation_inactive_refusee(socle, linearisation):
     base = socle.script().Parametres()
     sentier = socle.sentier(0.02, zeta=2.0 * base.zeta)
     attendues = {("investissement", "zeta"): 16.0}
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), PARAMETRES_DE_REFERENCE,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), PARAMETRES_DE_REFERENCE,
+                       assemblage.ENTREES_DU_SOCLE)
     with pytest.raises(linearisation.VariationInactive, match="zeta"):
         linearisation.controler_activite(o.parametres, attendues)
     linearisation.controler_activite(socle.parametres_du_sentier(sentier), attendues)

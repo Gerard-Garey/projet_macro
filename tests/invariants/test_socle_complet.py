@@ -1,7 +1,7 @@
 """Socle complet : blocs 2 à 9 réels, aucun bloc d'essai (#132, rang 3 de J3-d2).
 
 **Banc** (critère « Branche » de la feuille de route, § 1 ; ADR 0013, annotation du 15/11/2026
-(J3-d2), point 6) : `socle.blocs_du_socle_complet()`, tables alignées sur le sentier du script
+(J3-d2), point 6) : `assemblage.blocs_du_socle_complet()`, tables alignées sur le sentier du script
 (`socle.parametres_du_sentier`, θ_G résolu compris), n_a = 12, **ν_G = 1,15 passé explicitement**
 au script (défaut ν_G = 1, hors domaine), π* ∈ {0 ; 2 % ; 10 %}, état initial résolu par
 `nations.scenarios.initial.etat_initial` aux tables du sentier (`socle.etat_initial`, #175).
@@ -59,6 +59,7 @@ from typing import NamedTuple
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import banque_centrale as bloc_8
 from nations.blocs import finances_publiques as bloc_9
 from nations.blocs import investissement as bloc_6
@@ -183,8 +184,9 @@ def blocs(socle, bloc_9=None, bloc_6=None, base=None):
     """Blocs du socle complet, dans leur ordre ; `bloc_9` et `bloc_6`, s'ils sont donnés,
     remplacent ceux des finances publiques et de l'investissement. `base` : les huit blocs de
     départ, ceux d'une variante composée hors d'ici (`outils/lecture_inflation.py`) ; les blocs
-    réels par défaut."""
-    base = socle.blocs_du_socle_complet() if base is None else base
+    réels par défaut. `socle` n'est plus lu : `outils/empreintes_des_bancs.py` appelle cette
+    fonction aussi dans des arbres où il l'est."""
+    base = assemblage.blocs_du_socle_complet() if base is None else base
     substituts = {"finances_publiques": bloc_9, "investissement": bloc_6}
     substituts = {radical: b for radical, b in substituts.items() if b is not None}
     return tuple(substituts.get(b.declaration.radical, b) for b in base)
@@ -204,7 +206,7 @@ def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desacco
         assert not desaccord, "dérogation sans objet : état d'ouverture donné par l'appelant"
         tables = parametres
     return ordo.assembler(PHASES, blocs(socle, bloc_9, bloc_6, base), tables,
-                          socle.ENTREES_DU_SOCLE)
+                          assemblage.ENTREES_DU_SOCLE)
 
 
 def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
@@ -221,7 +223,7 @@ def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, 
     for _ in range(nb_pas):
         part = 0.0 if varsigma_B is None else varsigma_B(etat.t)
         refus = 0.0 if varsigma_L is None else varsigma_L(etat.t)
-        etat = ordo.executer_pas(etat, socle.entrees_du_tour(varsigma_L=refus, varsigma_B=part),
+        etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(varsigma_L=refus, varsigma_B=part),
                                  o, releve)
     return etat, releve
 
@@ -607,7 +609,7 @@ def test_une_seule_conversion_de_i_l_et_de_i_d_par_pas(socle, monkeypatch):
         convertis.append(taux.valeur)
         return par_pas(taux)
     sentier = socle.sentier(0.02)
-    o = socle.ordonnanceur(sentier, reels=socle.blocs_du_socle_complet())
+    o = socle.ordonnanceur(sentier, reels=assemblage.blocs_du_socle_complet())
     etat = socle.etat_initial(sentier)
     etat = dataclasses.replace(etat, i_L=etat.i_L + 0.001, i_D=etat.i_D - 0.001)
     lies = [(module, nom) for cle, module in sorted(sys.modules.items())
@@ -621,7 +623,7 @@ def test_une_seule_conversion_de_i_l_et_de_i_d_par_pas(socle, monkeypatch):
     for t in range(3):
         i_L, i_D = etat.i_L, etat.i_D
         convertis.clear()
-        etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, ObservateurNul())
+        etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, ObservateurNul())
         assert (convertis.count(i_L), convertis.count(i_D)) == (1, 1), (t, convertis)
 
 
@@ -1692,7 +1694,7 @@ def _hausse_de_taux_d_un_point(socle, sentier, tables, desaccord=()):
             if t in (0, TOURS_DU_CHOC):
                 signe = 1.0 if t == 0 else -1.0
                 etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + signe * delta)
-            etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, s)
+            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, s)
     except (RefusDuMoteur, DefautComptable) as refus:
         arret = f"non mesurable (arrêt au pas {len(s.pas)} : {refus})"
     assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
@@ -2752,12 +2754,12 @@ def bloc_8_compose(taux_neutre):
 def _ordonnanceur_131(socle, sentier, forme):
     """Socle complet aux tables du sentier ; bloc 8 réel sous (L) (P415), composé sous la forme
     arithmétique historique sous (A)."""
-    rendus = socle.blocs_du_socle_complet()
+    rendus = assemblage.blocs_du_socle_complet()
     if forme == ARITHMETIQUE:
         bc = bloc_8_compose(taux_neutre_suivant_arithmetique)
         rendus = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in rendus)
     return ordo.assembler(PHASES, rendus, socle.parametres_du_sentier(sentier),
-                          socle.ENTREES_DU_SOCLE)
+                          assemblage.ENTREES_DU_SOCLE)
 
 
 class _ReleveDe131:
@@ -2792,7 +2794,7 @@ def _trajectoire_131(socle, forme, lambda_e, delta, nb_pas=H_131, choc_r_hat=0.0
         etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + choc_r_hat)
     releve = _ReleveDe131(etat)
     passe = tuple(reversed(etat.registre_prix))  # P_{−13}, …, P_{−1}
-    entrees = socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for _ in range(nb_pas):
@@ -2914,18 +2916,18 @@ def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
     réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`)."""
     sentier = socle.sentier(PI_131, lambda_e=0.2)
     tables = socle.parametres_du_sentier(sentier)
-    rendus = socle.blocs_du_socle_complet()
+    rendus = assemblage.blocs_du_socle_complet()
     compose = bloc_8_compose(bloc_8.taux_neutre_suivant)
     assert type(compose) is not BanqueCentrale and isinstance(compose, BanqueCentrale)
     composes = tuple(compose if b.declaration.radical == "banque_centrale" else b
                      for b in rendus)
     suites = []
     for blocs_du_banc in (rendus, composes):
-        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = Releve()
         for _ in range(nb_pas):
-            etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, releve)
+            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, releve)
         suites.append([_au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                 "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])

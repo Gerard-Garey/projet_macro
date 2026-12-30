@@ -31,6 +31,7 @@ import math
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import menages as bloc
 from nations.blocs.menages import Menages
 from nations.blocs.prix import Prix
@@ -112,7 +113,7 @@ def derouler(socle, sentier, nb_pas, initial=None, reels=None, parametres=None, 
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, PARAMETRES_DE_REFERENCE if parametres is None else parametres,
                            reels=reels_du_bloc_5(socle) if reels is None else reels, **options)
-    socle.derouler(initial, nb_pas, o, releve)
+    assemblage.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
@@ -238,7 +239,7 @@ def test_plan_hors_domaine_impossible_par_la_forme(socle):
     o = socle.ordonnanceur(sentier, reels=reels_du_bloc_5(socle))
     releve = Releve()
     try:
-        ordo.executer_pas(initial, socle.ENTREES_SANS_SCENARIO, o, releve)
+        ordo.executer_pas(initial, assemblage.ENTREES_SANS_SCENARIO, o, releve)
     except PlanHorsDomaine as refus:  # pragma: no cover - échec du critère
         pytest.fail(f"plan refusé : {refus}")
     assert releve.pas[0]["variables"]["C_plan"] == 0.0

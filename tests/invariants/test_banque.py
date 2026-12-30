@@ -28,6 +28,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs.banque import Banque, fonds_propres
 from nations.blocs.banque_centrale import BanqueCentrale
 from nations.blocs.prix import Prix
@@ -99,7 +100,7 @@ def derouler(socle, sentier, nb_pas, initial=None, blocs_reels=None, **options):
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, reels=reels() if blocs_reels is None else blocs_reels,
                            **options)
-    socle.derouler(initial, nb_pas, o, releve)
+    assemblage.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
@@ -508,7 +509,7 @@ def test_phases_lecture_hors_ordre_refusee(socle, etape, lecture, motif):
                                         _fautif(etape, lecture)))
     with pytest.raises(DefautDeDeclaration, match=motif):
         ordo.assembler(socle.PHASES, blocs, socle.parametres_du_sentier(sentier),
-                       socle.ENTREES_DU_SOCLE)
+                       assemblage.ENTREES_DU_SOCLE)
 
 
 def test_conversion_des_taux_au_pas_par_la_seule_conversion_lineaire():

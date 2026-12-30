@@ -23,6 +23,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
+
 RACINE = Path(__file__).resolve().parents[2]
 
 
@@ -267,7 +269,7 @@ def test_marche_courte_porte_la_cible_et_releve_ti(mp):
     branche = m.rs.construire(mp.PI_REF, {})
     traj = ml.derouler("calibration", branche, "pi*", 3, pi_marche=0.01)
     assert traj.arret is None and traj.pi_etoile == 0.01
-    etat, entrees = dataclasses.replace(branche.etat, pi_etoile=0.01), m.socle.entrees_du_tour()
+    etat, entrees = dataclasses.replace(branche.etat, pi_etoile=0.01), assemblage.entrees_du_tour()
     ti, r_hat = [etat.ti], [etat.r_hat_etoile]
     for _ in range(3):
         etat = ordo.executer_pas(etat, entrees, branche.ordonnanceur, _SansReleve())

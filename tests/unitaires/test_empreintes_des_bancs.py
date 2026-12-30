@@ -151,7 +151,8 @@ def test_bloc_manquant_refuse_en_appel_direct(emp, racine):
     with pytest.raises(emp.BancNonConforme, match="manquants : \\['investissement'\\]"):
         emp.verifier_blocs(emp.SANS_X4, blocs, s.RADICAUX)
     with pytest.raises(emp.BancNonConforme, match="radicaux"):
-        emp.verifier_blocs(emp.SOCLE_COMPLET, s.blocs_du_socle_complet()[:-1], s.RADICAUX)
+        emp.verifier_blocs(emp.SOCLE_COMPLET, racine.assemblage.blocs_du_socle_complet()[:-1],
+                           s.RADICAUX)
 
 
 @pytest.mark.parametrize("module", ["investissement", "production"])
@@ -168,6 +169,17 @@ def test_racine_sans_un_module_de_bloc_refusee(tmp_path, module):
         capture_output=True, text=True, cwd=tmp_path, check=False)
     assert sortie.returncode == 2, sortie.stderr
     assert module in sortie.stderr and "refus" in sortie.stderr
+
+
+def test_assemblage_lu_dans_l_arbre_mesure(emp, racine, tmp_path):
+    """ADR 0022 : `nations.assemblage.socle` quand l'arbre l'a, sinon son `socle_partiel`, qui
+    définissait les mêmes noms avant lui."""
+    from nations.assemblage import socle
+    assert racine.assemblage is socle
+    assert not hasattr(racine.socle, "derouler") and not hasattr(racine.socle, "ENTREES_DU_SOCLE")
+    ancien = object()
+    assert emp.assemblage_de_la_racine(tmp_path, ancien) is ancien
+    assert emp.assemblage_de_la_racine(RACINE / "src", ancien) is socle
 
 
 def test_comparer_signale_un_ecart(emp, tmp_path, capsys):

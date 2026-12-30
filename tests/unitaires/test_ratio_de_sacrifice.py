@@ -620,8 +620,7 @@ def test_forme_lineaire_refuse_un_mode_nominal_quasi_double_avec_son_motif(outil
         racines_du_socle=lambda li, inv: ["nominale"],
         _identifier=lambda jac, w, racine: (0, ident),
         RacineNonAttribuable=lin.RacineNonAttribuable, SEPARATION=lin.SEPARATION)
-    faux_socle = types.SimpleNamespace(ENTREES_SANS_SCENARIO=None)
-    monkeypatch.setattr(outil, "modules", lambda: (faux_socle, faux_lin, None))
+    monkeypatch.setattr(outil, "modules", lambda: (None, faux_lin, None))
     li = types.SimpleNamespace(noms=noms, x0=np.array([0.05, 0.02]), echelle=np.array([1.0, 1.0]),
                                jacobienne=lambda regime: np.diag([1.0, 1.0 - 3e-5]))
     branche = types.SimpleNamespace(etat=types.SimpleNamespace(registre_prix=(1.0,) * 13), ordonnanceur=None,

@@ -72,6 +72,7 @@ import types
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs.banque import Banque
 from nations.blocs.banque_centrale import BanqueCentrale
 from nations.blocs.prix import Prix
@@ -208,7 +209,7 @@ def executer(socle, pi, lambda_e, nb_pas, choc_pi_e0=0.0, choc_g=False):
     initial = socle.etat_initial(sentier, choc_pi_e0=choc_pi_e0)
     serie = Serie()
     try:
-        socle.derouler(initial, nb_pas, ordonnanceur(socle, sentier, lambda_e, choc_g), serie)
+        assemblage.derouler(initial, nb_pas, ordonnanceur(socle, sentier, lambda_e, choc_g), serie)
         arret = None
     except DefautComptable as defaut:
         arret = f"pas {len(serie.valeurs['U'])} : {defaut}"
@@ -685,7 +686,7 @@ def test_x3_emission_selon_e8_a_e11(socle, pi, choc, publier):
     sentier = socle.sentier(pi)
     initial = socle.etat_initial(sentier, choc_pi_e0=delta)
     releve = ReleveX3()
-    socle.derouler(initial, 36, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, choc_g), releve)
+    assemblage.derouler(initial, 36, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, choc_g), releve)
     socle.controler_les_plans(sentier, [p["variables"] for p in releve.pas],
                               {"G_plan": _g_plan_accru if choc_g else lambda t: 1.0})
     controler_pi_e0(releve.pas[0]["etat"].pi_e, socle.etat_initial(sentier), delta,
@@ -770,8 +771,8 @@ def test_x3_un_meme_em_par_pas_pour_19a_bc_et_19a_banque(socle, monkeypatch):
     monkeypatch.setattr(socle, "besoin_d_emission", releve)
     sentier = socle.sentier(0.02)
     releve_x3 = ReleveX3()
-    socle.derouler(socle.etat_initial(sentier), 36,
-                   ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, True), releve_x3)
+    assemblage.derouler(socle.etat_initial(sentier), 36,
+                        ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE, True), releve_x3)
     socle.controler_les_plans(sentier, [p["variables"] for p in releve_x3.pas],
                               {"G_plan": _g_plan_accru})
     assert sorted(appels) == list(range(36))
@@ -863,7 +864,7 @@ def test_p94_stationnarite_partielle_etendue(socle, pi, publier):
     tables = parametres(pi, LAMBDA_DE_LA_TABLE)
     initial = socle.etat_initial(sentier)
     releve = Releve()
-    socle.derouler(initial, NB_PAS, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE), releve)
+    assemblage.derouler(initial, NB_PAS, ordonnanceur(socle, sentier, LAMBDA_DE_LA_TABLE), releve)
     releves = {**socle.grandeurs_b(releve.pas, initial, sentier),
                **socle.grandeurs_p94(releve.pas, initial, sentier)}
     resolues = {**socle.valeurs_resolues(sentier), **socle.valeurs_resolues_p94(sentier)}
