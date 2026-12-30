@@ -2,42 +2,41 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 30/12/2026 (`architect`) : ligne 22 achevée, décisions M54 et P702 à P704, issue de code #340 créée ; cadrage de la version 2 **validé** (§ 2, § 9). `main` = `3c68108` ; branche de travail `claude/taux-et-anticipations`, PR #339, tête `97a1bcf` avant les corrections de la revue finale.
+**Dernière mise à jour** : 30/12/2026 (`architect`), point d'étape après la fusion de la PR #339 : ligne 23 ouverte, première branche de la version 2 ; décisions P705 et P706. `main` = `70c6b36` ; branche de travail `claude/assemblage-et-epargne`, PR #À-COMPLÉTER, créée depuis ce commit.
 
-**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; de la ligne 21 : `git show 3c68108:docs/feuille-de-route.md` ; avant les allègements des 29 et 30/12/2026 : même commande à `6f5bd1f` et `d085997`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
+**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; à la fusion de la ligne 20 : `git show b653f88:docs/feuille-de-route.md` ; de la ligne 21 : `git show 3c68108:docs/feuille-de-route.md` ; de la ligne 22 : `git show 70c6b36:docs/feuille-de-route.md` ; avant les allègements des 29 et 30/12/2026 : même commande à `6f5bd1f` et `d085997`). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
-**Ligne 22, lecture de l'inflation et poids du taux directeur** : `claude/taux-et-anticipations`, **PR #339** (brouillon), créée le 29/12/2026 depuis `main` = `3c68108` (P692). **Documentation et mesure** : `src/` et `tests/references/` ne changent pas ; `outils/` et `tests/` reçoivent les programmes de mesure.
+**Ligne 23, assemblage du modèle et épargne sensible au taux** : `claude/assemblage-et-epargne`, **PR #À-COMPLÉTER** (brouillon), créée le 30/12/2026 depuis `main` = `70c6b36` (P705). Branche 1 du cadrage de la version 2 (§ 2).
 
-**But** : que le mainteneur décide quelle inflation lisent les ménages et les entreprises (#263), et quelle pièce, ou aucune, donne au taux directeur un poids lisible (#337), avant la première tranche de la version 2. **Tranché le 30/12/2026 (M54)** : ils gardent la cible, et l'épargne des ménages réagira au taux.
-
-**Périmètre** (P692) : **#263** et **#337**, à fermer par la PR. La pièce retenue reçoit son issue de code (#340), portée par la branche suivante (P703).
-
-**Une seule fiche, T3**, `docs/blocs/taux_et_anticipations.md` : les deux questions se tranchaient ensemble, après les essais croisés (choix technique, P666 ; fiche, § 1.2).
+**Périmètre fermé** : **#323**, **#340** et **#247**, à fermer par la PR.
 
 | Rang | Tâche | Agent | Terminé quand |
 |---|---|---|---|
-| 0 à 2 | Point d'étape, PR en brouillon ; fiche, § 1 à § 3.0, critères et options | `architect` ; `macro` pilote, `monnaie`, `jeu` ; **mainteneur** | **fait** (`b9237a3`, `eea7166`) ; liste validée avant toute mesure des options, et fermée (P695 à P697) |
-| 3 | **Lot A**, étape a : S0, EM, EM-R, E et le témoin | `coder` → `audit` ; `macro` | **fait** (`a845b07`, `e6bc1ca`) ; EM-R classée première |
-| 4 | **Lot B**, étapes b à d : V3 et V5, croisements, finaliste avec Dette-2 | comme au rang 3 | **fait** (`9e3ebc8`, `7179251`, `9709ad3`) ; finaliste S0 × V3, seul couple sans exigence manquée ; la règle de la borne de saisie rend 5 points |
-| 5 | Fiche, § 3.1 à § 7 ; décisions | trois experts ; `architect` ; **mainteneur** | **fait** (`50826b8`, `d085997`) : M54, P702 à P704 ; consignation dans le commit qui porte la présente mise à jour. Issue de code #340 créée (P703) |
-| 6 | Spécification : encadré « décidée, non codée » (P703) et phrases sur le levier de cible (P694) ; revue finale | `docwriter` ; `macro`, `monnaie` ; `audit`, `/code-review` ; session | **fait** : `be0a8db`, `97a1bcf`, puis les commits de corrections de la revue finale. `audit` : conforme avec réserves, aucun constat bloquant ni majeur ; `macro` et `monnaie` : validé, corrections reprises ; `/code-review` : deux défauts des outils, traités dans la PR #339. La PR sort du brouillon après le handoff, dernier commit de la branche |
+| 0 | Point d'étape ; PR en brouillon | `architect` ; session | feuille de route et registre commités, PR ouverte |
+| 1 | **ADR 0022** : assemblage du modèle dans `src/`, durée de vie des leviers (#323 ; M49) | `architect-approfondi` avec Fable ; avis de `jeu` | ADR **visé par le mainteneur** |
+| 2 | Code de #323 : assemblage sorti de `tests/invariants/socle_partiel.py` ; essais de chocs portés sur les entrées du tour | `coder` → `audit` | **aucun résultat ne change** : références et empreintes identiques, batteries vertes, coût mesuré |
+| 3 | Annotation de l'ADR 0014 : ϱ̄_D dans l'état, version du schéma (#340) | `architect-approfondi` | annotation commitée, avant le code du rang 4 |
+| 4 | Code de #340 et de #247, mesures à verser dans `outils/` comprises | `coder` → `audit` ; `macro` valide, `monnaie` consulté | les douze exigences tenues, les deux mesures produites (P706) ; critère 5, jamais mesuré, jugé en premier |
+| 5 | Tableau avant / après ; republication des valeurs publiées qui changent | session, **mainteneur** ; `docwriter` (texte), `coder` (littéraux, tests) | **visa** au vu du tableau mesuré (P667), puis commits `code:`, `tests:` (marque de #247 retirée) et de republication, poussés ensemble (`CLAUDE.md`, « Git et GitHub ») |
+| 6 | Références et empreintes | session | régénérées depuis le journal de la CI, CI verte |
+| 7 | Spécification, un commit par issue | `docwriter` ; `macro`, `monnaie` | diff validé ; encadré « décidée, non codée » retiré ; concordance sans écart |
+| 8 | Revue finale du diff entier | `audit`, `/code-review` | aucun constat bloquant ni majeur ouvert |
+| 9 | Handoff, dernier commit ; sortie du brouillon | session | `controle_handoff.sh` sans erreur |
 
-**Configurations** : dix mesurées, douze au plus (P697) ; aucune réserve employée.
+**Balise et label** `eq:menages-taux-reel-depots` : poussés ensemble (P62), sinon la concordance échoue en CI.
 
-**Tailles, pour les deux lots ensemble** (P700, à la place de 850 et 550 lignes avec 25 % de marge) : 1 100 lignes d'outil et 550 de tests, plafonds fermes. **Atteintes à la fin du lot B : 1 099 et 550.** Aucune ligne de plus sur cette branche sans accord du mainteneur.
-
-**Condition d'arrêt**, retour au mainteneur : un résultat du moteur, une empreinte ou une sortie d'un outil existant change.
+**Conditions d'arrêt**, retour au mainteneur : un résultat change au rang 2 ; une exigence de #340 est manquée (P706).
 
 ## 2. Branches suivantes
 
-Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau : ligne 21, `git show 3c68108:docs/feuille-de-route.md` ; ligne 20, `b653f88` ; ligne 19, `60cd01d` ; avant : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
+Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau : ligne 22, `git show 70c6b36:docs/feuille-de-route.md` ; ligne 21, `git show 3c68108:docs/feuille-de-route.md` ; ligne 20, `b653f88` ; ligne 19, `60cd01d` ; avant : historique, partie S, § 2, puis parties R, Q, P et O, et « Lecture des renvois ».
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 22, en cours | **Lecture de l'inflation et poids du taux directeur**, `claude/taux-et-anticipations` (§ 1) | #263, #337 | « Taux » lit l'inflation que #263 choisit (P692) ; PR #339, fiche T3 ; **décidée** (M54, P702, P703), spécifiée, non codée ; achevée, à fusionner |
-| 23, suivante | **Assemblage du modèle, épargne sensible au taux** : branche 1 du cadrage ci-dessous | #323, issue de code #340, #247 | première branche de la version 2 (P703) ; ADR d'`architect` d'abord ; visa |
+| 23, en cours | **Assemblage du modèle, épargne sensible au taux**, `claude/assemblage-et-epargne` (§ 1) | #323, #340, #247 | branche 1 du cadrage ci-dessous (P703, P705) ; PR #À-COMPLÉTER ; ADR d'abord ; visa |
+| 24, suivante | **Première tranche** : branche 2 du cadrage | #155, tranchée d'abord ; #56 (en partie), #135, #242 | taux directeur seul, un scénario apparié, montré au mainteneur (M51, CV-5) |
 
 ### Ordre des travaux du J4
 
@@ -45,7 +44,7 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694) ; motifs : `docs/bloc
 
 | Rang | Travail | Conditions |
 |---|---|---|
-| 1 | ~~Trancher « Taux » (#337)~~ : **fait**, avec #263 (M54). Reste à la coder (issue #340) | branche 1 de la version 2, avec #323 (P703) ; visa |
+| 1 | ~~Trancher « Taux » (#337)~~ : **fait**, avec #263 (M54). Reste à la coder (#340) | ligne 23, en cours, avec #323 (§ 1) ; visa |
 | 2 | **Première tranche, étroite** (M51, CV-5) : taux directeur, un scénario apparié, rapport en ligne de commande | #323 ; critère d'équilibre entre leviers écrit avant l'essai (M40, #56 ; P672) ; hausse saisie d'au plus **4 points** à π\* = 2 %, alerte dès 3 (P702), taux décidé ≥ 0 à la baisse ; textes de `jeu` (fiche T3, § 7.4) ; #155 tranchée avant (P704). Réglages **provisoires** : aucun verdict de ce critère ni calage n'en est tiré, scénarios rejoués après le rang 6 |
 | 3 | #148 (titres négatifs) ; #223 et #248 (taux négatif) | #223 avant d'ouvrir un second levier (M54, condition 3) |
 | 4 | Coder Dette-2 (#338) | source de ζ relue (M34) ; #55 étant fermée, #338 porte seule cette condition |
@@ -63,7 +62,7 @@ Demandé par M51 (CV-5), proposé par `architect` le 29/12/2026.
 
 | N° | Branche | Issues |
 |---|---|---|
-| 1 | Assemblage du modèle dans `src/`, durée de vie des leviers (ADR) ; épargne sensible au taux (M54, P703) | #323, issue de code #340 ; #247, qui se ferme avec ce code (fiche T3, § 2.7, règle 6) |
+| 1 | Assemblage du modèle dans `src/`, durée de vie des leviers (ADR) ; épargne sensible au taux (M54, P703) | #323, #340, #247 : **en cours**, ligne 23 |
 | 2 | Première tranche, montrée au mainteneur | #155, tranchée d'abord ; #56 (en partie), #135, #242 |
 | 3 | Titres et taux négatifs | #148, #223, #248 |
 | 4 | Dette-2 | #338 |
@@ -95,11 +94,11 @@ Les branches 8 et 9 dépassent les trois à cinq issues de `CLAUDE.md` : **déro
 - **Au plus tard avec les restitutions du J4** (#70, #79, #81, #82) : #335.
 - **Au passage** : #177 (P633), #291 (P637), #324 (paquet de partie), #332. **Scénarios appariés** : #269 (P564) avec #56 et #89 ; #273 (P575, P580).
 
-Issues à rédiger plus tard : aucune au 30/12/2026 ; l'issue de code de M54 est créée, #340 (P703). Créations antérieures : historique, parties S, R, Q, P, O, N et M.
+Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : historique, parties S, R, Q, P, O, N et M.
 
 ## 3. Issues hors plan
 
-*Relevé du 29/12/2026, compte inchangé le 30/12* : **68 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR), après la fusion de la PR #336 : les 69 du relevé précédent moins #317, fermée. Chacune a sa ligne ci-dessous. Relevés antérieurs et lignes des issues fermées : historique, partie S, § 3, puis parties R, Q, P et O.
+*Relevé du 30/12/2026, après la fusion de la PR #339* : **67 issues ouvertes** (`gh api "repos/Gerard-Garey/projet_macro/issues?state=open&per_page=100"`, hors PR) : les 68 du 29/12, moins #263 et #337, fermées, plus #340, créée. Chacune a sa ligne ci-dessous. Lignes des issues fermées : `git show 70c6b36:docs/feuille-de-route.md`, § 3 ; avant : historique, partie S, § 3, puis parties R, Q, P et O.
 
 | Issue | Objet | Branche prévue | Remarque |
 |---|---|---|---|
@@ -107,7 +106,7 @@ Issues à rédiger plus tard : aucune au 30/12/2026 ; l'issue de code de M54 est
 | #37 | Aucun levier d'offre au socle | J4, au plus tard J7 | M26, M28 ; doit fournir le coût d'une relance, « gratuite » après la partie (M53, D6) ; « Capital » lui est laissée |
 | #46, #47, #48 | Okun ; prix administrés ; levier de répartition | J4 (#47 puis J7) | #46 avec #246 ; **#46 après la première tranche** (P704, amendant M43), branche 6 ; #48 : levier envisagé sur la marge normale plutôt que sur la norme salariale (fiche « prix », § 9) |
 | #52, #53, #63, #70, #79 | Restitutions et scénarios O2, O3 | J4 | #70 et #79 complétées par `jeu` le 28/12/2026 (m-34, P679) ; #335 au plus tard avec elles |
-| #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #155 (P180) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avec #263 ; critère 16 amendé (P697, P699) ; sous M54, hausse brève de la cible « non classée par la lettre » (fiche T3, § 5.5, condition 8) ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère d'équilibre entre leviers (M40), à écrire avant l'essai de la première tranche |
+| #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #155 (P180) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avant le levier de cible ; critère 16 amendé (P697, P699) ; sous M54, hausse brève de la cible « non classée par la lettre » (fiche T3, § 5.5, condition 8) ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère d'équilibre entre leviers (M40), à écrire avant l'essai de la première tranche |
 | #57 | Crises de crédit sous la règle F | J6 | inchangé |
 | #64 | S-ζ hors cible durable | J5 | ≠ #88 (point 4) |
 | #78, #89 | Coût de la dette ; stratégie dominante | J4 (#78 puis J6) | #89 dépend de #269 (partie J4 de #88, P564) ; #89 : combinaison de `jeu` ajoutée, baisse d'impôt et de dépense (P691) ; baisse du taux en fin de partie (fiche T3, § 7.7), avec #155 |
@@ -134,10 +133,9 @@ Issues à rédiger plus tard : aucune au 30/12/2026 ; l'issue de code de M54 est
 | #242 | Restitution de la règle de taux | J4, avec #54, #135 | `app-review`, `jeu` ; taux réel rapporté à la cible (M42) ; rebond à annoncer au joueur (P696) ; textes et taux réels nommés par leur usage : fiche T3, § 7.4 et § 7.5 |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | #263 tranchée (M54) ; se reprend avec λ_e, rang 6 (fiche T3, § 1.4) ; mesures versées (M41) |
 | #246 | Coefficient d'Okun du modèle | J4, avec #46 | `macro` ; branche 6 (P704) |
-| #247 | ti → 0 quand l'inflation se désancre de π\* | **branche 1 de la version 2** : se ferme avec le code de l'épargne sensible au taux (P697, fiche T3, § 2.7, règle 6) | arrêt disparu sur 120 pas, **repoussé, non supprimé** au-delà : à porter à #143 avant de fermer ; marque maintenue jusque-là (P526) |
+| #247 | ti → 0 quand l'inflation se désancre de π\* | **ligne 23, en cours** : se ferme avec le code de #340 (P697, fiche T3, § 2.7, règle 6) | arrêt disparu sur 120 pas, **repoussé, non supprimé** au-delà : porté à #143 le 30/12/2026 ; marque maintenue jusqu'au code (P526) |
 | #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | avec #223 (rang 3) | défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | **après la première tranche** (P704, amendant P498), branche 8 | ADR 0017 |
-| #263 | Sources des anticipations : H4 et S1 lisent π\*, T3 et BC3 lisent π^e | **ligne 22 : tranchée (M54)**, se ferme avec la PR #339 | lecture actuelle gardée et déclarée ; aucun code ; #266 peut s'instruire |
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que le mainteneur joint les textes à une session, hors du dépôt | P532, P654 ; serveur de NBER inaccessible (HTTP 403 le 24/12/2026) ; réserve « citations non relues » maintenue ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne** ; #263 étant tranchée, peut s'instruire (P550) | ↔ #80 |
 | #269 | J4 : scénario apparié après un choc budgétaire permanent (partie J4 de #88) | J4, scénarios appariés (P564) | avec #56 et #89 ; #89 dépend de #269 |
@@ -146,22 +144,21 @@ Issues à rédiger plus tard : aucune au 30/12/2026 ; l'issue de code de M54 est
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
-| #337 | Trancher « Taux » (richesse visée sensible au taux) | **ligne 22 : tranchée (M54)**, se ferme avec la PR #339 | voie V3, richesse détenue, ε = 2,5 |
-| #340 | Coder l'épargne des ménages sensible au taux (V3) | **branche 1 de la version 2**, avec #323 (P703) | création acceptée le 30/12/2026 ; `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; ADR 0014 à annoter (état) ; **reporté de la revue finale de la PR #339** : tests de l'étape d et des tableaux publiés d'`outils/poids_du_taux.py` |
+| #340 | Coder l'épargne des ménages sensible au taux (V3) | **ligne 23, en cours**, avec #323 (P703, P705) | quatorze critères validés (P706) ; visa ; ADR 0014 à annoter (état) ; **reporté de la revue finale de la PR #339** : tests de l'étape d et des tableaux publiés d'`outils/poids_du_taux.py` |
 | #338 | Coder Dette-2 (rappel de dette dans l'impôt des ménages) | **rang 4 du J4** (M53, P689) | `coder`, `audit`, `docwriter`, `macro` ; critères à valider avant le code ; visa ; forme de b̄(π\*) à fixer d'abord par `architect` ; critères 2 et 8 à réécrire, Dette-2 s'ajoutant désormais à l'épargne sensible au taux (coût attendu 3,18, non 3,08 ; M54) |
 | #318 | Calibration restante : dix-sept paramètres sans source | **après la première tranche, avant #322** (P693, amendant M41) | change des résultats : visa ; → #272, #322 et λ_e |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40) | avis de `jeu` d'abord ; avec #143, #247 |
 | #322 | Instruire ensemble a_π et a_I | **rang 5 du J4**, après #338 (M41, amendée par P689) | `monnaie` pilote, `jeu` ; critères écrits avant l'essai ; deux faits contraires sur a_π, A3, A5 et B7 rejugés (M54) ; λ_e recalé ensuite, une seule fois (P688), règle du creux corrigée d'abord |
-| #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | **branche 1 de la version 2** (P703) ; J4 (M49) | ADR d'`architect` ; ↔ #222 |
+| #323, #324 | Assemblage dans `src/` et durée de vie des leviers ; paquet de partie | #323 : **ligne 23, en cours** (P705) ; #324 : J4 (M49) | #323 : ADR 0022 d'abord ; #324 ↔ #222 |
 | #333 | Marge de caisse sous choc ; propension totale | J4 (P662) | `macro` |
 | #325, #332 | Défauts mineurs différés, première et seconde séance | neuf points de #325 **faits** (PR #334), sans fermeture (P661) ; le reste au fil de l'eau (M52) | #325 porte la mesure du coût d'une désinflation selon sa taille, avant #54 ; certains points demandent un visa |
 | #335 | Lier au script d'état stationnaire les niveaux normaux publiés dans les restitutions (ménages, investissement) | au plus tard avec les restitutions du J4 | née de #319 (P681) ; `coder`, `audit` ; aucun résultat changé ; ↔ #70, #79, #81, #82 |
 
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
-**Dépendances, mise à jour du 30/12/2026** (dépendances levées ou retirées : `git show 6f5bd1f:docs/feuille-de-route.md`, § 3 ; états antérieurs : même commande à `3646650` et `60cd01d` ; historique, parties S et R) :
-- **levées** (M54, P704) : #263 ↔ #337 ; #263 → cadrage du J4 ; #263 → #266 ; #263 ↔ #247, #245, #54 ; #337 → première tranche et #337 → #322, reportées sur l'issue de code ;
-- **ajoutées** (M54, P702 à P704) : #323 et issue de code (#340) → première tranche ; #155 → première tranche ; première tranche → #164, #251 et #46 ; issue de code → #247, et → #322 ; #223 → second levier ; règle du creux de M37 → λ_e ;
+**Dépendances, mise à jour du 30/12/2026** (dépendances levées ou retirées : `git show 70c6b36:docs/feuille-de-route.md`, § 3, et même commande à `6f5bd1f` ; états antérieurs : même commande à `3646650` et `60cd01d` ; historique, parties S et R) :
+- **levées** par la fusion de la PR #339 : toutes celles de #263 et de #337 ;
+- **ajoutées** (M54, P702 à P704) : #323 → #340 (ADR et assemblage avant le code) ; #323 et #340 → première tranche ; #155 → première tranche ; première tranche → #164, #251 et #46 ; #340 → #247, et → #322 ; #223 → second levier ; règle du creux de M37 → λ_e ;
 - **ajoutées** (P689) : #148, #223 et source de ζ → #338 → #322 → λ_e → leviers budgétaires → levier de cible ;
 - **ajoutée** (P693) : première tranche → #318 → #322 (a_I est dans les deux) et λ_e ;
 - **transformées** : #322, #148 et #223 → leviers du J4 devient → leviers **budgétaires** et de cible, le taux directeur s'ouvrant avant ; #321, inchangée, porte sur les leviers budgétaires (M40) ;
@@ -244,23 +241,13 @@ Texte et citations : `git show 3c68108:docs/feuille-de-route.md`, § 4 ; ce que 
 
 Texte et citations : `git show 307e24c:docs/feuille-de-route.md`, § 4. Quatre **cas** (#317) : P688, λ_e recalé une seule fois, après #322, la borne de 2,92 étant publiée « non tenue » d'ici là ; P689, ordre des travaux du J4 (§ 2) ; P690, règle de #243 inchangée ; P691, création de #337 et #338.
 
-### Décisions P692 à P699 (ouverture et critères de la ligne 22), 29/12/2026
+### Décisions P692 à P701 (ligne 22), 29/12/2026
 
-Questions, réponses citées et options écartées : `git show 6f5bd1f:docs/feuille-de-route.md`, § 4. Six **cas** et deux **règles** (P697 et P699, contrat technique).
-- P692 (#263, #337), *cas* : les deux issues dans une même branche ; le moteur ne change pas avant la décision ; la place du code reste à décider.
+Texte : `git show 70c6b36:docs/feuille-de-route.md`, § 4 ; questions, réponses citées et options écartées : même commande à `6f5bd1f` (P692 à P699) et `d085997` (P700, P701). Closes avec la ligne 22 : P692, P695, P698, P700 (plafonds de lignes, pour cette seule branche) et P701. Servent encore ici :
 - P693 (#318), *cas*, **amendant M41** (CV-2) : les dix-sept paramètres sans source se calent après la première tranche et avant #322.
 - P694 (#54), *cas*, **amendant M32** : levier de cible ouvert en dernier au J4, seulement si les conditions de M32 sont tenues (essai d'aller-retour, #54, et les deux critères de `jeu`), sinon reporté sans bloquer le jalon. Les autres conditions portées par #54 (condition (c) du 14/11/2026 ; domaine monotone) ne sont pas levées (P672).
-- P695 (#263), *cas* : essai d'EM-R et du témoin, sans engagement ; M32 n'est rouverte que si l'option est retenue.
 - P696 (#337), *cas* : à l'annulation d'une hausse de taux, rebond d'au plus la moitié de l'effet par étapes, inférieur à l'effet d'un coup, avec un avertissement au joueur (fiche T3, B7).
-- P697 (#263, #337, #54), *règle*, **amendant le critère 16 de la fiche 8 (M32) et la clause C26 (ii) (M27)** : liste des critères validée et fermée, aucun seuil ne bouge après les mesures ; dix configurations, douze au plus. Texte qui fait foi : la fiche à `eea7166`, § 2, amendements au § 2.6.
-- P698 (#263, #337), *cas* : une exigence portée par les deux listes ne compte qu'une fois (fiche, § 2.7, point 4).
-- P699 (#54), *règle*, **précisant P697** sur le critère 16 : le texte de la fiche (§ 2.6) fait foi ; le verdict strict reste publié à côté.
-
-### Décisions P700 et P701 (lots de mesure de la ligne 22), 29/12/2026
-
-Questions, réponses citées et options écartées : `git show d085997:docs/feuille-de-route.md`, § 4. Deux **cas** (#263, #337).
-- P700 : programme du lot A accepté ; plafonds fermes de 1 100 lignes d'outil et 550 de tests pour les deux lots.
-- P701 : un arrêt du moteur ou une instabilité fait manquer l'exigence ; ce qui n'a alors plus de sens est « non mesurable », non compté comme manqué, mais la solution n'est pas dite conforme (fiche T3, § 2.6 et § 2.7).
+- P697 (#54), *règle*, **amendant le critère 16 de la fiche 8 (M32) et la clause C26 (ii) (M27)**, et P699, *règle*, **la précisant** : critères fermés, aucun seuil ne bouge après les mesures ; le texte de la fiche T3, § 2.6, fait foi ; le verdict strict du critère 16 reste publié à côté.
 
 ### Décisions P702 à P704 (issue de la ligne 22 et cadrage de la version 2), 30/12/2026
 
@@ -269,13 +256,18 @@ Source : outil de questions de la session, rapporté par elle, au vu de la fiche
 - **P703** (#263, #337, #323), *cas* : question « Où coder la pièce retenue ? » ; réponse « **Branche suivante (Recommended)** ». Première branche de la version 2, avec #323, avant la première tranche. La ligne 22 se termine par la décision et par une section « décidée, non codée » de la spécification. Création de l'issue de code acceptée avec cette option.
 - **P704** (M51, CV-5), *règle* : question « Validez-vous le cadrage de la version 2 (simulateur, J4) proposé dans la feuille de route, § 2 ? Neuf branches, une dixième si le levier de cible s'ouvre, puis la revue de version ; point à mi-budget après Dette-2 ; tri des critères bloquants ou suivis plus tard ; dérogation à la taille pour les branches 8 et 9 ; #155 avant la première tranche, #251, #164 et #46 après. » ; réponse « **Valider (Recommended)** ». Toute branche de plus demande sa décision. Amende, sur leur seule échéance, P180, P498, M41 (CV-18) et M43 (CV-16).
 
+### Décisions P705 et P706 (ouverture de la ligne 23), 30/12/2026
+
+Source : outil de questions de la session, rapporté par elle.
+- **P705** (#323, #340, #247), *cas* : question « J'ouvre la première branche de la version 2 (assemblage du modèle dans src/ #323, épargne des ménages sensible au taux #340, arrêt sous forte inflation #247), avec sa PR en brouillon ? Sous quel nom de branche ? » ; réponse « **claude/assemblage-et-epargne (Recommended)** ».
+- **P706** (#340), *cas* : question « Validez-vous les quatorze critères de l'issue #340, à fixer avant tout code ? » ; réponse « **Valider les quatorze (Recommended)** ». Douze exigences et deux mesures sans seuil (critères 9 et 12) ; seuils venus de la fiche T3, déjà validés (P697). Une exigence manquée arrête le travail et revient au mainteneur ; le visa du tableau avant / après reste demandé à part (P667). Texte qui fait foi : #340, à la date de la réponse.
+
 **Points ouverts au 30/12/2026**, à trancher par le mainteneur sauf mention :
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
 - **alerte de P702** : « dès 3 » dans la réponse, « au-delà de 3 » dans la fiche ; une hausse de 3 points exactement déclenche-t-elle l'alerte ? Avant la première tranche ; d'ici là, la lettre de la réponse vaut ;
-- **critères de l'issue de code** de l'épargne sensible au taux, avant le code ;
 - **deux points du § 2**, « Autres rattachements », non compris dans P704 : critère « sans réactivation », ligne 17 de I1 ;
 - **à confirmer** : dans `c61fdf1`, valeur jointe après la réponse P680, rapport de la masse salariale à la production marginale (condition C52), 0,8 → 0,625 (marge de 0,25, puis de 0,60, M34) ; et lecture du registre, « P668, seule exception à P667 » (handoff `96dace6`, § 3) ;
-- **actions du mainteneur** : supprimer la branche distante `claude/bold-maxwell-ptoa7q`, présente le 29/12/2026 (P663) ; vérifier la liste de contournement du ruleset (#14), que l'API ne montre pas ;
+- **actions du mainteneur** : supprimer la branche distante `claude/bold-maxwell-ptoa7q`, présente le 30/12/2026 (P663) ; vérifier la liste de contournement du ruleset (#14), que l'API ne montre pas ;
 - #283 : deux lectures de la spécification, à trancher au J4 ;
 - versions (M39) : avant la fin de J6, source des volumes 1 et 2 du cours (J8), rangés dans `archive/`, que M6 supprime ;
 - *pour mémoire, sans décision attendue* : AMD EPYC 7763 proche du seuil du noyau seul, 0,4881 ms pour 0,5 le 25/12/2026 (exécution 51765132287), un dépassement étant publié sans blocage ni relance (M47, P631) ; réserves laissées en l'état sur avis de `macro` (historique, partie O), dont la notation de G_r, (1 + g)^{1/n_a}, et trois libellés d'`outils/` ; « 2,63 % au tour 2 401 », reporté (#273).
@@ -300,17 +292,17 @@ Critères de passage arrêtés par le mainteneur le 29/09/2026 (M19). Un jalon q
 
 ## 7. Branches fusionnées
 
-Lignes antérieures du présent tableau : PR #334 (ligne 20, `b653f88`, 28/12/2026), `git show 6f5bd1f:docs/feuille-de-route.md`, § 7 ; PR #298 (revue de version 1, `60cd01d`, 25/12/2026), `git show 3c68108:docs/feuille-de-route.md`, § 7 ; PR #294, `git show 60cd01d:docs/feuille-de-route.md`, § 7 ; PR #232 à #290 et paragraphes d'introduction des renvois : historique, partie S, § 7, puis parties R, Q, P, O, N, M, L, K et J, § 7 de leurs compléments, et « Lecture des renvois ».
+Lignes antérieures du présent tableau : PR #336 (ligne 21, `3c68108`, 29/12/2026), `git show 70c6b36:docs/feuille-de-route.md`, § 7 ; PR #334 (ligne 20, `b653f88`, 28/12/2026), `git show 6f5bd1f:docs/feuille-de-route.md`, § 7 ; PR #298 (revue de version 1, `60cd01d`, 25/12/2026), `git show 3c68108:docs/feuille-de-route.md`, § 7 ; PR #294, `git show 60cd01d:docs/feuille-de-route.md`, § 7 ; PR #232 à #290 et paragraphes d'introduction des renvois : historique, partie S, § 7, puis parties R, Q, P, O, N, M, L, K et J, § 7 de leurs compléments, et « Lecture des renvois ».
 
 | Branche | PR | Jalon | Fusion | Détail |
 |---|---|---|---|---|
-| `claude/fermeture-budgetaire` | #336 | aucun (ligne 21) | **29/12/2026, 13:20:46 UTC, commit de fusion `3c68108`** (parents `b653f88`, `6de604d`) | Fermée : #317 ; #337 et #338 créées (P691). Aucun résultat du moteur ne change ; Dette-2 décidée par dérogation, non codée (M53). Décisions P682 à P691. Handoff de fin : `6de604d`. Détail : `git show 6f5bd1f:docs/feuille-de-route.md`, § 7. |
+| `claude/taux-et-anticipations` | #339 | aucun (ligne 22) | **30/12/2026, 12:51:12 UTC, commit de fusion `70c6b36`** (parents `3c68108`, `367966f`) | Fermées : #263 et #337, et elles seules ; #340 créée (P703). Aucun résultat du moteur ne change ; cible gardée et épargne sensible au taux décidées, non codées (M54). Décisions M54 et P692 à P704. Handoff de fin : `367966f`. Détail : `git show 70c6b36:docs/feuille-de-route.md`, § 1. |
 
 ## 8. Escalades, relances et arrêts hors branche
 
-Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #336** ; consultations des lignes 19 à 21 : corps des PR #298, #334 et #336. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
+Consultations faites hors de toute branche ouverte (`docs/agents/routage.md`, § 7) ; une consultation Fable compte pour la branche suivante (`docs/agents/routage.md`, § 5.2). **Aucune depuis la fusion de la PR #339** ; consultations des lignes 19 à 22 : corps des PR #298, #334, #336 et #339. Ligne du 23/12/2026 après la fusion de la PR #290 : historique, partie S, § 8 ; lignes antérieures : parties R, Q, P, O, N, M, L, K et « Lecture des renvois ».
 
-Compteur Fable à la fusion : lignes 19 (hors relecture de fond, P658), 20 et 21, **0 sur 3** chacune ; ligne 22, à son ouverture : **0 sur 3**.
+Compteur Fable à la fusion : lignes 19 (hors relecture de fond, P658), 20, 21 et 22, **0 sur 3** chacune ; ligne 23, à son ouverture : **0 sur 3**, une consultation étant prévue (ADR 0022).
 
 ## 9. Versions
 
@@ -319,7 +311,7 @@ Le projet procède par versions (M39, 23/12/2026 ; ADR 0020). **Version en cours
 | Version | Contenu exploitable | Branches (PR) | SHA de départ | État |
 |---|---|---|---|---|
 | 1, « socle » (spécification 3.0-socle) | Économie fermée à un pays, pour le mainteneur, les experts et les lecteurs de la spécification : cadre et huit blocs spécifiés et exécutés, état initial résolu, test zéro et critères de J3 jugés, outils de mesure, premières références. Sans levier ni restitution au joueur. | J0 à J3 : PR #7 à #294, soit 51 fusions dans `fdb3fd4..eec04fd` ; revue : ligne 19, PR #298 | `fdb3fd4` | `close (PR #298, 60cd01d)`, le 25/12/2026 |
-| 2, « simulateur » (J4) | Leviers ouverts un à un, scénarios appariés, rapports en ligne de commande ; critères du J4 (§ 6). | Lignes 20 à 22 (PR #334, #336, #339), puis neuf branches, dix si le levier de cible s'ouvre, et la revue de version (P704, § 2) | `60cd01d` | `en cours` |
+| 2, « simulateur » (J4) | Leviers ouverts un à un, scénarios appariés, rapports en ligne de commande ; critères du J4 (§ 6). | Lignes 20 à 22 (PR #334, #336, #339), puis neuf branches, dont la première en cours (ligne 23, PR #À-COMPLÉTER), dix si le levier de cible s'ouvre, et la revue de version (P704, § 2) | `60cd01d` | `en cours` |
 
 **Borne basse de la version 1** (PR #1) et état `achevée, revue à faire` non écrit (P653) : `git show 6f5bd1f:docs/feuille-de-route.md`, § 9.
 
