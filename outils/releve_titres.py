@@ -20,13 +20,15 @@ i_CB) sont lus sur **tous** les tours. Plafond de caisse actif : G^plan < G^vis�
   d'après égale B d'avant à 1e−9 près, et min(dette ; épargne) ≤ 1e−12 ; épargne = max(0 ; M^G − M^G*) ;
 - *CT-9*, sur TR7 : écarts de y et de P, et part payée G^plan/G^visé, publiés. Son exigence (part payée = 1 au tour 81) est lue
   dans le texte, sans effet sur le code de sortie : le moteur d'avant la manque, et sa comparaison à lui-même doit être conforme.
+La ligne finale dit chaque critère séparément, et nomme les fenêtres de CT-2 qu'un plafond nouveau rend plus courtes qu'au relevé.
 Tous les autres écarts sont publiés sans verdict. Écart d'un encours ou d'une émission : en part du PIB annuel d'avant.
 
 **Contrôle d'arrêt.** À chaque tour, θ_G et τ_H relus sur les montants du moteur sont ceux que le choc impose ; sinon `ControleNonTenu` (M48).
 
 **Commandes** : `uv run python outils/releve_titres.py --ecrire` écrit `outils/releve_titres_<sha>.json` (SHA court de HEAD ; refusé si
 `src/` porte une modification non commitée ou si une trajectoire s'arrête) ; `--comparer FICHIER` compare. Quelques secondes.
-Codes : 0 conforme ; 1 écart, ou trajectoire arrêtée ; 2 relevé illisible ou d'une autre forme, ou écriture refusée.
+Codes : 0, CT-2 et J1 tenus ; 1, l'un des deux ne l'est pas, ou trajectoire arrêtée ; 2, relevé illisible, série du relevé ou du moteur
+d'une autre forme (valeur non finie, longueur inégale), ou écriture refusée.
 """
 
 from __future__ import annotations
@@ -179,6 +181,7 @@ SERIES = {
     "G_plan": ("G_plan", "G^plan", "relatif"), "G_vise": ("G_vise", "G^visé", "relatif"), "PIB": ("PIB", "PIB", "relatif"),
     "PIB_12": (None, "PIB, 12 tours", "relatif"),
 }
+POSITIVES = ("y", "P", "G_vise", "PIB", "PIB_12")  # dénominateurs de la comparaison
 JUGEES = ("y", "P", "C_vol", "I_vol", "D_H", "L", "i_CB", "r_hat", "D_c")  # CT-2
 ESSAIS_CT2, ESSAIS_J1, ESSAI_CT9 = ("TR1", "TR2", "TR8 dépense", "TR8 barème"), ("TR1", "TR2", "TR3", "TR4"), "TR7"
 SEUIL_CT2, SEUIL_J1, SEUIL_MIN_J1 = 1e-9, 1e-9, 1e-12
@@ -243,6 +246,7 @@ def ecrire(dossier: Path) -> Path:
     entete = {"forme": FORME, "commit": sha, "commit_src": _git("log", "-1", "--format=%h", "--abbrev=7", "--", "src"),
               "python": platform.python_version(), "systeme": _systeme()}
     document = {**entete, "trajectoires": relever()}
+    controler_les_trajectoires(document["trajectoires"], "relevé")
     chemin = dossier / f"releve_titres_{sha}.json"
     chemin.write_text(en_texte(document), encoding="utf-8", newline="\n")
     if lire(chemin) != document:
@@ -275,24 +279,35 @@ def lire(chemin: Path) -> dict:
     except (OSError, ValueError) as exc:
         raise ReleveRefuse(f"relevé illisible : {exc}") from exc
     try:
-        _controler_la_forme(document)
-    except (KeyError, TypeError, AttributeError) as exc:
+        _exiger(document["forme"] == FORME, f"forme {document['forme']!r}, {FORME} attendue")
+        for cle in ("commit", "commit_src", "python", "systeme"):
+            _exiger(type(document[cle]) is str, f"en-tête {cle}")
+        trajectoires = document["trajectoires"]
+    except (KeyError, TypeError) as exc:
         raise ReleveRefuse(f"relevé d'une autre forme : {type(exc).__name__} : {exc}") from exc
+    controler_les_trajectoires(trajectoires, "relevé")
     return document
 
 
 def _exiger(condition: bool, quoi: str) -> None:
     if not condition:
-        raise ReleveRefuse(f"relevé d'une autre forme : {quoi}")
+        raise ReleveRefuse(f"autre forme : {quoi}")
 
 
-def _controler_la_forme(document: dict) -> None:
-    _exiger(document["forme"] == FORME, f"forme {document['forme']!r}, {FORME} attendue")
-    for cle in ("commit", "commit_src", "python", "systeme"):
-        _exiger(type(document[cle]) is str, f"en-tête {cle}")
-    _exiger(list(document["trajectoires"]) == list(ESSAIS), f"trajectoires {list(document['trajectoires'])}")
+def controler_les_trajectoires(trajectoires: dict, origine: str) -> None:
+    """Forme commune au relevé et aux séries du moteur présent ; `ReleveRefuse` nomme l'`origine` de la série refusée."""
+    try:
+        _controler_la_forme(trajectoires)
+    except ReleveRefuse as exc:
+        raise ReleveRefuse(f"{origine}, {exc}") from exc
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ReleveRefuse(f"{origine} d'une autre forme : {type(exc).__name__} : {exc}") from exc
+
+
+def _controler_la_forme(trajectoires: dict) -> None:
+    _exiger(list(trajectoires) == list(ESSAIS), f"trajectoires {list(trajectoires)}")
     for nom, essai in ESSAIS.items():
-        t = document["trajectoires"][nom]
+        t = trajectoires[nom]
         for cle, attendu in (("pi_etoile", essai.pi), ("levier", essai.choc.levier), ("fin", essai.choc.fin), ("nb_tours", essai.nb)):
             _exiger(t[cle] == attendu, f"{nom}, {cle} = {t[cle]!r}, {attendu!r} attendu")
         valeur = essai.choc.valeur(essai.pi)
@@ -304,8 +319,10 @@ def _controler_la_forme(document: dict) -> None:
             attendus = sum(tour >= N for tour in tours) if serie == "PIB_12" else len(tours)
             _exiger(len(valeurs) == attendus, f"{nom}, {serie} : {len(valeurs)} valeurs, {attendus} attendues")
             _exiger(all(type(x) is float and math.isfinite(x) for x in valeurs), f"{nom}, {serie} : valeur non finie ou non flottante")
+        for serie in POSITIVES:
+            _exiger(min(t["series"][serie]) > 0, f"{nom}, {serie} : valeur négative ou nulle")
         r = t["reperes"]
-        _exiger(type(r["plus_bas_i_CB"]) is float and type(r["tour_du_plus_bas_i_CB"]) is int, f"{nom}, plus bas i_CB")
+        _exiger(type(r["plus_bas_i_CB"]) is float and math.isfinite(r["plus_bas_i_CB"]) and type(r["tour_du_plus_bas_i_CB"]) is int, f"{nom}, plus bas i_CB")
         _exiger(r["premier_B_negatif"] is None or type(r["premier_B_negatif"]) is int, f"{nom}, premier B négatif")
         plafond = r["premier_plafond"]
         _exiger(plafond is None or type(plafond["tour"]) is int and type(plafond["motif"]) is str, f"{nom}, premier plafond")
@@ -359,10 +376,22 @@ def plafond_commun(avant: dict, apres: dict) -> int | None:
     return min((t["reperes"]["premier_plafond"]["tour"] for t in (avant, apres) if t["reperes"]["premier_plafond"]), default=None)
 
 
+def _fenetre(tours: list[int]) -> str:
+    return f"tours {tours[0]} à {tours[-1]}" if tours else "aucun tour"
+
+
+def fenetre_raccourcie(nom: str, avant: dict, apres: dict) -> str | None:
+    """Fenêtre de CT-2 plus courte que celle du relevé seul, parce qu'un plafond de caisse agit plus tôt dans le moteur présent."""
+    lues, seules = ([t for t in avant["tours"] if fin is None or t < fin] for fin in (plafond_commun(avant, apres), plafond_commun(avant, avant)))
+    if len(lues) == len(seules):
+        return None
+    return f"{nom}, {_fenetre(lues)} au lieu de {_fenetre(seules)}, plafond nouveau : {_repere(apres['reperes']['premier_plafond'])}"
+
+
 def ct2(nom: str, avant: dict, apres: dict) -> list[Constat]:
     fin = plafond_commun(avant, apres)
     lus = [t for t in avant["tours"] if fin is None or t < fin]
-    fenetre = f"tours {lus[0]} à {lus[-1]}" if lus else "aucun tour"
+    fenetre = _fenetre(lus)
     return [_constat("CT-2", nom, SERIES[serie][1], {t: x for t, x in ecarts(avant, apres, serie).items() if t in set(lus)}, SEUIL_CT2, fenetre)
             for serie in JUGEES]
 
@@ -400,15 +429,26 @@ def _reperes(trajectoires: dict) -> str:
          f"{_n(100 * t['reperes']['plus_bas_i_CB'], 2)} (tour {t['reperes']['tour_du_plus_bas_i_CB']})") for nom, t in trajectoires.items()])
 
 
+def part_payee(t: dict) -> float | None:
+    """G^plan/G^visé au tour 81 ; None si la trajectoire est plus courte."""
+    tour = TOURS_CT9[0]
+    return _au_tour(t, "G_plan", tour) / _au_tour(t, "G_vise", tour) if tour in t["tours"] else None
+
+
+def _exigence_ct9(apres: dict) -> str:
+    part = part_payee(apres)
+    return "non lue" if part is None else "tenue" if part == 1 else "non tenue"
+
+
 def _ct9(avant: dict, apres: dict) -> str:
     tours = [t for t in TOURS_CT9 if t in avant["tours"]]
     lignes = [(SERIES[serie][1], *(_n(100 * (_au_tour(apres, serie, t) / _au_tour(avant, serie, t) - 1), 4, True) for t in tours))
               for serie in ("y", "P")]
     corps = [_tableau(("écart, %", *(f"tour {t}" for t in tours)), lignes)] if tours else []
     if TOURS_CT9[0] in tours:
-        a, b = (_au_tour(t, "G_plan", TOURS_CT9[0]) / _au_tour(t, "G_vise", TOURS_CT9[0]) for t in (avant, apres))
+        a, b = part_payee(avant), part_payee(apres)
         corps.append(f"G^plan/G^visé au tour {TOURS_CT9[0]} : {_n(a, 4)} avant, {_n(b, 4)} après ; exigence de CT-9 (= 1) "
-                     f"{'tenue' if b == 1 else 'non tenue'}, sans effet sur le code de sortie.")
+                     f"{_exigence_ct9(apres)}, sans effet sur le code de sortie.")
     return _section(f"CT-9, {ESSAI_CT9}", *corps)
 
 
@@ -427,8 +467,18 @@ def _verdict(c: Constat) -> str:
     return "tenu" if c.tenu else "non tenu" + (f", dès le tour {c.premier}" if c.premier else "")
 
 
+def bilan(c2: list[Constat], cj: list[Constat], ct9: str, raccourcies: list[str]) -> str:
+    """Ligne finale : chaque critère séparément, puis les fenêtres de CT-2 plus courtes qu'au relevé."""
+    a, b = (all(c.tenu for c in constats) for constats in (c2, cj))
+    tetes = ["CT-2 et J1 : tenus"] if a and b else [f"{nom} : {'tenu' if x else 'non tenu'}" for nom, x in (("CT-2", a), ("J1", b))]
+    suite = f" CT-2 jugé sur une fenêtre plus courte qu'au relevé : {' ; '.join(raccourcies)}." if raccourcies else ""
+    return f"**{' ; '.join((*tetes, f'CT-9 : {ct9}'))}.**{suite}"
+
+
 def comparer(avant: dict, apres: dict) -> tuple[str, bool]:
-    """(texte, conforme) ; `avant`, `apres` : trajectoires sous la forme du fichier."""
+    """(texte, CT-2 et J1 tenus) ; `avant`, `apres` : trajectoires sous la forme du fichier, contrôlée des deux côtés."""
+    controler_les_trajectoires(avant, "relevé")
+    controler_les_trajectoires(apres, "moteur présent")
     paires = {nom: (avant[nom], apres[nom]) for nom in ESSAIS}
     c2 = [c for nom in ESSAIS_CT2 if nom in paires for c in ct2(nom, *paires[nom])]
     cj = [c for nom in ESSAIS_J1 if nom in paires for c in j1(nom, *paires[nom])]
@@ -447,12 +497,14 @@ def comparer(avant: dict, apres: dict) -> tuple[str, bool]:
             [(c.essai, c.grandeur, c.fenetre, _ecart(c.valeur, c.tour), _sci(c.seuil), _verdict(c)) for c in cj]))]
     if ESSAI_CT9 in paires:
         rendu.append(_ct9(*paires[ESSAI_CT9]))
-    return "\n\n".join((*rendu, f"**Comparaison : {'conforme' if conforme else 'écart'}.**")) + "\n", conforme
+    raccourcies = [x for nom in ESSAIS_CT2 if nom in paires and (x := fenetre_raccourcie(nom, *paires[nom]))]
+    fin = bilan(c2, cj, _exigence_ct9(apres[ESSAI_CT9]) if ESSAI_CT9 in paires else "non lue", raccourcies)
+    return "\n\n".join((*rendu, fin)) + "\n", conforme
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0],
-                                     epilog="codes : 0 conforme ; 1 écart, ou trajectoire arrêtée ; 2 relevé ou écriture refusés")
+                                     epilog="codes : 0 CT-2 et J1 tenus ; 1 non tenus, ou trajectoire arrêtée ; 2 relevé, séries ou écriture refusés")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--ecrire", action="store_true", help="écrire outils/releve_titres_<sha>.json")
     action.add_argument("--comparer", type=Path, metavar="FICHIER", help="comparer le moteur à un relevé")
