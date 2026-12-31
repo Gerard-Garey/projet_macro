@@ -15,9 +15,6 @@ import re
 
 import pytest
 
-REFERENCE_PERIMEE = ("#340 : référence d'avant l'épargne sensible au taux (schéma v5) ; à régénérer après visa, "
-                     "par la session")
-
 
 @pytest.fixture(scope="module")
 def reference(references):
@@ -41,7 +38,6 @@ def exiger_conformite(references, reference, essai):
     return comparaison
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=REFERENCE_PERIMEE)
 def test_reference_conforme_et_produite_sur_la_plateforme_de_reference(references, reference):
     """Structure, gardes et provenance (ADR 0003, point 4)."""
     assert references.defauts_de_structure(reference) == []
@@ -50,26 +46,12 @@ def test_reference_conforme_et_produite_sur_la_plateforme_de_reference(reference
     assert re.fullmatch(r"[0-9a-f]{40}", reference["metadonnees"]["commit"])
 
 
-@pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason=REFERENCE_PERIMEE)
 def test_moteur_conforme_a_la_reference(references, reference, essai, publier):
     comparaison = exiger_conformite(references, reference, essai)
     assert len(comparaison.jugements) == references.NB_VALEURS
     publier("Écart à la référence de non-régression (critère H1, #293)", [
         f"plus grand écart normalisé, classe {c} : {references.texte_du_pire(comparaison, c)}"
         for c in references.CLASSES] + [f"seuil {references.SEUIL_RELATIF:g}"])
-
-
-def test_ecart_a_la_reference_perimee_limite_a_340(references, reference, essai):
-    """Tant que la référence est celle d'avant #340 : l'écart est limité à l'ajout de ϱ̄_D (absente de la référence) et
-    aux trajectoires de l'état perturbé ; l'état résolu, ses trajectoires et ses moyennes sont tenus au seuil de H1. Sans
-    ce test, les échecs attendus ci-dessus cacheraient tout autre écart. **À retirer avec les marques**, à la
-    régénération. Mutation : dépense publique de l'état initial altérée."""
-    comparaison = references.comparer(reference, essai)
-    assert "référence : version_du_schema : 5 lu, 6 attendu" in comparaison.defauts
-    autres = [d for d in comparaison.defauts if "varrho_bar_D" not in d and "version_du_schema" not in d]
-    assert autres == [], autres[:5]
-    hors = {j.cle.chemin[0] if j.cle.chemin[-1] != "varrho_bar_D" else "varrho_bar_D" for j in comparaison.hors_critere}
-    assert hors == {"etat_perturbe", "varrho_bar_D"}, hors
 
 
 def alterer(references, document, cle, signe=1.0):
@@ -89,9 +71,7 @@ def test_chaque_valeur_alteree_de_1e_9_est_hors_critere(references, reference, e
         exiger_conformite(references, reference, altere)
 
 
-@pytest.mark.parametrize("classe", [
-    pytest.param("O", marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=REFERENCE_PERIMEE)), "Z",
-    pytest.param("E", marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=REFERENCE_PERIMEE))])
+@pytest.mark.parametrize("classe", ["O", "Z", "E"])
 def test_une_seule_valeur_alteree_de_la_reference_fait_echouer(references, reference, essai, classe):
     cle = [c for c in references.cles() if c.classe == classe][-1]
     alteree = copy.deepcopy(reference)
