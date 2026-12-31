@@ -221,6 +221,8 @@ Pour P728 et P736, l'« écart en place » d'un ordre futur est celui qui vaut j
 
 Lecture retenue pour P728 et P736 (avis de `jeu`) : l'alerte vise le **niveau** de l'écart, non la taille de la marche ; passer de 2 à 3 points alerte, passer de 0 à 2,5 n'alerte pas. La ligne d'information du tour où l'ordre prend effet donne les deux valeurs, l'ancienne et la nouvelle, et s'affiche avant de jouer ce tour.
 
+*Annotation du 31/12/2026 (P744).* Lecture **confirmée par le mainteneur** à la démonstration du rang 6, « Oui, le niveau total » : l'alerte se déclenche quand l'écart atteint 3 points et dépasse l'écart en place (de 2,5 à 3, alerte ; de 0 à 2,9, aucune). Dans la ligne de P736, « hausse d'au moins 3 points » se lit de même : une hausse qui porte l'écart à 3 points ou plus.
+
 Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la durée affichée ni le rappel du 12e tour.
 
 **6. Lieux à porter (points 16 et 26 ; P725, P726).** L'annotation P721 en nommait trois. Le lot en compte **six** ; ce sont, constaté par `grep`, tous ceux qui changent r̂\* en cours de trajectoire :
