@@ -9,8 +9,13 @@ Modules (ADR 0012, Conséquences) :
 - `residus` : `ReleveDesResidus`, relevé des résidus / S des identités du noyau ;
 - `cout` : `ReleveDuCout`, relevé du coût de calcul par pas ;
 - `serie_test_zero` : `SerieDuTestZero`, grandeurs B1 à B26 de `tab:criteres-j3` et r̂*,
-  moyennes par bloc de 60 pas et écarts d'A2 ; ratio au PIB annuel (#176).
+  moyennes par bloc de 60 pas et écarts d'A2 ; ratio au PIB annuel (#176) ;
+- `releve_des_tours` : `ReleveDesTours`, états, variables du pas et flux exécutés de chaque tour ;
+- `comparaison_appariee` : écarts d'une trajectoire à son témoin sans décision, définitions
+  comprises (`GRANDEURS`) ; ADR 0022, annotation du 31/12/2026, point 2 (#155) ;
+- `evenements_du_taux` : événements de l'écart de taux à dire au joueur (#242).
 
-`observation` n'importe de `nations` que `etat` et `noyau`, pour les types ; seul
-le moteur l'importe, et seulement son protocole (`observateur`).
+`observation` n'importe de `nations` que `etat` et `noyau`, pour les types, le catalogue et les
+identités. Le moteur n'en importe que le protocole (`observateur`) ; l'interface, les séries et la
+comparaison.
 """
