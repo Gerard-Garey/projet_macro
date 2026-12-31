@@ -832,6 +832,28 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 - Le cas d'une hausse de 3 points exactement, pour l'alerte (P702), avant la première tranche. *(Tranché le 31/12/2026, P728.)*
 - Les critères de l'issue de code, avant le code.
 
+### 9.5 Critère d'équilibre entre leviers (M40, P672 ; #56)
+
+*`monnaie`, 31/12/2026 ; cosigné par `macro` ; repère confirmé par `jeu` ; approuvé par le mainteneur le 31/12/2026, P733.*
+
+- **Question.** Le taux directeur pèse-t-il assez, sans écraser le budget (CV-20) ?
+- **Quand.** Une fois, à l'ouverture de la branche des leviers budgétaires et avant de les ouvrir : après le rang 6 du J4 et après toute pièce déjà codée à cette date qui change les trajectoires, dont #46 si elle l'est. Exigence à cette date, aucun verdict avant. Si une pièce codée ensuite déplace A ou B avant la clôture de la version 2, R est remesuré au même seuil et le premier verdict reste publié.
+- **Grandeur, reprise de B5.** R = |A|/|B|, sans dimension, à π\* = 2 %, φ = 1. A : plus grand écart absolu de glissement au contrôle, en points, tours 1 à 36, taux un point au-dessus de sa prescription aux tours 1 à 12. B : même grandeur pour un effort E = +1 par la dépense (θ_G), soit un point du PIB de référence avant toute réaction (`fermeture_budgetaire.md`, § 2, « Conventions communes »), aux mêmes tours, règle de taux active. Les deux sont mesurées, non extrapolées.
+- **Attendu, inchangé** : 1/2 ≤ R ≤ 2. Choix de conception de `jeu`, sans source.
+- **Condition de lecture** : P1 et P2 du critère 15 tenus à π\* = 2 %, sous (A) et (B). Sinon, R « non lu ». R n'étant jugé qu'à π\* = 2 %, la condition est lue à cette cible ; un échec ailleurs relève du critère 15. Précision déclarée.
+- **Précision de signe.** A doit être une baisse et B une hausse. Si le plus grand écart de l'une est de signe contraire, c'est un rebond : R « non lu ». Aux réglages en vigueur, le verdict est le même avec ou sans cette précision. À ε = 5, elle change la lecture : R = 1,355 y mesure un rebond de +1,55 point, non la baisse de 1,43. Écrite en connaissant ces valeurs, la précision est prospective : la note (e) du § 4, qui lisait « tenu » sur un rebond, reste publiée.
+- **« Non lu » ne vaut pas « tenu »**, quelle qu'en soit la cause : les leviers budgétaires ne s'ouvrent pas avant que le mainteneur ait tranché, comme pour « manqué ».
+- **Publiés sans repère** :
+  - sur la même ligne que R, pour A et pour B : écart des prix au tour 36 et production cumulée des tours 1 à 36 (rapport des sommes), en % ; R ne se publie jamais seul, car il mesure la force du choc et non ce qu'il en reste ;
+  - A, B, leurs tours et leurs rebonds ; plus petit écart de taux visible, 0,1/|A|, par proportionnalité ;
+  - R sur la production, avec la même mention de signe (A en baisse, B en hausse) ;
+  - R avec E = +1 par une baisse d'impôt (τ_H) ;
+  - R à π\* = 0 et 10 %, sous DETTE ÉLEVÉE et sous φ = 0.
+- **Ce que R ne dit pas** : ce qu'il reste de l'effet après trois ans, ni si une stratégie domine (#89). « Tenu » se lit « poids comparable », non « jeu équilibré ».
+- **Manqué ou non lu** : `jeu`, `monnaie` et `macro` décrivent les options ; le mainteneur tranche avant l'ouverture. **Aucun coefficient ne se choisit d'après R.**
+- **Déjà connu** : R = 0,731 (A = −0,977, B = +1,337) ; 0,460 à ε = 1,25 ; 1,355 à ε = 5 ; sur la production, 0,836, 0,517 et 1,608 (cette dernière sur deux rebonds, A = +2,50 % et B = −1,56 %) ; 0,18 avant M54 ; 0,61 pour V5.
+- **Première tranche.** L'essai publie A, son tour, son rebond, P3 et 0,1/|A| ; ce dernier est une grandeur de documentation, non montrée au joueur. R n'y porte ni valeur ni verdict. Le rapport du joueur montre, pour sa décision et contre le scénario sans elle, en valeurs du moteur : le plus grand écart d'inflation et de production avec leur mois, le plus grand écart de sens contraire avec son mois, puis l'écart restant du niveau des prix au dernier tour. Ces lignes s'ajoutent aux lectures de P723 (tours 12, 24, 60 et 120), qui ne montrent pas les pics. Il ajoute : « Ce rapport montre l'effet de votre taux seul. Les impôts et les dépenses publiques suivent ici leur règle : il ne dit pas si le taux pèse plus ou moins qu'eux. » Aucun qualificatif (« fort », « faible », « équilibré »). Les textes du § 7.4 restent dus (#242).
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -850,3 +872,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 30/12/2026 | Visa du tableau avant / après de #340 ; marge de stabilité et limite de a_π apprises après M54, M54 maintenue ; textes corrigés de E-7a, C43, clause de #80 et C51 (P709 à P712). Annotations aux § 6.2 et § 8 | mainteneur ; `macro`, `monnaie` ; `architect` |
 | 31/12/2026 | Plancher du critère 2 (P714) et condition C51 limitée à η_D > 0 (P715). Annotations au § 3.7 et au § 8 | mainteneur ; `macro`, `monnaie` ; `architect` |
 | 30/12/2026 | Annotations après le code de #340 : V3 portée par le bloc réel (§ 3.0.2, § 3.0.4), coûts en temps processeur (§ 3.3, § 3.5), lignes des § 3.7 et § 3.8 versées dans `outils/`, une valeur corrigée (−0,78 %) | `coder` ; `architect` |
+| 31/12/2026 | Alerte dès 3 points (P728) ; critère d'équilibre entre leviers, § 9.5 (P733) | mainteneur ; `monnaie`, `macro`, `jeu` |

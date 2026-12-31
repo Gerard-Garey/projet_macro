@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P729 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P733 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M56, P697, P699, P702, P708, P711 à P713, P715, P718, P719 et P727 à P729. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M56, P697, P699, P702, P708, P711 à P713, P715, P718, P719 et P727 à P732. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -62,6 +62,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand on veut réintroduire une variante écartée pour instabilité, il faut une mesure qui contredit le motif publié, une décision du mainteneur, et un test au critère écrit d'avance. | P606 | `docs/exigences.md` § 2.8 ; spécification |
 | Quand un rapport compare un scénario apparié à son contrôle, le lire sur 120 tours, aux tours 12, 24, 60 et 120, valeur du mois et cumul ; 120 tours est aussi la durée de partie par défaut, à confirmer au J7. | P723 | Registre seul |
 | Quand une partie ou un scénario finit avec un écart de taux encore en place, en avertir le joueur ; l'effet après la fin se calcule à partir de la branche 9 du cadrage et compte dans le score au J7. | P724 | Feuille de route § 2, « Après la fin de la partie » |
+| Quand la branche des leviers budgétaires s'ouvre, juger d'abord l'équilibre entre taux et budget (1/2 ≤ R ≤ 2) ; « manqué » ou « non lu », n'ouvrir aucun de ces leviers sans accord du mainteneur, et ne choisir aucun coefficient d'après R. | P733 | Fiche `taux_et_anticipations.md`, § 9.5 ; feuille de route § 2, rang 7 |
 
 ### 1.3 Valeurs, sources et textes
 
@@ -154,6 +155,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | Spécification, `sec:ecartees` | P268, P276, P464, P617, P636 | — |
 | Spécification, `sec:chantiers` | P576 | — |
 | `docs/blocs/banque_centrale.md` | P78, P108 | — |
+| `docs/blocs/banque_centrale.md`, § 9.6 | P730 à P732 | — |
 | `docs/blocs/calibration.md` | P148, P205, P213, P215, P216, P218 | — |
 | `docs/blocs/finances_publiques.md` | P2, P578, P579 | — |
 | `docs/blocs/production.md` | P73 | — |
