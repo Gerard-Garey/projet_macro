@@ -290,8 +290,8 @@ def test_journal_vide():
     ("Alerte, mois 7 : votre écart passe de 2,00 à 3,00 points au-dessus", "forte hausse", "taux négatif"),
     ("elle revient quand le taux redescend, ou peu à peu s'il reste haut.", "A", "baisse"),
     ("elle manque quand le taux remonte, ou peu à peu s'il reste bas.", "baisse", "A"),
-    ("Plein emploi du mois 17 au mois 24 : toute la main-d'œuvre est employée, la production ne peut pas "
-     "monter davantage.", "plein emploi", "A"),
+    ("Plein emploi du mois 17 au mois 24 : toute la main-d'œuvre est employée, la production ne peut plus "
+     "monter qu'au rythme de cette main-d'œuvre et de la productivité.", "plein emploi", "A"),
     ("Plein emploi du mois 66 au mois 69 : ", "plein emploi tardif", "B"),
     ("À certains mois, l'un des deux taux réels est au-dessus du scénario sans décision et l'autre "
      "au-dessous.", "A", "B"),
@@ -332,8 +332,8 @@ def test_taux_negatif_d_un_mois_ou_presque_nul(fait, attendu):
 
 def test_plein_emploi_d_un_seul_mois():
     assert messages.evenement(ev.PleinEmploi(17, 17)) == (
-        "Plein emploi au mois 17 : toute la main-d'œuvre est employée, la production ne peut pas monter "
-        "davantage.")
+        "Plein emploi au mois 17 : toute la main-d'œuvre est employée, la production ne peut plus monter "
+        "qu'au rythme de cette main-d'œuvre et de la productivité.")
 
 
 def test_retrait_dit_avant_le_nouvel_episode():
