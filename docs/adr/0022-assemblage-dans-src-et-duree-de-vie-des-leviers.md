@@ -209,6 +209,18 @@ Par `architect`, avant tout code de la branche 2 (`claude/premiere-tranche`, PR 
 
 La question posée pour P729 portait sur le maintien. Pour un ordre sur un tour futur, dont la prescription est inconnue à la saisie, le même traitement est proposé, **à confirmer** par le mainteneur.
 
+**Complément au point 5, 31/12/2026 (P734 à P736).** Trois réponses du mainteneur, postérieures au texte ci-dessus ; la deuxième lève son « à confirmer ».
+
+| Décision | Règle |
+|---|---|
+| **P734**, « Accepter et signaler », précise P702 et P729 | seule une baisse saisie (écart sous la valeur neutre) est refusée si elle mène à un taux négatif. Quand la prescription est elle-même négative, « suivre la règle » ou une hausse trop petite pour repasser au-dessus de zéro est accepté, avec une mention |
+| **P735**, « Signaler et continuer », complète P729 | ordre sur un tour futur : la cible et la hausse maximale sont contrôlées à la saisie, le signe du taux ne l'est pas. S'il s'avère négatif le moment venu, il est signalé et la partie continue |
+| **P736**, « Oui, au moment du geste », précise P728 | l'alerte se déclenche aussi quand saisir, modifier ou annuler un ordre transforme l'ordre suivant déjà programmé (même levier, même pays) en hausse d'au moins 3 points. Une hausse déjà signalée ne l'est pas deux fois ; au tour où elle prend effet, une simple ligne d'information |
+
+Pour P728 et P736, l'« écart en place » d'un ordre futur est celui qui vaut juste avant cet ordre dans le programme, non celui du tour en cours. Exemple de P736 : +4 points au tour 1, +3 au tour 7 ; un retour à la règle au tour 4 fait de l'ordre du tour 7 une hausse de 0 à +3, signalée au tour 4.
+
+Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la durée affichée ni le rappel du 12e tour.
+
 **6. Lieux à porter (points 16 et 26 ; P725, P726).** L'annotation P721 en nommait trois. Le lot en compte **six** ; ce sont, constaté par `grep`, tous ceux qui changent r̂\* en cours de trajectoire :
 
 | Lieu | Fichier | Origine |
