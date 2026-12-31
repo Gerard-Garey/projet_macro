@@ -420,10 +420,14 @@ def test_changement_de_cible_releve_le_budget(stationnaire):
 
 
 def test_cible_abaissee_reduit_le_budget_par_le_taux_reel(stationnaire):
-    """#340 (M54) : mêmes états d'ouverture, π* de 2 à 1 %, effet net de H2 à H5. À i_D d'ouverture
+    """#340 (M54), critère au libellé corrigé par P713 (texte prospectif, écrit après la mesure ; l'ancien, qui veut une
+    hausse, reste publié « non tenu ») : mêmes états d'ouverture, π* de 2 à 1 %, effet net de H2 à H5. À i_D d'ouverture
     donné, ϱ_D monte d'environ un point (1,02/1,01 − 1 = 0,99 %) ; l'épargne l'emporte sur les
     termes de tendance et de richesse visée, et le budget baisse. La hausse symétrique le relève. À
-    η_D = 0, le signe s'inverse. Mutations : signe de l'exposant ; ϱ_D lu sur une autre inflation."""
+    η_D = 0, témoin (ii), le signe s'inverse, dans la fourchette de l'ancien libellé [0,3 % ; 0,8 %]. Identité (iii) :
+    l'écart entre les deux, rapporté au budget à 2 %, vaut −(λ_H/n_a)(1 − e^{−η_D x}) Ṽ_H/C^plan, à 1e−12 relatif, x
+    lu à la cible de 1 %, Ṽ_H = D_H + B_H d'ouverture. Mutations : signe de l'exposant ; ϱ_D lu sur une autre
+    inflation ; facteur porté sur V*_H."""
     par = dataclasses.replace(stationnaire.Parametres(), pi_cible=0.02, nu_G=1.15)
     o = stationnaire.ouverture(stationnaire.etat_stationnaire(par), par)
     norme = bloc.taux_reel_des_depots(o["i_D"], 0.02)
@@ -436,6 +440,13 @@ def test_cible_abaissee_reduit_le_budget_par_le_taux_reel(stationnaire):
         return plan(o["D_H"], o["B_H"], o["YD_m1"], pi, x=x, eta_D=eta_D)["C_plan"] / base - 1.0
     assert variation(0.01, 2.5) < 0.0 < variation(0.03, 2.5)
     assert variation(0.01, 0.0) > 0.0 > variation(0.03, 0.0)
+    net, temoin = variation(0.01, TABLE.eta_D), variation(0.01, 0.0)
+    assert 0.003 <= temoin <= 0.008
+    x = (1.0 + o["i_D"]) / 1.01 - (1.0 + o["i_D"]) / 1.02
+    budget_a_2 = plan(o["D_H"], o["B_H"], o["YD_m1"], 0.02)["C_plan"]
+    attendu = -TABLE.lambda_H.valeur / N_A * (1.0 - math.exp(-TABLE.eta_D * x)) * (o["D_H"] + o["B_H"]) / budget_a_2
+    assert attendu < -0.01  # le canal du taux réel agit
+    assert net - temoin == pytest.approx(attendu, rel=1e-12)
 
 
 @pytest.mark.parametrize("x", [-0.05, -0.01, 0.01, 0.05])

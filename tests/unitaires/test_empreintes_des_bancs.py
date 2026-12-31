@@ -604,3 +604,25 @@ def test_eta_D_ne_juge_que_les_montants(emp, tmp_path, capsys):
     mesure = json.loads(reference.read_text())
     assert emp.comparer_montants(mesure, publiee) == ["nb_pas : mesuré 40, référence 720"]
     assert emp.comparer_montants({**publiee, "bancs": {"essai pur": publiee["bancs"]["essai pur"]}}, publiee) == []
+
+
+def test_document_ecrit_avec_eta_D_refuse_comme_reference_de_la_table(emp, tmp_path, capsys, monkeypatch):
+    """Un document écrit avec `--eta-D` porte son η_D ; comparé sans l'option, même à η_D de la table, il est refusé
+    (code 2) avant tout déroulé. Écrit sans l'option, il n'a pas la clé et reste comparable. Les références du dépôt n'en
+    portent pas. Mutations : η_D non enregistré ; clé écrite sans l'option ; refus retiré, ou étendu à `--eta-D`."""
+    avec, sans = tmp_path / "avec.json", tmp_path / "sans.json"
+    banc = ["--bancs", "socle complet", "--pas", "3"]
+    assert emp.main([*banc, "--eta-D", "2.5", "--ecrire", str(avec)]) == 0
+    assert emp.main([*banc, "--ecrire", str(sans)]) == 0
+    lus = [json.loads(f.read_text(encoding="utf-8")) for f in (avec, sans)]
+    assert lus[0].pop("eta_D") == 2.5 and "eta_D" not in lus[1]
+    assert lus[0] == lus[1]  # η_D de la table : mêmes trajectoires, seule la clé distingue
+    assert emp.main([*banc, "--comparer", str(sans)]) == 0
+    for reference in (avec, sans):
+        assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 0
+    capsys.readouterr()
+    monkeypatch.setattr(emp, "empreintes", lambda *_: pytest.fail("déroulé avant le refus"))
+    assert emp.main([*banc, "--comparer", str(avec)]) == 2
+    assert "référence écrite avec --eta-D 2.5" in capsys.readouterr().err
+    publiees = sorted((RACINE / "outils").glob("empreintes_des_bancs_*.json"))
+    assert publiees and all("eta_D" not in json.loads(f.read_text(encoding="utf-8")) for f in publiees)

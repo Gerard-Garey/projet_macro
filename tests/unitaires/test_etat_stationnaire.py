@@ -1337,12 +1337,15 @@ def test_D2_sans_borne_a_taux_directeur_nul(stationnaire, base):
 
 def test_rachat_net_publie_comme_constat(stationnaire, base):
     """γ̄ < 0 (g_pr = −0,1 %, π̄ = 0) : Em ≤ 0 sans refus, publié « rachat net » par `afficher` ; l'état initial ne dépend
-    pas de η_D. Sous η_D > 0 (#340, C51), la croissance est sous le rendement réel après impôt : deux racines à chaque
-    cible et à chaque n_a, dont une seule à 10 points au plus de la norme, qui est l'arrivée retenue ; l'autre est
-    publiée dans la liste des racines, et θ_G y décroît en r̂*. Le tableau complet à η_D de la table reste refusé, pour
-    une autre cause, nommée : à ζ = 2 (illustration) et π* = 10 %, aucune arrivée n'existe jusqu'à 100 %. Ce refus vaut
-    aussi à ζ = 3 et à ζ = 4, qui est dans `ZETA_PLAGE` : à ζ = 4, aucune racine à n_a = 12 et 52, deux à n_a = 4, dont
-    aucune dans le domaine garanti."""
+    pas de η_D. Sous η_D > 0 (#340, C51), à ζ = 8, la croissance est sous le rendement réel après impôt : deux racines
+    à chaque cible et à chaque n_a, dont une seule à 10 points au plus de la norme, qui est l'arrivée retenue ;
+    l'autre est publiée dans la liste des racines, et θ_G y décroît en r̂*. Le tableau complet à η_D de la table reste
+    refusé, à ζ = 2 (illustration) : à π* = 0, par la règle P715 (ci-dessous) ; à π* = 10 %, aucune arrivée n'existe
+    jusqu'à 100 %. Ce refus vaut aussi à ζ = 3 et à ζ = 4, qui est dans `ZETA_PLAGE` : à ζ = 4, aucune racine à n_a =
+    12 et 52, deux à n_a = 4, dont aucune dans le domaine garanti. À ζ = 2 et π* = 0, une racine seule, 40,68 %, est
+    refusée aussi (P715) : hors du domaine garanti, la marge d'unicité étant négative ; à η_D = 0, l'unicité est
+    acquise et la racine seule reste l'arrivée, même hors du domaine garanti (14,29 % à π* = 10 %). Mutations : règle
+    P712 seule ; marge lue sans regarder η_D."""
     r = stationnaire.calculer(replace(base, g_pr=-0.001, eta_D=0.0))
     negatifs = {k for k, v in r["grille"].items() if v["Em"] <= 0}
     assert negatifs == {(nu, 0.0, na) for nu in (1.0, 1.15) for na in stationnaire.POINTS_NA}
@@ -1362,8 +1365,20 @@ def test_rachat_net_publie_comme_constat(stationnaire, base):
             assert pentes[0] > 0 > pentes[1], (pi, n_a)
             if (pi, n_a) == (0.0, 12):
                 assert (round(100 * retenue, 3), round(100 * autre, 2)) == (-0.324, 53.24)
-    with pytest.raises(stationnaire.HorsDomaine, match=r"π\* = 0\.1, n_a = 12 : 0 racine\(s\)"):
+    p715 = r"π\* = 0\.0, n_a = 12 : 1 racine\(s\).*dont 0 dans"
+    with pytest.raises(stationnaire.HorsDomaine, match=p715):
         stationnaire.calculer(replace(base, g_pr=-0.001))
+    seule = replace(par, zeta=2.0)
+    assert stationnaire.marge_d_unicite(replace(seule, pi_cible=0.0)) < 0
+    with pytest.raises(stationnaire.HorsDomaine, match=p715) as refus:
+        stationnaire.mesure_alpha(seule, 0.0, 12)
+    assert "0.4068" in str(refus.value)
+    with pytest.raises(stationnaire.HorsDomaine, match=r"π\* = 0\.1, n_a = 12 : 0 racine\(s\)"):
+        stationnaire.mesure_alpha(seule, 0.10, 12)
+    temoin = stationnaire.mesure_alpha(replace(seule, eta_D=0.0), 0.10, 12)
+    assert stationnaire.marge_d_unicite(replace(seule, pi_cible=0.10)) < 0
+    assert round(100 * temoin["r_alpha"], 2) == 14.29 and len(temoin["racines"]) == 1
+    assert abs(temoin["d_rho"]) > stationnaire.DOMAINE_GARANTI
     assert 4.0 in stationnaire.ZETA_PLAGE
     for zeta, racines in ((3.0, (0, 0, 0)), (4.0, (2, 0, 0))):
         for n_a, attendu in zip((4, 12, 52), racines, strict=True):
@@ -1398,12 +1413,13 @@ def test_racine_unique_aux_tables_de_reference(stationnaire, base):
 
 
 def test_racine_unique_du_domaine_garanti(stationnaire):
-    """#340, C51, règle à plusieurs racines : la seule racine du domaine garanti est rendue, borne de 10 points incluse ;
-    refus si le domaine garanti en contient zéro ou plusieurs, ou en présence d'un pôle. Avec une seule racine, le
-    domaine garanti n'est pas lu. Mutations : première racine rendue, borne retirée, pôle ignoré."""
-    def res(*ecarts, poles=()):
+    """#340, C51 (P712, P715) : la seule racine du domaine garanti est rendue, borne de 10 points incluse ; refus si le
+    domaine garanti en contient zéro ou plusieurs, ou en présence d'un pôle. Avec une seule racine, le domaine garanti
+    n'est lu que si l'unicité n'est pas acquise (marge ≤ 0) : racine seule à 0,40 refusée, à 0,02 rendue. Mutations :
+    première racine rendue, borne retirée, pôle ignoré, marge ignorée, marge nulle admise."""
+    def res(*ecarts, poles=(), marge=1e-4):
         racines = [{"r": 0.01 + x, "F": 0.0, "iterations": 0, "d_rho_L": x} for x in ecarts]
-        return {"racines": racines, "poles": list(poles), "dans_domaine": racines}
+        return {"racines": racines, "poles": list(poles), "dans_domaine": racines, "marge_d_unicite": marge}
 
     garanti = stationnaire.DOMAINE_GARANTI
     assert garanti == 0.10
@@ -1416,6 +1432,12 @@ def test_racine_unique_du_domaine_garanti(stationnaire):
             assert stationnaire.racine_unique(res(*ecarts), "essai")["d_rho_L"] == attendu
     with pytest.raises(stationnaire.HorsDomaine, match="2 racine.*dont 0 dans le domaine garanti"):
         stationnaire.racine_unique(res(0.2, 0.5), "essai")
+    for marge in (-1e-4, 0.0):
+        with pytest.raises(stationnaire.HorsDomaine, match="1 racine.*dont 0 dans le domaine garanti"):
+            stationnaire.racine_unique(res(0.40, marge=marge), "essai")
+        assert stationnaire.racine_unique(res(0.02, marge=marge), "essai")["d_rho_L"] == 0.02
+        with pytest.raises(stationnaire.HorsDomaine, match=r"0 racine\(s\) dans \(−5 % ; 100 %\] au lieu"):
+            stationnaire.racine_unique(res(marge=marge), "essai")
     for ecarts in ((0.02,), (0.02, 0.50)):
         with pytest.raises(stationnaire.HorsDomaine, match="pôles \\[0.3\\]"):
             stationnaire.racine_unique(res(*ecarts, poles=(0.3,)), "essai")
@@ -2165,7 +2187,9 @@ def test_racines_d_une_F_adverse_detectees_et_refusees(stationnaire):
     def F(r):
         return (r - r1) * (r - r2) / (r - pole)
 
-    res = stationnaire.racines_balayage(F)
+    # Unicité dite acquise : le refus vient du nombre de racines ou du pôle, non de la marge (P715).
+    acquise = {"marge_d_unicite": math.inf}
+    res = stationnaire.racines_balayage(F) | acquise
     trouvees = [x["r"] for x in res["racines"]]
     assert len(trouvees) == 2
     assert abs(trouvees[0] - r1) <= 1e-13 and abs(trouvees[1] - r2) <= 1e-13
@@ -2173,13 +2197,13 @@ def test_racines_d_une_F_adverse_detectees_et_refusees(stationnaire):
     with pytest.raises(stationnaire.HorsDomaine, match="2 racine"):
         stationnaire.racine_unique(res, "F adverse")
     # Une seule racine mais un pôle : refus aussi.
-    res_pole = stationnaire.racines_balayage(lambda r: (r - r1) / (r - pole))
+    res_pole = stationnaire.racines_balayage(lambda r: (r - r1) / (r - pole)) | acquise
     assert len(res_pole["dans_domaine"]) == 1 and len(res_pole["poles"]) == 1
     with pytest.raises(stationnaire.HorsDomaine):
         stationnaire.racine_unique(res_pole, "F adverse à pôle")
     # Aucune racine : refus.
     with pytest.raises(stationnaire.HorsDomaine, match="0 racine"):
-        stationnaire.racine_unique(stationnaire.racines_balayage(lambda r: 1.0 + r * r), "F sans racine")
+        stationnaire.racine_unique(stationnaire.racines_balayage(lambda r: 1.0 + r * r) | acquise, "F sans racine")
 
 
 @pytest.mark.parametrize("n_a", [4, 12, 52])

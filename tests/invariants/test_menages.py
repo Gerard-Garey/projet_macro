@@ -290,7 +290,8 @@ def test_delais_des_revenus_et_de_la_cible(socle, publier):
     même hausse au seul taux des dépôts baisse YD_n de 0,01 D_F/n_a (mesure publiée, sans
     verdict) ; cible π* − 1 point décidée au tour n (bloc d'essai 8, BC4) : C^plan au
     tour n + 1, signe − (#340, M54 : à taux donné, le taux réel des dépôts rapporté à la cible monte et
-    l'épargne l'emporte ; signe + avant, à η_D = 0) ; dépense publique + 1 % au tour n (bloc d'essai 9, plan exogène) :
+    l'épargne l'emporte ; libellé corrigé par P713, l'ancien, signe +, restant publié « non tenu »), et signe +
+    au témoin à η_D = 0, sentier et tables construits avec ce η_D, même tour ; dépense publique + 1 % au tour n (bloc d'essai 9, plan exogène) :
     C^plan au tour n + 2 (revenu salarial au tour n + 1 par l'emploi), signe +. Le canal des
     dividendes (F3, dividende au tour n, budget au tour n + 1) attend le bloc 6 réel (#67)."""
     sentier = socle.sentier(0.02)
@@ -328,6 +329,10 @@ def test_delais_des_revenus_et_de_la_cible(socle, publier):
     _, pi = derouler(socle, sentier, NB_PAS_DES_DELAIS, reels=sans_8,
                      regles={"pi_etoile": cible})
     mesures["cible"] = (_delai(base_8, pi), (n + 1, -1.0))
+    temoin = socle.sentier(0.02, eta_D=0.0)
+    _, base_0 = derouler(socle, temoin, NB_PAS_DES_DELAIS, reels=sans_8)
+    _, pi_0 = derouler(socle, temoin, NB_PAS_DES_DELAIS, reels=sans_8, regles={"pi_etoile": cible})
+    mesures["cible, témoin à η_D = 0"] = (_delai(base_0, pi_0), (n + 1, 1.0))
 
     def g_plan(t):
         return 1.01 if t == n else 1.0

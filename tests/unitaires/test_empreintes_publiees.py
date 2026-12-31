@@ -83,6 +83,13 @@ def test_jugement(ep):
         ep.juger("mesures_longues", A, "sortie coupée\n", 0)
 
 
+def test_code_publie_des_trajectoires_apres_choc(ep):
+    """P716 : le verdict de #88 est « tenu », le code publié 0. Mutation : code 2 d'avant P716 gardé."""
+    ligne = f"SHA-256 normalisée (mêmes lignes) : {A}\n"
+    assert ep.juger("trajectoires_apres_choc", A, ligne, 0) == ([], [])
+    assert ep.juger("trajectoires_apres_choc", A, ligne, 2)[0] == ["code de sortie 2, publié 0"]
+
+
 @pytest.mark.parametrize("fin, code, attendu, texte", [
     ("publiee", 0, 0, "conforme"), (B, 0, 1, "::error"), (None, 1, 2, "non concluant")])
 def test_codes_de_sortie(ep, monkeypatch, capsys, fin, code, attendu, texte):
