@@ -43,12 +43,12 @@ def _retrait_rapide(f: ev.RetraitRapide) -> str:
     tete = f"Attention : la règle est passée {cote} votre taux de départ." if f.depart_depasse \
         else "Attention."
     if f.hausse:
-        return (f"{tete} Tout relâcher d'un coup fait rebondir l'inflation et rend, en un an, un tiers ou "
-                "plus de l'effet obtenu sur les prix. Pour un rebond plus faible, retirez un quart de la "
-                "hausse tous les six mois.")
-    return (f"{tete} Tout relâcher d'un coup fait retomber l'inflation et rend, en un an, un tiers ou plus "
-            "de l'effet obtenu sur les prix. Pour une chute plus faible, retirez un quart de la baisse "
-            "tous les six mois.")
+        return (f"{tete} Tout relâcher d'un coup fait rebondir l'inflation. Un an après, un tiers ou plus "
+                "du plus grand effet sur les prix est effacé. Si la hausse a duré six mois ou plus, en "
+                "retirer un quart tous les six mois affaiblit ce rebond.")
+    return (f"{tete} Tout relâcher d'un coup fait retomber l'inflation. Un an après, un tiers ou plus du "
+            "plus grand effet sur les prix est effacé. Si la baisse a duré six mois ou plus, en retirer "
+            "un quart tous les six mois affaiblit cette chute.")
 
 
 def _rappel(f: ev.Rappel) -> str:

@@ -2,6 +2,8 @@
 
 Codes de sortie : 0, rapport écrit sur la sortie standard ; 1, ordre ou journal refusé, arrêt du modèle
 ou sortie impossible à écrire, dit en clair sur la sortie d'erreur ; 2, commande mal écrite.
+Une sortie standard fermée (`>&-`) rend 1 si Python est lancé directement, mais 0 par `uv run` : `uv` la
+remplace par `/dev/null`, et le programme ne peut pas le savoir.
 """
 
 from __future__ import annotations
@@ -40,7 +42,10 @@ Exemples fournis : src/nations/interface/journaux/
 def _ecrire(flux, texte: str, code: int) -> int:
     """Écrit en UTF-8, fins de ligne « \\n », quel que soit le poste ; un nom de fichier non
     représentable est échappé. Rend `code` ; 1, avec une phrase, si la sortie standard ne peut pas être
-    écrite (disque plein). Un tube fermé par son lecteur (`| head`) n'est pas une erreur."""
+    écrite (disque plein) ou est fermée (`flux` vaut alors `None`). Un tube fermé par son lecteur
+    (`| head`) n'est pas une erreur."""
+    if flux is None:
+        return _rapport_non_ecrit() if sys.stdout is None else 1
     try:
         flux.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
         flux.write(texte)
@@ -51,9 +56,16 @@ def _ecrire(flux, texte: str, code: int) -> int:
         if isinstance(erreur, BrokenPipeError):
             return code
         if flux is sys.stdout:
-            _dire("Le rapport n'a pas pu être écrit : la sortie refuse l'écriture.")
+            return _rapport_non_ecrit()
         return 1
     return code
+
+
+def _rapport_non_ecrit() -> int:
+    if sys.stderr is None:
+        return 1
+    return _dire("Le rapport n'a pas pu être écrit en entier. Vérifiez la place libre sur le disque, puis "
+                 "relancez la commande.")
 
 
 def _dire(*phrases: str) -> int:
