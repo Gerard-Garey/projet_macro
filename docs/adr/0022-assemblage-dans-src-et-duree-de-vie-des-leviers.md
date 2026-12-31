@@ -157,4 +157,15 @@ Arrêtée par le mainteneur le 30/12/2026 (M55, M56, P707, P708), sur propositio
 - **Ce que l'ADR ne règle pas** : le taux négatif pendant un maintien (point 19 ; branche 2, #223) ; la valeur neutre des leviers budgétaires, qui est celle de la table résolue (branche 7) ; le format du paquet de partie et les migrations (#324, #222) ; la restitution (#242) ; les graines des pays d'un monde (J5).
 - **Conditions de réouverture** : un levier dont la valeur maintenue doit être lue par une équation sans passer par son bloc ; un régime (J5) où un pays n'est pas maître de ses ordres, ou dont le taux est imposé en niveau ; un coût de publication des leviers qui menace le budget (m7 : +0,003 ms pour un levier).
 
+## Annotation du 31/12/2026 : l'effacement d'un écart maintenu suppose la couverture intégrale (P719)
+
+Par `architect`, sur mesure de `monnaie` et décision du mainteneur (« **Garder M56, corriger le texte** »). Le texte du point 14 n'est pas réécrit ; M56 n'est pas rouverte : le levier de taux reste un écart à la prescription.
+
+La « conséquence déclarée » du point 14, « un écart maintenu s'efface », et ses chiffres ne valent que sous la **couverture intégrale des intérêts** (φ = 1), réglage par défaut. Sous « intérêts financés par le déficit » (φ = 0), pour un écart de +1 point maintenu, ζ = 8 :
+- à π\* = 0, l'écart finit par s'effacer ;
+- à π\* = 2 %, il ne s'efface pas : hausse effective du taux de 0,66 point au tour 120, 1,18 au tour 1 200 ;
+- à π\* = 10 %, il diverge, et le moteur s'arrête après 588 pas.
+
+Sonde de `monnaie`, 31/12/2026, hors dépôt. Les textes de la branche 2 qui annoncent l'effacement au joueur portent cette réserve.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
