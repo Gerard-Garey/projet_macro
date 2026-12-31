@@ -224,6 +224,28 @@ def test_choc_non_injecte_refuse(fautif, levier):
             fautif.permanent(fautif.STATU_QUO, levier, 1.0)
 
 
+def test_ecart_de_taux_ignore_par_le_bloc_8_refuse(outil):
+    """Bloc 8 sourd au levier `ecart_taux` : ni ce déroulement, ni celui de `trajectoires_apres_choc.py`, ne publie un choc qui n'a
+    pas eu lieu, même injecté après le tour 1 ; l'écart nul n'est pas contrôlé. Mutations : contrôle retiré ; contrôle du seul
+    tour 1."""
+    b, tac = outil.branche(PI), outil.tac
+    reel = assemblage.blocs_du_socle_complet()[6]
+
+    class Sourd(type(reel)):
+        __slots__ = ()
+
+        def phase_1(self, vue):
+            sourde = outil.blocs_des_options._Relais(vue, lire=lambda nom: 0.0 if nom == "ecart_taux" else vue.lire(nom))
+            super().phase_1(sourde)
+    o = outil.assembler(outil.STATU_QUO, PI, b.ordonnanceur.parametres, Sourd())
+    for debut in (0, 3):
+        with pytest.raises(outil.ControleNonTenu, match=f"écart de taux non injecté au tour {debut + 1} "):
+            outil.derouler(((0, o, 0.0), (debut, o, 0.01)), b.etat, 6)
+        with pytest.raises(tac.ml().MesureRefusee, match="écart de taux non injecté"):
+            tac.derouler(tac.Choc("sourd", o, o, math.inf, ((debut, 0.01),)), b.etat, 6, b.sentier.par.rbar)
+    assert outil.derouler(((0, o, 0.0),), b.etat, 6).executes == 6
+
+
 def test_taux_non_releve_refuse(fautif):
     fautif.a_taux_tenu, origine = lambda e, ecart: origine(e, 0.0), fautif.a_taux_tenu
     with pytest.raises(fautif.ControleNonTenu, match="choc non injecté"):

@@ -96,10 +96,10 @@ def _choc_de_taux_e7(socle, phi, **variations):
     tables = (socle.parametres_du_sentier(sentier) if phi == 1.0
               else sc._sous_phi_nul(socle, sentier))
     assert tables.finances_publiques.phi == phi
-    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
-                                                       () if phi == 1.0 else ("phi",))
+    c, s, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                () if phi == 1.0 else ("phi",))
     if arret is None:
-        sc._verifier_l_injection(c, s, socle.etat_initial(sentier), delta,
+        sc._verifier_l_injection(c, s, socle.etat_initial(sentier),
                                  tables.banque_centrale.a_pi)
     return c, s, arret
 
@@ -131,8 +131,8 @@ def _ecarts_e7a(c, s, nombre=NB_PAS_PUBLIES_E7A):
 def test_e7a_date_et_signe_de_la_consommation(choc_de_taux_e7, choc_de_taux_e7_sans_substitution,
                                               clause, phi, publier):
     """E-7a (fiche 7, C43, date et signe de la consommation), texte prospectif (`macro` et
-    `monnaie`, #340 ; adopté par le mainteneur le 30/12/2026) : choc (A) de P275 (r̂* +
-    0,01/(1 + π*) à l'ouverture du pas 0, retiré au pas 12, `_hausse_de_taux_d_un_point`), sous
+    `monnaie`, #340 ; adopté par le mainteneur le 30/12/2026) : choc (A) de P275 (écart
+    de taux de +0,01 aux pas 0 à 11, nul dès le pas 12, `_hausse_de_taux_d_un_point`), sous
     φ = 1 et φ = 0 (`_sous_phi_nul`), contre le contrôle apparié. Grandeur ΔC^plan_t/C^plan_t,c,
     sans dimension, par pas (C^plan : variable du pas écrite en phase 2 par le bloc 5).
     « Inchangé » si ≤ 1e−12, « modifié » si > 1e−9, « non concluant » entre les deux.

@@ -39,22 +39,22 @@ def outil():
 
 
 def _moteur(hausses=(), depense=0.0, cible=0.02, eta_D=2.5):
-    """(i_CB, C^vol) de 120 tours du moteur seul à π* = 2 %. `hausses` : (pas, points ajoutés à la prescription dès ce pas) ;
-    `depense` : points de production potentielle, sur θ_G ; `cible` : π* dès le tour 1."""
+    """(i_CB, C^vol) de 120 tours du moteur seul à π* = 2 %. `hausses` : (pas, points ajoutés à la prescription dès ce pas),
+    par le levier `ecart_taux`, contrôlées à chaque tour ; `depense` : points de production potentielle, sur θ_G ; `cible` : π*
+    dès le tour 1."""
     p = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages, eta_D=eta_D))
     depart = initial.etat_initial(p, initial.NORMALISATION_DE_REFERENCE, identifiant="A", graine=0)
-    fp, etat, en_place, vus = depart.parametres.finances_publiques, replace(depart.etat, pi_etoile=cible), 0.0, []
+    fp, vus = depart.parametres.finances_publiques, []
     o = assemblage.assembler(replace(depart.parametres, finances_publiques=varier(fp, theta_G=fp.theta_G + depense / 100)))
 
     def relever(e):
         if type(e) is FinDePas:
             v = dict(e.variables_du_pas)
+            assert v["i_CB"] == v["i_regle"] + ecarts[e.t], f"écart de taux non injecté au pas {e.t}"
             vus.append((v["i_CB"], v["C_vol"]))
-    for t in range(120):
-        voulue = dict(hausses).get(t, en_place)
-        etat = replace(etat, r_hat_etoile=etat.r_hat_etoile + (voulue - en_place) / 102)
-        en_place = voulue
-        etat = assemblage.derouler(etat, 1, o, SimpleNamespace(relever=relever))
+    ecarts = [next((h / 100 for pas, h in reversed(hausses) if pas <= t), 0.0) for t in range(120)]
+    assemblage.derouler(replace(depart.etat, pi_etoile=cible), 120, o, SimpleNamespace(relever=relever),
+                        lambda t: assemblage.entrees_du_tour(ecart_taux=ecarts[t]))
     return tuple(zip(*vus, strict=True))
 
 

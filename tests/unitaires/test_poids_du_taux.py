@@ -179,14 +179,16 @@ def test_borne_de_saisie_et_b3(outil, pose):
 
 
 def test_taux_decide(outil, monkeypatch):
-    """Taux posé à l'écart voulu dès le tour 1, retiré au tour dit ; un choc non injecté arrête l'outil."""
+    """Taux posé à l'écart voulu dès le tour 1, retiré au tour dit, r̂* n'en portant rien ; un choc non injecté arrête l'outil.
+    Mutations : palier omis ou décalé ; écart divisé par 1 + π*, comme sous l'ancienne voie."""
     ft, essai = outil.ft, outil.S0_V3
     for sens in (1, -1):
         choc, brusque = (outil.retrait(essai, sens, nom) for nom in (outil.PAR_QUARTS, outil.EN_UNE_FOIS))
         assert ft.ecart(essai, choc, "i_CB", 1) == pytest.approx(sens) and choc.executes == 120
         assert np.array_equal(brusque.series["i_CB"], ft.hausse_de_taux(essai, False).series["i_CB"]) is (sens == 1)
-        sauts = np.diff(choc.series["r_hat"][:36] - brusque.series["r_hat"][:36]) * 102 * sens
-        assert [t + 2 for t, x in enumerate(sauts) if abs(x) > 0.2] == [13, 19, 25, 31]  # r̂* : un quart de point par palier
+        paliers = [1.0] * 12 + [0.75] * 6 + [0.5] * 6 + [0.25] * 6 + [0.0] * 90  # un quart de point aux tours 13, 19, 25 et 31
+        assert 100 * sens * (choc.series["i_CB"] - choc.series["i_regle"]) == pytest.approx(paliers, abs=1e-12)
+        assert np.max(np.abs(np.diff(choc.series["r_hat"]))) < 1e-3  # aucun saut : 0,0098 sous l'ancienne voie
     monkeypatch.setattr(ft, "derouler", lambda segments, etat, nb: _posee(outil))
     with pytest.raises(ft.ControleNonTenu, match="non injecté"):
         outil.taux_decide.__wrapped__(essai, ((0, 1),))
@@ -287,25 +289,38 @@ def test_etape_d(outil, pose):
 
 def _a_la_main(outil, essai, nb=120, depense=1.0, hausses=(), cibles=()):
     """Séries d'une trajectoire refaite sans les fonctions de l'outil qui la lisent ni la déroulent. `depense` : multiple de
-    θ_G ; `hausses` : (pas, points de taux ajoutés à la prescription dès ce pas) ; `cibles` : (pas, π* dès ce pas)."""
+    θ_G ; `hausses` : (pas, points de taux ajoutés à la prescription dès ce pas), par le levier `ecart_taux`, contrôlées à chaque
+    tour ; `cibles` : (pas, π* dès ce pas), posée dans l'état, sans levier de cible (dérogation P726). L'une ou l'autre, jamais les
+    deux."""
+    if hausses and cibles:
+        raise ValueError("hausses de taux et cibles ensemble : jamais comparées à un levier, refusées")
     ft, b = outil.ft, outil.ft.branche(0.02)
-    tables, etat, en_place, series = b.ordonnanceur.parametres, b.etat, 0.0, {}
+    tables, etat, ecart, series = b.ordonnanceur.parametres, b.etat, 0.0, {}
     fp = tables.finances_publiques
     o = ft.assembler(essai, 0.02, replace(tables, finances_publiques=ft.varier(fp, theta_G=fp.theta_G * depense)))
 
     def relever(e):
         if type(e) is ft.FinDePas:
             v, P = dict(e.variables_du_pas), e.etat.registre_prix
+            assert v["i_CB"] == v["i_regle"] + ecart, f"écart de taux non injecté au pas {e.t}"
             for nom, x in {"glissement": P[0] / P[12] - 1, "mensuelle": (P[0] / P[1]) ** 12 - 1, "i_CB": v["i_CB"], "p": v["p"],
                            "y": v["y"], "C_vol": v["C_vol"], "I_vol": v["I_vol"], "d_rho": v["varrho_L"] - e.etat.varrho_bar_L
                            }.items():
                 series.setdefault(nom, []).append(x)
     for t in range(nb):
-        voulue = dict(hausses).get(t, en_place)
-        etat = replace(etat, r_hat_etoile=etat.r_hat_etoile + (voulue - en_place) / 102, pi_etoile=dict(cibles).get(t, etat.pi_etoile))
-        en_place = voulue
-        etat = ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, SimpleNamespace(relever=relever))
+        if t in dict(hausses):
+            ecart = dict(hausses)[t] / 100
+        if t in dict(cibles):
+            etat = replace(etat, pi_etoile=dict(cibles)[t])
+        etat = ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(ecart_taux=ecart), o, SimpleNamespace(relever=relever))
     return {nom: np.array(x) for nom, x in series.items()}
+
+
+def test_a_la_main_refuse_hausses_et_cibles_ensemble(outil):
+    """Aucun levier de cible n'est ouvert : les deux chocs ensemble n'ont pas de témoin par levier (P726). Mutation : garde
+    retirée."""
+    with pytest.raises(ValueError, match="hausses de taux et cibles ensemble"):
+        _a_la_main(outil, outil.S0, 1, hausses=((0, 1),), cibles=((0, 0.03),))
 
 
 def _ecarts(choc, temoin, nom):
