@@ -223,14 +223,14 @@ def test_journal_vide():
     ("Vos ménages vont épargner moins et dépenser plus.", "baisse", "A"),
     ("Cette dépense manquera quand vous relèverez le taux", "baisse", "A"),
     ("Attention : la règle est passée sous votre taux de départ. Tout relâcher d'un coup fait rebondir "
-     "l'inflation et rend, en un an, un tiers ou plus de l'effet obtenu sur les prix. Pour un rebond plus "
-     "faible, retirez un quart de la hausse tous les six mois.", "A", "quarts"),
-    ("Tout relâcher d'un coup fait retomber l'inflation et rend, en un an, un tiers ou plus de l'effet "
-     "obtenu sur les prix. Pour une chute plus faible, retirez un quart de la baisse", "baisse", "A"),
+     "l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si la hausse "
+     "a duré six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond.", "A", "quarts"),
+    ("Attention : la règle est passée au-dessus de votre taux de départ. Tout relâcher d'un coup fait "
+     "retomber l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si "
+     "la baisse a duré six mois ou plus, en retirer un quart tous les six mois affaiblit cette chute.",
+     "baisse", "A"),
     ("Taux de départ : 3,02 %.", "inversion forte", "vide"),
-    ("retirez un quart de la hausse tous les six mois.", "A", "quarts"),
-    ("la règle est passée au-dessus de votre taux de départ.", "baisse", "A"),
-    ("retirez un quart de la baisse tous les six mois.", "baisse", "baisse maintenue"),
+    ("en retirer un quart tous les six mois affaiblit cette chute.", "baisse", "baisse maintenue"),
     ("Mois 12, rappel. Votre écart de +1,00 point est en place depuis 12 mois ;", "A", "vide"),
     ("Mois 24, rappel : 24 mois.", "B", "A"),
     ("Taux directeur négatif, mois 13 à 18 ; plus bas : ", "taux négatif", "A"),
@@ -392,6 +392,10 @@ def test_sortie_identique_a_l_octet():
     assert corps == sortie("A")[sortie("A").index("\n1. VOTRE DÉCISION"):]
 
 
+NON_ECRIT = ("Le rapport n'a pas pu être écrit en entier. Vérifiez la place libre sur le disque, puis "
+             "relancez la commande.")
+
+
 def _lancer_vers(sortie_standard):
     return subprocess.run([sys.executable, "-m", "nations.interface"], stdout=sortie_standard,
                           stderr=subprocess.PIPE, check=False)
@@ -414,7 +418,24 @@ def test_sortie_impossible_a_ecrire():
     with open("/dev/full", "wb") as plein:
         rendu = _lancer_vers(plein)
     assert rendu.returncode == 1
-    assert rendu.stderr.decode() == "Le rapport n'a pas pu être écrit : la sortie refuse l'écriture.\n"
+    assert d_un_trait(rendu.stderr.decode()) == NON_ECRIT
+
+
+@pytest.mark.skipif(os.name != "posix", reason="fermeture d'une sortie par le shell")
+def test_sortie_fermee():
+    """Python lancé sans `uv run`, qui remplacerait une sortie fermée par `/dev/null`."""
+    rendu = subprocess.run(["sh", "-c", 'exec "$0" -m nations.interface >&-', sys.executable],
+                           capture_output=True, check=False)
+    assert rendu.returncode == 1 and d_un_trait(rendu.stderr.decode()) == NON_ECRIT
+
+
+@pytest.mark.parametrize("arguments, fermees", [
+    (["--aide"], ("stdout", "stderr")), (["--inconnu"], ("stderr",)), (["/inexistant"], ("stderr",))])
+def test_sorties_fermees_sans_exception(monkeypatch, arguments, fermees):
+    """Sans sortie d'erreur, la phrase est perdue, mais le code reste 1."""
+    for nom in fermees:
+        monkeypatch.setattr(sys, nom, None)
+    assert commande.main(arguments) == 1
 
 
 def test_version_du_depot():

@@ -425,8 +425,9 @@ def test_prix_par_point_suit_les_tables():
 
 @pytest.mark.parametrize("points", [1.0, 4.0, -1.0, -3.0])
 def test_un_retrait_d_un_coup_rend_un_tiers_de_l_effet_sur_les_prix(points):
-    """« rend, en un an, un tiers ou plus de l'effet obtenu sur les prix » : part du plus grand écart de
-    prix rendue douze mois après un retrait total, aux mois 2 à 120 (P740 : à rejouer après tout
+    """« Un an après, un tiers ou plus du plus grand effet sur les prix est effacé » : part effacée douze
+    mois après un retrait total, aux mois 2 à 120. Dénominateur : le plus grand écart de prix atteint
+    jusque-là, souvent après le retrait, et non l'écart au mois du retrait (P740 : à rejouer après tout
     réglage qui change l'effet du taux)."""
     pays = partie.depart()
     sans = partie.derouler(pays, Journal(), 132)
@@ -437,12 +438,17 @@ def test_un_retrait_d_un_coup_rend_un_tiers_de_l_effet_sur_les_prix(points):
 
 
 def test_les_mots_fixes_des_messages_restent_vrais():
-    """« un an environ » : effet extrême sur l'inflation entre les mois 10 et 16. « Un rebond plus
-    faible », « une chute plus faible » : par quarts, moins que d'un coup."""
+    """« un an environ » : effet extrême sur l'inflation entre les mois 10 et 16. « Si la hausse a
+    duré six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond » (baisse : « cette
+    chute ») : par quarts, moins que d'un coup, après six et douze mois."""
     def inflation(programme):
         return next(e for e in comparaison(programme).effets if e.nom == "inflation")
 
     hausse, baisse = inflation(HAUSSE_D_UN_AN), inflation(((1, -1.0), (13, 0.0)))
     assert 10 <= hausse.baisse.mois <= 16 and 10 <= baisse.hausse.mois <= 16
-    assert 0.0 < inflation(PAR_QUARTS).hausse.valeur < hausse.hausse.valeur
-    assert 0.0 > inflation(tuple((m, -x) for m, x in PAR_QUARTS)).baisse.valeur > baisse.baisse.valeur
+    for retrait in (7, 13):
+        d_un_coup = ((1, 1.0), (retrait, 0.0))
+        par_quarts = ((1, 1.0), *((retrait + 6 * k, 0.75 - 0.25 * k) for k in range(4)))
+        assert 0.0 < inflation(par_quarts).hausse.valeur < inflation(d_un_coup).hausse.valeur, retrait
+        par_quarts, d_un_coup = (tuple((m, -x) for m, x in p) for p in (par_quarts, d_un_coup))
+        assert 0.0 > inflation(par_quarts).baisse.valeur > inflation(d_un_coup).baisse.valeur, retrait
