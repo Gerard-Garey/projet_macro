@@ -168,4 +168,19 @@ La « conséquence déclarée » du point 14, « un écart maintenu s'efface »,
 
 Sonde de `monnaie`, 31/12/2026, hors dépôt. Les textes de la branche 2 qui annoncent l'effacement au joueur portent cette réserve.
 
+## Annotation du 31/12/2026 : trois lieux de #340 gardent la voie b jusqu'à la branche 2 (P721)
+
+Par `architect`, sur constat de la revue finale de la PR #341 et décision du mainteneur (« **Accepter jusqu'à la branche 2** »). Les points 9 et 16 ne sont pas réécrits. Trois lieux, écrits pour #340 après l'acceptation de cet ADR, modifient l'état entre deux pas, ce que le point 9 ferme aux essais nouveaux :
+
+| Lieu | Fichier | État modifié en cours de trajectoire |
+|---|---|---|
+| `_a_la_main` | `tests/unitaires/test_poids_du_taux.py` | r̂\* (hausses de taux) et π\* (cibles) |
+| `_moteur` | `tests/unitaires/test_epargne_et_borne_du_taux.py` | r̂\* ; π\* n'y est posée qu'à t = 0, ce que le point 10 admet |
+| `plus_bas_taux` | `outils/epargne_et_borne_du_taux.py` | r̂\*, par `derouler` d'`outils/fermeture_trajectoires.py` |
+
+- **Portée** : ces trois lieux, et eux seuls, sont acceptés en l'état. Pour tout autre essai, la règle des points 9 et 16 est inchangée ; la dérogation n'est pas un précédent.
+- **Limite dans le temps** : leur portage sur le levier de taux, en branche 2, sous les critères D2, D3 et D5 (point 26).
+- **Motif** : aucun levier n'est déclaré en branche 1 (critère C7), et l'écart entre les deux voies est négligeable : 9,3·10⁻¹⁴ au pire en relatif (m5, à π\* = 0 ; 3,0·10⁻¹⁴ à 2 %). m5 porte sur une hausse d'un point pendant 12 tours, à π\* constante ; elle n'a pas été refaite sur les trois lieux, ce que fera D2.
+- **Reste ouvert** : la part « cible » de `_a_la_main` (aller-retour de π\*) n'est ni couverte par m5, ni portable en branche 2, le levier de cible ne s'ouvrant qu'en dernier, et sous conditions (point 16 ; P694). La réécrire en branche 2, ou prolonger la dérogation : au mainteneur, au cadrage de cette branche.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
