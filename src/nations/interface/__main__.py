@@ -19,9 +19,13 @@ from nations.interface.messages import AUCUNE_SIMULATION, arret, refus
 from nations.interface.partie import jouer
 from nations.interface.rapport import mettre_en_page, paragraphe
 from nations.interface.version import version
-from nations.leviers.diagnostics import RefusDeSaisie
+from nations.leviers.catalogue import ECART_TAUX
+from nations.leviers.diagnostics import RefusDeSaisie, en_points, en_pour_cent
 from nations.moteur.diagnostics import ARRETS
 from nations.observation.comparaison_appariee import DUREE
+
+# Limite du catalogue, écrite comme dans un refus.
+_HAUSSE_MAX = en_points(en_pour_cent(ECART_TAUX.borne.hausse_max, ECART_TAUX.neutre)[0])
 
 AIDE = f"""\
 Rapport : effet d'une décision de taux directeur, comparée au même pays sans décision.
@@ -33,6 +37,8 @@ Rapport : effet d'une décision de taux directeur, comparée au même pays sans 
 FICHIER : texte UTF-8, un ordre par ligne, « mois ; écart en points au-dessus de la règle ».
 L'écart tient jusqu'à l'ordre suivant ; 0 rend le taux à la règle ; « # » ouvre un commentaire.
 Mois : de 1 à {DUREE}. Écart : deux décimales au plus.
+Limites : au plus {_HAUSSE_MAX} au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux
+négatif. Plus tard, une telle baisse est acceptée, et le rapport signale le taux négatif.
 Exemple :
   1 ; 1
   13 ; 0

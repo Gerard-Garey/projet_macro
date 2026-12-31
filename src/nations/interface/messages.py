@@ -71,6 +71,12 @@ def _taux_negatif(f: ev.TauxNegatif) -> str:
             "personne n'y échappe.")
 
 
+def _plein_emploi(f: ev.PleinEmploi) -> str:
+    quand = f"au mois {f.mois}" if f.mois == f.dernier else f"du mois {f.mois} au mois {f.dernier}"
+    return (f"Plein emploi {quand} : toute la main-d'œuvre est employée, la production ne peut pas monter "
+            "davantage.")
+
+
 def _fin(f: ev.FinAvecEcart) -> str:
     return (f"Mois {f.mois}, fin du rapport : votre écart de {points(f.ecart, signe=True)} est encore en "
             "place. Ses effets continuent après ce mois, et son retrait en aura d'autres : ils ne sont "
@@ -79,7 +85,7 @@ def _fin(f: ev.FinAvecEcart) -> str:
 
 def _effacement(f: ev.Effacement) -> str:
     verbe, prix = ("ne relève", "bas") if f.hausse else ("n'abaisse", "hauts")
-    debut = "" if f.effet is None else (
+    debut = "" if f.effet is None or niveau(f.effet) == "0,00" else (
         f"La règle compense peu à peu votre écart : au mois {f.mois}, votre décision {verbe} plus le taux "
         f"que de {points(f.effet, signe=False)}. ")
     return (f"{debut}Tenu sans fin, l'écart cesserait d'agir sur l'inflation, mais seulement après "
@@ -90,7 +96,7 @@ def _effacement(f: ev.Effacement) -> str:
 _PHRASES = {
     ev.PriseDEffet: _prise_d_effet, ev.DebutDEpisode: _debut_d_episode,
     ev.RetraitRapide: _retrait_rapide, ev.Rappel: _rappel, ev.TauxNegatif: _taux_negatif,
-    ev.FinAvecEcart: _fin, ev.Effacement: _effacement,
+    ev.PleinEmploi: _plein_emploi, ev.FinAvecEcart: _fin, ev.Effacement: _effacement,
 }
 
 
@@ -99,9 +105,12 @@ def evenement(fait: ev.EvenementDuTaux) -> str:
 
 
 def alerte(a: AlerteDeHausse) -> str:
-    en_place, valeur = (niveau(float(x.replace(",", ".")))
+    # Depuis une baisse, « au-dessus de la règle » ne vaudrait pas pour l'écart en place.
+    ecrire, repere = ((ecart, "par rapport à") if ev.signe(a.valeur_en_place) == -1 else
+                      (niveau, "au-dessus de"))
+    en_place, valeur = (ecrire(float(x.replace(",", ".")))
                         for x in en_pour_cent(a.valeur_en_place, a.valeur))
-    return (f"Alerte, mois {a.tour} : votre écart passe de {en_place} à {valeur} points au-dessus de la "
+    return (f"Alerte, mois {a.tour} : votre écart passe de {en_place} à {valeur} points {repere} la "
             "règle. Une hausse de cette taille, suivie d'un autre choc, peut conduire à un taux négatif.")
 
 

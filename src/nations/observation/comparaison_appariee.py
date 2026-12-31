@@ -291,10 +291,13 @@ def taux_reels_opposes(avec: Sequence[Tour], sans: Sequence[Tour], mois: int) ->
 
 
 def sens_du_programme(avec: Sequence[Tour]) -> int:
-    """Signe de l'écart de plus grande valeur absolue, une hausse l'emportant à égalité ; 0 si le taux
-    suit la règle à tout tour."""
+    """Signe de l'écart de plus grande valeur absolue ; à égalité, celui qui tient le plus de tours, et
+    la hausse s'ils en tiennent autant ; 0 si le taux suit la règle à tout tour."""
     valeurs = [x.variables["ecart_taux"] for x in avec]
-    return signe(max(valeurs)) if max(valeurs) >= -min(valeurs) else -1
+    signes = [signe(x) for x in valeurs]
+    if not any(signes):
+        return 0
+    return signe(max(valeurs) + min(valeurs)) or (1 if sum(signes) >= 0 else -1)
 
 
 # --------------------------------------------------------------------------

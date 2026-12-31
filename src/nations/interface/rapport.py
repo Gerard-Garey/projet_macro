@@ -68,9 +68,10 @@ _TOUJOURS = (
 _SEUIL = f"{SEUIL_VISIBLE:.1f}".replace(".", ",")
 _DEFINITIONS = (
     "Écart de taux (parties 1, 2 et 5) : points que votre ordre ajoute à la règle, ou lui retire.",
-    "Écart au scénario sans décision (parties 2, 3 et 4) : valeur avec votre décision, moins (points) ou "
+    "Écart au scénario sans décision (parties 2 et 3) : valeur avec votre décision, moins (points) ou "
     "rapportée à (%) la valeur du même mois sans elle.",
-    "Cumul : somme depuis le mois 1 avec votre décision, rapportée à la même somme sans elle, en %.",
+    "Cumul (partie 3) : somme depuis le mois 1 avec votre décision, rapportée à la même somme sans elle, "
+    "en %.",
     "Règle : taux que la banque centrale fixerait ce mois-ci, d'après le taux neutre et l'inflation "
     "sur 12 mois du mois précédent.",
     "Taux neutre : part de la règle qui garde la mémoire des écarts passés de l'inflation à la cible.",
@@ -84,8 +85,9 @@ _DEFINITIONS = (
     "Dette publique : titres de l'État en fin de mois, en % du PIB des 12 derniers mois.",
     f"Visible dès le mois : premier mois où l'écart atteint {_SEUIL} en valeur absolue.",
     f"Reste au mois {DUREE} : écart au scénario sans décision, ce mois-là.",
-    "Partie 4 : flux payés et reçus chaque mois, au prix du mois ; écart cumulé, en % du PIB cumulé sans "
-    "décision, au prix du mois. La banque centrale verse tout son résultat à l'État. Une inflation plus "
+    "Partie 4, en volume : chaque flux payé ou reçu est divisé par le niveau des prix de son mois, le PIB "
+    "aussi. Somme depuis le mois 1 avec votre décision, moins la même somme sans elle, en % du PIB cumulé "
+    "sans décision. La banque centrale verse tout son résultat à l'État. Une inflation plus "
     "basse relève aussi la valeur réelle des dépôts et des dettes ; ce gain n'est pas compté.",
 )
 
@@ -107,7 +109,9 @@ def _titre(texte: str) -> list[str]:
 
 
 def _colonnes(valeurs: Iterable[object], largeur: int) -> str:
-    return "".join(f"{x:>{largeur}}" for x in valeurs)
+    """Colonnes de `largeur` caractères, dont une espace en tête ; un nombre trop long pousse la suite
+    de la ligne au lieu de toucher le précédent."""
+    return "".join(f" {x}".rjust(largeur) for x in valeurs)
 
 
 def _en_tete(c: Comparaison, version: str) -> list[str]:
@@ -189,7 +193,7 @@ def _effets(c: Comparaison) -> list[str]:
 
 def _repartition(c: Comparaison) -> list[str]:
     return [
-        *_titre("4. QUI GAGNE (+), QUI PERD (−) (écart cumulé depuis le mois 1, en % du PIB cumulé sans "
+        *_titre("4. QUI GAGNE (+), QUI PERD (−) (en volume ; écart cumulé, en % du PIB cumulé sans "
                 "décision)"),
         f"{'Mois':<62}{_colonnes(TOURS_LUS, 9)}",
         *(f"{libelle:<62}{_colonnes(map(ecart, c.repartition[poste]), 9)}"

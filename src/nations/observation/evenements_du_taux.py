@@ -1,4 +1,5 @@
-"""Événements de l'écart de taux au fil des tours : ce que le joueur doit lire, et quand (#242).
+"""Événements de l'écart de taux au fil des tours, et plein emploi sous la décision : ce que le joueur
+doit lire, et quand (#242).
 
 Fonctions pures de deux trajectoires appariées (`releve_des_tours.Tour`), avec et sans la décision.
 Elles rendent des faits typés et datés, sans texte : la mise en phrases est à l'interface. Le tour n
@@ -19,7 +20,7 @@ bornes de saisie : l'arrondi d'un calcul ne crée pas d'événement.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from nations.observation.releve_des_tours import TOURS_PAR_AN, Tour
@@ -27,10 +28,14 @@ from nations.observation.releve_des_tours import TOURS_PAR_AN, Tour
 TOLERANCE = 1e-12  # par an, en fraction
 
 # Rebond annoncé quand les retraits des `FENETRE_DU_RETRAIT` derniers tours, tour courant compris,
-# dépassent cette part du plus grand écart de l'épisode : le conseil donné au joueur, un quart tous
-# les six mois, ne l'atteint jamais.
+# dépassent cette part du plus grand écart de l'épisode de plus d'un cran de saisie. Le conseil donné
+# au joueur, un quart tous les six mois, ne la dépasse jamais : deux niveaux arrondis chacun au cran le
+# plus proche, ou dans le même sens, s'écartent du quart exact d'un cran au plus.
 FENETRE_DU_RETRAIT = 6
 PART_DU_RETRAIT = 0.25
+# Plus petit écart qu'un ordre peut porter : 0,01 point, deux décimales au plus
+# (`nations.interface.journal`).
+CRAN_DE_SAISIE = 1e-4  # par an, en fraction
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +90,15 @@ class TauxNegatif:
 
 
 @dataclass(frozen=True, slots=True)
+class PleinEmploi:
+    """Suite de tours à chômage exactement nul (N = N^pa), de `mois` à `dernier`, datée de son premier
+    tour."""
+
+    mois: int
+    dernier: int
+
+
+@dataclass(frozen=True, slots=True)
 class FinAvecEcart:
     """Écart encore en place au dernier tour."""
 
@@ -106,10 +120,11 @@ class Effacement:
     prix_par_point: float
 
 
-EvenementDuTaux = (PriseDEffet | DebutDEpisode | RetraitRapide | Rappel | TauxNegatif | FinAvecEcart
-                   | Effacement)
+EvenementDuTaux = (PriseDEffet | DebutDEpisode | RetraitRapide | Rappel | TauxNegatif | PleinEmploi
+                   | FinAvecEcart | Effacement)
 # Ordre des événements d'un même tour.
-_ORDRE = (PriseDEffet, RetraitRapide, DebutDEpisode, Rappel, TauxNegatif, FinAvecEcart, Effacement)
+_ORDRE = (PriseDEffet, RetraitRapide, DebutDEpisode, Rappel, TauxNegatif, PleinEmploi, FinAvecEcart,
+          Effacement)
 
 
 def signe(ecart: float) -> int:
@@ -153,7 +168,8 @@ def _changements(avec: Sequence[Tour]) -> list[EvenementDuTaux]:
             faits.append(PriseDEffet(mois, 100.0 * ancien, 100.0 * ecart, 100.0 * regle,
                                      100.0 * taux_avant, _taux(tour, "i_CB")))
         if (sens and not annonce and retrait > TOLERANCE
-                and math.fsum(retraits[-FENETRE_DU_RETRAIT:]) > PART_DU_RETRAIT * sommet + TOLERANCE):
+                and math.fsum(retraits[-FENETRE_DU_RETRAIT:])
+                > PART_DU_RETRAIT * sommet + CRAN_DE_SAISIE + TOLERANCE):
             faits.append(RetraitRapide(mois, sens > 0, sens * (depart - regle) > TOLERANCE))
             annonce = True
         if signe(ecart) != sens:
@@ -182,18 +198,30 @@ def _rappels(avec: Sequence[Tour], sans: Sequence[Tour],
     return faits
 
 
+def _suites(avec: Sequence[Tour], condition: Callable[[Tour], bool]) -> list[list[int]]:
+    """Mois où `condition` est vraie, par suites de mois consécutifs."""
+    suites: list[list[int]] = []
+    precedent = False
+    for mois, tour in enumerate(avec, start=1):
+        vraie = condition(tour)
+        if vraie and not precedent:
+            suites.append([])
+        if vraie:
+            suites[-1].append(mois)
+        precedent = vraie
+    return suites
+
+
 def periodes_de_taux_negatif(avec: Sequence[Tour]) -> tuple[TauxNegatif, ...]:
     """Suites de tours consécutifs dont le taux directeur est négatif."""
-    periodes: list[list[tuple[float, int]]] = []
-    suite = False
-    for mois, tour in enumerate(avec, start=1):
-        negatif = tour.variables["i_CB"] < -TOLERANCE
-        if negatif:
-            if not suite:
-                periodes.append([])
-            periodes[-1].append((_taux(tour, "i_CB"), mois))
-        suite = negatif
-    return tuple(TauxNegatif(p[0][1], p[-1][1], *min(p)) for p in periodes)
+    return tuple(
+        TauxNegatif(s[0], s[-1], *min((_taux(avec[mois - 1], "i_CB"), mois) for mois in s))
+        for s in _suites(avec, lambda tour: tour.variables["i_CB"] < -TOLERANCE))
+
+
+def periodes_de_plein_emploi(avec: Sequence[Tour]) -> tuple[PleinEmploi, ...]:
+    """Suites de tours consécutifs clos à chômage nul : exactement zéro si N = N^pa (bloc 3)."""
+    return tuple(PleinEmploi(s[0], s[-1]) for s in _suites(avec, lambda tour: tour.cloture.U == 0.0))
 
 
 def _fin(avec: Sequence[Tour], sans: Sequence[Tour], phi: float,
@@ -224,5 +252,5 @@ def evenements_du_taux(avec: Sequence[Tour], sans: Sequence[Tour], en_place_depu
     - `a_I` : vitesse du taux neutre de la règle, par an.
     """
     faits = [*_changements(avec), *_rappels(avec, sans, en_place_depuis),
-             *periodes_de_taux_negatif(avec), *_fin(avec, sans, phi, a_I)]
+             *periodes_de_taux_negatif(avec), *periodes_de_plein_emploi(avec), *_fin(avec, sans, phi, a_I)]
     return tuple(sorted(faits, key=lambda f: (f.mois, _ORDRE.index(type(f)))))
