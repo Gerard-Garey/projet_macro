@@ -12,7 +12,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 |---|---|
 | `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur), `assemblage` (seule couche qui importe les blocs : les huit blocs réels, les entrées du tour, la boucle des pas ; ADR 0022), `interface` (saisie, appel du moteur, restitution, sans calcul économique) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) ; `tests/references/` : références de non-régression (critère H1) et sortie de référence du script d'état stationnaire, écrites sur visa du mainteneur, par la session principale seulement |
-| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; contrôle des mots-clés de fermeture dans les messages de commit et le titre de PR ; relevé du coût du noyau et du socle complet dans les journaux de la CI ; calcul, comparaison et écriture des références de non-régression ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
+| `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; contrôle des mots-clés de fermeture dans les messages de commit et le titre de PR ; relevé du coût du noyau et du socle complet dans les journaux de la CI ; calcul, comparaison et écriture des références de non-régression ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; écart de taux maintenu, retiré ou tenu en niveau, et plein emploi ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
 | `docs/blocs/` | Inventaire des blocs et fiches comparatives (origine de chaque approche) |
 | `docs/adr/` | Décisions d'architecture et d'organisation |
@@ -41,7 +41,7 @@ uv run python -m nations.interface
 uv run python -m nations.interface src/nations/interface/journaux/hausse_maintenue.txt
 ```
 
-Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Code de sortie 0 (rapport), 1 (refus ou arrêt du modèle, sur la sortie d'erreur) ou 2 (commande mal écrite).
+Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Limites de saisie : au plus 4 points au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux négatif (plus tard, elle est acceptée et le rapport signale le taux négatif). Code de sortie 0 (rapport), 1 (refus, arrêt du modèle ou rapport impossible à écrire, dit sur la sortie d'erreur) ou 2 (commande mal écrite).
 
 Batteries de vérification (identiques, et dans le même ordre, dans `CLAUDE.md`, « Commandes », et dans la liste `BATTERIES` du workflow `circuit-technique` ; chacune est aussi une étape de la CI ; le test `tests/unitaires/test_batteries.py` le vérifie) :
 
@@ -174,6 +174,14 @@ uv run python outils/critere_15.py
 ```
 
 Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, quel que soit le verdict, ou 1 si un choc n'a pas lieu ou si une configuration à dette élevée n'est pas admise. Les exigences sont contrôlées par `tests/invariants/test_critere_15.py`. À rejouer après tout réglage qui change l'effet du taux.
+
+Écart de taux maintenu (#56), mesures sans verdict : écart d'un point sous φ = 1 et φ = 0 jusqu'à l'arrivée ou l'arrêt du moteur, plus bas taux directeur après une hausse de 4 points, taux tenu en niveau contre écart tenu, tours de plein emploi ; moins d'une minute ; hors des batteries :
+
+```bash
+uv run python outils/ecart_de_taux_maintenu.py
+```
+
+Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, ou 1 si un choc n'a pas lieu. Les tests sont dans `tests/unitaires/test_ecart_de_taux_maintenu.py`.
 
 Fermeture après un choc budgétaire permanent : mesures des options de la fiche `docs/blocs/fermeture_budgetaire.md`, composées en mémoire, sans effet sur `src/` ; issue #317, hors des batteries : arrivées en forme fermée (étape 1, environ 1 min 40 s) ; stabilité et trajectoires (étapes 2 à 4, environ 7 min 30 s) ; mesures complémentaires hors critères, sans verdict (environ 11 min) :
 
