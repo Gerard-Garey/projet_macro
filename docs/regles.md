@@ -75,7 +75,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand une valeur porte un verdict ou une phrase, la lier au texte par un test ; les autres vont au relevé, comparé après toute calibration. Le PDF est recommité une fois par branche, avec le dernier commit du texte. | M50 | `README.md` (relevé) ; `CONVENTIONS.md` § 7 (PDF) |
 | Quand l'état de référence change, faire suivre la colonne « valeur résolue » de `tab:criteres-j3` et verser l'ancienne, barrée, au journal des mesures ; définitions et demi-largeurs ne bougent pas. | P209, M50 | `CONVENTIONS.md` § 4.3 et § 4.5 |
 | Quand une fiche décidée, un verdict publié ou un message de commit poussé se révèle inexact ou périmé, le corriger par une annotation datée ou un renvoi, sans réécrire l'ancien texte ni l'historique poussé. | P269, D-570 | `docs/blocs/README.md` § 4 (fiches) ; `CLAUDE.md`, « Rigueur » (ancien verdict publié) |
-| Quand le rapport affiche une grandeur calculée sur les séries (écart, cumul, répartition), la définir dans un tableau de la spécification, sans label `eq:observation-…` ni balise. | P743 | Registre seul, jusqu'à l'annotation de `CONVENTIONS.md` § 2.1 |
+| Quand le rapport affiche une grandeur calculée sur les séries (écart, cumul, répartition), la définir dans un tableau de la spécification, sans label `eq:observation-…` ni balise. | P743 | `docs/specification/CONVENTIONS.md`, § 2.1 |
 | Quand un texte destiné au joueur contient un chiffre dérivé des paramètres, le calculer, jamais l'écrire en dur. | P439 | Registre seul |
 
 ### 1.4 Code et tests

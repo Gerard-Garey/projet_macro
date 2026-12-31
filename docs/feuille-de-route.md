@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 31/12/2026 (`architect`), point d'étape après la fusion de la PR #341, ouverture de la ligne 24, décisions P723 à P744 (rangs 0 à 6 faits). `main` = `ea2c5d9` ; branche de travail `claude/premiere-tranche`, PR #344 (§ 1).
+**Dernière mise à jour** : 31/12/2026 (`architect`), point d'étape après la fusion de la PR #341, ouverture de la ligne 24, décisions P723 à P744 (rangs 0 à 8 faits). `main` = `ea2c5d9` ; branche de travail `claude/premiere-tranche`, PR #344 (§ 1).
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`) et 23 (`ea2c5d9`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -21,8 +21,8 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 4 | Essai du critère 15 | `coder`, `audit`, `monnaie`, `macro` | P1 et P2 tenus dans les cinq configurations, (A) et (B), φ = 1 ; P3 publié (fiche 8, § 9.6), **fait** ; à rejouer : P740 |
 | 5 | Scénario apparié et rapport | `coder`, `audit`, `app-review`, `jeu` | lecture aux tours 12, 24, 60 et 120 (P723) ; avertissement de fin (P724) ; chaque indicateur défini ; aucun calcul dans l'interface ; reprise identique, **fait** (`10cbf23` à `6b00262`) |
 | 6 | Démonstration au mainteneur | session | réponses consignées, P741 à P744, **fait** le 31/12/2026 |
-| 7 | Spécification, un commit par issue | `docwriter` ; `monnaie`, `jeu` | grandeurs du rapport définies dans un tableau, sans label, et `CONVENTIONS.md` § 2.1 annoté (P743) ; diff validé ; PDF recompilé |
-| 8, 9 | Revue finale du diff entier ; handoff | `audit`, `app-review`, experts ; session | aucun constat bloquant ni majeur ; `controle_handoff.sh` au statut 0, CI verte |
+| 7 | Spécification, un commit par issue | `docwriter` ; `monnaie`, `jeu` | grandeurs du rapport définies dans un tableau, sans label, et `CONVENTIONS.md` § 2.1 annoté (P743) ; diff validé ; PDF recompilé, **fait** |
+| 8, 9 | Revue finale du diff entier ; handoff | `audit`, `app-review`, experts ; session | aucun constat bloquant ni majeur, **fait** ; `controle_handoff.sh` au statut 0, CI verte |
 
 **Conditions d'arrêt**, retour au mainteneur : à écart nul, une empreinte change (D1) ; un essai porté s'écarte de plus de 10⁻¹² (D2, P737 ; EM-R tranchée, P739) ; P1 ou P2 manqué ; le modèle complet dépasse 1 ms par pays-semaine ; une seconde reprise `coder` → `audit`.
 
