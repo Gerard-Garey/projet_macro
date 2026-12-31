@@ -276,7 +276,7 @@ Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la dur�
 | Taux neutre d'ouverture, tours 1 et 3 | 1,980 % | 1 % | décalage 0,01/1,02 retiré |
 | Taux neutre d'ouverture, tour 12 (φ = 1 ; φ = 0) | 1,914 % ; 1,928 % | 0,934 % ; 0,947 % | même cause |
 | Empreinte de `trajectoires_apres_choc.py` | `435eef66…` | `0db44c3d…` | séries ci-dessus |
-| Arrondi de #340, séries concernées | 37 sur 924 | 36 sur 931 | même portage |
+| Arrondi de #340, séries concernées | 37 sur 924 | 36 sur 931 | 924 → 931 : la variable `ecart_taux`, une série de plus par trajectoire, depuis `4573c23` ; 37 → 36 : arrondi du portage |
 
 L'économie simulée et le verdict de #88 sont inchangés.
 
