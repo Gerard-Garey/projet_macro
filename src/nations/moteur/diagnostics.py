@@ -24,9 +24,15 @@ Contrat : ADR 0012, B3, B4 et F1 ; même forme que les diagnostics du noyau
 
 Le moteur ne rattrape jamais un arrêt pour continuer, ni du noyau ni le sien :
 l'état d'ouverture reste intact (gelé), et aucun état t + 1 n'est rendu.
+
+`ARRETS` réunit les deux familles d'arrêt d'un pas, celle du moteur et celle du
+noyau, pour l'interface, qui n'importe pas `noyau` et montre l'arrêt sans le
+rattraper pour continuer (ADR 0022, annotation du 31/12/2026, point 4).
 """
 
 from __future__ import annotations
+
+from nations.noyau.diagnostics import ArretNoyau
 
 
 class ArretMoteur(Exception):
@@ -124,3 +130,8 @@ class DivisionParZero(RefusDuMoteur):
     grandeur qui puisse être nulle (ADR 0016, point 10.4). Ce n'est pas un rattrapage : le pas
     s'arrête comme pour tout `RefusDuMoteur`.
     """
+
+
+# Tout arrêt typé d'un pas : `except ARRETS`. Les deux familles n'ont pas d'ancêtre commun autre
+# qu'`Exception`.
+ARRETS: tuple[type[Exception], ...] = (ArretMoteur, ArretNoyau)

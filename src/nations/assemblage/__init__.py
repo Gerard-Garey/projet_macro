@@ -1,9 +1,9 @@
 """Assemblage du modèle livré : seule couche qui importe les blocs (ADR 0022, section A).
 
-Le module `socle` réunit les huit blocs réels, la déclaration des entrées du tour
-et la boucle des pas. Règles de la couche :
+Le module `socle` réunit les huit blocs réels, la déclaration des entrées du tour,
+la lecture de la prescription de taux avant le pas et la boucle des pas. Règles de la couche :
 
-- elle n'importe que `blocs`, `moteur` et, quand un levier s'ouvrira, `leviers` ;
+- elle n'importe que `blocs`, `moteur` et `leviers` ;
   ni `scenarios` ni `observation` : l'appelant apporte l'état initial
   (`nations.scenarios.initial.etat_initial`) et l'observateur ;
 - aucune couche ne l'importe, sinon l'interface ;
