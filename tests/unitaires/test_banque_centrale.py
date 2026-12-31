@@ -71,6 +71,23 @@ def test_bc1_a_bc9_valeurs_a_la_main():
     assert bloc.versement_du_resultat(-0.25) == -0.25
 
 
+def test_bc1_ecart_neutre_au_bit():
+    """i_CB = i^règle + écart (M56 ; ADR 0022, point 14). À écart nul, de l'un ou l'autre signe,
+    i^règle au bit sur 10^5 tirages et là où elle s'annule : la règle y rend +0,0, jamais −0,0, le
+    seul nombre que x + 0,0 changerait. Aucun plancher."""
+    rng = np.random.default_rng(GRAINE_INVARIANT)
+    tirages = [tuple(x) for x in rng.uniform(-0.2, 0.2, (100_000, 3)).tolist()]
+    nulles = [(0.0, 0.0, 0.0), (-0.0, 0.0, 0.0), (-0.0, -0.0, -0.0), (0.0, 0.0, -0.0)]
+    for r_hat, pi_etoile, pi_prec in nulles + tirages:
+        i_regle = bloc.taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, 0.5)
+        for neutre in (0.0, -0.0):
+            assert bloc.taux_directeur(i_regle, neutre).hex() == i_regle.hex()
+    for x in nulles:
+        assert bloc.taux_indique_par_la_regle(*x, 0.5).hex() == "0x0.0p+0"
+    assert bloc.taux_directeur(0.03, 0.01) == 0.03 + 0.01
+    assert bloc.taux_directeur(0.03, -0.05) == 0.03 - 0.05 < 0.0
+
+
 @pytest.mark.parametrize("pi_bar", [0.0, 0.02, 0.10])
 def test_bc2_gain_linearise_a_I_sur_un_plus_pi_bar(pi_bar):
     """BC2 en log (P415, #131) : au voisinage de π_{t−1} = π*_t = π̄, la dérivée de r̂*_{t+1} par
@@ -365,15 +382,16 @@ def test_invariant_pi_e_lot_adverse_sur_les_bords():
 def test_declaration_conforme_a_tab_banque_centrale_phases():
     """`tab:banque_centrale-phases` et ADR 0013, annotation du 14/11/2026, point 5 : sièges en
     phases 1, 8 (a) et 8 (b) seulement (aucune écriture en phases 2 à 7) ; en phase 1, lectures
-    de l'ouverture π*, r̂*, π^e, B_CB, L^CB, Res et du glissement, jamais W, p, U, M^G ni une
-    variable du pas ; écritures i^règle, i_CB, θ_CB, Π^CB et les états r̂*, π^e, π* ; en 8 (a),
+    de l'ouverture π*, r̂*, π^e, B_CB, L^CB, Res et du glissement, jamais W, p, U ni M^G,
+    et une seule variable du pas, le levier de taux (M56) ; écritures i^règle, i_CB, θ_CB, Π^CB
+    et les états r̂*, π^e, π* ; en 8 (a),
     Res, L^CB et i_CB, lignes 12 et 13 ; en 8 (b), Π^CB, ligne 16 ; aucune ligne 19b, aucun
     montant couvert ; aucune variable `i_res` ni `i_B`."""
     sieges = {s.etape: s for s in bloc.BanqueCentrale.declaration.sieges}
     assert tuple(sieges) == ("1", "8a", "8b")
     assert set(sieges["1"].lit) == {Lecture(OUVERTURE, n) for n in (
         "pi_etoile", "r_hat_etoile", "pi_e", "B_CB", "L_CB", "Res")} | {
-        Lecture(REGISTRE, "glissement")}
+        Lecture(REGISTRE, "glissement"), Lecture("1", "ecart_taux")}
     assert set(sieges["1"].ecrit) == {"i_regle", "i_CB", "theta_CB", "Pi_CB"}
     assert set(sieges["1"].etat) == {"pi_e", "r_hat_etoile", "pi_etoile"}
     assert set(sieges["8a"].lit) == {Lecture(OUVERTURE, "Res"), Lecture(OUVERTURE, "L_CB"),

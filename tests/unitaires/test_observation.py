@@ -322,6 +322,9 @@ IMPORTS_ADMIS = {
     "assemblage": {"blocs", "moteur", "leviers"},
     # ADR 0012, Conséquences ; ADR 0022, point 2.
     "leviers": {"moteur"},
+    # ADR 0012, Conséquences : un bloc lit un levier par la vue, sans importer `leviers`.
+    "blocs": {"moteur", "etat", "noyau"},
+    "moteur": {"etat", "noyau", "observation"},
 }
 # Couches que seules celles-ci importent, hors d'elles-mêmes (ADR 0022, point 2 ; C4).
 IMPORTATEURS_ADMIS = {"blocs": {"assemblage"}, "assemblage": set()}
@@ -356,7 +359,8 @@ def test_graphe_d_imports_des_couches():
     """noyau n'importe rien de nations ; etat, noyau seul ; observation, etat et noyau seuls ;
     scenarios, etat, moteur et noyau seuls (ADR 0015, point 9.7) ; assemblage, blocs, moteur et
     leviers seuls, et elle seule importe blocs ; aucune couche ne l'importe (ADR 0022, C4) ;
-    leviers, moteur seul (ADR 0022, point 2)."""
+    leviers, moteur seul (ADR 0022, point 2) ; blocs, moteur, etat et noyau seuls ; moteur, etat,
+    noyau et observation seuls (ADR 0012)."""
     modules = list(modules_de_nations())
     assert "nations.assemblage.socle" in dict(modules)
     assert ecarts_du_graphe(modules) == []
@@ -375,6 +379,10 @@ def test_graphe_d_imports_des_couches():
      ["nations.etat.schema", "nations.etat.schema.EtatPays"]),
     ("nations.leviers.journal", "import nations.moteur.ordonnanceur", []),
     ("nations.moteur.phases", "import nations.assemblage", ["nations.assemblage"]),
+    ("nations.blocs.banque_centrale", "import nations.leviers.catalogue",
+     ["nations.leviers.catalogue"]),
+    ("nations.moteur.diagnostics", "import nations.leviers", ["nations.leviers"]),
+    ("nations.moteur.diagnostics", "import nations.noyau.diagnostics", []),
     ("nations.blocs.prix", "import nations.assemblage.socle", ["nations.assemblage.socle"]),
     ("nations.assemblage.socle", "import nations.blocs.prix, nations.moteur, nations.leviers", []),
 ])

@@ -1,8 +1,8 @@
 """Couche `nations.leviers` : catalogue, journal des entrées, contrôle de saisie (#56, #135, #242).
 
 Contrat : ADR 0022, points 11 à 19, et annotation du 31/12/2026, point 5 (P702, P727 à P729),
-écrits avant le code ; P734 à P736. Le levier n'est lu par aucun bloc à ce stade : seuls sont
-jugés le journal, les entrées qu'il donne et leur publication par le moteur.
+écrits avant le code ; P734 à P736 ; reprise d'une partie pendant un maintien (point 26, D4).
+L'effet du levier sur le pas est jugé dans `test_assemblage.py`.
 """
 
 import dataclasses
@@ -35,12 +35,11 @@ from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import DefautDeDeclaration
 from nations.moteur.ordonnanceur import DeclarationDesEntrees
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
-from nations.moteur.phases import PHASES
-from nations.observation.observateur import FinDePas, ObservateurNul
+from nations.observation.observateur import FinDePas
 from nations.scenarios import initial
 
 E = "ecart_taux"
-DECLARATION = DeclarationDesEntrees(("varsigma_L", "varsigma_B"), (E,))
+DECLARATION = socle.ENTREES_DU_SOCLE
 
 
 def ordre(pas, valeur, pays="A", nom=E):
@@ -101,12 +100,10 @@ def test_borne_de_saisie_refusee(champs):
 
 
 def test_journal_vide_donne_les_entrees_neutres():
-    """Journal vide : neutre et zéro à tout pas ; sans levier déclaré, les entrées du socle."""
+    """Journal vide : neutre et zéro à tout pas, les entrées sans scénario du socle."""
     for t in (0, 1, 719):
         assert entrees_du_pas(Journal(), "A", t, DECLARATION) == ordo.EntreesDuTour(
-            (("varsigma_L", 0.0), ("varsigma_B", 0.0)), ((E, 0.0),))
-        assert (entrees_du_pas(Journal(), "A", t, socle.ENTREES_DU_SOCLE)
-                == socle.ENTREES_SANS_SCENARIO)
+            (("varsigma_L", 0.0), ("varsigma_B", 0.0)), ((E, 0.0),)) == socle.ENTREES_SANS_SCENARIO
 
 
 def test_levier_maintenu_et_entree_de_scenario_d_un_seul_tour():
@@ -157,7 +154,7 @@ def test_ordre_mal_forme_refuse(champs):
 def test_ordre_non_declare_a_l_assemblage_refuse():
     """Un ordre qui resterait sans effet est refusé, même futur ; un levier sans neutre aussi."""
     with pytest.raises(OrdreInvalide, match="non déclarée"):
-        entrees_du_pas(Journal((ordre(9, 0.01),)), "A", 0, socle.ENTREES_DU_SOCLE)
+        entrees_du_pas(Journal((ordre(9, 0.01),)), "A", 0, DeclarationDesEntrees((), ()))
     with pytest.raises(DefautDeDeclaration):
         entrees_du_pas(Journal(), "A", 0, DeclarationDesEntrees((), ("theta_G",)))
 
@@ -549,28 +546,34 @@ class Releve:
             self.ecarts.append(dict(evenement.variables_du_pas)[E])
 
 
-def test_le_moteur_publie_l_ecart_du_journal_et_la_reprise_le_retrouve():
-    """Le levier déclaré, le moteur publie à chaque pas la valeur du journal ; reprise au pas 3,
-    pendant le maintien : mêmes valeurs avec le journal entier, d'autres sans lui. Aucun bloc ne
-    lit encore le levier : l'état n'en dépend pas."""
+def test_reprise_pendant_un_maintien_exacte_avec_le_journal_seulement():
+    """D4 (point 26) : l'état sauvegardé au pas 3, pendant un maintien ouvert au pas 1, ne porte pas
+    l'écart. Repris avec le journal entier, chaque état est identique à l'octet à celui de la partie
+    continue, avant et après l'ordre levé au pas 5 ; sans lui, il diffère dès le premier pas joué. Le
+    choc a eu lieu : la partie continue s'écarte du témoin sans ordre."""
     resolu = initial.etat_initial(PARAMETRES_DE_REFERENCE, initial.NORMALISATION_DE_REFERENCE,
                                   identifiant="A", graine=20261231)
-    depart = resolu.etat
-    moteur = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), resolu.parametres,
-                            DECLARATION)
+    moteur = socle.assembler(resolu.parametres)
     journal = Journal((ordre(1, 0.01), ordre(5, 0.0)))
 
-    def programme(j):
-        return lambda t: entrees_du_pas(j, "A", t, DECLARATION)
+    def jouer(etat, nb, j):
+        """Écart publié et sauvegarde de l'état de fin de chacun des `nb` pas."""
+        releve, etats = Releve(), []
+        for _ in range(nb):
+            etat = socle.derouler(etat, 1, moteur, releve,
+                                  lambda t: entrees_du_pas(j, "A", t, DECLARATION))
+            etats.append(sauvegarder([etat]))
+        return releve.ecarts, etats
 
-    continu = Releve()
-    fin = socle.derouler(depart, 6, moteur, continu, programme(journal))
-    assert continu.ecarts == [0.0, 0.01, 0.01, 0.01, 0.01, 0.0]
+    ecarts_continus, continu = jouer(resolu.etat, 8, journal)
+    assert ecarts_continus == [0.0, 0.01, 0.01, 0.01, 0.01, 0.0, 0.0, 0.0]
+    _, temoin = jouer(resolu.etat, 8, Journal())
+    assert [a == b for a, b in zip(continu, temoin)] == [True] + [False] * 7
 
-    milieu = socle.derouler(depart, 3, moteur, ObservateurNul(), programme(journal))
-    (repris,) = charger(sauvegarder([milieu]))
-    avec, sans = Releve(), Releve()
-    assert sauvegarder([socle.derouler(repris, 3, moteur, avec,
-                                       programme(Journal(journal.ordres)))]) == sauvegarder([fin])
-    socle.derouler(repris, 3, moteur, sans, programme(Journal()))
-    assert avec.ecarts == continu.ecarts[3:] != sans.ecarts
+    (repris,) = charger(continu[2])
+    assert repris.t == 3 and E.encode() not in continu[2]
+    # Le journal se relit de ses ordres, seule donnée à conserver avec l'état et les tables.
+    assert jouer(repris, 5, Journal(journal.ordres)) == (ecarts_continus[3:], continu[3:])
+    ecarts_sans, sans = jouer(repris, 5, Journal())
+    assert ecarts_sans == [0.0] * 5
+    assert all(a != b for a, b in zip(sans, continu[3:]))
