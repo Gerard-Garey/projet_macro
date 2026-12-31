@@ -1695,7 +1695,7 @@ En gras, signe inversé : dominance budgétaire déclarée au § 2. La productio
 1. Verdict acquis pour φ = 1 seulement. Le levier qui ouvrira φ demandera son propre essai.
 2. Verdict acquis aux réglages en vigueur, provisoires. L'essai est rejoué à chaque réglage changé qui touche la transmission du taux, au plus tard après le recalage de λ_e (P740).
 3. (B) n'est pas un levier. L'inflation n'y a pas d'ancre : le niveau des prix s'écarte sans fin du contrôle. Sonde de `monnaie`, hors du dépôt, sans verdict : prolongé à 1 200 tours, l'écart de glissement reste négatif dans les cinq configurations ; passé le tour 36, il est au plus faible entre les tours 150 et 161 (−0,16 point en « épargne »).
-4. (A) déplace la production plus qu'elle ne la réduit : à 2 %, −1,21 % au tour 8, puis +1,10 % au tour 20 ; l'écart de prix, −0,27 % au tour 36, est presque effacé au tour 120 (−0,01 %).
+4. (A) déplace la production plus qu'elle ne la réduit : à 2 %, −1,21 % au tour 8, puis +1,10 % au tour 20 ; l'écart de prix, −0,27 % au tour 36, est presque effacé au tour 120 (−0,01 %). *[Annotation du 31/12/2026 (`monnaie`) : « plus qu'elle ne la réduit » n'est vrai que les premières années. La perte cumulée est regagnée aux trois quarts vers le tour 30, à moins de la moitié au tour 120 et au-delà. Verdict du critère 15 inchangé.]*
 
 **Corrections du texte d'essai, sans effet sur le verdict** : dette brute affichée de « crédit faible », 78,7 % et non 78,8 % (78,74 mesuré) ; production cumulée en moyenne des écarts mensuels, φ = 1, π\* = 0 : −0,833 % et non −0,834 % (−0,8335 mesuré).
 
