@@ -8,7 +8,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 ## 1. Branche de travail en cours
 
-**Ligne 25, titres et taux négatifs** : `claude/titres-et-taux-negatifs`, créée le 31/12/2026 depuis `main` = `dbda59b` (P745) ; PR brouillon ouverte avec le premier commit. Branche 3 du cadrage de la version 2 (§ 2).
+**Ligne 25, titres et taux négatifs** : `claude/titres-et-taux-negatifs`, créée le 31/12/2026 depuis `main` = `dbda59b` (P745) ; **PR #345** (brouillon). Branche 3 du cadrage de la version 2 (§ 2).
 
 **Périmètre fermé** (P745) : **#148**, **#223** et **#248**. Questions posées par les issues, aucune n'est tranchée :
 - #148 : titres publics négatifs sous rachat net, et L et L^CB négatifs à l'ouverture : arrêt typé ou mécanisme ? La réponse décide de deux des neuf cas du critère 1 (a) de Dette-2 ;
