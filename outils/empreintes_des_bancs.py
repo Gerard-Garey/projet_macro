@@ -156,7 +156,7 @@ même nombre de pas, même version d'encodage). Codes de sortie :
   tous les écarts sont listés, ceux des grandeurs d'ouverture compris ;
 - 2 : refus (banc non conforme, racine invalide, fichier illisible, variable
   exclue inconnue ou présente dans la référence, référence mesurée avec
-  exclusion) ;
+  exclusion, référence écrite avec `--eta-D` et comparée sans) ;
 - 3 : trajectoires identiques, seules les sous-empreintes `grandeurs`
   diffèrent (ajout ou retrait de grandeurs d'ouverture, P186, P189) : critère
   tenu, écart à déclarer dans le commit.
@@ -168,7 +168,9 @@ P187 tenu » (variable du pas ajoutée, trajectoire préexistante identique) :
 **Sensibilité de l'épargne** (`--eta-D`, P707, #340) : les bancs se construisent avec ce η_D, dans le
 sentier du script et dans ses tables ; `--comparer` ne juge alors que `montants`, sur les bancs mesurés,
 qui peuvent être un sous-ensemble de ceux de la référence (`etats` et `variables` changent par le seul
-ajout de ϱ̄_D et de ϱ_D). À η_D = 0, le moteur redonne au bit les flux d'avant la décision M54 :
+ajout de ϱ̄_D et de ϱ_D). Un document écrit avec cette option porte son η_D (clé `eta_D`, absente sans
+l'option) ; ce n'est pas une référence de la table : sans `--eta-D`, `--comparer` le refuse (code 2) avant
+tout déroulé ; avec elle, l'η_D de la référence est affiché. À η_D = 0, le moteur redonne au bit les flux d'avant la décision M54 :
 
     uv run python outils/empreintes_des_bancs.py --eta-D 0 --comparer outils/empreintes_des_bancs_48181f4.json
 """
@@ -698,7 +700,7 @@ def main(argv=None) -> int:
         epilog="codes de sortie : 0 conforme ; 1 écart de trajectoire ou arrêt du moteur ; "
                "2 refus (banc non conforme, racine invalide, fichier illisible, variable "
                "exclue inconnue ou présente dans la référence, référence mesurée avec "
-               "exclusion) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
+               "exclusion, référence écrite avec --eta-D et comparée sans) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
                "(P186, P189) ; avec --exclure-variables, 0 et 3 valent tous deux critère de "
                "P187 tenu (3 si en plus les grandeurs d'ouverture diffèrent)")
     parser.add_argument("--racine", type=Path, default=RACINE_DU_DEPOT,
@@ -726,9 +728,15 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as erreur:
         print(f"refus : référence illisible ({erreur})", file=sys.stderr)
         return REFUS
+    if reference is not None and "eta_D" in reference and args.eta_D is None:
+        print(f"refus : référence écrite avec --eta-D {reference['eta_D']!r}, non à la table ; comparaison refusée "
+              "(comparer avec --eta-D, qui ne juge que les montants)", file=sys.stderr)
+        return REFUS
     try:
         racine = Racine(args.racine, {} if args.eta_D is None else {"eta_D": args.eta_D})
         document = empreintes(racine, bancs, args.pas, args.exclure_variables)
+        if args.eta_D is not None:
+            document["eta_D"] = args.eta_D
     except BancNonConforme as erreur:
         print(f"refus : {erreur}", file=sys.stderr)
         return REFUS
@@ -749,6 +757,8 @@ def main(argv=None) -> int:
               file=sys.stderr)
     if reference is not None and args.eta_D is not None:
         ecarts = comparer_montants(document, reference)
+        if "eta_D" in reference:
+            print(f"référence écrite avec --eta-D {reference['eta_D']!r}")
         for ligne in ecarts:
             print(f"  ÉCART : {ligne}", file=sys.stderr)
         if not ecarts:

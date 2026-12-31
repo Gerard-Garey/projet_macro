@@ -4,7 +4,7 @@ permanent (#88, partie J3) et remesure des trajectoires C-HS publiées avant l'a
 
 **Sources, écrites avant l'essai et approuvées par le mainteneur le 19/12/2026** (PR #268,
 commentaire 7870695194) : précisions de #88 de `macro` (§ 1 à 13 ; k = 25, θ_G × 0,95 non exécuté
-à ζ = 4, φ = 0 publié par la forme fermée seule) ; inventaire de #111 de `monnaie` (§ 0 et § 6 ;
+à ζ = 4 (exécuté depuis P716), φ = 0 publié par la forme fermée seule) ; inventaire de #111 de `monnaie` (§ 0 et § 6 ;
 D-a lecture (b), D-b voisins inclus, D-c, D-f mémoire de r̂* remesurée ; D-d et D-e renvoyés au
 J4). Le moteur est inchangé : les chocs sont composés hors de `src/` (F1), comme dans
 `outils/mesures_longues.py`, dont l'outil importe les fonctions de jugement (`enveloppe`,
@@ -21,8 +21,9 @@ verdict).
 
 **Chocs** (catalogue de l'inventaire de #111, § 0) :
 - K-Gp(a) : θ_G × a dès le pas 0, maintenu (table du bloc 9 variée par `varier`, activité
-  contrôlée), a ∈ {0,95 ; 0,99 ; 1,01 ; 1,05} ; θ_G × 0,95 n'est pas exécuté à ζ = 4 (racine hors
-  du domaine C51, aucun comparateur, D-88-2) ;
+  contrôlée), a ∈ {0,95 ; 0,99 ; 1,01 ; 1,05}, les quatre à chaque ζ (à ζ = 4,
+  θ_G × 0,95 a une racine dans le domaine C51 depuis #340 : exécuté comme les trois autres, P716,
+  qui remplace D-88-2) ;
 - K-T(s ; n₂ ; BC2) : sous-classe du bloc 8 du banc de E-8b (`bloc_8_a_taux_tenu`, fidélité K2),
   i_CB = i_CB,0 + s aux tours 1 à n₂, i_CB,0 = (1 + r̄)(1 + π*) − 1, prescription calculée et
   écrite mais non appliquée ; BC2 hors de la boucle (`_taux_neutre_inchange`) ou dedans
@@ -48,13 +49,13 @@ branche, même H : contrôle de définition au pas 0 (cinq grandeurs contre la f
 θ_G0, à 1e−10, même d ; sinon arrêt sans verdict) et plancher numérique. Publiées sans seuil :
 B7 − π*, π^e − π*, K^vol/(n_a y) et I^vol/y avec leur d, gain de long terme
 Δθ_G/(r̂*(T) − r̄). Agrégation (`agreger`) : 20 statuts de ζ = 8 et identités de ses cinq
-trajectoires (verdict de #88) ; 15 statuts de ζ = 4 publiés à part. Contrôles : égalité au bit
+trajectoires (verdict de #88) ; 20 statuts de ζ = 4 publiés à part. Contrôles : égalité au bit
 des états résolus à ζ = 4 et 8 (θ_G0, cinq grandeurs au pas 0) ; non-régression de K-Gp(1,01) à
 ζ = 8 au pas 5 505 contre les valeurs publiées par S2 (0,66035769 point et 0,2684922 %, aux
 chiffres publiés) ; d(r̂*) au pas 5 499. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
 de la forme fermée publiées avec leur appartenance à C51 (lue sur `dans_domaine` de
 `racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`) : dans C51,
-points stationnaires non attractifs (`LIBELLE_PHI_NUL`), sauf refus du contrôle de domaine, non
+points stationnaires, attraction non établie (`LIBELLE_PHI_NUL`, P717), sauf refus du contrôle de domaine, non
 classées (`LIBELLE_REFUSEE`, #278) ; hors de C51, non classées (`LIBELLE_HORS_C51`, D-88-3, #274) ;
 et le maximum de θ_G/θ_G0
 sur la grille de `racines_balayage`. Dérivées à i^ref et à norme tenus (`_derivee_norme_tenue`,
@@ -128,7 +129,6 @@ SEUIL_DEFINITION = 1e-10  # contrôle de définition au pas 0 (§ 4)
 FACTEURS = (0.95, 0.99, 1.01, 1.05)  # a de K-Gp(a)
 ZETA_VERDICT = 8.0
 ZETAS = (8.0, 4.0)
-NON_EXECUTES = frozenset({(4.0, 0.95)})  # D-88-2 : racine hors de C51, aucun comparateur
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
 NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (ceux de `NATURE_NON_ROBUSTE` de S1)
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
@@ -142,12 +142,12 @@ PAS_DERIVEE = 1e-4  # dθ_G/dr̂ en une racine sous φ = 0 : différence centré
 # Grille de `racines_balayage` (locale à la fonction, non exposée) : recopiée, et contrôlée au bit
 # contre les points que `racines_balayage` évalue (`controler_grille`).
 GRILLE_BALAYAGE = tuple(-0.60 + k * 0.001 for k in range(1601))
-LIBELLE_PHI_NUL = ("point stationnaire de la forme fermée, non attractif au sens de P563 (boucle "
-                   "conjointe explosive au point de référence ; spectre local non mesuré)")
-# Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), le libellé de P563
+# Racine de C51 sous φ = 0 (P717, révisant D-88-3 ; φ = 0 reste hors du jugement dynamique, P563).
+LIBELLE_PHI_NUL = "point stationnaire de la forme fermée ; attraction non établie (spectre local non mesuré)"
+# Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), ce libellé
 # ne s'applique pas (D-88-3 ; décision du mainteneur du 19/12/2026, #274, M1).
 LIBELLE_HORS_C51 = "racine de la forme fermée hors du domaine C51 ; non classée"
-# Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), le libellé de P563 ne s'applique
+# Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), il ne s'applique
 # pas non plus : la racine est publiée « refusée par le contrôle de domaine (<motif>) ; non classée »
 # (décision du mainteneur du 20/12/2026, #278). Sous-chaîne de LIBELLE_HORS_C51 : ne pas la chercher
 # seule dans une ligne pour classer une racine (forme complète ci-dessus).
@@ -617,16 +617,6 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
         (arrets if verdict else signales).append(f"condition d'arrêt 4 : {texte}")
 
     for a in FACTEURS:
-        if (zeta, a) in NON_EXECUTES:
-            res = racines_toutes(branche, a, 1.0)
-            n = len(res["dans_domaine"])
-            sortie.append(f"  forme fermée (φ = 1), θ_G × {virgule(a)} : racines "
-                          f"{[round(100 * x['r'], 6) for x in res['racines']]} % ; {n} racine(s) dans C51 : "
-                          "non exécuté (aucun comparateur, D-88-2)")
-            if n:
-                arrets.append(f"condition d'arrêt 1 : θ_G × {virgule(a)}, ζ = {zeta:g} : {n} racine(s) dans C51, "
-                              "écart à D-88-2 (non exécuté)")
-            continue
         f = forme_fermee(branche, a)
         fermees[a] = f
         sortie.append(f"  forme fermée (φ = 1), θ_G × {virgule(a)} : r̂* = {f['r̂*']:.12g} (racine unique dans "

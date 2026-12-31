@@ -1517,7 +1517,8 @@ def normes_de(e: dict[str, float]) -> dict[str, float]:
 
 def resoudre_alpha(par: Parametres, theta_cible: float, normes: dict[str, float]) -> dict[str, object]:
     """Racines de F(r̄) = θ_G(r̄ ; π*, n_a) − θ_G* (part de `monnaie`, § 4), par `racines_balayage` ; chacune porte
-    son écart Δϱ_L à la norme (`d_rho_L`, par an), que lit `racine_unique`."""
+    son écart Δϱ_L à la norme (`d_rho_L`, par an) et le résultat la marge d'unicité (`marge_d_unicite`, par pas ;
+    infinie à η_D = 0, où l'unicité est acquise), que lit `racine_unique`."""
     def F(r):
         return _theta_alpha(par, r, normes) - theta_cible
 
@@ -1525,6 +1526,8 @@ def resoudre_alpha(par: Parametres, theta_cible: float, normes: dict[str, float]
     entrees = entrees_stationnaires(par)
     for x in res["racines"]:  # mêmes objets que dans `dans_domaine`
         x["d_rho_L"] = resolveur.taux(entrees, x["r"]).rho_L - normes["rho_bar_L"]
+    # Unicité acquise à η_D = 0 (θ_G croît en r̂*) ; sinon elle demande une marge strictement positive (P715).
+    res["marge_d_unicite"] = marge_d_unicite(par) if par.eta_D > 0 else math.inf
     return res
 
 
@@ -1538,17 +1541,18 @@ def marge_d_unicite(par: Parametres) -> float:
 
 
 def racine_unique(res: dict[str, object], contexte: str) -> dict[str, float]:
-    """Racine d'arrivée (condition C51, point F5 de la fiche T2 ; texte de `macro`, #340).
+    """Racine d'arrivée (condition C51, point F5 de la fiche T2 ; texte de `macro`, #340, P712 précisée par P715).
 
-    Une seule racine dans ]−5 % ; 100 %] : c'est l'arrivée. S'il y en a plusieurs, l'arrivée est la seule qui se trouve
-    dans le domaine garanti de l'investissement, |Δϱ_L| ≤ `DOMAINE_GARANTI` ; les autres restent dans `res["racines"]`,
+    Une seule racine dans ]−5 % ; 100 %], l'unicité étant acquise (η_D = 0, ou `marge_d_unicite` > 0) : c'est l'arrivée.
+    S'il y en a plusieurs, ou si l'unicité n'est pas acquise, l'arrivée est la seule qui se trouve dans le domaine
+    garanti de l'investissement, |Δϱ_L| ≤ `DOMAINE_GARANTI` ; les autres restent dans `res["racines"]`,
     publiées avec leur valeur. Refus (`HorsDomaine`) si le domaine garanti en contient zéro ou plusieurs, ou en
     présence d'un pôle. Sous η_D > 0, une seconde racine apparaît quand (1 − τ_H)(i^ref/n_a − π^{∗,pas}) >
     γ̄ − π^{∗,pas} (`marge_d_unicite` négative) ; aux tables de référence l'inégalité est inverse aux trois cibles et la
     racine est unique (testé).
     """
     dans, garanties = res["dans_domaine"], ""
-    if len(dans) > 1 and not res["poles"]:
+    if dans and (len(dans) > 1 or not res["marge_d_unicite"] > 0) and not res["poles"]:
         dans = [x for x in dans if abs(x["d_rho_L"]) <= DOMAINE_GARANTI]
         garanties = f", dont {len(dans)} dans le domaine garanti |Δϱ_L| ≤ {100 * DOMAINE_GARANTI:g} points,"
     if len(dans) != 1 or res["poles"]:
