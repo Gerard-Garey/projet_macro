@@ -183,4 +183,47 @@ Par `architect`, sur constat de la revue finale de la PR #341 et décision du ma
 - **Motif** : aucun levier n'est déclaré en branche 1 (critère C7), et l'écart entre les deux voies est négligeable : 9,3·10⁻¹⁴ au pire en relatif (m5, à π\* = 0 ; 3,0·10⁻¹⁴ à 2 %). m5 porte sur une hausse d'un point pendant 12 tours, à π\* constante ; elle n'a pas été refaite sur les trois lieux, ce que fera D2.
 - **Reste ouvert** : la part « cible » de `_a_la_main` (aller-retour de π\*) n'est ni couverte par m5, ni portable en branche 2, le levier de cible ne s'ouvrant qu'en dernier, et sous conditions (point 16 ; P694). La réécrire en branche 2, ou prolonger la dérogation : au mainteneur, au cadrage de cette branche.
 
+## Annotation du 31/12/2026 : ouverture du levier de taux, précisions avant le code (P723 à P729)
+
+Par `architect`, avant tout code de la branche 2 (`claude/premiere-tranche`, PR #344), sur décisions du mainteneur du même jour (`docs/feuille-de-route.md`, § 4). Le texte ci-dessus n'est pas réécrit. Ce qui est dit « constaté » a été lu dans le code à `dc330be` ; le reste est à faire.
+
+**1. Nom du levier (points 14 et 18).** `ecart_taux`, lu par le bloc 8 ; unité « par an, taux de flux », déjà au vocabulaire fermé ; valeur neutre 0,0. Constaté : BC1 pose encore i_CB = i^règle (`blocs/banque_centrale.py`, `phase_1`), aucun levier n'est déclaré et `leviers/` ne contient aucun code.
+
+**2. Comparaison appariée (point 7).** Écarts au contrôle apparié, valeur du tour et cumul, aux tours 12, 24, 60 et 120 (P723) : **fonctions pures dans `observation/`**, qui reçoivent deux séries relevées et n'importent rien de plus que `etat` et `noyau`. L'interface met en forme, elle ne calcule pas. Chaque grandeur y porte définition, unité, dénominateur et fenêtre.
+
+**3. Imports de l'interface (complète le point 7).** À la liste du point 7 s'ajoutent deux modules du moteur :
+- `moteur.parametres.ensemble`, pour les tables que `scenarios.initial.etat_initial` demande en argument (constaté) ;
+- `moteur.diagnostics`, pour les arrêts (ci-dessous).
+
+`blocs`, `noyau` et `moteur.ordonnanceur` restent interdits : les `EntreesDuTour` viennent de `leviers/`, l'ordonnanceur d'`assemblage`. Constaté : `IMPORTS_ADMIS` (`tests/unitaires/test_observation.py`) n'a de ligne ni pour `leviers` ni pour l'interface, à ajouter dans les commits qui les créent ; cette table raisonne par couche, il faut donc un contrôle de plus pour l'interdiction de `moteur.ordonnanceur`.
+
+**4. Arrêts.** Constaté : un pas peut s'arrêter par `ArretMoteur` (`moteur/diagnostics.py`) ou par `ArretNoyau` (`noyau/diagnostics.py`), deux familles sans ancêtre commun autre qu'`Exception` ; les outils importent les deux. L'interface ne pouvant importer `noyau`, `moteur/diagnostics.py` **exposera le couple des deux types**, seul endroit où elle les lit. `moteur` importe déjà `noyau`, et `noyau` n'importe aucune autre couche : aucun cycle. Aucun arrêt n'est rattrapé pour continuer : l'interface le montre et s'arrête.
+
+**5. Saisie (complète le point 19).**
+
+| Décision | Règle |
+|---|---|
+| **P727**, « Cible de 2 % seulement » | la première tranche refuse toute autre cible, avec un message clair. C'est une limite d'usage, non un domaine du moteur : les tests du levier couvrent aussi 0 et 10 % |
+| **P728**, « Oui, dès 3 points » | alerte si l'écart saisi est d'au moins 3 points **et** dépasse l'écart en place ; aucune quand le joueur réduit un écart, de 4 à 3 par exemple |
+| **P729**, « Signaler et continuer » | « taux décidé ≥ 0 » se contrôle au moment de l'ordre. Si le taux devient négatif pendant le maintien, il est affiché tel quel, avec une mention, et la partie continue : ni refus, ni écrêtage. Rien n'est préjugé de #223 |
+
+La question posée pour P729 portait sur le maintien. Pour un ordre sur un tour futur, dont la prescription est inconnue à la saisie, le même traitement est proposé, **à confirmer** par le mainteneur.
+
+**6. Lieux à porter (points 16 et 26 ; P725, P726).** L'annotation P721 en nommait trois. Le lot en compte **six** ; ce sont, constaté par `grep`, tous ceux qui changent r̂\* en cours de trajectoire :
+
+| Lieu | Fichier | Origine |
+|---|---|---|
+| `_a_la_main` (part « taux ») | `tests/unitaires/test_poids_du_taux.py` | P721 |
+| `_moteur` | `tests/unitaires/test_epargne_et_borne_du_taux.py` | P721 |
+| `plus_bas_taux`, par `derouler` | `outils/epargne_et_borne_du_taux.py` | P721 |
+| `derouler`, et ses appelants à hausse non nulle | `outils/fermeture_trajectoires.py` | fiche T2, déjà visé par le point 16 |
+| `derouler` (injections) | `outils/trajectoires_apres_choc.py` | version 1, déjà visé par le point 16 |
+| `_hausse_de_taux_d_un_point` | `tests/invariants/test_socle_complet.py` | version 1, déjà visé par le point 16 |
+
+- **Exception prolongée (P726, amendant P721)** : la seule part « cible » de `_a_la_main` continue de changer π\* en cours de trajectoire, jusqu'à l'ouverture du levier de cible, au plus tard à la clôture de la version 2. Sa part « taux » est portée.
+- **D5 et cette exception ne se contredisent pas** : D5 vise r̂\* seul, l'exception π\* seule. Après le portage, `_a_la_main` ne doit plus écrire `r_hat_etoile`. Le `grep` de D5 trouvera encore des retouches de r̂\* à t = 0, que le point 10 admet ; elles se trient à la lecture.
+- `sous_cibles` (`outils/lecture_inflation.py`), qui change aussi π\* en cours de trajectoire, relève du point 16 (« voie b, cible ») et non de P726 : son portage n'a pas d'échéance si le levier de cible ne s'ouvre pas.
+
+**7. Reste ouvert : le taux après la fin de la partie (point 17).** Le principe de regarder après la fin est retenu (P724) ; la première tranche avertit seulement qu'un écart est encore en place au dernier tour. Le point 17 prévoit « le même journal, sans ordre nouveau », donc un écart maintenu ; `jeu` conseille le retour à la règle. À trancher avec la branche qui construira le prolongement ; le point 17 vaut jusque-là.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
