@@ -54,7 +54,7 @@ def test_temoin_nul(outil, courts, releve, capsys):
     capsys.readouterr()
     assert outil.main(["--comparer", str(releve)]) == 0
     sortie = capsys.readouterr().out
-    assert "**Comparaison : conforme.**" in sortie and "non tenu, " not in sortie
+    assert sortie.endswith("**CT-2 et J1 : tenus ; CT-9 : non lue.**\n") and "non tenu, " not in sortie
     assert "| y | 0 | 0 |" in sortie
 
 
@@ -66,7 +66,7 @@ def test_temoin_fautif(outil, releve, capsys):
     capsys.readouterr()
     assert outil.main(["--comparer", str(releve)]) == 1
     sortie = capsys.readouterr().out
-    assert "| y | 2,00e−09 (tour 20), non tenu, dès le tour 20 |" in sortie and "**Comparaison : écart.**" in sortie
+    assert "| y | 2,00e−09 (tour 20), non tenu, dès le tour 20 |" in sortie and "**CT-2 : non tenu ; J1 : tenu ; CT-9 : non lue.**" in sortie
     assert sortie.count("non tenu, dès") == 1
 
 
@@ -223,3 +223,103 @@ def test_ct9_publie_sans_verdict_au_code(outil):
     texte = outil._ct9(serie(G_plan=(81, 0.72)), serie(y=(93, 1.01), P=(240, 0.98)))
     assert "| y | +0,0000 | +1,0000 | +0,0000 |" in texte and "| P | +0,0000 | +0,0000 | −2,0000 |" in texte
     assert "0,7200 avant, 1,0000 après ; exigence de CT-9 (= 1) tenue" in texte
+    lus = [outil._exigence_ct9(serie(G_plan=(81, x))) for x in (1.0, 0.999)]
+    assert lus == ["tenue", "non tenue"]
+
+
+def _apres(outil, monkeypatch, trajectoires, changer):
+    """Le moteur présent rend `trajectoires`, altérées par `changer`."""
+    copie = copy.deepcopy(trajectoires)
+    changer(copie)
+    monkeypatch.setattr(outil, "relever", lambda: copie)
+
+
+@pytest.mark.parametrize("changer", [
+    lambda t: t["TR1"]["series"]["y"].__setitem__(3, math.nan),
+    lambda t: t["TR1"]["series"]["M_G"].__setitem__(20, math.nan),
+    lambda t: t["TR7"]["series"]["y"].__setitem__(3, math.inf),
+    lambda t: t["TR1"]["series"]["y"].pop(),
+    lambda t: t["TR1"]["series"]["PIB_12"].pop(),
+    lambda t: t["TR7"]["series"].pop("L"),
+    lambda t: t["TR1"]["series"]["PIB_12"].__setitem__(3, 0.0),
+    lambda t: t["TR1"]["reperes"].update(plus_bas_i_CB=math.nan),
+], ids=["NaN jugé par CT-2", "NaN jugé par J1", "infini sans verdict", "longueur inégale", "PIB de 12 tours plus court", "série absente", "PIB nul",
+        "repère NaN"])
+def test_serie_du_moteur_d_une_autre_forme(outil, courts, releve, monkeypatch, capsys, changer):
+    """La série « après » passe par le contrôle du relevé : code 2, origine nommée, aucun verdict ; l'écriture la refuse aussi."""
+    _apres(outil, monkeypatch, courts[1], changer)
+    capsys.readouterr()
+    assert outil.main(["--comparer", str(releve)]) == 2
+    lu = capsys.readouterr()
+    assert lu.out == "" and "refus : moteur présent" in lu.err
+    releve.unlink()
+    assert outil.main(["--ecrire"]) == 2 and not releve.exists()
+
+
+def test_fenetre_de_ct2_raccourcie_nommee(outil, courts, releve, monkeypatch, capsys):
+    """Un plafond nouveau au tour 20 écourte la fenêtre : nommé dans la ligne finale, verdict et code inchangés ; un plafond déjà au relevé, ou plus
+    tardif, ne l'est pas."""
+    def plafond(t):
+        t["TR1"]["reperes"]["premier_plafond"] = {"tour": 20, "motif": "E13"}
+    _apres(outil, monkeypatch, courts[1], plafond)
+    capsys.readouterr()
+    assert outil.main(["--comparer", str(releve)]) == 0
+    fin = capsys.readouterr().out.splitlines()[-1]
+    assert fin == ("**CT-2 et J1 : tenus ; CT-9 : non lue.** CT-2 jugé sur une fenêtre plus courte qu'au relevé : TR1, tours 1 à 19 au lieu de "
+                   "tours 1 à 36, plafond nouveau : tour 20 (E13).")
+    _alterer(releve, plafond)
+    assert outil.main(["--comparer", str(releve)]) == 0
+    assert "plus courte" not in capsys.readouterr().out
+    avant, apres = (copy.deepcopy(courts[1]["TR1"]) for _ in range(2))
+    avant["reperes"]["premier_plafond"], apres["reperes"]["premier_plafond"] = {"tour": 20, "motif": "E1"}, {"tour": 25, "motif": "E1"}
+    assert outil.fenetre_raccourcie("TR1", avant, apres) is None
+
+
+def test_j1_seul_non_tenu(outil, courts, releve, monkeypatch, capsys):
+    """B n'est pas jugé par CT-2 : son écart fait manquer J1 seul, et le code est 1."""
+    _apres(outil, monkeypatch, courts[1], lambda t: t["TR1"]["series"]["B"].__setitem__(19, 1.001 * t["TR1"]["series"]["B"][19]))
+    capsys.readouterr()
+    assert outil.main(["--comparer", str(releve)]) == 1
+    assert capsys.readouterr().out.endswith("**CT-2 : tenu ; J1 : non tenu ; CT-9 : non lue.**\n")
+
+
+@pytest.mark.parametrize(("rang", "seuil"), ((0, 1e-9), (1, 1e-12)))
+def test_seuils_de_j1(outil, courts, rang, seuil):
+    """En points de % du PIB de 12 tours : tenu à la moitié du seuil, non tenu au double."""
+    for facteur, tenu in ((0.5, True), (2.0, False)):
+        avant = copy.deepcopy(courts[1]["TR1"])
+        avant["series"]["B"] = [0.0] * 36
+        apres = copy.deepcopy(avant)
+        apres["series"]["M_G"] = list(apres["series"]["M_G_etoile"])
+        x = facteur * seuil * avant["series"]["PIB_12"][8] / 100
+        if rang == 0:
+            apres["series"]["B"][19] = x
+        else:  # dette et épargne égales : la différence reste nulle
+            apres["series"]["B"][19] = apres["series"]["M_G"][19] = x
+            apres["series"]["M_G_etoile"][19] = 0.0
+        lus = outil.j1("TR1", avant, apres)
+        assert lus[rang].tenu is tenu and lus[1 - rang].tenu and lus[rang].tour == 20
+
+
+def test_essais_et_series_de_la_fiche(outil):
+    """Fiche `titres_et_taux_negatifs.md`, § 2.1 et § 2.2, valeurs écrites ici : (cible, levier, forme, valeur, dernier tour, durée)."""
+    lus = {nom: (e.pi, e.choc.levier, e.choc.forme, e.choc.x, e.choc.fin, e.nb) for nom, e in outil.ESSAIS.items()}
+    assert lus == {
+        "TR1": (0.02, "tau_H", "ajout", 0.10, None, 1200), "TR2": (0.0, "theta_G", "facteur", 0.8, None, 1200),
+        "TR3": (0.0, "theta_G", "facteur", 0.5, None, 48), "TR4": (0.02, "theta_G", "facteur", 0.6, 130, 1200),
+        "TR7": (0.02, "theta_G", "facteur", 0.6, 80, 240), "TR8 dépense": (0.0, "theta_G", "effort", -3.0, None, 1200),
+        "TR8 barème": (0.0, "tau_H", "effort", -3.0, None, 1200)}
+    assert outil.ESSAIS_CT2 == ("TR1", "TR2", "TR8 dépense", "TR8 barème") and outil.ESSAIS_J1 == ("TR1", "TR2", "TR3", "TR4")
+    assert outil.JUGEES == ("y", "P", "C_vol", "I_vol", "D_H", "L", "i_CB", "r_hat", "D_c")
+    assert {nom: outil.SERIES[nom][2] for nom in outil.JUGEES} == {
+        **dict.fromkeys(("y", "P", "C_vol", "I_vol", "D_H", "L"), "relatif"), **dict.fromkeys(("i_CB", "r_hat", "D_c"), "absolu")}
+    assert (outil.ESSAI_CT9, outil.TOURS_CT9) == ("TR7", (81, 93, 240))
+
+
+def test_premier_tour_ou_la_dette_est_negative(outil, monkeypatch):
+    """Une dette nulle, +0 ou −0, n'est pas négative ; le plus petit négatif l'est."""
+    traj = outil.derouler(0.02, None, 12)
+    traj.series["B"][:] = [1.0, 0.0, -0.0, -5e-324] + [-1.0] * 8
+    monkeypatch.setattr(outil, "derouler", lambda *_: traj)
+    monkeypatch.setattr(outil, "ESSAIS", {"TR1": outil.Essai("", 0.02, outil.BAREME_10, 12)})
+    assert outil.relever()["TR1"]["reperes"]["premier_B_negatif"] == 4

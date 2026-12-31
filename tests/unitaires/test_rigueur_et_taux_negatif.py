@@ -72,15 +72,28 @@ def test_temoin_sans_choc(outil, monkeypatch):
 
 
 def test_cout_d_un_taux_negatif(outil):
-    """Dépense ÷ 2 pendant un an à π* = 0 : durée, premier, dernier et creux relus sur la série ; capital de clôture refait du moteur."""
+    """Dépense ÷ 2 pendant un an à π* = 0 : durée, premier, dernier et creux relus sur la série."""
     choc = outil.COUTS[2][1]
     m, i = outil.cout(0.0, choc, 60), outil.rt.derouler(0.0, choc, 60).series["i_CB"]
     negatifs = [tour for tour, x in enumerate(i, 1) if x < 0]
     assert (m["premier"], m["dernier"], m["negatifs"]) == (negatifs[0], negatifs[-1], len(negatifs)) and len(negatifs) > 1
     assert i[m["creux"] - 1] == m["minimum"] == min(i) and [t for t, _, _ in m["capital"]] == [1, m["creux"], 60]
+
+
+def test_capital_de_cloture_sur_le_pib_du_tour(outil):
+    """Capital et investissement refaits du moteur seul, du premier au dernier de 24 tours ; le PIB nominal croît de 2 % par an."""
     resolu, vus = outil.c15.resoudre(outil.rt.CONFIGURATIONS[0.02], 1.0), []
-    outil.rt.assemblage.derouler(resolu.etat, 1, outil.rt.assemblage.assembler(resolu.parametres),
+    outil.rt.assemblage.derouler(resolu.etat, 24, outil.rt.assemblage.assembler(resolu.parametres),
                                  SimpleNamespace(relever=lambda e: vus.append(e) if type(e) is FinDePas else None))
-    v, traj = dict(vus[0].variables_du_pas), outil.rt.derouler(0.02, None, 1, outil.Releve)
-    assert traj.au_tour("capital", 1) == pytest.approx(vus[0].etat.K / (12 * traj.au_tour("PIB", 1)), rel=1e-14)
-    assert traj.au_tour("I", 1) == pytest.approx(v["p"] * v["I_vol"] / traj.au_tour("PIB", 1), rel=1e-12)
+    traj = outil.rt.derouler(0.02, None, 24, outil.Releve)
+    for tour in (1, 13, 24):
+        e, v, PIB = vus[tour - 1].etat, dict(vus[tour - 1].variables_du_pas), traj.au_tour("PIB", tour)
+        assert traj.au_tour("capital", tour) == pytest.approx(e.K / (12 * PIB), rel=1e-14)
+        assert traj.au_tour("I", tour) == pytest.approx(v["p"] * v["I_vol"] / PIB, rel=1e-12)
+    assert traj.au_tour("PIB", 24) > 1.02 * traj.au_tour("PIB", 1)
+
+
+def test_choc_temporaire_moins_couteux(outil):
+    """À π* = 2 %, sur 24 tours, une rigueur de 12 tours seulement en admet une plus forte que la même tenue sans fin."""
+    temporaire, permanente = (outil.seuils(0.02, "theta_G", fin, (24,), ("zéro",))[24, "zéro"] for fin in (12, None))
+    assert temporaire == (382, "zéro") and permanente[0] < temporaire[0]
