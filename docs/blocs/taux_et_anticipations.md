@@ -704,6 +704,8 @@ La règle du § 2.5 est la mienne. Elle rend 5 et ce résultat reste publié. Ma
 
 Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la consommation de 1,44 %, pour un gain de 1,34 (LB). Premier emploi : le rapport de la première tranche du J4 ; suivi dans #242. L'interface affiche des valeurs du moteur ; elle ne calcule pas de prévision.
 
+*Annotation du 31/12/2026 (#242 ; `jeu`, sur mesures de `monnaie` et de `jeu`, sondes hors dépôt, sans verdict).* **Texte du retrait corrigé.** « Presque tout l'effet » et « pour en garder l'essentiel » étaient inexacts. Un retrait total rend, en un an, de 34 à 87 % du plus grand écart de prix selon la durée de l'écart, son sens et sa taille (81 % après douze mois à +1 point ; 36 % après 119 mois). Le retrait par quarts affaiblit le rebond ; il ne garde pas l'effet : après douze mois à +1 point, l'écart de prix, 0,97 % au plus, n'est plus que de 0,61 % au tour 36 et de 0,32 % au tour 60. Texte en vigueur : « Tout relâcher d'un coup fait rebondir l'inflation et rend, en un an, un tiers ou plus de l'effet obtenu sur les prix. Pour un rebond plus faible, retirez un quart de la hausse tous les six mois. » **Condition précisée** : retraits cumulés sur six tours supérieurs au quart de la hausse, une fois par écart ; le dernier quart d'un retrait qui suit le conseil n'avertit donc pas. **Taux de départ précisé** : celui du dernier tour sans écart.
+
 ### 7.5 Les phrases (A10)
 
 | Lecture ou voie | Verdict | Phrase proposée |
@@ -713,6 +715,8 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 | **V3** | **à clarifier** : ne parle pas des prix, et « d'un coup » n'a pas de repère | « Taux plus haut : les ménages épargnent plus, dépensent moins, et les prix ralentissent. Cette dépense est reportée, pas supprimée : elle revient quand le taux redescend. » |
 
 **Deux taux réels (M42).** Après une baisse de cible, l'un perd 0,51 point et l'autre en gagne 0,49 (LB). **Le conflit existe aussi à cible fixe** : au tour 13, quand une hausse est retirée, le taux réel constaté est 0,4 point au-dessus du contrôle et le taux rapporté à la cible 0,5 point au-dessous, alors que la consommation repart au tour 14 [SJ]. L'explication est donc due dès la première tranche. Garder les deux, mais les nommer par leur usage : « **taux réel qui guide les dépenses** (taux moins cible) », en premier ; « **taux réel constaté** (taux moins inflation des douze derniers mois) », en second. S'ils divergent : « Vos ménages et vos entreprises suivent le premier. Le second réagit plus tard, avec les prix. »
+
+*Annotation du 31/12/2026 (#242 ; `jeu`, sur mesures de `monnaie`).* Deux phrases corrigées au rapport. **V3** : la dépense revient aussi quand le taux reste haut (consommation au-dessus du contrôle dès le tour 32, écart de +1 point maintenu), et l'investissement manquait. Texte en vigueur : « Taux plus haut : les ménages épargnent d'abord plus et dépensent moins, les entreprises investissent moins, et les prix ralentissent. La dépense des ménages est reportée, pas supprimée : elle revient quand le taux redescend, ou peu à peu s'il reste haut. » **Deux taux réels** : le second bouge dès le tour 1, comme le premier ; c'est l'inflation qui change plus tard. Texte en vigueur : « À certains mois, l'un des deux taux réels est au-dessus du scénario sans décision et l'autre au-dessous. Vos ménages et vos entreprises suivent le premier, qui guide les dépenses. Le second dépend aussi de l'inflation, qui change plus tard. »
 
 ### 7.6 Borne de 5 points et taux négatif
 
@@ -890,3 +894,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 30/12/2026 | Annotations après le code de #340 : V3 portée par le bloc réel (§ 3.0.2, § 3.0.4), coûts en temps processeur (§ 3.3, § 3.5), lignes des § 3.7 et § 3.8 versées dans `outils/`, une valeur corrigée (−0,78 %) | `coder` ; `architect` |
 | 31/12/2026 | Alerte dès 3 points (P728) ; critère d'équilibre entre leviers, § 9.5 (P733) | mainteneur ; `monnaie`, `macro`, `jeu` |
 | 31/12/2026 | Annotation au § 4 : mesures d'EM-R sous choc de taux refaites par le levier `ecart_taux` ; cinq grandeurs bougent au dernier chiffre, aucun verdict changé (#56, D2, P739) ; compte des séries du critère 2 de #340 (P738) | `monnaie` ; mainteneur (visa) |
+| 31/12/2026 | Textes du joueur corrigés au premier rapport : retrait d'un coup (§ 7.4), mécanisme et deux taux réels (§ 7.5) (#242) | `jeu`, `monnaie` |

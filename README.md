@@ -10,7 +10,7 @@ Travail en cours : jalons et périmètre de la branche courante dans `docs/feuil
 
 | Chemin | Rôle |
 |---|---|
-| `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur), `assemblage` (seule couche qui importe les blocs : les huit blocs réels, les entrées du tour, la boucle des pas ; ADR 0022) |
+| `src/nations/` | Moteur v3, en couches (ADR 0002) : `noyau` (comptes, seul lieu d'exécution des flux monétaires), `blocs` (un module par bloc de la spécification), `moteur` (ordonnanceur et paramètres typés), `etat` (schéma d'état, sauvegarde et reprise), `observation` (séries, sans effet sur la trajectoire), `scenarios` (état initial résolu, archétypes), `leviers` (commandes du joueur), `assemblage` (seule couche qui importe les blocs : les huit blocs réels, les entrées du tour, la boucle des pas ; ADR 0022), `interface` (saisie, appel du moteur, restitution, sans calcul économique) |
 | `tests/unitaires/`, `tests/invariants/` | Batteries de vérification (propriétés, invariants d'architecture, budget de calcul) ; `tests/references/` : références de non-régression (critère H1) et sortie de référence du script d'état stationnaire, écrites sur visa du mainteneur, par la session principale seulement |
 | `outils/` | Scripts de contrôle : concordance spécification ↔ moteur, matrices, état stationnaire sous forme fermée, compilation de la spécification ; contrôle des mots-clés de fermeture dans les messages de commit et le titre de PR ; relevé du coût du noyau et du socle complet dans les journaux de la CI ; calcul, comparaison et écriture des références de non-régression ; empreintes SHA-256 des trajectoires des bancs ; maquette linéarisée de la boucle conjointe des blocs 2 à 9 ; contre-épreuve des boucles du financement des entreprises ; rattrapage du niveau des prix ; forme arithmétique historique (A) du taux neutre ; ratio de sacrifice et calibration de λ_e ; mesures longues du critère S2 (J3) ; trajectoires après choc ; mesures de linéarisation des clauses de I1 ; remesure des chiffres publiés de #241 et de #252 |
 | `docs/specification/` | Spécification LaTeX (`nations_et_marches.tex`, PDF versionné) et ses conventions (`CONVENTIONS.md`) |
@@ -33,6 +33,15 @@ Installer l'environnement verrouillé (Python 3.12, NumPy, pytest, selon `uv.loc
 ```bash
 uv sync --locked
 ```
+
+Rapport de l'effet d'une décision de taux directeur, comparée au même pays sans décision, sur 120 mois (première tranche du simulateur, réglages provisoires ; `--aide` décrit le fichier d'ordres) ; sans argument, un point de plus pendant un an ; avec le second journal d'exemple, le même écart jamais retiré :
+
+```bash
+uv run python -m nations.interface
+uv run python -m nations.interface src/nations/interface/journaux/hausse_maintenue.txt
+```
+
+Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Code de sortie 0 (rapport), 1 (refus ou arrêt du modèle, sur la sortie d'erreur) ou 2 (commande mal écrite).
 
 Batteries de vérification (identiques, et dans le même ordre, dans `CLAUDE.md`, « Commandes », et dans la liste `BATTERIES` du workflow `circuit-technique` ; chacune est aussi une étape de la CI ; le test `tests/unitaires/test_batteries.py` le vérifie) :
 

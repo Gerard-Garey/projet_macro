@@ -1496,7 +1496,7 @@ Les conditions de `jeu` (§ 7) sont reprises telles quelles. Leur mise en œuvre
    - Complément sous i_B ≡ i_CB : la charge d'intérêts de l'État (lignes 11a à 11c) et T9 bougent au tour n (fiche 9 § 7, condition 8).
    - Complément C43 (fiche 7) : la consommation bouge dès le tour n + 1, par Div_Bk.
 8. **Signes contre-intuitifs déclarés dans l'aide** :
-   - taux tenu bas : la consommation baisse (canal rentier) ;
+   - taux tenu bas : la consommation baisse (canal rentier) ; *[Annotation du 31/12/2026 (M54, #242 ; `jeu`) : vrai à terme seulement. Depuis l'épargne sensible au taux, un taux bas relève d'abord la consommation, puis finit par la réduire ; un taux haut fait l'inverse. Rapport du joueur, écart maintenu, consommation contre le contrôle : à −1 point, +1,34 % au tour 4 et −0,34 % au tour 120 ; à +1 point, −1,32 % et +0,37 %.]*
    - cible abaissée : le taux baisse et l'inflation monte à l'impact (§ 9.3, défaut 7) ;
    - retour du niveau des prix (C11) ;
    - absence de l'« énigme des prix ».
