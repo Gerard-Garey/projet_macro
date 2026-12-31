@@ -83,7 +83,7 @@ class RefusDeSaisie(Exception):
 class OrdreInvalide(RefusDeSaisie):
     """Ordre ou journal mal formé : type, nom inconnu ou non déclaré, valeur hors du domaine de
     définition, clé en double, annulation d'un ordre absent ; ou contexte de saisie mal formé,
-    prescription absente au tour en cours comprise."""
+    prescription absente au tour en cours, ou pour une baisse, comprise."""
 
 
 class PasDejaJoue(RefusDeSaisie):

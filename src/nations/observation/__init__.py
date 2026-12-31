@@ -13,7 +13,8 @@ Modules (ADR 0012, Conséquences) :
 - `releve_des_tours` : `ReleveDesTours`, états, variables du pas et flux exécutés de chaque tour ;
 - `comparaison_appariee` : écarts d'une trajectoire à son témoin sans décision, définitions
   comprises (`GRANDEURS`) ; ADR 0022, annotation du 31/12/2026, point 2 (#155) ;
-- `evenements_du_taux` : événements de l'écart de taux à dire au joueur (#242).
+- `evenements_du_taux` : événements à dire au joueur : écart de taux et plein emploi (#242), taux
+  directeur ou taux des dépôts négatif (#223).
 
 `observation` n'importe de `nations` que `etat` et `noyau`, pour les types, le catalogue et les
 identités. Le moteur n'en importe que le protocole (`observateur`) ; l'interface, les séries et la

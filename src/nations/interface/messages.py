@@ -1,7 +1,8 @@
 """Phrases adressées au joueur : événements du taux, alertes de saisie, refus, arrêts.
 
 Une fonction par nature de fait ; un fait donne une phrase entière, la variante étant choisie sur un
-champ du fait. Textes de `jeu` (#242 ; fiche `docs/blocs/taux_et_anticipations.md`, § 7.4).
+champ du fait. Textes de `jeu` : #242, fiche `docs/blocs/taux_et_anticipations.md`, § 7.4 ; #223 (taux
+négatifs, baisse programmée), P747, ADR 0022, annotation du 31/12/2026.
 """
 
 from __future__ import annotations
@@ -16,10 +17,11 @@ from nations.leviers.diagnostics import (
     en_points,
     en_pour_cent,
 )
-from nations.leviers.saisie import AlerteDeHausse
+from nations.leviers.saisie import Alerte, AlerteDeBaisse, AlerteDeHausse
 from nations.observation import evenements_du_taux as ev
 
 AUCUNE_SIMULATION = "Aucune simulation n'a été faite."
+_PRESQUE_NUL = "moins de 0,01 point sous zéro"  # taux négatif qui s'écrirait « 0,00 »
 
 
 def _prise_d_effet(f: ev.PriseDEffet) -> str:
@@ -62,13 +64,26 @@ def _rappel(f: ev.Rappel) -> str:
             f"{niveau(f.taux)} %. Effet sur le taux : {points(f.effet, signe=True)}.")
 
 
-def _taux_negatif(f: ev.TauxNegatif) -> str:
+def _periode_negative(f: ev.TauxNegatif | ev.TauxDesDepotsNegatif) -> str:
     bas = niveau(f.plus_bas)
-    bas = "moins de 0,01 point sous zéro" if bas == "0,00" else f"{bas} %"
+    bas = _PRESQUE_NUL if bas == "0,00" else f"{bas} %"
     quand = (f" au mois {f.mois} : {bas}" if f.mois == f.dernier else
              f", mois {f.mois} à {f.dernier} ; plus bas : {bas} au mois {f.mois_du_plus_bas}")
-    return (f"Taux directeur négatif{quand}. Il s'applique tel quel : le modèle n'a pas de billets, "
-            "personne n'y échappe.")
+    return f"{'' if f.premiere else ' de nouveau'} négatif{quand}."
+
+
+def _taux_negatif(f: ev.TauxNegatif) -> str:
+    explication = (" Il s'applique tel quel : le modèle n'a pas de billets, personne n'y échappe."
+                   if f.premiere else "")
+    return f"Taux directeur{_periode_negative(f)}{explication}"
+
+
+def _taux_des_depots_negatif(f: ev.TauxDesDepotsNegatif) -> str:
+    explication = (
+        " Les banques le fixent au-dessous du taux directeur : vos ménages et vos entreprises paient pour "
+        "garder leur argent. Dans la réalité, elles répercutent rarement un taux négatif sur les ménages ; "
+        "le modèle, lui, le répercute en entier." if f.premiere else "")
+    return f"Taux des dépôts{_periode_negative(f)}{explication}"
 
 
 def _plein_emploi(f: ev.PleinEmploi) -> str:
@@ -96,7 +111,8 @@ def _effacement(f: ev.Effacement) -> str:
 _PHRASES = {
     ev.PriseDEffet: _prise_d_effet, ev.DebutDEpisode: _debut_d_episode,
     ev.RetraitRapide: _retrait_rapide, ev.Rappel: _rappel, ev.TauxNegatif: _taux_negatif,
-    ev.PleinEmploi: _plein_emploi, ev.FinAvecEcart: _fin, ev.Effacement: _effacement,
+    ev.TauxDesDepotsNegatif: _taux_des_depots_negatif, ev.PleinEmploi: _plein_emploi,
+    ev.FinAvecEcart: _fin, ev.Effacement: _effacement,
 }
 
 
@@ -104,7 +120,7 @@ def evenement(fait: ev.EvenementDuTaux) -> str:
     return _PHRASES[type(fait)](fait)
 
 
-def alerte(a: AlerteDeHausse) -> str:
+def _alerte_de_hausse(a: AlerteDeHausse) -> str:
     # Depuis une baisse, « au-dessus de la règle » ne vaudrait pas pour l'écart en place.
     ecrire, repere = ((ecart, "par rapport à") if ev.signe(a.valeur_en_place) == -1 else
                       (niveau, "au-dessus de"))
@@ -112,6 +128,21 @@ def alerte(a: AlerteDeHausse) -> str:
                         for x in en_pour_cent(a.valeur_en_place, a.valeur))
     return (f"Alerte, mois {a.tour} : votre écart passe de {en_place} à {valeur} points {repere} la "
             "règle. Une hausse de cette taille, suivie d'un autre choc, peut conduire à un taux négatif.")
+
+
+def _alerte_de_baisse(a: AlerteDeBaisse) -> str:
+    valeur, regle, taux = (float(en_pour_cent(x, a.taux)[0].replace(",", "."))
+                           for x in (a.valeur, a.prescription, a.taux))
+    donne = ("sous zéro de moins de 0,01 point" if niveau(taux) == "0,00" else f"de {niveau(taux)} %")
+    return (f"Alerte, mois {a.tour} : votre écart sera de {points(valeur, signe=True)}. Si la règle "
+            f"restait à {niveau(regle)} %, le taux directeur serait {donne}.")
+
+
+_ALERTES = {AlerteDeHausse: _alerte_de_hausse, AlerteDeBaisse: _alerte_de_baisse}
+
+
+def alerte(a: Alerte) -> str:
+    return _ALERTES[type(a)](a)
 
 
 def _comparees(a: float, b: float) -> tuple[str, str]:

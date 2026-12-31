@@ -1,7 +1,7 @@
-"""Entrée d'un ordre du joueur au journal : contrôles, refus typés, alerte.
+"""Entrée d'un ordre du joueur au journal : contrôles, refus typés, alertes.
 
 Contrat : ADR 0022, points 12 et 19, et annotation du 31/12/2026, point 5 (P702, P727 à P729) ;
-P734 à P736 (31/12/2026).
+P734 à P736 et P747 (31/12/2026).
 
 `saisir` contrôle, dans cet ordre :
 
@@ -19,16 +19,26 @@ hausse déjà signalée ne l'est pas de nouveau, même si le geste l'amplifie : 
 de l'écart, non la taille de la marche. « Déjà signalée » se lit au journal : la hausse y figurait
 avant le geste. Un journal construit directement (scénario, reprise) n'a donc rendu aucune alerte.
 
+Une baisse sur un **tour futur** est acceptée avec une alerte si la prescription du tour en cours,
+augmentée de l'écart, est négative (P747). Ce n'est pas une prévision : la prescription du tour de
+l'ordre reste inconnue. Un ordre déjà au journal, ressaisi à l'identique, ne la rend pas ; un ordre
+remplacé par une autre valeur la rend de nouveau. Un geste ne change pas l'écart des autres ordres :
+seul l'ordre saisi peut la faire naître. Limite : le journal ne dit pas sous quelle prescription un
+ordre a été saisi ; un ordre futur saisi sans alerte, puis ressaisi à l'identique quand la règle a
+baissé, reste muet. Sans effet tant que tous les ordres sont saisis avant le mois 1 ; à reprendre avec
+la saisie tour par tour.
+
 Deux cas où un taux négatif n'est pas refusé :
 
 - **suivre la règle, ou une hausse trop petite, sous une prescription négative** (P734) :
   l'ordre est accepté, et `Saisie.taux_decide` rend le taux négatif à afficher ;
 - **ordre sur un tour futur** (P735), dont la prescription est inconnue : les contrôles 1 à 3
-  s'appliquent, le signe du taux n'est pas contrôlé ; comme pendant un maintien (P729), un taux
-  devenu négatif est signalé par la restitution.
+  s'appliquent, le signe du taux ne donne au plus qu'une alerte ; comme pendant un maintien (P729),
+  un taux devenu négatif est signalé par la restitution.
 
 Rien n'est calculé de la règle de taux : la prescription est apportée par l'appelant (point 7).
-Au tour en cours, son absence est refusée : le contrôle 4 ne se saute pas en silence.
+Au tour en cours, et pour toute baisse, son absence est refusée : ni le contrôle 4, ni l'alerte de
+baisse ne se sautent en silence.
 """
 
 from __future__ import annotations
@@ -80,22 +90,47 @@ class AlerteDeHausse:
 
 
 @dataclass(frozen=True, slots=True)
+class AlerteDeBaisse:
+    """Baisse acceptée sur un tour futur, qui mènerait à un taux directeur négatif si la règle ne
+    bougeait pas (P747).
+
+    - `pas` : pas de l'ordre ; `tour` : pas + 1 ;
+    - `valeur` : valeur du levier à partir de l'ordre ;
+    - `prescription` : i^règle du tour en cours, lue à la saisie ;
+    - `taux` : prescription + valeur, négatif.
+    Par an, taux de flux.
+    """
+
+    pas: int
+    valeur: float
+    prescription: float
+    taux: float
+
+    @property
+    def tour(self) -> int:
+        return tour_du_pas(self.pas)
+
+
+Alerte = AlerteDeHausse | AlerteDeBaisse
+
+
+@dataclass(frozen=True, slots=True)
 class Saisie:
     """Ordre accepté.
 
     - `journal` : journal augmenté de l'ordre ;
     - `valeur_en_place` : valeur du levier au pas précédant l'ordre ;
     - `taux_decide` : prescription + écart, par an, taux de flux, négatif compris (en-tête du
-      module) ; `None` si et seulement si l'ordre porte sur un tour futur : son signe n'a pas été
-      contrôlé ;
-    - `alertes` : hausses que la saisie fait naître, dans l'ordre des tours : celle de l'ordre,
-      celle de l'ordre suivant ; vide sinon.
+      module) ; `None` si et seulement si l'ordre porte sur un tour futur, dont la prescription est
+      inconnue ;
+    - `alertes` : celles que la saisie fait naître, dans l'ordre des tours : hausse ou baisse de
+      l'ordre, hausse de l'ordre suivant ; vide sinon.
     """
 
     journal: Journal
     valeur_en_place: float
     taux_decide: float | None
-    alertes: tuple[AlerteDeHausse, ...]
+    alertes: tuple[Alerte, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +167,7 @@ def _valeur_en_place(journal: Journal, pas: int, pays: str, nom: str) -> float:
 
 
 def _alerte(journal: Journal, ordre: Ordre) -> AlerteDeHausse | None:
-    """Alerte de `ordre`, tel que `journal` le programme, ou `None` (P728)."""
+    """Alerte de hausse de `ordre`, tel que `journal` le programme, ou `None` (P728)."""
     levier = CATALOGUE[ordre.nom]
     seuil = levier.borne.seuil_d_alerte
     en_place = _valeur_en_place(journal, *ordre.cle)
@@ -142,10 +177,22 @@ def _alerte(journal: Journal, ordre: Ordre) -> AlerteDeHausse | None:
     return None
 
 
+def _alerte_de_baisse(avant: Journal, ordre: Ordre,
+                      prescription: float | None) -> tuple[AlerteDeBaisse, ...]:
+    """Alerte de `ordre`, accepté sur le journal `avant`, ou rien (P747). Au tour en cours, la même
+    condition est un refus (contrôle 4), qui précède."""
+    if ordre.valeur >= CATALOGUE[ordre.nom].neutre or ordre in avant.ordres:
+        return ()
+    taux = prescription + ordre.valeur
+    if taux >= -TOLERANCE_DE_SAISIE:
+        return ()
+    return (AlerteDeBaisse(ordre.pas, ordre.valeur, prescription, taux),)
+
+
 def _alertes_nees(avant: Journal, apres: Journal, pas: int, pays: str,
                   nom: str) -> tuple[AlerteDeHausse, ...]:
-    """Alertes de `apres` absentes de `avant`, après un geste au pas `pas` : il ne peut changer
-    que l'ordre de ce pas et le suivant du même pays et du même levier (P736)."""
+    """Alertes de hausse de `apres` absentes de `avant`, après un geste au pas `pas` : il ne peut
+    changer que l'ordre de ce pas et le suivant du même pays et du même levier (P736)."""
     alertes = []
     for ordre in apres.ordres:
         if ordre.pas < pas or ordre.pays != pays or ordre.nom != nom:
@@ -166,7 +213,8 @@ def saisir(journal: Journal, ordre: Ordre, *, pas_courant: int, cible: float,
     - `pas_courant` : pas d'ouverture t du tour en cours, non encore exécuté ;
     - `cible` : π* en vigueur à l'ouverture (par an, taux de croissance) ;
     - `prescription` : i^règle du tour en cours (par an, taux de flux) ; obligatoire pour un ordre
-      sur ce tour, sans usage pour un ordre sur un tour futur, où `None` est admis.
+      sur ce tour et pour toute baisse ; `None` n'est admis que pour une hausse ou un retour à la
+      règle sur un tour futur, où elle est sans usage.
     """
     verifier_journal(journal)
     if type(ordre) is not Ordre:
@@ -178,7 +226,7 @@ def saisir(journal: Journal, ordre: Ordre, *, pas_courant: int, cible: float,
     borne = levier.borne
     _verifier_pas_a_jouer(ordre.pas, ordre.pays, ordre.nom, pas_courant)
     _verifier_taux("cible", cible, ordre)
-    if prescription is not None or ordre.pas == pas_courant:
+    if prescription is not None or ordre.pas == pas_courant or ordre.valeur < levier.neutre:
         _verifier_taux("prescription", prescription, ordre)
 
     en_place = _valeur_en_place(journal, *ordre.cle)
@@ -209,7 +257,10 @@ def saisir(journal: Journal, ordre: Ordre, *, pas_courant: int, cible: float,
 
     autres = tuple(o for o in journal.ordres if o.cle != ordre.cle)
     nouveau = Journal((*autres, ordre))
-    return Saisie(nouveau, en_place, taux, _alertes_nees(journal, nouveau, *ordre.cle))
+    # L'ordre saisi n'est jamais à la fois une baisse et une hausse : l'ordre des tours est tenu.
+    return Saisie(nouveau, en_place, taux, (
+        *_alerte_de_baisse(journal, ordre, prescription),
+        *_alertes_nees(journal, nouveau, *ordre.cle)))
 
 
 def annuler(journal: Journal, pas: int, pays: str, nom: str, *, pas_courant: int) -> Annulation:
