@@ -1614,7 +1614,7 @@ Chaque test énonce une propriété et un seuil écrits avant l'essai. Ils couvr
 | À π\* = 2 % | Référence | Épargne, ν_H = 2,0 et λ_H = 0,22 | Crédit faible, lv\* = 0,1 |
 |---|---|---|---|
 | Dette brute / PIB annuel (ouverture, 12 × PIB du pas) | 37,6 % | **97,4 %** | **77,1 %** |
-| *Idem*, affichée (clôture, somme de 12 tours) | 38,4 % | 99,5 % | 78,8 % |
+| *Idem*, affichée (clôture, somme de 12 tours) | 38,4 % | 99,5 % | ~~78,8 %~~ **78,7 %** *[31/12/2026 : 78,74 mesuré, résultat ci-dessous]* |
 | Dette consolidée / PIB annuel | 35,3 % | 94,9 % | 74,7 % |
 | Dépôts des ménages / PIB annuel | 71,6 % | 131,2 % | 71,3 % |
 | Dépense publique ; intérêts, en % du PIB | 22,0 ; 1,13 | 22,8 ; 2,94 | 22,3 ; 2,33 |
@@ -1632,7 +1632,7 @@ Chaque test énonce une propriété et un seuil écrits avant l'essai. Ils couvr
 
 | (A) | Production cumulée, tours 1 à 12 : rapport des sommes ; moyenne | Prix, tour 36 |
 |---|---|---|
-| φ = 1, π\* = 0 / 2 / 10 % | −0,835 / −0,818 / −0,759 % ; −0,834 / −0,816 / −0,757 % | −0,273 / −0,266 / −0,239 % |
+| φ = 1, π\* = 0 / 2 / 10 % | −0,835 / −0,818 / −0,759 % ; ~~−0,834~~ **−0,833** / −0,816 / −0,757 % *[31/12/2026 : −0,8335 mesuré, résultat ci-dessous]* | −0,273 / −0,266 / −0,239 % |
 | φ = 0, π\* = 0 / 2 / 10 % | −0,742 / −0,655 / −0,480 % ; −0,740 / −0,654 / −0,479 % | −0,200 / −0,133 / **+0,014 %** |
 
 - (A), 2 %, φ = 1 : P1, P2 et P3 tenus ; premiers écarts I^vol et C^vol au tour 2, y et P au tour 3 ; y au plus −1,21 % (tour 8) ; glissement −0,98 point (tour 14), puis +0,80 (tour 26) ; y remonte à +1,10 % (tour 20) ; C^vol cumulée −0,79 % (tours 1 à 12), −0,05 % (1 à 36).
@@ -1644,6 +1644,60 @@ Chaque test énonce une propriété et un seuil écrits avant l'essai. Ils couvr
 - Avant M54 (η_D = 0) : prix au tour 36 −0,176 % ; production cumulée −0,214 % ; C^vol cumulée +0,065 %. Maquettes antérieures : § 3.C-4 et § 9.3.
 
 Sources : `outils/poids_du_taux.py`, `outils/fermeture_trajectoires.py` ; fiche T3, § 3.5 ; sondes hors dépôt d'`architect`, de `jeu`, de `macro` et de `monnaie` (31/12/2026).
+
+*Résultat du 31/12/2026 (#56, P730 à P732 ; `monnaie`).* **Critère 15 : tenu**, aux réglages en vigueur. P1 et P2 sont tenus dans les cinq configurations, sous (A) et (B), φ = 1 ; aucun arrêt du moteur, aucun taux négatif. Aucun seuil n'a bougé. Commande : `uv run python outils/critere_15.py` (SHA-256 de la sortie : `74809792…a83b`). Ce sont des résultats du modèle, non des faits.
+
+| φ = 1, hausse d'un point | (A) production cumulée, tours 1 à 12 | (A) prix, tour 36 | (B) prix, tour 120 | (B) glissement, tour 120 | P1 ; P2, (A) et (B) | P3 (A) : y ; glissement | P3 (B) : y |
+|---|---|---|---|---|---|---|---|
+| CIBLE 0 | −0,835 % | −0,273 % | −6,054 % | −0,415 point | tenu ; tenu | −1,237 % ; −0,978 point | −1,329 % |
+| CIBLE 2 | −0,818 % | −0,266 % | −5,838 % | −0,392 point | tenu ; tenu | −1,212 % ; −0,977 point | −1,301 % |
+| CIBLE 10 | −0,759 % | −0,239 % | −5,000 % | −0,300 point | tenu ; tenu | −1,124 % ; −0,976 point | −1,207 % |
+| DETTE ÉLEVÉE, épargne | −0,845 % | −0,273 % | −5,495 % | −0,226 point | tenu ; tenu | −1,250 % ; −1,018 point | −1,349 % |
+| DETTE ÉLEVÉE, crédit faible | −0,774 % | −0,224 % | −4,521 % | −0,217 point | tenu ; tenu | −1,150 % ; −0,917 point | −1,221 % |
+
+- **P2** : partout, premier écart au tour 2 pour I^vol et C^vol, au tour 3 pour y et P ; G^vol inchangé au tour 1.
+- **P3** : dans la fourchette partout. Les maximums sont des baisses : y au tour 8 sous (A) (7 en « crédit faible ») et 9 sous (B) ; glissement au tour 14.
+- **Critère 19 (e), choc (A), φ = 1** : (i) et (ii) tenus dans les cinq configurations (pics aux tours 7 ou 8, et 14) ; (iii) demi-vies de 267 à 352 tours, déclarées ; au tour 60, au plus 0,040 % et 0,028 point, sous le cran.
+- **Admission de DETTE ÉLEVÉE** : acquise. Plus grand écart à l'état résolu sur 720 pas : 1,9e−13 et 2,2e−13. « Chaque ratio » a été lu comme « chaque grandeur du test zéro », ratios compris : lecture plus sévère que le texte.
+
+**Sous φ = 0, sans verdict**
+
+| Hausse d'un point | (A) production cumulée, tours 1 à 12 | (A) prix, tour 36 | (B) prix, tour 120 | (B) glissement, tour 120 | Rayon sans choc |
+|---|---|---|---|---|---|
+| CIBLE 0 | −0,742 % | −0,200 % | −3,889 % | −0,142 point | 0,998806 |
+| CIBLE 2 | −0,655 % | −0,133 % | −2,098 % | **+0,082 point** | 0,999954 |
+| CIBLE 10 | −0,480 % | **+0,014 %** | **+1,206 %** | **+0,504 point** | 1,005613 |
+| DETTE ÉLEVÉE, épargne | −0,428 % | **+0,013 %** | **+1,291 %** | **+0,479 point** | 1,005367 |
+| DETTE ÉLEVÉE, crédit faible | −0,424 % | **+0,112 %** | **+2,649 %** | **+0,597 point** | 1,007214 |
+
+En gras, signe inversé : dominance budgétaire déclarée au § 2. La production baisse la première année dans les cinq cas ; ce sont les prix qui finissent plus haut. Critère 19 (e) : (i) tenu partout ; (ii) non tenu en « crédit faible », où les plus grands écarts sont des rebonds (y +0,647 % au tour 20, glissement +0,520 point au tour 26) ; (iii) sans objet pour les trois rayons supérieurs à 1. Pour CIBLE 0 et CIBLE 2, rayon inférieur à 1, ē = 0 après un choc transitoire (P578) ; à CIBLE 2, la demi-vie est de 15 034 tours : cette arrivée est théorique.
+
+**Prédictions et mesures**
+
+| Prédiction écrite avant l'essai | Mesure | Constat |
+|---|---|---|
+| φ = 1 : P1 et P2 tenus partout | tenus partout | juste |
+| φ = 1 : effet « voisin de la référence » sous DETTE ÉLEVÉE, (A) | production cumulée −0,845 et −0,774 % contre −0,818 ; prix au tour 36 −0,273 et −0,224 % contre −0,266 | juste, à 16 % près au plus |
+| *Idem*, (B) | glissement au tour 120 : −0,226 et −0,217 point contre −0,392, soit 42 et 45 % de moins ; prix : 6 et 23 % de moins | **faux** : une dette élevée affaiblit nettement une hausse durable, même quand l'impôt couvre les intérêts |
+| φ = 0 : rapport du frein à la poussée, à l'impact, 3,5 / 1,3 / 1,7 | 3,3 / 1,3 / 1,6 (C^vol au tour 2 : écart sous φ = 1, rapporté à la différence entre les deux φ) | juste |
+| φ = 0 : « épargne » la plus proche d'une inversion | vrai sur la consommation aux tours 2 et 3 ; **faux** sur les prix : « crédit faible » est la plus inversée, sous (A) comme sous (B) | **faux** au-delà de l'impact |
+
+**Causes** (sondes de `macro` et de `monnaie`, hors du dépôt ; rédaction de `monnaie`, qui intègre l'avis de `macro`)
+
+- *φ = 1 : essai peu sévère pour le canal rentier, comme annoncé, et désormais mesuré.* Si l'on annule les trois sensibilités au taux (η_r = η_D = ζ = 0), la hausse n'a plus aucun effet, au millième, sur les grandeurs de P1, même à 97 % de dette : la couverture annule le canal rentier. La dette n'agit donc sous φ = 1 qu'à travers la désinflation que créent les autres canaux.
+- *φ = 1, (B), effet affaibli par la dette.* La couverture reprend l'excédent du taux nominal, (i_CB − i^ref) × dette ; elle ne reprend pas le gain réel que la désinflation donne aux créanciers de l'État. Mesuré au tour 120 : la dette consolidée réelle monte de 1,74 point de PIB annuel à CIBLE 2, de 4,76 en « épargne » et de 2,58 en « crédit faible ». Si la couverture reprend aussi i^ref sur ce surcroît de dette, l'écart de glissement devient −0,450, −0,330 et −0,298 point : la différence avec CIBLE 2 se réduit de 28 % en « épargne » et de 13 % en « crédit faible ». Le sens est établi ; le reste, 72 et 87 %, n'est pas isolé : l'attribuer à la même revalorisation réelle est une hypothèse (une variante qui taxe tout le gain surcorrige).
+- *φ = 0, (B), « crédit faible » plus inversée qu'« épargne ».* À frein d'impact égal, les ménages de « crédit faible » achèvent plus vite leur épargne supplémentaire (λ_H = 0,4 contre 0,22, pour une richesse supplémentaire voulue, proportionnelle à ν_H η_D, 1,8 fois plus petite), et leur consommation repart plus tôt ; c'est environ la moitié de l'écart de prix au tour 120, l'autre moitié existant déjà sans ce frein.
+  - Mesuré, prix au tour 120 : +2,649 contre +1,291 % ; sans frein (η_D = 0), +5,426 contre +4,752 %. L'écart passe de 1,36 à 0,67 point : une moitié tient au frein. Au tour 36, sans frein, les deux sont égales (+1,170 et +1,177 %) : tout l'écart y tient au frein.
+  - Contre-épreuve : « crédit faible » avec λ_H = 0,22 et η_D relevé pour garder le frein d'impact donne +1,387 % ; avec λ_H = 0,22 seul, +3,696 %, car le frein d'impact tombe alors de 45 %. Dans les deux cas la part du revenu dépensée directement passe de 0,56 à 0,76 : ces essais donnent un sens, non une part exacte.
+  - Hypothèse, pour l'autre moitié : les dividendes. Ceux des entreprises, peu endettées en « crédit faible », montent de 0,19 point de PIB au tour 12, contre −0,35 en « épargne » ; leur part dans l'écart de prix n'est pas isolée.
+
+**Limites**
+1. Verdict acquis pour φ = 1 seulement. Le levier qui ouvrira φ demandera son propre essai.
+2. Verdict acquis aux réglages en vigueur, provisoires. L'essai est rejoué à chaque réglage changé qui touche la transmission du taux, au plus tard après le recalage de λ_e (P740).
+3. (B) n'est pas un levier. L'inflation n'y a pas d'ancre : le niveau des prix s'écarte sans fin du contrôle. Sonde de `monnaie`, hors du dépôt, sans verdict : prolongé à 1 200 tours, l'écart de glissement reste négatif dans les cinq configurations ; passé le tour 36, il est au plus faible entre les tours 150 et 161 (−0,16 point en « épargne »).
+4. (A) déplace la production plus qu'elle ne la réduit : à 2 %, −1,21 % au tour 8, puis +1,10 % au tour 20 ; l'écart de prix, −0,27 % au tour 36, est presque effacé au tour 120 (−0,01 %).
+
+**Corrections du texte d'essai, sans effet sur le verdict** : dette brute affichée de « crédit faible », 78,7 % et non 78,8 % (78,74 mesuré) ; production cumulée en moyenne des écarts mensuels, φ = 1, π\* = 0 : −0,833 % et non −0,834 % (−0,8335 mesuré).
 
 *Correction prospective du 14/11/2026, avant l'essai (P77 ; décision du mainteneur du 14/11/2026, sur avis de `monnaie`, rang 1a de J3-c, PR #129)* : la ligne « État stationnaire » se lit sur le moteur à n_a = 12 seulement, pour π\* ∈ {0 ; 2 % ; 10 %}, dans le socle partiel d'essai (blocs 2, 3, 4, 7 et 8 réels, plans nominaux exogènes) ; n_a ∈ {4 ; 52} reste couvert par le script. Les valeurs de référence sont celles du script, jamais des chiffres recopiés ; « L^CB = M^G\* » se lit « `L_CB_1` du script », la spécification datant L^CB_0 sur M^G\*_{−1} (l. 2915). Seuils inchangés. Le texte d'origine reste publié. Chiffre à redéclarer avant l'essai de #114 : H = 5 500 pas de la ligne « Vitesses » vient d'une demi-vie de 275 tours, la spécification en publie 240. *[Annotation du 19/12/2026 : redéclaré avant l'essai, 4 656 / 5 587 pas (P552 ; ligne « Vitesses » ci-dessus).]*
 
@@ -1863,3 +1917,4 @@ Encadrés `proposee` citant M32 (et M33 pour les points partagés), sans label (
 | 04/10/2026 | Section `sec:banque_centrale` proposée (`e0155c4`), validée par `monnaie` avec reprises (`81bd85f`, `ca10fc8`, `2d017b4`) ; revue finale de la branche (règle 10) ; **fiche « spécifiée »** | `docwriter` ; `monnaie` ; `macro` ; `jeu` ; session principale |
 | 14/11/2026 | Fiche « implémentée » (J3-c, rang 9) : `banque_centrale.py` (`a3702ba`, labels `99eea4a`), mention datée au § 9.6 | session principale, d'après `architect` |
 | 31/12/2026 | Critère 15 : texte d'essai au moteur assemblé et configurations DETTE ÉLEVÉE, écrits et approuvés avant l'essai (P730 à P732), § 9.6 | `monnaie`, `macro`, `jeu` ; mainteneur |
+| 31/12/2026 | Critère 15 **tenu** au moteur assemblé, φ = 1, aux réglages en vigueur : P1 et P2 dans les cinq configurations, (A) et (B) ; P3 dans la fourchette ; φ = 0 publié sans verdict ; deux prédictions fausses publiées ; 78,8 corrigé en 78,7 et −0,834 en −0,833 ; § 9.6 | `monnaie` ; verdict confirmé par `macro` et par `audit` ; `coder` (outil et tests) |

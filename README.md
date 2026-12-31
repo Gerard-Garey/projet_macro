@@ -158,6 +158,14 @@ uv run python outils/epargne_et_borne_du_taux.py
 
 Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, ou 1 si le critère n'est pas tenu ou si un verdict diffère. Les tests sont dans `tests/unitaires/test_epargne_et_borne_du_taux.py`.
 
+Essai du critère 15 de la fiche 8 (#56, P730 à P732, P740) : effet d'une hausse du taux directeur d'un point, tenue 12 tours par le levier (A) ou 120 tours à taux exogène (B), dans cinq configurations dont deux à dette élevée, avec les verdicts de P1 et P2 sous φ = 1 et les mesures sans verdict ; quelques secondes ; hors des batteries :
+
+```bash
+uv run python outils/critere_15.py
+```
+
+Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, quel que soit le verdict, ou 1 si un choc n'a pas lieu ou si une configuration à dette élevée n'est pas admise. Les exigences sont contrôlées par `tests/invariants/test_critere_15.py`. À rejouer après tout réglage qui change l'effet du taux.
+
 Fermeture après un choc budgétaire permanent : mesures des options de la fiche `docs/blocs/fermeture_budgetaire.md`, composées en mémoire, sans effet sur `src/` ; issue #317, hors des batteries : arrivées en forme fermée (étape 1, environ 1 min 40 s) ; stabilité et trajectoires (étapes 2 à 4, environ 7 min 30 s) ; mesures complémentaires hors critères, sans verdict (environ 11 min) :
 
 ```bash

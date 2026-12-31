@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P739 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P740 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -63,6 +63,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand un rapport compare un scénario apparié à son contrôle, le lire sur 120 tours, aux tours 12, 24, 60 et 120, valeur du mois et cumul ; 120 tours est aussi la durée de partie par défaut, à confirmer au J7. | P723 | Registre seul |
 | Quand une partie ou un scénario finit avec un écart de taux encore en place, en avertir le joueur ; l'effet après la fin se calcule à partir de la branche 9 du cadrage et compte dans le score au J7. | P724 | Feuille de route § 2, « Après la fin de la partie » |
 | Quand la branche des leviers budgétaires s'ouvre, juger d'abord l'équilibre entre taux et budget (1/2 ≤ R ≤ 2) ; « manqué » ou « non lu », n'ouvrir aucun de ces leviers sans accord du mainteneur, et ne choisir aucun coefficient d'après R. | P733 | Fiche `taux_et_anticipations.md`, § 9.5 ; feuille de route § 2, rang 7 |
+| Quand un réglage qui touche l'effet du taux change, rejouer l'essai du critère 15 (`uv run python outils/critere_15.py`), au plus tard après le recalage de λ_e ; un échec revient au mainteneur, et les valeurs publiées sont mises à jour sous visa. | P740 | Fiche `banque_centrale.md`, § 9.6 ; feuille de route § 2, rang 2 |
 
 ### 1.3 Valeurs, sources et textes
 
