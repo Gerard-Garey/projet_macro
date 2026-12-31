@@ -20,7 +20,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 3 | ~~Annotation de l'ADR 0014~~ : ϱ̄_D dans l'état, schéma v6 (#340) | `architect` | **fait** (`7be72b6`) |
 | 4 | ~~Code de #340 et de #247~~ | `coder` → `audit` ; `macro`, `monnaie` | **fait** : `24ac60e`, `338c0d2`, `5f3045b` (label), `5b908a1` ; seconde passe `adb6d52`, `78664fd`, `7d46547` |
 | 5 | ~~Tableau avant / après ; republication~~ | session, **mainteneur** ; `docwriter`, `coder` | **fait** : visa P709, republication `fa18c6a` |
-| 6 | Références et empreintes | session | **en cours** : régénérées depuis le journal de la CI, CI verte ; commits à suivre |
+| 6 | Références et empreintes | session | **fait** le 31/12/2026 : `0403891` (références, exécution 52865812959), `360ef56` et `e14de48` (empreintes), `3256de7` |
 | 7 | ~~Spécification~~ | `docwriter` ; `macro`, `monnaie` | **fait** pour #340 (`fa18c6a`) et #323 (`a336dcb`), validé, corrections reprises ; reste le PDF, à recompiler après le dernier commit du texte |
 | 8 | Revue finale complète du diff entier | `audit`, `/code-review` | **à faire** : aucun constat bloquant ni majeur ouvert |
 | 9 | Handoff de fin de branche, dernier commit ; sortie du brouillon | session | **à faire** : `controle_handoff.sh` sans erreur |
