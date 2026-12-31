@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 31/12/2026 (`architect`), point d'étape après la fusion de la PR #341, ouverture de la ligne 24, décisions P723 à P736 (rangs 0 à 2). `main` = `ea2c5d9` ; branche de travail `claude/premiere-tranche`, PR #344 (§ 1).
+**Dernière mise à jour** : 31/12/2026 (`architect`), point d'étape après la fusion de la PR #341, ouverture de la ligne 24, décisions P723 à P737 (rangs 0 à 2). `main` = `ea2c5d9` ; branche de travail `claude/premiere-tranche`, PR #344 (§ 1).
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`) et 23 (`ea2c5d9`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -24,7 +24,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | 7 | Spécification, un commit par issue | `docwriter` ; `monnaie`, `jeu` | diff validé ; PDF recompilé |
 | 8, 9 | Revue finale du diff entier ; handoff | `audit`, `app-review`, experts ; session | aucun constat bloquant ni majeur ; `controle_handoff.sh` au statut 0, CI verte |
 
-**Conditions d'arrêt**, retour au mainteneur : à écart nul, une empreinte change (D1) ; un essai porté s'écarte de plus de 10⁻¹² (D2) ; P1 ou P2 manqué ; le modèle complet dépasse 1 ms par pays-semaine ; une seconde reprise `coder` → `audit`.
+**Conditions d'arrêt**, retour au mainteneur : à écart nul, une empreinte change (D1) ; un essai porté s'écarte de plus de 10⁻¹² (D2, P737) ; P1 ou P2 manqué ; le modèle complet dépasse 1 ms par pays-semaine ; une seconde reprise `coder` → `audit`.
 
 ## 2. Branches suivantes
 
@@ -275,9 +275,9 @@ Texte et questions : `git show ea2c5d9:docs/feuille-de-route.md`, § 4 (P705 et 
 
 Deux **cas** ; texte : `git show ea2c5d9:docs/feuille-de-route.md`, § 4. P721 (#340, #323), dérogation aux points 9 et 16 de l'ADR 0022 pour trois lieux de #340, jusqu'à la branche 2, amendée par P726 ; P722, close.
 
-### Décisions P723 à P736 (ligne 24), 31/12/2026
+### Décisions P723 à P737 (ligne 24), 31/12/2026
 
-Source : outil de questions de la session, rapporté par elle ; chaque fois l'option recommandée. Application de P723 à P729 et de P734 à P736 : ADR 0022, annotation d'ouverture du 31/12/2026.
+Source : outil de questions de la session, rapporté par elle ; chaque fois l'option recommandée. Application de P723 à P729 et de P734 à P737 : ADR 0022, annotation d'ouverture du 31/12/2026.
 - **P723** (#155 (a)), *règle* : « **120 mois (Recommended)** » pour la fenêtre du premier rapport, lue aux tours 12, 24, 60 et 120, valeur du mois et cumul ; durée de partie par défaut, à confirmer au J7. Mainteneur informé qu'une baisse permanente d'un point semble gagnante à 60 tours (+0,13 % de production cumulée), plus à 120 (−0,03 % ; sondes de `jeu`, hors dépôt).
 - **P724** (#155 (b)), *règle* : le jeu regarde-t-il après la fin ? « **Oui, avertir d'abord (Recommended)** ». Première tranche : une ligne d'avertissement si un écart de taux est en place au dernier tour ; calcul en branche 9, score au J7.
 - **P725** (#155, #135, #242, #56), *cas* : périmètre de la ligne 24 (§ 1), « **Oui, point 4 vers #54 (Recommended)** » ; six lieux à porter.
@@ -292,6 +292,7 @@ Source : outil de questions de la session, rapporté par elle ; chaque fois l'op
 - **P734** (#242, #223), *règle* (contrat technique), **précisant P702 et P729** : la règle prescrit elle-même un taux négatif, « **Accepter et signaler (Recommended)** ». Seule une baisse saisie est refusée si elle mène à un taux négatif ; suivre la règle, ou une hausse trop petite, est accepté, avec une mention.
 - **P735** (#242), *règle* (contrat technique), **complétant P729** : ordre sur un tour futur, « **Signaler et continuer (Recommended)** ». Cible et hausse maximale contrôlées à la saisie ; signe du taux non contrôlé, signalé le moment venu.
 - **P736** (#242), *règle* (contrat technique), **précisant P728** : « **Oui, au moment du geste (Recommended)** ». L'alerte vaut aussi quand saisir, modifier ou annuler un ordre fait de l'ordre suivant déjà programmé (même levier, même pays) une hausse d'au moins 3 points ; jamais deux fois pour la même hausse.
+- **P737** (portage de la voie b), *règle* (contrat technique), **précisant D2** (ADR 0022, pt 26) : « **Échelle naturelle (Recommended)** ». Seuil de 10⁻¹² inchangé ; près de zéro, écart rapporté à 1 (taux, ratio) ou au PIB du tour (flux monétaire) ; écart relatif strict publié à côté. Écrit en connaissant la mesure de `monnaie`.
 
 **Points ouverts au 31/12/2026**, à trancher par le mainteneur sauf mention :
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;

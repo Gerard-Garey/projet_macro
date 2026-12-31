@@ -219,6 +219,8 @@ La question posée pour P729 portait sur le maintien. Pour un ordre sur un tour 
 
 Pour P728 et P736, l'« écart en place » d'un ordre futur est celui qui vaut juste avant cet ordre dans le programme, non celui du tour en cours. Exemple de P736 : +4 points au tour 1, +3 au tour 7 ; un retour à la règle au tour 4 fait de l'ordre du tour 7 une hausse de 0 à +3, signalée au tour 4.
 
+Lecture retenue pour P728 et P736 (avis de `jeu`) : l'alerte vise le **niveau** de l'écart, non la taille de la marche ; passer de 2 à 3 points alerte, passer de 0 à 2,5 n'alerte pas. La ligne d'information du tour où l'ordre prend effet donne les deux valeurs, l'ancienne et la nouvelle, et s'affiche avant de jouer ce tour.
+
 Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la durée affichée ni le rappel du 12e tour.
 
 **6. Lieux à porter (points 16 et 26 ; P725, P726).** L'annotation P721 en nommait trois. Le lot en compte **six** ; ce sont, constaté par `grep`, tous ceux qui changent r̂\* en cours de trajectoire :
@@ -235,6 +237,25 @@ Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la dur�
 - **Exception prolongée (P726, amendant P721)** : la seule part « cible » de `_a_la_main` continue de changer π\* en cours de trajectoire, jusqu'à l'ouverture du levier de cible, au plus tard à la clôture de la version 2. Sa part « taux » est portée.
 - **D5 et cette exception ne se contredisent pas** : D5 vise r̂\* seul, l'exception π\* seule. Après le portage, `_a_la_main` ne doit plus écrire `r_hat_etoile`. Le `grep` de D5 trouvera encore des retouches de r̂\* à t = 0, que le point 10 admet ; elles se trient à la lecture.
 - `sous_cibles` (`outils/lecture_inflation.py`), qui change aussi π\* en cours de trajectoire, relève du point 16 (« voie b, cible ») et non de P726 : son portage n'a pas d'échéance si le levier de cible ne s'ouvre pas.
+
+**Complément au point 6, 31/12/2026 : le critère D2 précisé (P737).** Décision du mainteneur, « **Échelle naturelle (Recommended)** ». Le point 26 n'est pas réécrit ; son seuil de 10⁻¹² ne bouge pas, seul le dénominateur est précisé pour les séries proches de zéro.
+
+- **Précision écrite en connaissant la mesure**, et déclarée comme telle. `monnaie` a comparé les deux voies sur 18 cas de 120 tours (sonde hors dépôt) : même économie hors r̂\*, i^règle et `ecart_taux` ; mais une série proche de zéro dépasse le seuil par arrondi. Exemple : i_D à π\* = 0, 2,3·10⁻⁸ en relatif pour 4,4·10⁻¹⁶ en absolu.
+- **Règle** : à chaque tour, |nouvelle − ancienne| ≤ 10⁻¹² × max(|ancienne|, échelle naturelle). Le maximum évite de fixer un seuil de « proche de zéro » : une série passe si elle tient en relatif strict ou à son échelle.
+
+| Série | Échelle naturelle | Origine |
+|---|---|---|
+| Taux, ratio (inflation et croissance comprises) | 1 | P737 |
+| Flux monétaire | PIB nominal du tour, même pays, ancienne voie | P737 |
+| Stock monétaire | la même | complété par `architect`, confirmé |
+| Volume | PIB réel du tour, même pays, ancienne voie | complété par `architect`, confirmé |
+| Indice de prix ou de salaire, toute autre série | aucune : relatif strict | complété par `architect`, confirmé |
+
+- **Compléments confirmés** par le mainteneur le même jour, « **Confirmer (Recommended)** » : la règle du maximum, et les échelles des stocks, des volumes et des indices.
+- **Publication** : l'écart relatif strict figure à côté de l'écart à l'échelle, pour chaque série ; tout dépassement du seuil strict reste donc visible.
+- r̂\*, i^règle et `ecart_taux` diffèrent par construction : ils relèvent de D3, non de D2.
+
+**Blocs 8 d'essai au portage** (choix technique de session, P666, sur avis de `monnaie`). Les variantes EM-R et à `a_pi` donné (`outils/blocs_des_options.py`) et `bloc_8_compose` (`tests/invariants/test_socle_complet.py`) reçoivent l'écart. `bloc_8_a_taux_tenu` (`tests/invariants/test_i1_fiches_7_et_8.py`), dont le taux est exogène, refuse un écart non nul par une exception ordinaire, ni `ArretMoteur` ni `ArretNoyau` : c'est une erreur d'essai, non un arrêt du modèle.
 
 **7. Reste ouvert : le taux après la fin de la partie (point 17).** Le principe de regarder après la fin est retenu (P724) ; la première tranche avertit seulement qu'un écart est encore en place au dernier tour. Le point 17 prévoit « le même journal, sans ordre nouveau », donc un écart maintenu ; `jeu` conseille le retour à la règle. À trancher avec la branche qui construira le prolongement ; le point 17 vaut jusque-là.
 
