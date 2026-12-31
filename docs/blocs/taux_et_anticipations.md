@@ -373,7 +373,7 @@ Avec E4 sur l'ancienne cible, l'impôt baisse de 0,18 point au lieu de monter de
 
 | | S0 × V3 | S0 × V5 | EM-R × V3 | EM-R × V5 |
 |---|---|---|---|---|
-| Un point de taux, 12 tours : plus grand effet sur l'inflation | −0,98 point (tour 14) | −0,84 | −0,94, puis +1,04 | −0,80 |
+| Un point de taux, 12 tours : plus grand effet sur l'inflation | −0,98 point (tour 14) | −0,84 | −0,94 *[31/12/2026 : −0,95, annotation du § 4]*, puis +1,04 | −0,80 *[31/12/2026 : −0,81, annotation du § 4]* |
 | Consommation, tours 1 à 12 | **−0,79 %** | +0,21 % | −0,74 % | +0,29 % |
 | Consommation, tours 1 à 36 | −0,05 % | +0,13 % | −0,13 % | +0,13 % |
 | Consommation, taux tenu 120 tours, au tour 120 | +0,87 % | +1,79 % | +1,80 % | +4,67 % |
@@ -419,7 +419,7 @@ Les deux programmes jugent vingt-sept prédictions : vingt-deux confirmées, qua
 | avec un demi-point de PIB de dépense en moins | 0,80 % | 0,21 % | **−0,38 %** |
 | avec un point de PIB de dépense en moins | 0,39 % | **−0,20 %** | ~~−0,79 %~~ **−0,78 %** |
 
-- **Un taux négatif n'arrête pas le moteur** : B3 (a) est tenu même à −3,29 % (LB, EM-R × V3). Le risque porte sur le sens économique et l'affichage : c'est l'objet de #223.
+- **Un taux négatif n'arrête pas le moteur** : B3 (a) est tenu même à −3,29 % *[31/12/2026 : −3,32 %, annotation du § 4]* (LB, EM-R × V3). Le risque porte sur le sens économique et l'affichage : c'est l'objet de #223.
 - **Avec Dette-2, la même règle rend 4 points** : à +5, le taux descend à 0,017 % pour 12 tours et à −0,016 % pour 60 [SD].
 - **À ε = 5, elle rend 3 points** [SD].
 - **Retirée par quarts, une hausse de 5 points** laisse le taux au-dessus de 2,4 % [SD] : le danger vient du retrait brutal.
@@ -473,7 +473,7 @@ Verdicts du lot A (LA) et du lot B (LB), à la valeur centrale. Équations : § 
 | **B1** arrivée sans les vitesses | tenu | non lu | non lu | tenu | tenu | tenu | tenu | § 3.5 |
 | **B3** aucun refus ; borne | tenu ; 5 | non lu | non lu | tenu ; 5 | tenu ; 4 | tenu ; 2 | tenu ; 2 | § 3.7 |
 | **B4** consommation, tours 1 à 12 | **manqué**, +0,07 % | non lu | non lu | tenu, −0,79 % | **manqué**, +0,21 % | tenu, −0,74 % | **manqué**, +0,29 % | § 3.5 |
-| **B5** poids du taux, R | **manqué**, 0,18 | non lu | non lu | tenu, 0,73 | tenu, 0,61 | tenu, 0,79 (e) | tenu, 0,60 | § 3.5 |
+| **B5** poids du taux, R | **manqué**, 0,18 | non lu | non lu | tenu, 0,73 | tenu, 0,61 | tenu, 0,79 (e) *[31/12/2026 : 0,80, annotation du § 4]* | tenu, 0,60 | § 3.5 |
 | **B7** rebond : une fois ; quarts | tenu, 0,31 ; 0,16 | non lu | non lu | tenu, 0,82 ; 0,29 | tenu, 0,62 ; 0,25 | **manqué**, 1,10 ; 0,45 | tenu, 0,87 ; 0,24 | § 3.5 |
 | **B13** relance par la baisse du taux, 12 ; 120 tours (mesure) | sans effet ; perdant | non lu | non lu | sans effet ; perdant | sans effet ; perdant | perdant ; perdant | sans effet ; perdant | § 3.5 |
 | **Exigences manquées ; non mesurables** | 3 ; 0 | 1 ; 0 (liste A) | 0 ; 0 (liste A) | **0 ; 0** | 2 ; 1 | 1 ; 0 | 1 ; 1 | § 2.7 |
@@ -482,10 +482,26 @@ Verdicts du lot A (LA) et du lot B (LB), à la valeur centrale. Équations : § 
 - **(b)** *A2 et B2, S0 × V5 et EM-R × V5 : « non mesurable »* (lecture de `monnaie`). À η_r = 3,5 et π\* = 2 %, deux racines sont trop proches pour être attribuées ; branche sans verdict (méthode du critère S1 (J3), #243 ; même cas que « Capital » dans T2, P690). Fait mesuré, sans verdict : rayon d'au plus 0,9968 sous les deux attributions (sonde d'`audit`, hors dépôt). Compté « tenu », EM-R × V5 passerait devant EM-R × V3 ; la finaliste ne changerait pas. *A3, S0 × V5* : la partie (b) du critère est manquée, la partie (a) tenue.
 - **(c)** *A7, EM-R × V3 et EM-R × V5 : « tenu à la lettre, non probant »* (lecture de `monnaie`). Le ratio (0,24 et 0,47) est lu sur un creux passager, au tour 18. Au tour 30, la production est encore 0,68 et 0,60 % sous le contrôle, alors que la méthode de Ball la suppose revenue à sa tendance. Aux creux suivants, il vaut 3,07 (tour 453) et 3,31 (tour 119), au-dessus de 2,92 [SM]. **Ces valeurs ne montrent pas une désinflation moins coûteuse.** Retenir l'un de ces couples demanderait d'abord de verser ces chiffres dans `outils/` (P566) et de corriger pour l'avenir la règle du creux, avant le recalage de λ_e (P688).
 - **(d)** Exigences de texte : phrases et sources au § 5.4, jugement de `jeu` au § 7.
-- **(e)** *B5, EM-R × V3 : « tenu »* (lecture de `monnaie`). R = 0,79 est lu sur le rebond (+1,04 point, tour 26) et non sur l'effet attendu (−0,94 point, tour 14), qui donnerait 0,72. Même verdict ; le rebond est jugé par B7, manqué.
+- **(e)** *B5, EM-R × V3 : « tenu »* (lecture de `monnaie`). R = 0,79 est lu sur le rebond (+1,04 point, tour 26) et non sur l'effet attendu (−0,94 point, tour 14), qui donnerait 0,72. *[31/12/2026 : 0,80 ; −0,95 ; 0,73, annotation en fin de § 4]* Même verdict ; le rebond est jugé par B7, manqué.
 - **Hors tableau** : E manque A3 et A3 bis ; le témoin tient les quatre critères lus (§ 3.3).
 - **EM-R sans voie du taux** : hors du plan pour la liste B. Elle manquerait B4 (+0,09 %) et B5 (R = 0,18) [SD]. Changer la lecture ne donne donc aucun poids au taux.
 - **Finaliste avec Dette-2** (LB, étape d) : A2, A5, A6, B2 et B5 tenus (R = 0,74) ; coût de désinflation **3,18**, publié sans verdict (P688). Dépense de ±3 points : 720 pas sans divergence ; à −3, le taux descend à −4,52 %.
+
+> **Annotation du 31/12/2026** (`monnaie` ; #56, P739, ADR 0022, critère D2 ; décision M54 et verdicts inchangés, P269). *Mesures d'EM-R sous choc de taux.* L'ancienne voie relevait r̂\* de h/(1 + π\*). Sous EM-R, la règle multiplie (1 + r̂\*) par (1 + π^e) : le taux était donc relevé de h(1 + π^e)/(1 + π\*), et non de h. L'écart est de 0,5 % au plus pour un point tenu 12 tours, de 3,7 % au plus pour 5 points tenus 60 tours. Le levier `ecart_taux` injecte h exactement. Les autres lectures ne sont pas touchées. Le critère D2 (mêmes séries à 10⁻¹² près) est **manqué sur EM-R**, pour cette seule cause, et tenu ailleurs.
+>
+> Les valeurs d'instruction ne sont pas réécrites. Celles qui bougent à leur précision d'affichage (`uv run python outils/poids_du_taux.py`) :
+>
+> | Lieu | Grandeur | Publié | Remesuré |
+> |---|---|---|---|
+> | § 3.5, § 4 (e), § 7.2 | EM-R × V3, plus grande baisse du glissement, point | −0,94 | −0,95 |
+> | § 3.5, § 7.2 | EM-R × V5, plus grand effet sur le glissement, point | −0,80 | −0,81 |
+> | § 3.7 | EM-R × V3, plus bas taux, +5 points, 12 tours | −3,29 % | −3,32 % |
+> | § 4, B5 et (e) | EM-R × V3, R | 0,79 | 0,80 |
+> | § 4 (e) | EM-R × V3, R lu sur l'effet attendu | 0,72 | 0,73 |
+>
+> Inchangés à leur précision : B7 (1,10 et 0,45 ; 0,87 et 0,24), borne de saisie (2 points), B4 (−0,74 et +0,29 %), B5 d'EM-R × V5 (0,60).
+>
+> Les sondes sur EM-R des § 3.8 et § 4 ont été refaites par le levier (`monnaie`, hors dépôt) : mêmes valeurs publiées, mêmes verdicts.
 
 ## 5. Avis de l'expert pilote
 
@@ -664,8 +680,8 @@ La règle du § 2.5 est la mienne. Elle rend 5 et ce résultat reste publié. Ma
 | **S0 seul** | Un point de taux : inflation −0,28 point au tour 14 ; un quart de point ne se voit pas (LA, LB) | Le budget domine (R = 0,18) | Levier sans effet perçu ; consommation à contresens | **à revoir** |
 | **EM-R seule** | Cible plus basse : le taux **monte** de 0,50 point (LA) | Comme S0 : R = 0,18 [SD] | Impôt +0,53 point de PIB au tour 1 (LA) | geste **lisible** ; impôt **à clarifier** |
 | **S0 × V3** | Un point de taux : consommation −1,3 % au tour 4, production −1,2 % au tour 8, inflation −1,0 point au tour 14 (LB) | Le taux et le budget comptent | Le retrait brusque rend presque tout | **à clarifier** : le rebond |
-| **S0 × V5**, **EM-R × V5** | Inflation −0,84 et −0,80 point, mais la consommation **monte** : +0,21 et +0,29 % (LB) | Taux utile, effet inexplicable côté ménages | Contresens | **à revoir** |
-| **EM-R × V3** | Comme S0 × V3, rebond plus fort que l'effet : 1,04 contre 0,94 point (LB) | Hausse limitée à 2 points | Annuler défait plus qu'on n'a fait | **à revoir** |
+| **S0 × V5**, **EM-R × V5** | Inflation −0,84 et −0,80 *[31/12/2026 : −0,81, annotation du § 4]* point, mais la consommation **monte** : +0,21 et +0,29 % (LB) | Taux utile, effet inexplicable côté ménages | Contresens | **à revoir** |
+| **EM-R × V3** | Comme S0 × V3, rebond plus fort que l'effet : 1,04 contre 0,94 *[31/12/2026 : 0,95, annotation du § 4]* point (LB) | Hausse limitée à 2 points | Annuler défait plus qu'on n'a fait | **à revoir** |
 
 ### 7.3 Le rebond, et la réponse sur V4
 
@@ -780,7 +796,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 > - Le réglage en vigueur (a_π = 0,5) est stable, et aucun critère publié ne fixait de marge minimale. #322 en écrit un avant l'essai.
 > - *λ_e* : 2,5 est gardé. Borne de 2,92 tenue (2,86) ; règle de choix de M37 « non tenue », car elle désigne 2,4 (2,91). Un seul recalage, plus tard (P688).
 >
-> **2. Critère 2 de #340 (P710).** « Tenu » selon les conventions du projet : écart absolu si la valeur attendue est nulle, plancher de 0,01 pour un taux. « Non tenu à la lettre, sans dénominateur » : 34 séries sur 903. *(31/12/2026, P714, précisant P710 : le plancher de 0,01 vaut pour toutes les séries, montants compris. L'outil versionné, `outils/epargne_et_borne_du_taux.py`, compte à la lettre 37 séries sur 924 ; 34 sur 903 vient d'une sonde antérieure. Verdict inchangé.)*
+> **2. Critère 2 de #340 (P710).** « Tenu » selon les conventions du projet : écart absolu si la valeur attendue est nulle, plancher de 0,01 pour un taux. « Non tenu à la lettre, sans dénominateur » : 34 séries sur 903. *(31/12/2026, P714, précisant P710 : le plancher de 0,01 vaut pour toutes les séries, montants compris. L'outil versionné, `outils/epargne_et_borne_du_taux.py`, compte à la lettre 37 séries sur 924 ; 34 sur 903 vient d'une sonde antérieure. Verdict inchangé.)* *(31/12/2026, #56, P738 : 36 séries sur 931 depuis le portage des essais sur le levier, 37 sur 931 juste avant ; arrondi seul, verdict inchangé.)*
 >
 > **3. Textes corrigés (P711)** : prospectifs, **écrits après la mesure**, M54 ayant changé le mécanisme. Les anciens textes et verdicts restent publiés ; les anciens critères sont « non tenus » depuis #340.
 > - *E-7a, et condition C43* : « Même choc. (i) À η_D de la table, sous φ = 0 comme sous φ = 1 : C^plan inchangé au pas 0, modifié au pas 1 (tour n + 1), signe −. (ii) Témoin à η_D = 0, canal rentier seul : l'ancien libellé (φ = 0 : pas 1, signe + ; φ = 1 : pas 2, signe publié). (iii) Au pas 1, l'écart de ΔC^plan/C^plan_c entre (i) et (ii) égale −(λ_H/n_a)(1 − e^{−η_D x})·Ṽ_H/C^plan_c, à 1e−9 près en relatif, x = ϱ_D − ϱ̄_D et Ṽ_H étant lus à l'ouverture du pas 1 de la trajectoire choquée, C^plan_c au contrôle. »
@@ -873,3 +889,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 31/12/2026 | Plancher du critère 2 (P714) et condition C51 limitée à η_D > 0 (P715). Annotations au § 3.7 et au § 8 | mainteneur ; `macro`, `monnaie` ; `architect` |
 | 30/12/2026 | Annotations après le code de #340 : V3 portée par le bloc réel (§ 3.0.2, § 3.0.4), coûts en temps processeur (§ 3.3, § 3.5), lignes des § 3.7 et § 3.8 versées dans `outils/`, une valeur corrigée (−0,78 %) | `coder` ; `architect` |
 | 31/12/2026 | Alerte dès 3 points (P728) ; critère d'équilibre entre leviers, § 9.5 (P733) | mainteneur ; `monnaie`, `macro`, `jeu` |
+| 31/12/2026 | Annotation au § 4 : mesures d'EM-R sous choc de taux refaites par le levier `ecart_taux` ; cinq grandeurs bougent au dernier chiffre, aucun verdict changé (#56, D2, P739) ; compte des séries du critère 2 de #340 (P738) | `monnaie` ; mainteneur (visa) |
