@@ -215,24 +215,34 @@ class Trajectoire:
         return float(self.series[nom][tour - 1]) if tour <= self.executes else None
 
 
+def _exiger_ecart_de_taux(series, ecarts) -> None:
+    """i_CB = i^règle + écart décidé, au bit, à chaque tour exécuté : le levier a agi, puis il a été retiré."""
+    lus = zip(series.get("i_CB", ()), series.get("i_regle", ()), ecarts)
+    for tour, (i_CB, i_regle, attendu) in enumerate(lus, 1):
+        if i_CB != i_regle + attendu:
+            raise ControleNonTenu(f"écart de taux non injecté au tour {tour} : i_CB − i^règle = {i_CB - i_regle!r}, "
+                                  f"{attendu!r} décidé")
+
+
 def derouler(segments, etat, nb_pas: int) -> Trajectoire:
-    """`nb_pas` pas depuis `etat`. `segments` : (premier pas, ordonnanceur, hausse de r̂* d'ouverture), par pas croissant ;
-    la hausse est ajoutée à l'ouverture du premier pas du segment et retirée à l'ouverture du suivant."""
-    debuts = {debut: (o, hausse) for debut, o, hausse in segments}
-    ordonnanceur, en_place = debuts[0][0], 0.0
-    releve = Releve(etat, ordonnanceur.parametres.finances_publiques.tau_H)
-    entrees, arret = assemblage.entrees_du_tour(), None
+    """`nb_pas` pas depuis `etat`. `segments` : (premier pas, ordonnanceur, écart du taux directeur à la prescription), par pas
+    croissant ; l'écart, levier `ecart_taux` (par an, taux de flux), tient jusqu'au segment suivant. Il est contrôlé à chaque
+    tour, sauf s'il est nul partout : un taux tenu n'est pas la prescription."""
+    debuts = {debut: (o, ecart) for debut, o, ecart in segments}
+    releve = Releve(etat, debuts[0][0].parametres.finances_publiques.tau_H)
+    ecarts, arret = [], None
     try:
         for t in range(nb_pas):
             if t in debuts:
-                ordonnanceur, hausse = debuts[t]
+                ordonnanceur, ecart = debuts[t]
                 releve.tau_H = ordonnanceur.parametres.finances_publiques.tau_H
-                if hausse != en_place:
-                    etat = replace(etat, r_hat_etoile=etat.r_hat_etoile + (hausse - en_place))
-                    en_place = hausse
+                entrees = assemblage.entrees_du_tour(ecart_taux=ecart)
+            ecarts.append(ecart)
             etat = ordo.executer_pas(etat, entrees, ordonnanceur, releve)
     except (ArretNoyau, ArretMoteur) as exc:
         arret = exc
+    if any(ecarts):
+        _exiger_ecart_de_taux(releve.series, ecarts)
     return Trajectoire(nb_pas, arret, {nom: np.array(x) for nom, x in releve.series.items()}, frozenset(releve.lignes),
                        releve.residu)
 
@@ -301,7 +311,7 @@ def hausse_de_taux(essai: Essai, tenue: bool) -> Trajectoire:
         choc = derouler(((0, a_taux_tenu(essai, point), 0.0),), b.etat, FIN_DE_PARTIE)
     else:
         o = assembler(essai, PI, tables)
-        choc = derouler(((0, o, point / (1 + PI)), (DUREE, o, 0.0)), b.etat, FIN_DE_PARTIE)
+        choc = derouler(((0, o, point), (DUREE, o, 0.0)), b.etat, FIN_DE_PARTIE)
     _exiger_injection(essai, choc, "i_CB", point, "hausse de taux")
     return choc
 

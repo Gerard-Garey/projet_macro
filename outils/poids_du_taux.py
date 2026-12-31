@@ -9,8 +9,8 @@ d'`outils/blocs_des_options.py` ; liste A, verdicts et tri d'un exemplaire neuf
 d'`outils/lecture_inflation.py`, où la composition des blocs reçoit la voie et la table des exigences la liste B. Une exigence
 des deux listes est une seule ligne (P698). Couples mesurés en parallèle, rendus dans un ordre fixe.
 
-**Conventions** (§ 2) : celles de la liste A. Taux décidé à h points de sa prescription : h/(1 + π*) ajouté à r̂* d'ouverture,
-action intégrale non réinitialisée, comme au critère 15 ; sous EM-R, l'écart vaut h(1 + π^e)/(1 + π*). B1 : l'arrivée en forme
+**Conventions** (§ 2) : celles de la liste A. Taux décidé à h points de sa prescription : levier `ecart_taux` = 0,01 h, le même
+sous toute lecture ; action intégrale non réinitialisée, comme au critère 15. B1 : l'arrivée en forme
 fermée est rejouée un pas par le moteur sous chaque vitesse et chaque gain ; un résidu nul prouve la même arrivée.
 
 **Commande** : `uv run python outils/poids_du_taux.py`, sans argument, environ 16 minutes sur quatre cœurs. Code 1, et rien de
@@ -163,7 +163,7 @@ def taux_decide(essai, profil: tuple[tuple[int, float], ...]):
     """120 tours ; `profil` : (pas, écart du taux à sa prescription, en points, dès ce pas), par pas croissant depuis 0."""
     b = ft.branche(PI)
     o = ft.assembler(essai, PI, b.ordonnanceur.parametres)
-    choc = ft.derouler(tuple((t, o, 0.01 * h / (1 + PI)) for t, h in profil), b.etat, FIN)
+    choc = ft.derouler(tuple((t, o, 0.01 * h) for t, h in profil), b.etat, FIN)
     li.exiger_injection(essai, choc, "i_CB", 0.01 * profil[0][1], f"taux décidé, {profil!r}")
     return choc
 

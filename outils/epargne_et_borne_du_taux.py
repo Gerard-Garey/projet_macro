@@ -200,7 +200,7 @@ def plus_bas_taux(hausse: float, profil, E: float) -> tuple[float, int]:
     tour 1. Un arrêt du moteur, ou un choc non injecté, arrête l'outil."""
     b = ft.branche(PI)
     o = ft.assembler(REEL, PI, ft.tables_du_levier("theta_G", E) if E else b.ordonnanceur.parametres)
-    choc = ft.derouler(tuple((t, o, 0.01 * hausse * part / (1 + PI)) for t, part in profil), b.etat, FIN)
+    choc = ft.derouler(tuple((t, o, 0.01 * hausse * part) for t, part in profil), b.etat, FIN)
     li.exiger_injection(REEL, choc, "i_CB", 0.01 * hausse, f"hausse de {hausse} points")
     if E:
         attendu = (fb.valeur_du_levier(PI, "theta_G", E) - 1) * ft.controle(REEL).au_tour("G_vise", 1)

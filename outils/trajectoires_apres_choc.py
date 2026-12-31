@@ -14,10 +14,10 @@ modifier ; la forme fermée est celle d'`outils/etat_stationnaire.py`, par appel
 
 **Banc** : socle complet (blocs 2 à 9 réels), table T1, ν_G = 1,15, n_a = 12, π̄ = 2 %, φ = 1 sauf
 K-A(0), lecture A du taux de référence de E4, état initial résolu (`ratio_de_sacrifice.
-construire`, activité contrôlée), entrées du tour sans levier. Tour n = pas n − 1 ; un choc
-commence au tour 1 (pas 0). Branches : ζ = 8 (T1, M34 ; verdict de #88) et ζ = 4
-(`construire(0,02, {"zeta": 4,0})`, état résolu à nouveau par le script ; sensibilité, hors
-verdict).
+construire`, activité contrôlée), entrées du tour à levier neutre, sauf l'écart de taux de K-A.
+Tour n = pas n − 1 ; un choc commence au tour 1 (pas 0). Branches : ζ = 8 (T1, M34 ; verdict de
+#88) et ζ = 4 (`construire(0,02, {"zeta": 4,0})`, état résolu à nouveau par le script ;
+sensibilité, hors verdict).
 
 **Chocs** (catalogue de l'inventaire de #111, § 0) :
 - K-Gp(a) : θ_G × a dès le pas 0, maintenu (table du bloc 9 variée par `varier`, activité
@@ -30,9 +30,9 @@ verdict).
   (`bloc_8.taux_neutre_suivant`) ; après n₂, i_CB = i_CB,0, même BC2. Le changement de taux au
   pas n₂ est un changement d'ordonnanceur choisi par le numéro du pas (`ordonnanceur_du_pas`),
   sans compteur ni état caché ;
-- K-A(φ) : configuration (A) du critère 15 de la fiche 8, banc de P_36 : r̂* += Δ à l'ouverture
-  du pas 0, retiré à l'ouverture du pas 12, Δ = 0,01/(1 + π*), action intégrale non réinitialisée ;
-  φ ∈ {0 ; 1}.
+- K-A(φ) : configuration (A) du critère 15 de la fiche 8, banc de P_36 : écart de taux du joueur
+  (levier `ecart_taux`, ADR 0022, point 14) de +0,01 aux tours 1 à 12, nul ensuite, action
+  intégrale non réinitialisée ; i_CB − i^règle contrôlé à chaque pas ; φ ∈ {0 ; 1}.
 
 **#88, grandeurs jugées** (cinq par trajectoire, `GRANDEURS_88`) : r̂* (état t + 1, série du test
 zéro), i_CB (taux directeur du pas), tu (B2 = y/y^cap), T^cou/PIB (couverture du pas sur le PIB
@@ -363,38 +363,40 @@ class Trajectoire:
 
 @dataclass(frozen=True)
 class Choc:
-    """Composition d'un choc : ordonnanceur avant et après n₂ (`ordonnanceur_du_pas`), injections
-    sur r̂* d'ouverture (pas, Δ)."""
+    """Composition d'un choc : ordonnanceur avant et après n₂ (`ordonnanceur_du_pas`), écarts de
+    taux du joueur (pas, écart en place dès ce pas ; par an, taux de flux)."""
 
     nom: str
     avant: object
     apres: object
     n2: float
-    injections: tuple = ()
+    ecarts: tuple = ()
 
 
 def derouler(choc: Choc, etat, nb_pas: int, r_bar: float) -> Trajectoire:
     """`nb_pas` pas depuis `etat` sous `choc` ; arrêt du noyau ou du moteur relevé, jamais
-    rattrapé autrement."""
+    rattrapé autrement. Sous un écart de taux, i_CB = i^règle + écart est exigé au bit à chaque pas."""
     from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
     m = ml().modules()
-    injections = dict(choc.injections)
-    if 0 in injections:
-        etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + injections[0])
+    ordres, ecarts = dict(choc.ecarts), []
     releve = _Releve(etat, choc.avant.parametres, r_bar, m)
     entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for t in range(nb_pas):
-            if t in injections and t != 0:
-                etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + injections[t])
+            if t in ordres:
+                entrees = assemblage.entrees_du_tour(ecart_taux=ordres[t])
+            ecarts.append(dict(entrees.leviers)["ecart_taux"])
             etat = ordo.executer_pas(etat, entrees, ordonnanceur_du_pas(t, choc.n2, choc.avant,
                                                                          choc.apres), releve)
     except (ArretNoyau, ArretMoteur) as exc:
         arret = exc
+    v = releve.variables
+    if ordres and any(i != regle + x for i, regle, x in zip(v["i_CB"], v["i_regle"], ecarts)):
+        raise ml().MesureRefusee(f"{choc.nom} : écart de taux non injecté")
     a_I = m.lin.valeur_relue(choc.avant.parametres, "banque_centrale", "a_I")
     return Trajectoire(choc.nom, nb_pas, arret, releve, float(a_I), PI)
 
@@ -457,16 +459,15 @@ def tables_sous_phi(branche, phi: float):
 
 
 def choc_k_a(branche, phi: float) -> tuple[Choc, Choc]:
-    """(K-A(φ), contrôle sous φ) : r̂* += Δ à l'ouverture du pas 0, −Δ à celle du pas 12,
-    Δ = 0,01/(1 + π*) (banc de P_36)."""
+    """(K-A(φ), contrôle sous φ) : écart de taux de `HAUSSE_DE_TAUX` aux pas 0 à 11, nul dès le
+    pas 12 (banc de P_36)."""
     from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
     m = ml().modules()
     o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), tables_sous_phi(branche, phi),
                        assemblage.ENTREES_DU_SOCLE)
-    delta = m.sc.HAUSSE_DE_TAUX / (1.0 + branche.etat.pi_etoile)
-    choc = Choc(f"K-A({phi:g})", o, o, math.inf, ((0, delta), (m.sc.TOURS_DU_CHOC, -delta)))
+    choc = Choc(f"K-A({phi:g})", o, o, math.inf, ((0, m.sc.HAUSSE_DE_TAUX), (m.sc.TOURS_DU_CHOC, 0.0)))
     return choc, Choc(f"sans choc (φ = {phi:g})", o, o, math.inf)
 
 
@@ -751,9 +752,7 @@ LECTURES_111 = (
     ("i_CB", "taux directeur du pas, fraction par an", lambda tr, t: tr.releve.variables["i_CB"][t], False),
     ("i^règle − i_CB", "prescription moins taux du pas, fraction par an",
      lambda tr, t: tr.releve.variables["i_regle"][t] - tr.releve.variables["i_CB"][t], False),
-    ("r̂* d'ouverture", ("taux neutre de l'état d'ouverture exécuté du tour (sous K-A, Δ compris aux tours "
-                         "1 à 12 ; au pas 12, hors des tours déclarés, état avant le retrait de Δ), fraction "
-                         "par an"), _r_hat_ouverture, False),
+    ("r̂* d'ouverture", "taux neutre de l'état d'ouverture du tour, fraction par an", _r_hat_ouverture, False),
     ("p", "prix du pas, u.m. par u.v.", lambda tr, t: tr.releve.variables["p"][t], True),
     ("y", "production du pas, u.v.", lambda tr, t: tr.releve.variables["y"][t], True),
     ("YD", "revenu disponible du pas (YD_m1 de l'état t + 1), u.m.", lambda tr, t: tr.releve.variables["YD"][t],
@@ -869,7 +868,7 @@ def controle_iii(phi: float, valeur: float, nb_pas_total: list) -> tuple[bool, s
     socle, sc = m.socle, m.sc
     sentier = socle.sentier(PI)
     tables = socle.parametres_du_sentier(sentier) if phi == 1.0 else sc._sous_phi_nul(socle, sentier)
-    c, s, _, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables, () if phi == 1.0 else ("phi",))
+    c, s, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables, () if phi == 1.0 else ("phi",))
     nb_pas_total.append((f"contrôle (iii) : banc de P_36, φ = {phi:g}", 8.0, len(c.pas) + len(s.pas)))
     if arret is not None:
         return False, f"banc : {arret}"
