@@ -224,11 +224,12 @@ def test_journal_vide():
     ("Cette dépense manquera quand vous relèverez le taux", "baisse", "A"),
     ("Attention : la règle est passée sous votre taux de départ. Tout relâcher d'un coup fait rebondir "
      "l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si la hausse "
-     "a duré six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond.", "A", "quarts"),
+     "est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond.",
+     "A", "quarts"),
     ("Attention : la règle est passée au-dessus de votre taux de départ. Tout relâcher d'un coup fait "
      "retomber l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si "
-     "la baisse a duré six mois ou plus, en retirer un quart tous les six mois affaiblit cette chute.",
-     "baisse", "A"),
+     "la baisse est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois "
+     "affaiblit cette chute.", "baisse", "A"),
     ("Taux de départ : 3,02 %.", "inversion forte", "vide"),
     ("en retirer un quart tous les six mois affaiblit cette chute.", "baisse", "baisse maintenue"),
     ("Mois 12, rappel. Votre écart de +1,00 point est en place depuis 12 mois ;", "A", "vide"),
@@ -392,8 +393,8 @@ def test_sortie_identique_a_l_octet():
     assert corps == sortie("A")[sortie("A").index("\n1. VOTRE DÉCISION"):]
 
 
-NON_ECRIT = ("Le rapport n'a pas pu être écrit en entier. Vérifiez la place libre sur le disque, puis "
-             "relancez la commande.")
+NON_ECRIT = ("Le rapport n'a pas pu être écrit en entier. Vérifiez la destination et la place "
+             "libre sur le disque, puis relancez la commande.")
 
 
 def _lancer_vers(sortie_standard):
@@ -429,13 +430,13 @@ def test_sortie_fermee():
     assert rendu.returncode == 1 and d_un_trait(rendu.stderr.decode()) == NON_ECRIT
 
 
-@pytest.mark.parametrize("arguments, fermees", [
-    (["--aide"], ("stdout", "stderr")), (["--inconnu"], ("stderr",)), (["/inexistant"], ("stderr",))])
-def test_sorties_fermees_sans_exception(monkeypatch, arguments, fermees):
-    """Sans sortie d'erreur, la phrase est perdue, mais le code reste 1."""
+@pytest.mark.parametrize("arguments, fermees, code", [
+    (["--aide"], ("stdout", "stderr"), 1), (["--inconnu"], ("stderr",), 2), (["/inexistant"], ("stderr",), 1)])
+def test_sorties_fermees_sans_exception(monkeypatch, arguments, fermees, code):
+    """Sans sortie d'erreur, la phrase est perdue, mais le code ne change pas."""
     for nom in fermees:
         monkeypatch.setattr(sys, nom, None)
-    assert commande.main(arguments) == 1
+    assert commande.main(arguments) == code
 
 
 def test_version_du_depot():

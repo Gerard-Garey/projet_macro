@@ -438,17 +438,18 @@ def test_un_retrait_d_un_coup_rend_un_tiers_de_l_effet_sur_les_prix(points):
 
 
 def test_les_mots_fixes_des_messages_restent_vrais():
-    """« un an environ » : effet extrême sur l'inflation entre les mois 10 et 16. « Si la hausse a
-    duré six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond » (baisse : « cette
-    chute ») : par quarts, moins que d'un coup, après six et douze mois."""
+    """« un an environ » : effet extrême sur l'inflation entre les mois 10 et 16. « Si la hausse est
+    restée à ce niveau six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond »
+    (baisse : « cette chute ») : par quarts, moins que d'un coup, après six et douze mois, et après une
+    hausse portée de 0,25 à 1 point six mois avant le retrait."""
     def inflation(programme):
         return next(e for e in comparaison(programme).effets if e.nom == "inflation")
 
     hausse, baisse = inflation(HAUSSE_D_UN_AN), inflation(((1, -1.0), (13, 0.0)))
     assert 10 <= hausse.baisse.mois <= 16 and 10 <= baisse.hausse.mois <= 16
-    for retrait in (7, 13):
-        d_un_coup = ((1, 1.0), (retrait, 0.0))
-        par_quarts = ((1, 1.0), *((retrait + 6 * k, 0.75 - 0.25 * k) for k in range(4)))
+    for debut, retrait in ((((1, 1.0),), 7), (((1, 1.0),), 13), (((1, 0.25), (19, 1.0)), 25)):
+        d_un_coup = (*debut, (retrait, 0.0))
+        par_quarts = (*debut, *((retrait + 6 * k, 0.75 - 0.25 * k) for k in range(4)))
         assert 0.0 < inflation(par_quarts).hausse.valeur < inflation(d_un_coup).hausse.valeur, retrait
         par_quarts, d_un_coup = (tuple((m, -x) for m, x in p) for p in (par_quarts, d_un_coup))
         assert 0.0 > inflation(par_quarts).baisse.valeur > inflation(d_un_coup).baisse.valeur, retrait
