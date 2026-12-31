@@ -1,8 +1,10 @@
-"""Tests de l'outil `outils/poids_du_taux.py` et des voies V3 et V5 d'`outils/blocs_des_options.py` (#337), en propriétés : nulle
-valeur mesurée d'un couple n'est figée. Trajectoires réelles bornées à 120 tours ; verdicts sur des trajectoires posées."""
+"""Tests de l'outil `outils/poids_du_taux.py`, de V3 portée par le bloc réel (#340) et de V5 d'`outils/blocs_des_options.py`
+(#337), en propriétés : nulle valeur mesurée d'un couple n'est figée. Trajectoires réelles bornées à 120 tours, 720 à l'étape d ;
+verdicts sur des trajectoires posées ; étape d et tableaux publiés sur des trajectoires réelles, refaites à la main."""
 
 import importlib.util
 import math
+import re
 import sys
 from dataclasses import replace
 from itertools import product
@@ -11,6 +13,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+
+from nations.assemblage import socle as assemblage
 
 CHEMIN = Path(__file__).resolve().parents[2] / "outils" / "poids_du_taux.py"
 PI_E, CIBLE, MANQUE, TENU, MUET = 0.05, 0.01, False, True, None
@@ -48,7 +52,7 @@ def _pas(outil, essai, etat, facteurs=()):
             vu.v, vu.etat = dict(e.variables_du_pas), e.etat
         else:
             vu.termes.update({(ligne, nom): x for ligne, termes in e.montants for nom, x in termes})
-    ft.ordo.executer_pas(etat, ft.modules().socle.entrees_du_tour(), ft.assembler(
+    ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), ft.assembler(
         essai, 0.02, ft.branche(0.02, facteurs).ordonnanceur.parametres), SimpleNamespace(relever=relever))
     return vu.v, vu.termes, vu.etat
 
@@ -276,3 +280,154 @@ def test_etape_d(outil, pose):
         pose(li, classer=lambda essais, x=premiere: [x])
         assert texte in outil.rendre()
     assert [[e.nom for e in x][-1] for x in vus] == ["S0 × forme 2", "S0 × V3 × Dette-2", "S0 × forme 2"]
+
+
+# --- Étape d et tableaux publiés, sur des trajectoires réelles ----------------------
+
+
+def _a_la_main(outil, essai, nb=120, depense=1.0, hausses=(), cibles=()):
+    """Séries d'une trajectoire refaite sans les fonctions de l'outil qui la lisent ni la déroulent. `depense` : multiple de
+    θ_G ; `hausses` : (pas, points de taux ajoutés à la prescription dès ce pas) ; `cibles` : (pas, π* dès ce pas)."""
+    ft, b = outil.ft, outil.ft.branche(0.02)
+    tables, etat, en_place, series = b.ordonnanceur.parametres, b.etat, 0.0, {}
+    fp = tables.finances_publiques
+    o = ft.assembler(essai, 0.02, replace(tables, finances_publiques=ft.varier(fp, theta_G=fp.theta_G * depense)))
+
+    def relever(e):
+        if type(e) is ft.FinDePas:
+            v, P = dict(e.variables_du_pas), e.etat.registre_prix
+            for nom, x in {"glissement": P[0] / P[12] - 1, "mensuelle": (P[0] / P[1]) ** 12 - 1, "i_CB": v["i_CB"], "p": v["p"],
+                           "y": v["y"], "C_vol": v["C_vol"], "I_vol": v["I_vol"], "d_rho": v["varrho_L"] - e.etat.varrho_bar_L
+                           }.items():
+                series.setdefault(nom, []).append(x)
+    for t in range(nb):
+        voulue = dict(hausses).get(t, en_place)
+        etat = replace(etat, r_hat_etoile=etat.r_hat_etoile + (voulue - en_place) / 102, pi_etoile=dict(cibles).get(t, etat.pi_etoile))
+        en_place = voulue
+        etat = ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, SimpleNamespace(relever=relever))
+    return {nom: np.array(x) for nom, x in series.items()}
+
+
+def _ecarts(choc, temoin, nom):
+    """% pour un volume ou le prix, points sinon."""
+    return 100 * (choc[nom] / temoin[nom] - 1) if nom in ("p", "y", "C_vol", "I_vol") else 100 * (choc[nom] - temoin[nom])
+
+
+def _lignes(texte, titre=""):
+    """Lignes, en cellules, du tableau ou de la section dont le titre commence par `titre`, entête comprise."""
+    section = next(x for x in texte.split("## ") if x.startswith(titre))
+    return [[c.strip() for c in ligne.strip("| ").split(" | ")] for ligne in section.splitlines()
+            if ligne.startswith("| ") and not ligne.startswith("| ---")]
+
+
+def _nombre(cellule):
+    return float(cellule.replace("−", "-").replace(",", "."))
+
+
+def _egales(cellules, valeurs, decimales):
+    return [_nombre(c) for c in cellules] == pytest.approx(list(valeurs), abs=0.5000001 * 10 ** -decimales)
+
+
+@pytest.fixture
+def deux_couples(outil, monkeypatch):
+    """S0 et S0 × V3 seuls, exigences lues sur 120 tours seules, mémoire neuve."""
+    courtes = {c: outil.EXIGENCES[c] for c in ("A3", "A3 bis", "A5", "A6", "B3", "B4", "B5", "B7")}
+    couples = (outil.S0, outil.S0_V3)
+    for module, champs in ((outil, {"COUPLES": couples, "EXIGENCES": courtes, "MEMOIRE": {}}),
+                           (outil.li, {"ESSAIS": couples, "ENTIERES": couples})):
+        for nom, x in champs.items():
+            monkeypatch.setattr(module, nom, x)
+    return couples
+
+
+def test_etape_d_sur_le_moteur(outil, monkeypatch):
+    """Les quatre tableaux de l'étape d, relus et refaits à la main : dépense de ±3 points sous Dette-2, aller-retour de la cible
+    sans elle, désinflation sous Dette-2, banc de #247. Mutations : Dette-2 oubliée ou de trop ; tour décalé ; extrême
+    signé au lieu de l'extrême absolu ; aller-retour répété lu sur l'aller simple."""
+    essai, ft = outil.S0_V3, outil.ft
+    dette = _variante(essai, forme="Dette-2", phi_b=0.05)
+    monkeypatch.setattr(ft, "horizon", lambda e: 720 if e == dette else 120)
+    texte = "\n\n".join(outil._etape_d(essai, dette))
+    temoin = _a_la_main(outil, dette, 720)
+    efforts = _lignes(texte, "Étape d : dépense")[1:]
+    assert [_nombre(ligne[0]) for ligne in efforts] == [3, -3] and _nombre(efforts[0][2]) > 0 > _nombre(efforts[1][2])
+    ligne, choc = efforts[1], _a_la_main(outil, dette, 720, depense=outil.fb.valeur_du_levier(0.02, "theta_G", -3.0))
+    g = _ecarts(choc, temoin, "glissement")
+    assert all((x[1], x[-1]) == ("720", "aucun") for x in efforts)
+    assert _egales(ligne[2:6], [g[t - 1] for t in (60, 120, 360, 720)], 3)
+    assert _egales(ligne[6:8], [100 * abs(choc["d_rho"]).max(), 100 * choc["i_CB"].min()], 2)
+    plat = _a_la_main(outil, essai)
+    lus = _lignes(texte, "Étape d : A4")[1:]
+    assert [(ligne[0], _nombre(ligne[1]), int(ligne[2])) for ligne in lus] == [
+        (essai.nom, s, k) for s in (-1, 1) for k in (1, 3, 12)]
+    for ligne in lus:
+        s, k = _nombre(ligne[1]), int(ligne[2])
+        une = _a_la_main(outil, essai, cibles=((0, 0.02 + 0.01 * s), (k, 0.02)))
+        rep = _a_la_main(outil, essai, cibles=[(t, 0.02 + 0.01 * s * (t // k % 2 == 0)) for t in range(0, 120, k)])
+        pointe = max(_ecarts(une, plat, "glissement")[:24], key=abs)
+        sommes = [100 * (x[nom][:h].sum() / plat[nom][:h].sum() - 1) for x, nom, h in (
+            (une, "y", 24), (une, "y", 60), (rep, "y", 120), (rep, "C_vol", 120))]
+        assert _egales([*ligne[3:5], *ligne[7:9], ligne[5]], [*sommes, pointe], 3), ligne
+    assert [x[2:] for x in _lignes(texte, "Étape d : A8")[1:]] == [["120", "aucun arrêt"]] * 3
+    ratio = texte.split("SR_Y^Ball = ")[1]
+    assert "R2 tenu ; contrôles manqués : 0" in ratio
+    sans = dict(ft.modules().rs.COURBE_PUBLIEE)[2.5]  # S0 × V3, moteur seul
+    assert 0.1 < _nombre(ratio.split(" ")[0]) - sans < 1.0  # Dette-2 renchérit la désinflation
+
+
+def test_tableaux_publies_sur_le_moteur(outil, deux_couples):
+    """Retraits, B13, marches de la cible et A10, refaits à la main pour S0 et S0 × V3. Mutations : colonnes ou tours décalés ;
+    témoin d'un autre couple ; V3 mesurée sur la table du statu quo."""
+    plats = {e.nom: _a_la_main(outil, e) for e in deux_couples}
+    essais = {e.nom: e for e in deux_couples}
+    retraits = _lignes(outil._retraits(), "B7 (c)")[1:]
+    assert len(retraits) == 2 * 2 * 2
+    for nom, sens, libelle, *series, p36, p60, p120 in retraits:
+        s, quarts = _nombre(sens), {"en une fois": (0, 1), "par quarts": (0, 0.25, 0.5, 0.75, 1)}[libelle]
+        pas = (0, 12, 18, 24, 30)
+        choc = _a_la_main(outil, essais[nom], hausses=[(t, s * (1 - q)) for t, q in zip(pas, quarts)])
+        for cellule, serie in zip(series, ("mensuelle", "y", "C_vol"), strict=True):
+            x = -s * _ecarts(choc, plats[nom], serie)
+            t = int(np.argmax(x[:36]))
+            r = t + int(np.argmin(x[t:]))
+            pic, tour_pic, rebond, tour_rebond = re.findall(r"\d+(?:,\d+)?", cellule)
+            assert (int(tour_pic), int(tour_rebond)) == (t + 1, r + 1), (nom, sens, libelle, serie)
+            assert _egales((pic, rebond), (max(0, x[t]), max(0, -x[r])), 3), (nom, sens, libelle, serie)
+        assert _egales((p36, p60, p120), _ecarts(choc, plats[nom], "p")[[35, 59, 119]], 3)
+    for e in deux_couples:
+        for (_, duree, y, C, g, _), hausses in zip(outil.b13(e), (((0, -1), (12, 0)), ((0, -1),)), strict=True):
+            choc = _a_la_main(outil, e, hausses=hausses)
+            sommes = [100 * (choc[x].sum() / plats[e.nom][x].sum() - 1) for x in ("y", "C_vol")]
+            assert _egales((y, C, g), [*sommes, 100 * abs(choc["glissement"][12:] - 0.02).mean()], 3), (e.nom, duree)
+    marches = {(e.nom, s): _a_la_main(outil, e, cibles=((0, 0.02 + 0.01 * s),)) for e in deux_couples for s in (-1, 1)}
+    volumes, taux = outil.li._publies().split("| configuration | marche | i_CB")
+    for nom, sens, libelle, *cellules in _lignes(volumes, "A3, grandeurs")[1:]:
+        serie = {"C^vol": "C_vol", "I^vol": "I_vol"}[libelle]
+        assert _egales(cellules, _ecarts(marches[nom, _nombre(sens)], plats[nom], serie)[:24], 2), (nom, sens, libelle)
+    for nom, sens, *cellules in _lignes("## x\n" + taux.split("\n", 1)[1], "x"):
+        assert _egales(cellules[:4], _ecarts(marches[nom, _nombre(sens)], plats[nom], "i_CB")[[0, 1, 2, 11]], 3), (nom, sens)
+    for nom, sens, i1, _, *reels in _lignes(outil.li._a10(), "A10")[1:]:
+        s = _nombre(sens)
+        i, g = (_ecarts(marches[nom, s], plats[nom], x) for x in ("i_CB", "glissement"))
+        assert _egales((i1, *reels), (i[0], i[0] - g[0], i[0] - s, i[11] - g[11], i[11] - s), 3), (nom, sens)
+
+
+def test_tableau_croise_sur_le_moteur(outil, deux_couples):
+    """Exigences mesurées, non posées, sauf A1, A2, A7, A9 et B1, trop longues : S0 manque A3, B4 et B5, S0 × V3 aucune ; il est
+    classé premier. Le tableau de B7 porte le pic et le rebond du glissement refaits à la main. Mutations : décompte des
+    manquées sur un autre couple ; ordre du tri ignoré ; rapport inversé."""
+    S0, V3 = deux_couples
+    texte = outil._tableau_croise(outil.li.classer(outil.COUPLES)[0])
+    entete, *lignes = _lignes(texte, "Couples")
+    assert entete == ["couple", *outil.EXIGENCES, "manquées", "non mesurables"] and [x[0] for x in lignes] == [V3.nom, S0.nom]
+    for ligne, manquees in zip(lignes, ((), ("A3", "B4", "B5")), strict=True):
+        verdicts = {c: x.split(" (")[0] for c, x in zip(outil.EXIGENCES, ligne[1:-2], strict=True)}
+        assert {c for c, x in verdicts.items() if x != "tenu"} == set(manquees), verdicts
+        assert ligne[-2:] == [str(len(manquees)), "0"]
+    assert f"Finaliste : {V3.nom}." in texte and f"S0 manqué ; {outil.S0_V5.nom} " in texte
+    lues = [x for x in _lignes(outil.li._critere("B7"), "B7")[1:] if x[0] == V3.nom and "taux +1, retrait en une fois" in x[1]]
+    x = -_ecarts(_a_la_main(outil, V3, hausses=((0, 1), (12, 0))), _a_la_main(outil, V3), "glissement")
+    pic, rebond = x[:36].max(), -x[int(np.argmax(x[:36])):].min()
+    (_, texte_lu, rapport, *_, verdict), = lues
+    assert _egales((texte_lu.split("pic ")[1].split(" ")[0], texte_lu.split("rebond ")[1].split(" ")[0]), (pic, rebond), 3)
+    assert _egales((rapport,), (rebond / pic,), 4) and verdict == "tenu"

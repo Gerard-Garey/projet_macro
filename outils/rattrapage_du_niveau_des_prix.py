@@ -54,7 +54,8 @@ tautologique) ; t_m < N − 1 ; L_{t_p} > 0 et t_p + 120 ≤ N − 1.
 
 **Commande** : `uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]`. Sortie : en-tête
 (tête Git, banc, paramètres effectifs), contrôles, une ligne par valeur publiée (convention 1, verdict),
-puis les mêmes grandeurs sous la convention 2, sans verdict. Codes de sortie sous `--strict` : 0
+puis les mêmes grandeurs sous la convention 2, sans verdict ; si le verdict est « non concluant », les seules
+mesures de la convention 1, hors verdict. Codes de sortie sous `--strict` : 0
 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0.
 
 **Liaison au texte (P242, étendue par décision du mainteneur du 01/12/2026).** `VALEURS_PUBLIEES` porte
@@ -86,13 +87,13 @@ SECTION = "sec:banque_centrale-restitution"
 # trajectoire du moteur depuis l'état initial résolu, à reproduire. L'unité de la grandeur (« % » ou
 # « pas ») fixe la règle de comparaison (`comparer_valeur`).
 VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str], ...] = (
-    (SECTION, "choc R : part rattrapée en 120 tours, %", "50,0", lambda m: m.conv1.parts[120], "T"),
+    (SECTION, "choc R : part rattrapée en 120 tours, %", "64,7", lambda m: m.conv1.parts[120], "T"),
     (SECTION, "choc R : part rattrapée en 240 tours, %", "81", lambda m: m.conv1.parts[240], "T"),
-    (SECTION, "choc R : pas d'annulation, pas", "354", lambda m: m.conv1.annulation, "T"),
-    (SECTION, "choc R : dépassement, % de l'écart initial", "12", lambda m: m.conv1.depassement, "T"),
-    (SECTION, "choc R : pas du dépassement, pas", "590", lambda m: m.pas_du_depassement, "T"),
-    (SECTION, "choc A : pas du pic, pas", "43", lambda m: m.pic, "T"),
-    (SECTION, "choc A : réduction 120 tours après le pic, %", "83,3", lambda m: m.reduction_apres_le_pic, "T"),
+    (SECTION, "choc R : pas d'annulation, pas", "461", lambda m: m.conv1.annulation, "T"),
+    (SECTION, "choc R : dépassement, % de l'écart initial", "6", lambda m: m.conv1.depassement, "T"),
+    (SECTION, "choc R : pas du dépassement, pas", "719", lambda m: m.pas_du_depassement, "T"),
+    (SECTION, "choc A : pas du pic, pas", "32", lambda m: m.pic, "T"),
+    (SECTION, "choc A : réduction 120 tours après le pic, %", "72,9", lambda m: m.reduction_apres_le_pic, "T"),
 )
 
 
@@ -283,6 +284,10 @@ def executer(m: Mesure, strict: bool) -> int:
     for libelle, tenu in ctrl:
         print(f"  [{'tenu' if tenu else 'NON TENU'}] {libelle}")
     if not all(tenu for _, tenu in ctrl):
+        if m.conv1 is not None:
+            print("Mesures (convention 1), hors verdict :")
+            for li in table(m):
+                print(f"  {li['grandeur']} : publiée {li['publie']} ; mesurée {_format(li['grandeur'], li['mesure'])}")
         print("Verdict : non concluant")
         return 2 if strict else 0
     print("Valeurs publiées (convention 1, retenue) :")

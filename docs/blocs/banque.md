@@ -1157,6 +1157,7 @@ Aucun écart. Les grandeurs nouvelles de cet avis (distribution des entreprises 
   - θ_H est inchangé par la banque ; le couplage −ϑ·lv\*·ΔI^plan est déclaré.
   - Le canal rentier vaut 0,209 / 0,429 / 0,735 % de YD par point.
   - La consommation répond dès le tour n + 1 sous (e) (i). C35 et C16 sont complétées en conséquence.
+  - *[Annotation du 30/12/2026 (#340, décisions M54 et P711 ; `monnaie`) : depuis l'épargne sensible au taux, la consommation baisse dès le tour n + 1 sous φ = 0 comme sous φ = 1 (−0,76 et −1,09 % après une hausse d'un point, π\* = 2 %). Les délais et les montants décrits ici restent ceux du canal rentier seul. C43 et E-7a : non tenues à l'ancien libellé, tenues au libellé corrigé, écrit après la mesure ; ancien verdict publié. Spécification, `sec:calibration`, « Critère I1, lignes (e), verdicts » ; fiche `taux_et_anticipations.md`, § 8.]*
 - **C44 (fiche 8, C14, et #56).** L'effet net en équilibre partiel au tour n + 1 vaut −0,189 / −0,087 / +0,089 % du PIB par point à π̄ = 0 / 2 / 10 %. Il est remesuré dans la boucle conjointe, avec la règle budgétaire, avant l'ouverture du levier de taux.
 - **Au J3 (critère 17).** ϖ_L et ϖ_D se calent sur des écarts de taux observés, sources lues. La marge nette d'intérêt sert de contrôle ; le rendement des fonds propres n'est pas une cible.
 
@@ -1165,7 +1166,7 @@ Aucun écart. Les grandeurs nouvelles de cet avis (distribution des entreprises 
 - **Refus de crédit.** La « demande non satisfaite » reste à 50 % pendant les 12 tours, mais l'effet sur les dividendes s'éteint en environ quatre tours, et rebondit au tour 13. Additionner les montants refusés tour par tour surestimerait le choc d'environ onze fois. Je suggère de restituer aussi le manque d'encours (L/K face à lv\*).
 - **Écarts de taux.** Ils ne changent pas le revenu agrégé des ménages : seule la composition de leur revenu bouge.
 - **Rendement des fonds propres.** Les 37 % sont un artefact, sans coûts d'exploitation ni pertes.
-- **Premier effet d'une hausse de taux.** Sous (e) (i), la consommation réagit dès le tour n + 1. À inflation haute, la première réponse nette de la demande est positive (C44).
+- **Premier effet d'une hausse de taux.** Sous (e) (i), la consommation réagit dès le tour n + 1. À inflation haute, la première réponse nette de la demande est positive (C44). *[Annotation du 30/12/2026 (#340, M54 ; `monnaie`) : calcul d'équilibre partiel sans l'épargne sensible au taux, non refait. Sur le moteur, la consommation baisse dès le tour n + 1, à π\* = 10 % aussi (sonde hors dépôt, sans verdict). L'effet net se juge dans #56, avant l'ouverture du levier de taux.]*
 
 ### 6.7 Constat hors du périmètre (fiche 6 et spécification, section décidée)
 
@@ -1605,7 +1606,7 @@ B7 s'écrit en −min (Res_{t+1} ≥ 0 et L^CB ≥ 0 exactement) ; le script (`o
 
 **Fiche 5 (`macro`)** :
 - **C42.** b = ν − (L − D_F − E^Bk)/(n_a Y_o) (l. 1546).
-- **C43.** Délais : le plan des ménages du tour n + 1 lit YD_n, Div_Bk du tour n compris, puis la ligne 10 au taux du tour n + 1. La chaîne C35 (l. 1813) est complétée.
+- **C43.** Délais : le plan des ménages du tour n + 1 lit YD_n, Div_Bk du tour n compris, puis la ligne 10 au taux du tour n + 1. La chaîne C35 (l. 1813) est complétée. *[Annotation du 30/12/2026 (#340, M54 et P711 ; `monnaie`) : il lit aussi, depuis M54, le taux des dépôts à l'ouverture du tour n + 1, par l'épargne ; la consommation baisse donc dès ce tour, quelle que soit la couverture des intérêts. Voir l'annotation de C43, § 6.5.]*
 
 **Fiche 8 (`monnaie`, M32)** :
 - largeur du corridor nulle au socle, ou lecture (g) : écart référencé à i_CB ;

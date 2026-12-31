@@ -485,17 +485,17 @@ def test_echelles_de_famille(linearisation):
 
 
 def test_coordonnees_et_lignes_structurelles_du_socle(linearisation):
-    """P428 : 44 coordonnées (31 variables flottantes hors V^flux, 13 niveaux du registre), dont
-    8 lignes structurelles (P429 : B_H en 1/Γ̄, Γ̄ lu par `facteur_de_tendance`) ; les 36
+    """P428 : 45 coordonnées (32 variables flottantes hors V^flux, 13 niveaux du registre), dont
+    9 lignes structurelles (ϱ̄_D depuis #340 ; P429 : B_H en 1/Γ̄, Γ̄ lu par `facteur_de_tendance`) ; les 36
     restantes sont les 23 variables et les 13 niveaux de l'avis de `macro`, § 1.1 (c)."""
     p = PARAMETRES_DE_REFERENCE
     tous = linearisation.coordonnees_du_socle(N_A_ESSAI)
     structurelles = linearisation.lignes_structurelles_du_socle(p, 0.02)
     inverse = 1.0 / linearisation.facteur_de_tendance("u.m.", p, 0.02)
-    assert structurelles == {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0,
+    assert structurelles == {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "varrho_bar_D": 1.0,
                              "B_CB": inverse, "B_H": inverse, "Res": 0.0, "T_F_m1": 0.0}
     reduites = [n for n in tous if n not in structurelles]
-    assert len(tous) == 44 and len(reduites) == 36
+    assert len(tous) == 45 and len(reduites) == 36
     assert reduites[:23] == ["D_H", "D_F", "L", "B_Bk", "L_CB", "M_G", "K", "IN", "v_e", "IN_vol",
                              "K_vol", "W", "U", "N", "mu_tilde", "YD_m1", "ti", "y_m1", "i_L",
                              "i_D", "pi_e", "r_hat_etoile", "Y_HS_m1"]

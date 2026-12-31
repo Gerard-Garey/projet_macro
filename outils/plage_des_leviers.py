@@ -10,11 +10,28 @@ l'atteint, ni en combien de tours.
 
 **Configuration.** Celle d'`outils/etat_stationnaire.py` : table T1, n_a = 12, ν_G = `NU_G_RETENU`, r̄ = 1 %,
 couverture intégrale des intérêts (φ = 1), π* ∈ `POINTS_PI`. À chaque π*, la référence est l'état initial
-résolu ; sa dépense θ_G et sa norme ϱ̄_L sont ensuite tenues, le taux de référence de E4 garde r̄ (lecture A),
-et le taux réel neutre d'arrivée r̂* est la racine de θ_G(r̂*) = θ_G tenue. L'état est toujours calculé par le
+résolu ; sa dépense θ_G et ses normes ϱ̄_L et ϱ̄_D sont ensuite tenues, le taux de référence de E4 garde r̄
+(lecture A), et le taux réel neutre d'arrivée r̂* est la racine de θ_G(r̂*) = θ_G tenue. La richesse d'arrivée des
+ménages vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu (#340, décision M54). L'état est toujours calculé par le
 résolveur en forme fermée `nations.scenarios.stationnaire`, ses refus par `relever_conditions`.
 
-**« Aucune racine » est établi pour tout r̂*, non sur un intervalle.** Sous φ = 1 et τ_F = 0, la couverture
+**Racine cherchée jusqu'à r̂* = 100 %.** Sous η_D > 0, θ_G(r̂*) n'est plus affine en u (paragraphe suivant) : la
+richesse d'arrivée monte avec le taux. Tant que D1 > 0, θ_G croît avec r̂* et tend vers l'infini au pôle D1 = 0
+(r̂* de 175 à 199 % selon π* et le levier) : une racine existe toujours, à un taux de plus en plus élevé. La recherche s'arrête donc à la fin du
+balayage, règle en vigueur d'une fermeture non affine (fiche `docs/blocs/fermeture_budgetaire.md`, § 3.0.4, F5) :
+« r̂* > 100 % » est la borne d'une recherche, non la fin des états d'arrivée. Elle n'a de sens ni économique ni pour le
+joueur (à π* = 2 % et r̂* = 100 %, l'impôt des ménages dépasse onze fois le PIB) : c'est une mesure annexe. La
+croissance de θ_G sur [−60 % ; 100 %], donc l'unicité, tient tant que la croissance réelle dépasse le rendement réel
+après impôt des ménages (`marge_d_unicite` d'`outils/etat_stationnaire.py`, exigée à chaque recherche) ; les tests la
+contrôlent. Le **coefficient de richesse** des ménages à l'arrivée,
+(λ_H/n_a) e^{−η_D(ϱ_D − ϱ̄_D)} + ν_H λ_H π^{∗,pas} − γ^e, positif au chargement, s'annule à un taux plus bas à
+π* = 10 % : son zéro est publié comme seuil, sans fermer la plage.
+
+**Plage d'usage** (décision du mainteneur du 30/12/2026, #340) : celle du domaine garanti de l'investissement,
+|Δϱ_L| ≤ 10 points par an (`DOMAINE_GARANTI`), soit r̂* ≤ 11 %, à l'intérieur des arrivées admises. Tableaux (a) et (b).
+
+**À η_D = 0, « aucune racine » est établi pour tout r̂*, non sur un intervalle** (statu quo des fiches T2 et T3, qui
+composent cet outil). Sous φ = 1 et τ_F = 0, la couverture
 (i_CB − i^ref) D_c annule le taux directeur dans le revenu des ménages : r̂* n'entre dans la fermeture que par
 u = exp(−ζ Δϱ), rapport du capital d'arrivée au capital de référence (S2), et linéairement :
 θ_G = α + β u, α et β ne dépendant que des autres paramètres. u décrit ]0 ; +∞[ quand r̂* décrit les réels. Donc, pour
@@ -26,21 +43,15 @@ linéarité est contrôlée par les tests sur le résolveur, et chaque racine pa
 racine », r̂* croît sans limite ; le refus D2 du résolveur (i_CB ≥ n_a Γ̄/ν_G, plus de 1 000 % par an, soit u < 1e−30)
 la précède en toute rigueur, d'un écart très inférieur à `LARGEUR_BORNE`.
 
-**Motifs.** « aucune racine » (ci-dessus) ; première condition violée du résolveur, dans son ordre (ici, dette brute
+**Motifs.** « r̂* > 100 % » et, à η_D = 0, « aucune racine » (ci-dessus) ; première condition violée du résolveur, dans son ordre (ici, dette brute
 B < 0) ; « condition C51 », r̂* ≤ −5 %, domaine déclaré (`sec:finances_publiques-conditions`) et non fin des états d'arrivée :
-sous φ = 1 la racine est unique et, à π* = 10 %, seul cas où C51 ferme la plage, l'arrivée existe au-delà jusqu'au
-seuil B = 0 publié à part ;
+sous φ = 1 la racine est unique et, là où C51 ferme la plage, l'arrivée existe au-delà jusqu'au seuil B = 0, publié à
+part ;
 « domaine du levier », borne de définition (0 ≤ τ_H < 1, θ_G ≥ 0, θ_Tr ≥ 0).
 
 **Recherche.** Chaque seuil est encadré depuis la référence sur la grille du levier (`LEVIERS`), puis réduit par
 bissection à `LARGEUR_BORNE` (en unité du levier) ; la valeur publiée est arrondie au plus proche. L'absence d'une
-seconde plage admissible est contrôlée sur la même grille, jusqu'à `fin_de_grille` ; au-delà, pour θ_G et θ_Tr, elle
-suit de la linéarité (α ne dépend pas de θ_G et décroît linéairement en θ_Tr, β n'en dépend pas).
-
-**Forme fermée de r̂* dans la plage (d).** r̂* = r̄ − (1/ζ) ln[(x_max − x)/(x_max − x_réf)], x_max étant la borne
-« aucune racine » du levier x. Elle suit de u = (θ_G tenue − α)/β : exacte pour θ_G et θ_Tr, où β est constant et le
-numérateur linéaire en x ; approchée pour τ_H, dont β dépend. À mi-chemin de x_max, r̂* a donc monté de ln 2/ζ pour
-θ_G et θ_Tr.
+seconde plage admissible est contrôlée sur la même grille, jusqu'à `fin_de_grille`.
 
 **Dette (e).** Au socle (E^CB = 0, B_H = 0, C42), D_c = V_H − (L − D_F) + E^Bk : richesse des ménages, moins crédit net
 des entreprises, plus fonds propres de la banque. Les parts rapportent chaque terme signé au mouvement de D_c.
@@ -65,8 +76,11 @@ LARGEUR_BORNE = 1e-10  # largeur finale de la bissection, en unité du levier (f
 BORNE_C51 = -0.05  # r̂* > −5 % par an (condition C51)
 FIN_DU_BALAYAGE = 1.00  # borne haute de `racines_balayage` d'`etat_stationnaire.py`, par an
 
-AUCUNE_RACINE = "aucune racine"
+AUCUNE_RACINE = "aucune racine"  # à η_D = 0 seulement : pour tout r̂*
+DEBUT_DU_BALAYAGE = -0.60  # par an
+MOTIF_FIN = "r̂* > 100 % (fin de la recherche)"
 MOTIF_C51 = "condition C51 (r̂* ≤ −5 %)"
+MOTIF_GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
 MOTIF_DOMAINE = "domaine du levier"
 MOTIFS_DU_RESOLVEUR = {"B": "dette publique brute négative (B < 0)"}  # autres conditions : leur identifiant
 
@@ -116,7 +130,7 @@ LEVIERS = (
 
 @dataclass(frozen=True)
 class Reference:
-    """État initial résolu à π*, dont θ_G et la norme ϱ̄_L sont tenues après le changement de levier."""
+    """État initial résolu à π*, dont θ_G et les normes ϱ̄_L et ϱ̄_D sont tenues après le changement de levier."""
 
     par: object  # `etat_stationnaire.Parametres`
     etat: dict[str, float]
@@ -126,7 +140,7 @@ class Reference:
 class Arrivee:
     """État d'arrivée d'une valeur de levier. `etat` est None sans racine ; `motifs` est vide si l'état est admis."""
 
-    u: float  # rapport du capital d'arrivée au capital de référence, sans dimension (≤ 0 : aucune racine)
+    u: float  # rapport du capital d'arrivée au capital de référence, sans dimension (≤ 0 : aucune racine ; NaN : hors recherche)
     r: float  # r̂*, par an (NaN sans racine)
     etat: resolveur.EtatStationnaire | None
     motifs: tuple[str, ...]
@@ -149,19 +163,22 @@ def parametres(ref: Reference, levier: str, valeur: float) -> tuple[object, floa
     return par, ref.etat["theta_G"]
 
 
-def _etat(par, r: float, rho_bar_L: float) -> resolveur.EtatStationnaire:
-    return resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, rho_bar_L)
+def _etat(par, r: float, normes: dict[str, float]) -> resolveur.EtatStationnaire:
+    """État résolu à r̂* = r ; `normes` : ϱ̄_L et ϱ̄_D de l'état initial, tenues (`es.normes_de`)."""
+    return resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, **normes)
 
 
-def coefficients(par, rho_bar_L: float) -> tuple[float, float]:
-    """(α, β) de θ_G = α + β u, en part de la production potentielle, lus en u = 1 et u = 2 ; φ = 1 et τ_F = 0
+def coefficients(par, normes: dict[str, float]) -> tuple[float, float]:
+    """(α, β) de θ_G = α + β u, en part de la production potentielle, lus en u = 1 et u = 2 ; η_D = 0, φ = 1 et τ_F = 0
     seulement (l'impôt des entreprises porte sur des intérêts que la couverture ne compense pas)."""
+    if par.eta_D != 0.0:
+        raise es.HorsDomaine(f"eta_D = {par.eta_D!r} : la fermeture n'est linéaire en u que sous η_D = 0")
     if par.phi != 1.0:
         raise es.HorsDomaine(f"phi = {par.phi!r} : la fermeture n'est linéaire en u que sous φ = 1 et τ_F = 0")
     if par.tau_F != 0.0:
         raise es.HorsDomaine(f"tau_F = {par.tau_F!r} : la fermeture n'est linéaire en u que sous φ = 1 et τ_F = 0")
-    en_1 = _etat(par, taux_neutre(par, 1.0), rho_bar_L).theta_G
-    en_2 = _etat(par, taux_neutre(par, 2.0), rho_bar_L).theta_G
+    en_1 = _etat(par, taux_neutre(par, 1.0), normes).theta_G
+    en_2 = _etat(par, taux_neutre(par, 2.0), normes).theta_G
     return 2 * en_1 - en_2, en_2 - en_1
 
 
@@ -170,17 +187,46 @@ def taux_neutre(par, u: float) -> float:
     return par.rbar - math.log(u) / par.zeta
 
 
+def racine(par, theta: float, normes: dict[str, float]) -> float | None:
+    """r̂* de [−60 % ; 100 %] où θ_G(r̂*) = `theta`, par bissection jusqu'à deux flottants voisins (θ_G y croît) ; None si
+    θ_G(100 %) reste sous `theta`. Refus si la croissance de θ_G, donc l'unicité, n'est pas acquise."""
+    if not (marge := es.marge_d_unicite(par)) > 0:
+        raise ControleNonTenu(f"croissance réelle sous le rendement réel après impôt ({marge!r} par pas) : racine non unique")
+    entrees = es.entrees_stationnaires(par)
+
+    def theta_G(r):
+        return resolveur.etat_stationnaire(entrees, r, **normes).theta_G
+
+    bas, haut = DEBUT_DU_BALAYAGE, FIN_DU_BALAYAGE
+    if theta_G(haut) < theta:
+        return None
+    if theta_G(bas) > theta:
+        raise ControleNonTenu(f"θ_G = {theta!r} : racine sous {DEBUT_DU_BALAYAGE!r}, hors de la recherche")
+    while bas < (milieu := (bas + haut) / 2) < haut:
+        if theta_G(milieu) < theta:
+            bas = milieu
+        else:
+            haut = milieu
+    return haut
+
+
 def arrivee(ref: Reference, levier: str, valeur: float) -> Arrivee:
     par, theta = parametres(ref, levier, valeur)
-    rho_bar_L = ref.etat["rho_L"]
-    alpha, beta = coefficients(par, rho_bar_L)
-    if beta == 0.0:
-        raise ControleNonTenu(f"{levier} = {valeur!r} : β = 0, la fermeture ne détermine pas r̂*")
-    u = (theta - alpha) / beta
-    if not u > 0:
-        return Arrivee(u, math.nan, None, (AUCUNE_RACINE,))
-    r = taux_neutre(par, u)
-    etat = _etat(par, r, rho_bar_L)
+    normes = es.normes_de(ref.etat)
+    if par.eta_D == 0.0:
+        alpha, beta = coefficients(par, normes)
+        if beta == 0.0:
+            raise ControleNonTenu(f"{levier} = {valeur!r} : β = 0, la fermeture ne détermine pas r̂*")
+        u = (theta - alpha) / beta
+        if not u > 0:
+            return Arrivee(u, math.nan, None, (AUCUNE_RACINE,))
+        r = taux_neutre(par, u)
+    else:
+        r = racine(par, theta, normes)
+        if r is None:
+            return Arrivee(math.nan, math.nan, None, (MOTIF_FIN,))
+        u = math.exp(-par.zeta * (r - par.rbar))
+    etat = _etat(par, r, normes)
     if not abs(etat.theta_G - theta) <= es.TOL_F:
         raise ControleNonTenu(f"{levier} = {valeur!r} : résidu de la fermeture {etat.theta_G - theta!r}")
     violees = [c.identifiant for c in resolveur.relever_conditions(etat)]
@@ -188,6 +234,16 @@ def arrivee(ref: Reference, levier: str, valeur: float) -> Arrivee:
     if not r > BORNE_C51:
         motifs += (MOTIF_C51,)
     return Arrivee(u, r, etat, motifs)
+
+
+def garantie(a: Arrivee) -> bool:
+    """L'arrivée est dans le domaine garanti de l'investissement, |Δϱ_L| ≤ 10 points."""
+    return a.etat is not None and abs(a.etat.d_rho) <= es.DOMAINE_GARANTI
+
+
+def mention(a: Arrivee) -> str:
+    """État publié d'une arrivée : ses motifs de refus, sinon la sortie du domaine garanti, sinon « admis »."""
+    return " ; ".join(a.motifs) or ("admis" if garantie(a) else MOTIF_GARANTI)
 
 
 # --- Recherche des seuils -------------------------------------------------------
@@ -221,9 +277,16 @@ def seuil(ref: Reference, levier: Levier, sens: int, tenu) -> float | None:
     return (dedans + dehors) / 2
 
 
+def coefficient_de_richesse(par, etat: resolveur.EtatStationnaire) -> float:
+    """Coefficient de Ṽ_H dans C^règle à l'arrivée (H3, H4), par pas ; positif au chargement des tables, où ϱ_D = ϱ̄_D."""
+    return (par.lambda_H / par.n_a * math.exp(-par.eta_D * (etat.rho_D - etat.rho_bar_D))
+            + par.nu_H * par.lambda_H * etat.pis - etat.gam)
+
+
 SEUILS = (  # (libellé, propriété tenue avant le seuil)
-    (AUCUNE_RACINE, lambda a: a.etat is not None),
+    (AUCUNE_RACINE, lambda a: a.motifs != (AUCUNE_RACINE,)),
     ("r̂* = 100 % (fin du balayage)", lambda a: a.etat is not None and a.r <= FIN_DU_BALAYAGE),
+    ("bord du domaine garanti (Δϱ_L = ±10 points)", garantie),
     ("taux directeur nul", lambda a: a.etat is None or a.etat.i_CB >= 0),
     (MOTIFS_DU_RESOLVEUR["B"], lambda a: a.etat is None or a.etat.B >= 0),
     (MOTIF_C51, lambda a: a.etat is None or a.r > BORNE_C51),
@@ -238,7 +301,8 @@ class Borne:
 
 @dataclass(frozen=True)
 class Plage:
-    """Plage admissible d'un levier à π* donné, plage à taux directeur ≥ 0 et seuils rencontrés."""
+    """Plage d'un levier à π* donné : usage (domaine garanti), recherche (toute arrivée admise), chacune aussi à taux
+    directeur ≥ 0 ; seuils rencontrés."""
 
     pi: float
     levier: Levier
@@ -246,12 +310,14 @@ class Plage:
     haute: Borne
     basse_taux: Borne
     haute_taux: Borne
+    usage: tuple[Borne, Borne]  # (basse, haute)
+    usage_taux: tuple[Borne, Borne]
     seuils: tuple[tuple[str, float, Arrivee], ...]  # (libellé, valeur, arrivée au seuil)
 
 
-def _borne(ref: Reference, levier: Levier, sens: int, taux_positif: bool) -> Borne:
+def _borne(ref: Reference, levier: Levier, sens: int, taux_positif: bool, usage: bool) -> Borne:
     def tenu(a: Arrivee) -> bool:
-        return not a.motifs and (not taux_positif or a.etat.i_CB >= 0)
+        return not a.motifs and (not taux_positif or a.etat.i_CB >= 0) and (not usage or garantie(a))
 
     valeur = seuil(ref, levier, sens, tenu)
     if valeur is None:
@@ -259,24 +325,32 @@ def _borne(ref: Reference, levier: Levier, sens: int, taux_positif: bool) -> Bor
             raise ControleNonTenu(f"{levier.nom} : plage admissible jusqu'à la fin de la grille")
         return Borne(0.0, MOTIF_DOMAINE)
     au_dela = arrivee(ref, levier.nom, valeur + sens * LARGEUR_BORNE)
+    if usage and not au_dela.motifs and not garantie(au_dela):
+        return Borne(valeur, MOTIF_GARANTI)
     return Borne(valeur, " ; ".join(au_dela.motifs) if au_dela.motifs else "taux directeur négatif")
 
 
 def plage(ref: Reference, levier: Levier) -> Plage:
-    basse, haute = (_borne(ref, levier, sens, False) for sens in (-1, 1))
-    basse_taux, haute_taux = (_borne(ref, levier, sens, True) for sens in (-1, 1))
+    (basse, haute), (basse_taux, haute_taux), usage, usage_taux = (
+        tuple(_borne(ref, levier, sens, taux_positif, usage) for sens in (-1, 1))
+        for usage in (False, True) for taux_positif in (False, True))
     hors = [x for x in grille(levier) if not basse.valeur <= x <= haute.valeur
             and not arrivee(ref, levier.nom, x).motifs]
     if hors:
         raise ControleNonTenu(f"{levier.nom}, π* = {ref.par.pi_cible!r} : valeurs admises hors de la plage {hors!r}")
     releves = []
-    for libelle, tenu in SEUILS:
+    seuils = (*SEUILS, ("coefficient de richesse des ménages nul",
+                        lambda a: a.etat is None or coefficient_de_richesse(ref.par, a.etat) > 0))
+    for libelle, tenu in seuils:
         for sens in (-1, 1):
             valeur = seuil(ref, levier, sens, tenu)
             if valeur is not None:
-                releves.append((libelle, valeur, arrivee(ref, levier.nom, valeur)))
+                a = arrivee(ref, levier.nom, valeur)
+                if a.motifs == (MOTIF_FIN,):  # milieu de la bissection juste au-delà de 100 % : état du côté admis
+                    a = arrivee(ref, levier.nom, valeur - sens * LARGEUR_BORNE)
+                releves.append((libelle, valeur, a))
     releves.sort(key=lambda s: s[1])
-    return Plage(ref.par.pi_cible, levier, basse, haute, basse_taux, haute_taux, tuple(releves))
+    return Plage(ref.par.pi_cible, levier, basse, haute, basse_taux, haute_taux, usage, usage_taux, tuple(releves))
 
 
 # --- Sensibilité de long terme ----------------------------------------------------
@@ -290,13 +364,6 @@ def grandeurs(etat: resolveur.EtatStationnaire, n: int = 12) -> dict[str, float]
         "r": 100 * etat.r_neutre, "i_CB": 100 * etat.i_CB, "dette": dette, "I": 100 * etat.I / etat.PIB,
         "C": 100 * etat.C / etat.PIB, "G": 100 * etat.G / etat.PIB, "deficit": n * etat.gam * dette,
     }
-
-
-def formule_fermee(ref: Reference, levier: Levier, valeur: float, x_max: float) -> float:
-    """r̂* = r̄ − (1/ζ) ln[(x_max − x)/(x_max − x_réf)], par an ; NaN si x n'est pas du côté de la référence. Exacte pour
-    θ_G et θ_Tr, approchée pour τ_H."""
-    rapport = (x_max - valeur) / (x_max - levier.reference)
-    return ref.par.rbar - math.log(rapport) / ref.par.zeta if rapport > 0 else math.nan
 
 
 # Points d'illustration du tableau (d), sans seuil : aucun n'est une limite d'usage.
@@ -331,7 +398,7 @@ def sensibilite(ref: Reference, levier: str, valeur: float) -> tuple[Arrivee, di
     a = arrivee(ref, levier, valeur)
     if a.etat is None:
         return a, None
-    avant = grandeurs(_etat(ref.par, ref.par.rbar, ref.etat["rho_L"]))
+    avant = grandeurs(_etat(ref.par, ref.par.rbar, es.normes_de(ref.etat)))
     apres = grandeurs(a.etat)
     return a, {nom: apres[nom] - avant[nom] for nom in avant}
 
@@ -354,17 +421,24 @@ def _tableau(entetes: tuple[str, ...], lignes: list[tuple[str, ...]]) -> str:
                      for ligne in (entetes, tuple("---" for _ in entetes), *lignes))
 
 
-def rendre() -> str:
+def calculer_plages() -> list[Plage]:
+    """Plages dans l'ordre publié, cible puis levier."""
+    return [plage(reference(pi), levier) for pi in es.POINTS_PI for levier in LEVIERS]
+
+
+def rendre(plages: list[Plage] | None = None) -> str:
+    """Texte publié ; `plages` : rendues par `calculer_plages`, recalculées par défaut."""
     references = [reference(pi) for pi in es.POINTS_PI]
-    plages = [plage(ref, levier) for ref in references for levier in LEVIERS]
+    plages = calculer_plages() if plages is None else plages
     blocs = [
         "Leviers budgétaires : plage admissible et sensibilité de long terme (#299)",
         "Configuration : table T1, n_a = 12, ν_G = " + _n(es.NU_G_RETENU, 2)
-        + ", r̄ = 1 %, φ = 1 ; un seul levier change, pour toujours ; θ_G et norme ϱ̄_L de l'état initial résolu tenues.\n"
+        + ", r̄ = 1 %, φ = 1 ; η_D = " + _n(es.Parametres().eta_D, 1) + " ; un seul levier change, pour toujours ; θ_G et normes "
+        "ϱ̄_L et ϱ̄_D de l'état initial résolu tenues.\n"
         f"Bornes par bissection, largeur {LARGEUR_BORNE:g} en unité du levier ; grille d'encadrement : "
         "τ_H 0,5 point sur [0 ; 100 %[, θ_G 0,01 sur [0 ; 3[, θ_Tr 0,5 point sur [0 ; 100 %[.\n"
-        "« aucune racine » vaut pour tout r̂* (θ_G = α + β u, u = K d'arrivée/K de référence ; il faudrait u ≤ 0), "
-        "non pour le seul balayage de [−60 % ; 100 %].",
+        "Plage d'usage : domaine garanti de l'investissement, |Δϱ_L| ≤ 10 points (r̂* ≤ 11 %). « r̂* > 100 % » est la "
+        "borne de la recherche, non la fin des états d'arrivée : une racine existe au-delà.",
         "Référence : " + " ; ".join(
             f"π* = {_n(100 * ref.par.pi_cible, 0)} % : θ_G = {_n(100 * ref.etat['theta_G'], 4)} % de la production "
             f"potentielle, i_CB = {_n(100 * ref.etat['i_CB'], 2)} %" for ref in references),
@@ -373,20 +447,20 @@ def rendre() -> str:
     for p in plages:
         nom = p.levier.nom
         lignes.append((f"{_n(100 * p.pi, 0)} %", p.levier.libelle, _valeur(nom, p.levier.reference),
-                       _valeur(nom, p.basse.valeur), p.basse.motif, _valeur(nom, p.haute.valeur), p.haute.motif,
-                       _valeur(nom, p.basse_taux.valeur), p.basse_taux.motif,
-                       _valeur(nom, p.haute_taux.valeur), p.haute_taux.motif))
-    blocs.append("(a) Plage admissible : arrivée existante, acceptée par le résolveur, dans le domaine déclaré C51 ; "
-                 "(b) plage où, de plus, le taux directeur d'arrivée est ≥ 0\n"
+                       *(x for b in (*p.usage, *p.usage_taux) for x in (_valeur(nom, b.valeur), b.motif))))
+    blocs.append("(a) Plage d'usage : arrivée existante, acceptée par le résolveur, dans le domaine déclaré C51 et dans le "
+                 "domaine garanti ; (b) plage où, de plus, le taux directeur d'arrivée est ≥ 0\n"
                  + _tableau(("π*", "levier", "référence", "(a) borne basse", "motif", "(a) borne haute", "motif",
                              "(b) borne basse", "motif", "(b) borne haute", "motif"), lignes))
+    lignes = [(f"{_n(100 * p.pi, 0)} %", p.levier.libelle,
+               *(x for b in (p.basse, p.haute) for x in (_valeur(p.levier.nom, b.valeur), b.motif))) for p in plages]
+    blocs.append("(a bis) Mesure annexe, non une plage d'usage : recherche élargie à toute arrivée admise jusqu'à r̂* = 100 %, "
+                 "hors du domaine garanti\n"
+                 + _tableau(("π*", "levier", "borne basse", "motif", "borne haute", "motif"), lignes))
     lignes = []
     for p in plages:
         for libelle, valeur, a in p.seuils:
             debut = (f"{_n(100 * p.pi, 0)} %", p.levier.libelle, _valeur(p.levier.nom, valeur), libelle)
-            if libelle == AUCUNE_RACINE:  # r̂* n'a pas de limite finie : l'état n'y est pas publié
-                lignes.append((*debut, "→ +∞", "→ +∞", "—", "—", "→ 0"))
-                continue
             g = grandeurs(a.etat)
             brute = 100 * a.etat.B / (12 * a.etat.PIB)
             lignes.append((*debut, _n(g["r"], 3), _n(g["i_CB"], 3), _n(g["dette"], 2), _n(brute, 2), _n(g["I"], 2)))
@@ -396,49 +470,40 @@ def rendre() -> str:
                             lignes))
     lignes = []
     for ref in references:
-        g = grandeurs(_etat(ref.par, ref.par.rbar, ref.etat["rho_L"]))
+        g = grandeurs(_etat(ref.par, ref.par.rbar, es.normes_de(ref.etat)))
         pi = f"{_n(100 * ref.par.pi_cible, 0)} %"
         lignes.append((pi, "référence (niveau)", _n(g["r"], 4), _n(g["i_CB"], 4),
                        *(_n(g[k], 2) for k in ("dette", "I", "C", "G", "deficit")), "—", "—"))
         for libelle, levier, valeur in pas_unitaires(ref):
             a, d = sensibilite(ref, levier, valeur)
             if d is None:
-                lignes.append((pi, libelle, *("—",) * 8, AUCUNE_RACINE))
+                lignes.append((pi, libelle, *("—",) * 8, a.motifs[0]))
                 continue
             lignes.append((pi, libelle, _n(d["r"], 4, True), _n(d["i_CB"], 4, True),
                            *(_n(d[k], 2, True) for k in ("dette", "I", "C", "G", "deficit")),
-                           _n(100 * d["r"] / d["dette"], 1),
-                           " ; ".join(a.motifs) if a.motifs else "admis"))
+                           _n(100 * d["r"] / d["dette"], 1), mention(a)))
     blocs.append("(c) Sensibilité de long terme : écart de l'arrivée à la référence pour un pas unitaire du levier\n"
                  "(taux en points ; dette consolidée en points de PIB annuel ; I, C, G et déficit d'arrivée en points de "
                  "PIB ; « point » de θ_G et de θ_Tr : point de production potentielle ; pb : points de base de r̂*)\n"
-                 + _tableau(("π*", "pas", "r̂*", "i_CB", "dette", "I", "C", "G", "déficit", "pb par point de dette",
+                 + _tableau(("π*", "pas", "r̂*", "i_CB", "dette consolidée", "I", "C", "G", "déficit", "pb par point de dette",
                              "état"), lignes))
     lignes = []
     for p in plages:
         ref, levier = references[es.POINTS_PI.index(p.pi)], p.levier
-        x_max = next(valeur for libelle, valeur, _ in p.seuils if libelle == AUCUNE_RACINE)
-        points = [("", x) for x in POINTS_D_ILLUSTRATION[levier.nom]]
-        for note, x in (*points, (" (mi-chemin)", (levier.reference + x_max) / 2)):
+        for x in POINTS_D_ILLUSTRATION[levier.nom]:
             a = arrivee(ref, levier.nom, x)
-            debut = (f"{_n(100 * p.pi, 0)} %", levier.libelle, _valeur(levier.nom, x) + note)
+            debut = (f"{_n(100 * p.pi, 0)} %", levier.libelle, _valeur(levier.nom, x))
             if a.etat is None:
-                lignes.append((*debut, *("—",) * 5, AUCUNE_RACINE))
+                lignes.append((*debut, *("—",) * 4, a.motifs[0]))
                 continue
             g = grandeurs(a.etat)
-            lignes.append((*debut, _n(g["r"], 2), _n(100 * formule_fermee(ref, levier, x, x_max), 2),
-                           *(_n(g[k], 2) for k in ("i_CB", "dette", "I")),
-                           " ; ".join(a.motifs) if a.motifs else "admis"))
-    zeta = es.Parametres().zeta
+            lignes.append((*debut, *(_n(g[k], 2) for k in ("r", "i_CB", "dette", "I")), mention(a)))
     blocs.append("(d) Arrivée à des points d'illustration, sans seuil "
                  "(taux en % par an ; dette consolidée en % du PIB annuel ; I en % du PIB)\n"
-                 "Forme fermée : r̂* = r̄ − (1/ζ) ln[(x_max − x)/(x_max − x_réf)], x_max borne « aucune racine » ; exacte "
-                 "pour θ_G et θ_Tr, approchée pour τ_H ; à mi-chemin de x_max, hausse de ln 2/ζ = "
-                 f"{_n(100 * math.log(2) / zeta, 2)} points pour θ_G et θ_Tr\n"
-                 + _tableau(("π*", "levier", "valeur", "r̂*", "r̂*, forme fermée", "i_CB", "dette", "I", "état"), lignes))
+                 + _tableau(("π*", "levier", "valeur", "r̂*", "i_CB", "dette consolidée", "I", "état"), lignes))
     lignes = []
     for ref in references:
-        avant = decomposition_dette(_etat(ref.par, ref.par.rbar, ref.etat["rho_L"]))
+        avant = decomposition_dette(_etat(ref.par, ref.par.rbar, es.normes_de(ref.etat)))
         pi = f"{_n(100 * ref.par.pi_cible, 0)} %"
         lignes.append((pi, "référence (niveau)", *(_n(avant[k], 2) for k in avant), "—", "—", "—"))
         for libelle, levier, valeur in pas_unitaires(ref):

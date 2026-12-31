@@ -2,7 +2,7 @@
 
 **Banc commun des lignes (e)** (critères écrits avant l'essai par `monnaie`, historique, partie J,
 complément du rang 1 de la ligne 14, `17c26c2` ; décisions P328 à P332, feuille de route § 4) :
-socle complet `socle.blocs_du_socle_complet()`, tables `socle.parametres_du_sentier(
+socle complet `assemblage.blocs_du_socle_complet()`, tables `socle.parametres_du_sentier(
 socle.sentier(0.02))` (T1, ζ = 8, ν_G = 1,15, n_a = 12), état `socle.etat_initial`, contrôle
 apparié sans choc, chocs par composition dans `tests/` (F1). Aucun arrêt du noyau ni refus du
 moteur ; sinon « non mesurable » et rapport. Chaque composition qui copie le corps de `phase_1`
@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import banque as bloc_7
 from nations.blocs import banque_centrale as bloc_8
 from nations.blocs.banque_centrale import BanqueCentrale
@@ -31,6 +32,7 @@ from nations.moteur import ordonnanceur as ordo
 from nations.moteur.conversions import TauxDeFlux, par_pas
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres.cadre import PAS_PAR_AN
+from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES
 from nations.noyau.diagnostics import ArretNoyau
 from nations.noyau.grand_livre import ClotureDePhase
@@ -85,11 +87,12 @@ def test_classer_e7a_sur_des_valeurs_synthetiques():
     assert _classer_e7a(1.0000001e-9) == _classer_e7a(-1e-3) == "modifié"
 
 
-def _choc_de_taux_e7(socle, phi):
+def _choc_de_taux_e7(socle, phi, **variations):
     """Choc (A) de P275 sous φ (`_hausse_de_taux_d_un_point`, injection vérifiée par
-    `_verifier_l_injection`) : (relevé du contrôle, relevé du choc, arrêt ou None)."""
+    `_verifier_l_injection`) : (relevé du contrôle, relevé du choc, arrêt ou None) ;
+    `variations` : paramètres du sentier et de ses tables (η_D = 0 pour le témoin de E-7a)."""
     sc = _socle_complet()
-    sentier = socle.sentier(PI_DU_BANC)
+    sentier = socle.sentier(PI_DU_BANC, **variations)
     tables = (socle.parametres_du_sentier(sentier) if phi == 1.0
               else sc._sous_phi_nul(socle, sentier))
     assert tables.finances_publiques.phi == phi
@@ -107,39 +110,89 @@ def choc_de_taux_e7(socle):
     return {phi: _choc_de_taux_e7(socle, phi) for phi in (1.0, 0.0)}
 
 
-# Attendu de E-7a : φ → (pas « inchangé », pas « modifié », signe jugé ou None).
-ATTENDU_E7A = {0.0: ((0,), 1, +1.0), 1.0: ((0, 1), 2, None)}
+@pytest.fixture(scope="module")
+def choc_de_taux_e7_sans_substitution(socle):
+    """`choc_de_taux_e7` à η_D = 0 : canal rentier seul, témoin de E-7a (ii) (#340)."""
+    return {phi: _choc_de_taux_e7(socle, phi, eta_D=0.0) for phi in (1.0, 0.0)}
 
 
-@pytest.mark.parametrize("phi", [0.0, 1.0])
-def test_e7a_date_et_signe_de_la_consommation(choc_de_taux_e7, phi, publier):
-    """E-7a (fiche 7, C43, date et signe de la consommation ; critère écrit avant l'essai,
-    historique, partie J, `17c26c2`) : choc (A) de P275 (r̂* + 0,01/(1 + π*) à l'ouverture du
-    pas 0, retiré au pas 12, `_hausse_de_taux_d_un_point`), sous φ = 1 et φ = 0
-    (`_sous_phi_nul`), contre le contrôle apparié. Grandeur ΔC^plan_t/C^plan_t,c, sans
-    dimension, par pas (C^plan : variable du pas écrite en phase 2 par le bloc 5). « Inchangé »
-    si ≤ 1e−12, « modifié » si > 1e−9, « non concluant » entre les deux.
-    - φ = 0 : inchangé aux pas ≤ 0, modifié au pas 1 (tour n + 1), signe + ;
-    - φ = 1 : inchangé aux pas ≤ 1, modifié au pas 2 ; signe publié sans verdict.
+# Attendu de E-7a : (clause, φ) → (pas « inchangé », pas « modifié », signe jugé ou None).
+ATTENDU_E7A = {("i", 0.0): ((0,), 1, -1.0), ("i", 1.0): ((0,), 1, -1.0),
+               ("ii", 0.0): ((0,), 1, +1.0), ("ii", 1.0): ((0, 1), 2, None)}
+SEUIL_E7A_III = 1e-9  # clause (iii), relatif
+
+
+def _ecarts_e7a(c, s, nombre=NB_PAS_PUBLIES_E7A):
+    """ΔC^plan_t/C^plan_t,c, choc contre contrôle apparié, aux `nombre` premiers pas."""
+    return [s.pas[t]["variables"]["C_plan"] / c.pas[t]["variables"]["C_plan"] - 1.0 for t in range(nombre)]
+
+
+@pytest.mark.parametrize("clause, phi", ATTENDU_E7A)
+def test_e7a_date_et_signe_de_la_consommation(choc_de_taux_e7, choc_de_taux_e7_sans_substitution,
+                                              clause, phi, publier):
+    """E-7a (fiche 7, C43, date et signe de la consommation), texte prospectif (`macro` et
+    `monnaie`, #340 ; adopté par le mainteneur le 30/12/2026) : choc (A) de P275 (r̂* +
+    0,01/(1 + π*) à l'ouverture du pas 0, retiré au pas 12, `_hausse_de_taux_d_un_point`), sous
+    φ = 1 et φ = 0 (`_sous_phi_nul`), contre le contrôle apparié. Grandeur ΔC^plan_t/C^plan_t,c,
+    sans dimension, par pas (C^plan : variable du pas écrite en phase 2 par le bloc 5).
+    « Inchangé » si ≤ 1e−12, « modifié » si > 1e−9, « non concluant » entre les deux.
+    - (i) à η_D de la table, sous φ = 0 comme sous φ = 1 : inchangé au pas 0, modifié au pas 1
+      (tour n + 1), signe − ;
+    - (ii) témoin à η_D = 0, canal rentier seul, ancien libellé (critère écrit avant l'essai,
+      historique, partie J, `17c26c2`) : φ = 0, inchangé aux pas ≤ 0, modifié au pas 1, signe + ;
+      φ = 1, inchangé aux pas ≤ 1, modifié au pas 2, signe publié sans verdict ;
+    - (iii) : `test_e7a_iii_effet_de_l_epargne_au_pas_1`.
+    Correction prospective, écrite après la mesure, la décision M54 ayant changé le mécanisme ;
+    l'ancien verdict reste publié, et l'ancien libellé n'est plus tenu à η_D de la table.
     Délai lu par H5 : frontière de `macro`. Arrêt du moteur : « non mesurable »."""
-    c, s, arret = choc_de_taux_e7[phi]
+    c, s, arret = (choc_de_taux_e7 if clause == "i" else choc_de_taux_e7_sans_substitution)[phi]
     if arret is not None:
-        publier(f"E-7a, φ = {phi:g} ({ETIQUETTE})", [arret])
+        publier(f"E-7a ({clause}), φ = {phi:g} ({ETIQUETTE})", [arret])
         pytest.fail(arret)
-    ecarts = [s.pas[t]["variables"]["C_plan"] / c.pas[t]["variables"]["C_plan"] - 1.0
-              for t in range(NB_PAS_PUBLIES_E7A)]
-    inchanges, modifie, signe = ATTENDU_E7A[phi]
+    ecarts = _ecarts_e7a(c, s)
+    inchanges, modifie, signe = ATTENDU_E7A[clause, phi]
     classes = [_classer_e7a(x) for x in ecarts]
     tenu = (all(classes[t] == "inchangé" for t in inchanges) and classes[modifie] == "modifié"
             and (signe is None or math.copysign(1.0, ecarts[modifie]) == signe))
-    publier(f"E-7a (fiche 7, C43), φ = {phi:g} : ΔC^plan_t/C^plan_t,c, choc (A) de P275 "
-            f"({ETIQUETTE})", [
+    publier(f"E-7a ({clause}) (fiche 7, C43), φ = {phi:g}"
+            + (", témoin à η_D = 0" if clause == "ii" else "")
+            + f" : ΔC^plan_t/C^plan_t,c, choc (A) de P275 ({ETIQUETTE})", [
                 *(f"pas {t} (tour {t + 1}) : {x:+.6e} ({classes[t]})"
                   for t, x in enumerate(ecarts)),
                 f"signe au pas {modifie} : {'+' if ecarts[modifie] > 0 else '−'}"
                 + ("" if signe is not None else " (publié sans verdict)"),
                 f"verdict : {'tenu' if tenu else 'non tenu'}"])
-    assert tenu, (phi, ecarts, classes)
+    assert tenu, (clause, phi, ecarts, classes)
+
+
+@pytest.mark.parametrize("phi", [0.0, 1.0])
+def test_e7a_iii_effet_de_l_epargne_au_pas_1(choc_de_taux_e7, choc_de_taux_e7_sans_substitution, phi,
+                                             publier):
+    """E-7a (iii) (`macro`, précisée par `monnaie`, #340) : au pas 1, l'écart de ΔC^plan/C^plan_c
+    entre (i) et (ii) égale −(λ_H/n_a)(1 − e^{−η_D x})·Ṽ_H/C^plan_c, à 1e−9 près en relatif,
+    x = ϱ_D − ϱ̄_D et Ṽ_H étant lus à l'ouverture du pas 1 de la trajectoire choquée, C^plan_c au
+    contrôle : les deux canaux s'additionnent. Témoin : sans choc, x est nul. Mutations : signe de
+    l'exposant ; facteur omis. Non vue ici : ϱ_D déflaté par π^e, égale à π* à ce pas (vue par
+    `tests/unitaires/test_menages.py`)."""
+    (c, s, arret), (c_0, s_0, arret_0) = choc_de_taux_e7[phi], choc_de_taux_e7_sans_substitution[phi]
+    assert arret is None and arret_0 is None, (arret, arret_0)
+    table = PARAMETRES_DE_REFERENCE.menages
+
+    def x_et_richesse(releve):
+        o = releve.pas[0]["etat"]  # clôture du pas 0 : ouverture du pas 1
+        rho_D = (1.0 + o.i_D) / (1.0 + o.pi_etoile) - 1.0
+        return rho_D - o.varrho_bar_D, max(0.0, o.D_H) + max(0.0, o.B_H)
+
+    x, richesse = x_et_richesse(s)
+    assert abs(x_et_richesse(c)[0]) <= 1e-12 < x
+    C_c = c.pas[1]["variables"]["C_plan"]
+    attendu = -par_pas(table.lambda_H) * -math.expm1(-table.eta_D * x) * richesse / C_c
+    mesure = _ecarts_e7a(c, s)[1] - _ecarts_e7a(c_0, s_0)[1]
+    relatif = abs(mesure / attendu - 1.0)
+    publier(f"E-7a (iii) (fiche 7, C43), φ = {phi:g} : effet de l'épargne au pas 1 ({ETIQUETTE})",
+            [f"x = {x:.6e} par an ; écart (i) − (ii) = {mesure:+.6e} ; attendu {attendu:+.6e} ; "
+             f"écart relatif ≤ 1e−9 : {'tenu' if relatif <= SEUIL_E7A_III else 'non tenu'}"])
+    assert relatif <= SEUIL_E7A_III, relatif
 
 
 def _parts_de_dyd(c, s, t):
@@ -186,6 +239,7 @@ def test_e7b_parts_de_dyd_publiees(choc_de_taux_e7, phi, publier):
     assert all(r <= SEUIL_YD for _, r in residus), residus
 
 
+PAS_DU_RETRAIT = 12  # choc (A) de P275 : r̂* rendu à l'ouverture du pas 12
 PAS_DE_LA_DECOMPOSITION = 1  # tour 2, première réponse de YD sous φ = 1
 SEUIL_COMPENSATION = 1e-12  # |Σ composantes de taux| ≤ 1e−12 YD_t du contrôle
 
@@ -237,18 +291,20 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
       compensent : |Σ| ≤ 1e−12 YD_1 (`SEUIL_COMPENSATION`) ;
     - la composante de financement, (1 − ϑ)ΔΔL − ΔD*_{F,t+1}, est positive au pas 1 ;
     - les salaires (ligne 5) sont inchangés au pas 1 : |ΔWB_1/WB_1,c| ≤ 1e−12 ;
-    - ΔC^plan_t/C^plan_t,c change de signe à un pas fini de l'horizon de 36 pas : premier pas où
-      elle est < −1e−9 (classe « modifié » de E-7a, signe −), précédé d'un pas où elle est
-      > +1e−9.
+    - sous φ = 1, C^plan est sous le contrôle dès le pas 1 (< −1e−9, classe « modifié » de E-7a)
+      et jusqu'au retrait du choc ; premier pas où il repasse au-dessus (> +1e−9), publié : pas
+      13, tour 14, juste après le retrait (texte de `macro`, « sous φ = 1 » de `monnaie`, #340 ;
+      avant l'épargne sensible au taux, la consommation montait d'abord, puis passait sous le
+      contrôle).
     Hypothèse de la décomposition : les planchers max{0 ; ·} de F3 (ligne 14) et de B6 (ligne 15)
     ne mordent pas au pas t, dans le contrôle comme dans le choc ; Div_F > 0 et Div_Bk > 0 y sont
     assertés avant le contrôle du résidu (sinon les termes ouverts ne somment plus à la ligne).
-    Les assertions « financement > 0 » et « changement de signe de C^plan » reprennent des
-    mesures de `monnaie` antérieures à l'option (a) (commentaire 7870169068 de la PR #268) : ce
-    sont des garde-fous de non-régression d'une publication, non des critères écrits avant
+    Les assertions « financement > 0 » (mesure de `monnaie` antérieure à l'option (a),
+    commentaire 7870169068 de la PR #268) et « C^plan sous le contrôle, puis au-dessus » sont
+    des garde-fous de non-régression d'une publication, non des critères écrits avant
     l'essai ni des verdicts.
     Publiés sans verdict : le premier pas où |ΔWB_t/WB_t,c| > 1e−9 et ΔC^plan aux pas qui
-    entourent le changement de signe. Arrêt du moteur : « non mesurable »."""
+    entourent le retour au-dessus du contrôle. Arrêt du moteur : « non mesurable »."""
     c, s, arret = choc_de_taux_e7[1.0]
     if arret is not None:
         publier(f"E-7b, décomposition, φ = 1 ({ETIQUETTE})", [arret])
@@ -264,10 +320,8 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
     residu = abs(math.fsum(deltas) - d_yd) / abs(yd)
     wb = [s.pas[k]["5"] / c.pas[k]["5"] - 1.0 for k in range(len(c.pas))]
     premier_wb = next((k for k, x in enumerate(wb) if abs(x) > SEUIL_MODIFIE), None)
-    ecarts = [s.pas[k]["variables"]["C_plan"] / c.pas[k]["variables"]["C_plan"] - 1.0
-              for k in range(len(c.pas))]
-    negatif = next((k for k, x in enumerate(ecarts) if x < -SEUIL_MODIFIE), None)
-    change_de_signe = negatif is not None and any(x > SEUIL_MODIFIE for x in ecarts[:negatif])
+    ecarts = _ecarts_e7a(c, s, len(c.pas))
+    retour = next((k for k, x in enumerate(ecarts) if x > SEUIL_MODIFIE), None)
     publier(f"E-7b (fiche 7, décomposition de ΔYD), φ = 1, pas {t} (tour {t + 1}) ; Δ choc − "
             f"contrôle, u.m. par pas, en fraction de YD_{t} du contrôle ({ETIQUETTE})", [
                 f"ΔYD_{t}/YD_{t} = {d_yd / yd:+.6e} (ΣΔ_k de E-7b)",
@@ -283,12 +337,11 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
                 f"|ΔWB/WB_c| > 1e−9 : "
                 + (f"{premier_wb} (tour {premier_wb + 1}), {wb[premier_wb]:+.3e}"
                    if premier_wb is not None else f"aucun sur {len(wb)} pas"),
-                (f"ΔC^plan_t/C^plan_t,c : premier pas < −1e−9 : {negatif} (tour {negatif + 1}), "
-                 + " ; ".join(f"pas {k} : {ecarts[k]:+.3e}"
-                              for k in range(max(0, negatif - 2), min(len(ecarts), negatif + 2)))
-                 if negatif is not None else
-                 f"ΔC^plan_t/C^plan_t,c : aucun pas < −1e−9 sur {len(ecarts)} pas")
-                + f" ; changement de signe : {'oui' if change_de_signe else 'non'}"])
+                f"ΔC^plan_t/C^plan_t,c : pas 1 : {ecarts[1]:+.3e} ; "
+                + (f"premier pas > +1e−9 : {retour} (tour {retour + 1}), "
+                   + " ; ".join(f"pas {k} : {ecarts[k]:+.3e}"
+                                for k in range(max(0, retour - 2), min(len(ecarts), retour + 2)))
+                   if retour is not None else f"aucun pas > +1e−9 sur {len(ecarts)} pas")])
     for nom, r in (("contrôle", c), ("choc", s)):
         for ligne, dividende in (("14", "Div_F"), ("15", "Div_Bk")):
             assert r.pas[t][f"{ligne}:termes"][dividende] > 0.0, (
@@ -298,7 +351,8 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
     assert abs(groupes["taux"]) <= SEUIL_COMPENSATION * abs(yd), groupes
     assert groupes["financement"] > 0.0, groupes
     assert abs(wb[t]) <= SEUIL_INCHANGE, wb[t]
-    assert change_de_signe, (negatif, ecarts)
+    assert retour == PAS_DU_RETRAIT + 1, (retour, ecarts)
+    assert all(x < -SEUIL_MODIFIE for x in ecarts[1:retour]), ecarts
 
 
 # ==========================================================================
@@ -389,14 +443,14 @@ def _trajectoire_e8a(socle, pi_0):
     """H pas du socle complet aux tables du sentier à 2 %, π*_0 = `pi_0` dans l'état d'ouverture
     du pas 0 (BC4 la reconduit) : (relevé, arrêt ou None)."""
     sentier = socle.sentier(PI_DU_BANC)
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier), assemblage.ENTREES_DU_SOCLE)
     etat = socle.etat_initial(sentier)
     if pi_0 != etat.pi_etoile:
         etat = schema.EtatPays(**{**{c: getattr(etat, c) for c in schema.CHAMPS},
                                   "pi_etoile": pi_0})
     releve = _ReleveDeE8a(etat)
-    _, arret = _arreter_ou_mener(etat, o, releve, H_E8A, socle.entrees_du_tour())
+    _, arret = _arreter_ou_mener(etat, o, releve, H_E8A, assemblage.entrees_du_tour())
     return releve, arret
 
 
@@ -503,8 +557,9 @@ def bloc_8_a_taux_tenu(taux_directeur, taux_neutre):
 
 
 def _avec_bloc_8(socle, bloc):
+    """Socle complet dont le bloc 8 est `bloc` ; `socle` n'est plus lu, des outils le passent."""
     return tuple(bloc if b.declaration.radical == "banque_centrale" else b
-                 for b in socle.blocs_du_socle_complet())
+                 for b in assemblage.blocs_du_socle_complet())
 
 
 def _taux_neutre_inchange(r_hat, pi_prec, pi_etoile, a_I_pas):
@@ -531,18 +586,18 @@ def test_e8b_k2_sous_classe_neutre_au_bit(socle):
     for bloc in (BanqueCentrale(), bloc_8_a_taux_tenu(lambda i_regle: math.nextafter(i_regle, 1.0),
                                                       bloc_8.taux_neutre_suivant)):
         releve = sc.Releve()
-        ordo.executer_pas(socle.etat_initial(sentier, choc_pi_e0=0.01), socle.entrees_du_tour(),
+        ordo.executer_pas(socle.etat_initial(sentier, choc_pi_e0=0.01), assemblage.entrees_du_tour(),
                           ordo.assembler(PHASES, _avec_bloc_8(socle, bloc), tables,
-                                         socle.ENTREES_DU_SOCLE), releve)
+                                         assemblage.ENTREES_DU_SOCLE), releve)
         pas_0.append(releve.pas[0]["variables"]["i_CB"])
     assert pas_0[1] == math.nextafter(pas_0[0], 1.0), pas_0
     suites = []
-    for blocs_du_banc in (socle.blocs_du_socle_complet(), _avec_bloc_8(socle, compose)):
-        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+    for blocs_du_banc in (assemblage.blocs_du_socle_complet(), _avec_bloc_8(socle, compose)):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = sc.Releve()
         for _ in range(NB_PAS_K2_E8B):
-            etat = ordo.executer_pas(etat, socle.entrees_du_tour(), o, releve)
+            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, releve)
         suites.append([sc._au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                    "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])
@@ -587,11 +642,11 @@ def persistance(socle):
     i_cb_0 = (1.0 + sentier.par.rbar) * (1.0 + PI_DU_BANC) - 1.0
     tenu = bloc_8_a_taux_tenu(lambda i_regle: i_cb_0 - BAISSE_TENUE, _taux_neutre_inchange)
     rendus = []
-    for blocs_du_banc in (_avec_bloc_8(socle, tenu), socle.blocs_du_socle_complet()):
-        o = ordo.assembler(PHASES, blocs_du_banc, tables, socle.ENTREES_DU_SOCLE)
+    for blocs_du_banc in (_avec_bloc_8(socle, tenu), assemblage.blocs_du_socle_complet()):
+        o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier)
         releve = _ReleveDeE8b(etat)
-        _, arret = _arreter_ou_mener(etat, o, releve, H_E8B, socle.entrees_du_tour())
+        _, arret = _arreter_ou_mener(etat, o, releve, H_E8B, assemblage.entrees_du_tour())
         rendus.append((releve, arret))
     return rendus[0], rendus[1], i_cb_0
 

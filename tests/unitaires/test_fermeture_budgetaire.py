@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.etat import schema
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -702,14 +703,7 @@ def blocs_des_options():
     return _charger("blocs_des_options", RACINE / "outils" / "blocs_des_options.py")
 
 
-@pytest.fixture(scope="module")
-def socle():
-    if "socle_partiel" in sys.modules:
-        return sys.modules["socle_partiel"]
-    return _charger("socle_partiel", RACINE / "tests" / "invariants" / "socle_partiel.py")
-
-
-def _residu_d_un_pas(outil, socle, blocs_des_options, conf, executee, salaire_tendanciel):
+def _residu_d_un_pas(outil, blocs_des_options, conf, executee, salaire_tendanciel):
     """Plus grand écart relatif, après un pas depuis l'arrivée de `conf` (π* = 2 %, θ_G, E = +1), entre l'état et le
     sentier de croissance équilibrée, sous les équations au pas de `executee` et la forme de T3 demandée (F8)."""
     cad = outil.cadre(conf, 0.02, 0.02)
@@ -728,15 +722,16 @@ def _residu_d_un_pas(outil, socle, blocs_des_options, conf, executee, salaire_te
     v_flux = {catalogue.VALEUR_NETTE_FLUX[x]: valeur_nette_stock(positions, x) for x in catalogue.SECTEURS}
     etat = schema.EtatPays(identifiant="A", graine=1, t=0, registre_prix=o["registre"], **positions, **v_flux,
                            **variables)
-    tables = PARAMETRES_DE_REFERENCE
+    tables = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages,
+                                                             **outil.TABLE_DU_STATU_QUO))
     assert initial.entrees_des_tables(tables, initial.NORMALISATION_DE_REFERENCE) == (
         outil.es.entrees_stationnaires(outil.reference(0.02).par))
     tables = replace(tables, finances_publiques=varier(tables.finances_publiques, theta_G=theta, phi=conf.phi))
-    apres = ordo.executer_pas(etat, socle.entrees_du_tour(), ordo.assembler(
-        PHASES, blocs_des_options.blocs_de_l_option(socle, executee, cad, salaire_tendanciel=salaire_tendanciel),
-        tables, socle.ENTREES_DU_SOCLE), ObservateurNul())
+    apres = ordo.executer_pas(etat, assemblage.entrees_du_tour(), ordo.assembler(
+        PHASES, blocs_des_options.blocs_de_l_option(assemblage, executee, cad, salaire_tendanciel=salaire_tendanciel),
+        tables, assemblage.ENTREES_DU_SOCLE), ObservateurNul())
     e, constants = s.etat, ("U", "N", "N_pa", "mu_tilde", "i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile", "ti",
-                            "varrho_bar_L")
+                            "varrho_bar_D", "varrho_bar_L")
     volumes = ("v_e", "IN_vol", "pr", "K_vol", "y_m1")
     facteurs = {nom: 1.0 if nom in constants else e.Gr if nom in volumes else e.Gam
                 for nom in (*positions, *v_flux, *variables)}
@@ -749,12 +744,12 @@ def _residu_d_un_pas(outil, socle, blocs_des_options, conf, executee, salaire_te
 @pytest.mark.parametrize(("nom", "salaire_tendanciel"), [
     ("Dette-2", False), ("Dette-3", False), ("Taux", False), ("Capital", False), ("Capital", True),
     ("Dette-2 + Taux + Capital", False), ("Dette-2 + Taux + Capital", True)])
-def test_un_pas_du_moteur_reste_a_l_arrivee(outil, socle, blocs_des_options, nom, salaire_tendanciel):
+def test_un_pas_du_moteur_reste_a_l_arrivee(outil, blocs_des_options, nom, salaire_tendanciel):
     """Contre-épreuve B : chaque stock croît de Γ̄, chaque volume de G_r ; r̂*, ti et U inchangés, à 1e−10, sous les deux
     formes de T3. Une pièce omise au pas fait quitter l'arrivée."""
     conf = configuration(outil, nom)
-    assert _residu_d_un_pas(outil, socle, blocs_des_options, conf, conf, salaire_tendanciel) <= 1e-10
+    assert _residu_d_un_pas(outil, blocs_des_options, conf, conf, salaire_tendanciel) <= 1e-10
     for piece in ("phi_b", "eps", "alpha"):
         if getattr(conf, piece) is not None:
-            assert _residu_d_un_pas(outil, socle, blocs_des_options, conf, replace(conf, **{piece: 0.0}),
+            assert _residu_d_un_pas(outil, blocs_des_options, conf, replace(conf, **{piece: 0.0}),
                                     salaire_tendanciel) > 1e-6, piece

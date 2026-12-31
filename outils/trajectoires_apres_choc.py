@@ -4,7 +4,7 @@ permanent (#88, partie J3) et remesure des trajectoires C-HS publiées avant l'a
 
 **Sources, écrites avant l'essai et approuvées par le mainteneur le 19/12/2026** (PR #268,
 commentaire 7870695194) : précisions de #88 de `macro` (§ 1 à 13 ; k = 25, θ_G × 0,95 non exécuté
-à ζ = 4, φ = 0 publié par la forme fermée seule) ; inventaire de #111 de `monnaie` (§ 0 et § 6 ;
+à ζ = 4 (exécuté depuis P716), φ = 0 publié par la forme fermée seule) ; inventaire de #111 de `monnaie` (§ 0 et § 6 ;
 D-a lecture (b), D-b voisins inclus, D-c, D-f mémoire de r̂* remesurée ; D-d et D-e renvoyés au
 J4). Le moteur est inchangé : les chocs sont composés hors de `src/` (F1), comme dans
 `outils/mesures_longues.py`, dont l'outil importe les fonctions de jugement (`enveloppe`,
@@ -21,8 +21,9 @@ verdict).
 
 **Chocs** (catalogue de l'inventaire de #111, § 0) :
 - K-Gp(a) : θ_G × a dès le pas 0, maintenu (table du bloc 9 variée par `varier`, activité
-  contrôlée), a ∈ {0,95 ; 0,99 ; 1,01 ; 1,05} ; θ_G × 0,95 n'est pas exécuté à ζ = 4 (racine hors
-  du domaine C51, aucun comparateur, D-88-2) ;
+  contrôlée), a ∈ {0,95 ; 0,99 ; 1,01 ; 1,05}, les quatre à chaque ζ (à ζ = 4,
+  θ_G × 0,95 a une racine dans le domaine C51 depuis #340 : exécuté comme les trois autres, P716,
+  qui remplace D-88-2) ;
 - K-T(s ; n₂ ; BC2) : sous-classe du bloc 8 du banc de E-8b (`bloc_8_a_taux_tenu`, fidélité K2),
   i_CB = i_CB,0 + s aux tours 1 à n₂, i_CB,0 = (1 + r̄)(1 + π*) − 1, prescription calculée et
   écrite mais non appliquée ; BC2 hors de la boucle (`_taux_neutre_inchange`) ou dedans
@@ -36,7 +37,7 @@ verdict).
 **#88, grandeurs jugées** (cinq par trajectoire, `GRANDEURS_88`) : r̂* (état t + 1, série du test
 zéro), i_CB (taux directeur du pas), tu (B2 = y/y^cap), T^cou/PIB (couverture du pas sur le PIB
 du pas, lignes 1 à 4), C/PIB (ligne 1 sur le PIB du pas). Comparateur : forme fermée (φ = 1) en la
-racine unique r de θ_G(r̂ ; π* = 2 %, n_a = 12, ϱ̄_L0, lecture A) = a·θ_G0 (`resoudre_alpha`,
+racine unique r de θ_G(r̂ ; π* = 2 %, n_a = 12, ϱ̄_L0 et ϱ̄_D0, lecture A) = a·θ_G0 (`resoudre_alpha`,
 `racine_unique`), état `etat_stationnaire(…, controler=True)` (contrôle de domaine exigé), i_CB
 de cet état, allocations `allocations_alpha`. Écart d = |x_b(T) − x_c|/max(|x_c| ; 0,01), E_c = 0,
 κ_c = +∞ (`juger(b, None, 1e−6, ferme = x_c)`), seuil 1e−6 au sens large. Horizon :
@@ -48,13 +49,13 @@ branche, même H : contrôle de définition au pas 0 (cinq grandeurs contre la f
 θ_G0, à 1e−10, même d ; sinon arrêt sans verdict) et plancher numérique. Publiées sans seuil :
 B7 − π*, π^e − π*, K^vol/(n_a y) et I^vol/y avec leur d, gain de long terme
 Δθ_G/(r̂*(T) − r̄). Agrégation (`agreger`) : 20 statuts de ζ = 8 et identités de ses cinq
-trajectoires (verdict de #88) ; 15 statuts de ζ = 4 publiés à part. Contrôles : égalité au bit
+trajectoires (verdict de #88) ; 20 statuts de ζ = 4 publiés à part. Contrôles : égalité au bit
 des états résolus à ζ = 4 et 8 (θ_G0, cinq grandeurs au pas 0) ; non-régression de K-Gp(1,01) à
-ζ = 8 au pas 4 655 contre les valeurs publiées par S2 (0,70865946 point et 0,2810601 %, aux
+ζ = 8 au pas 5 505 contre les valeurs publiées par S2 (0,66035769 point et 0,2684922 %, aux
 chiffres publiés) ; d(r̂*) au pas 5 499. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
 de la forme fermée publiées avec leur appartenance à C51 (lue sur `dans_domaine` de
 `racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`) : dans C51,
-points stationnaires non attractifs (`LIBELLE_PHI_NUL`), sauf refus du contrôle de domaine, non
+points stationnaires, attraction non établie (`LIBELLE_PHI_NUL`, P717), sauf refus du contrôle de domaine, non
 classées (`LIBELLE_REFUSEE`, #278) ; hors de C51, non classées (`LIBELLE_HORS_C51`, D-88-3, #274) ;
 et le maximum de θ_G/θ_G0
 sur la grille de `racines_balayage`. Dérivées à i^ref et à norme tenus (`_derivee_norme_tenue`,
@@ -76,7 +77,7 @@ pas, état t + 1) et C^vol (écart relatif 100 (x^choc/x^c − 1), en %), T^cou/
 points de PIB). Une trajectoire arrêtée avant un tour rend « non mesurable » pour ce tour.
 **Contrôles de composition** (inventaire, § 6.5) : (i) K-Gp(1,01) identique au bit au choc (Gp)
 de `mesures_longues` sur 600 pas ; (ii) K-T(−0,01 ; ∞ ; hors) et son contrôle identiques au bit à
-`trajectoires_e8b` sur 2 400 pas, et g_119 − π* égal à la valeur publiée de E-8b (0,3251 point) ;
+`trajectoires_e8b` sur 2 400 pas, et g_119 − π* égal à la valeur publiée de E-8b (0,4028 point) ;
 (iii) P_36 de K-A(1) et K-A(0) égal au bit à celui du banc de P_36 ; (iv) et (v) hors de l'outil
 (sortie de `mesures_longues.py --strict` inchangée ; deux exécutions à empreinte normalisée
 identique, lecture du mainteneur du 19/12/2026, précédent de P531).
@@ -128,24 +129,25 @@ SEUIL_DEFINITION = 1e-10  # contrôle de définition au pas 0 (§ 4)
 FACTEURS = (0.95, 0.99, 1.01, 1.05)  # a de K-Gp(a)
 ZETA_VERDICT = 8.0
 ZETAS = (8.0, 4.0)
-NON_EXECUTES = frozenset({(4.0, 0.95)})  # D-88-2 : racine hors de C51, aucun comparateur
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
-NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (clés de `NATURE_NON_ROBUSTE` de S1)
+NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (ceux de `NATURE_NON_ROBUSTE` de S1)
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
-H_DECLARES_88 = {8.0: 5820, 4.0: 5646}  # précisions de #88, § 6 (25 t½ = 5 819,27 et 5 645,54)
-PAS_NON_REGRESSION = 4655  # H − 1 de S2 (§ 1)
-PUBLIES_S2 = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # spécification, verdict de S2
+# Règle des précisions de #88, § 6, t½ relue sous l'épargne sensible au taux (#340) : 25 t½ = 6 881,75 et 6 894,06.
+H_DECLARES_88 = {8.0: 6882, 4.0: 6895}
+# H − 1 de S2 (§ 1) à la publication de `PUBLIES_S2` : pas et valeurs se republient ensemble.
+PAS_NON_REGRESSION = 5505
+PUBLIES_S2 = {"r̂* − r̄ (point)": "0,66035769", "T^cou/PIB (%)": "0,2684922"}  # spécification, verdict de S2
 PAS_5500 = 5499  # d(r̂*) au tour 5 500 (§ 10, point 6)
 PAS_DERIVEE = 1e-4  # dθ_G/dr̂ en une racine sous φ = 0 : différence centrée (pas de `_derivee_norme_tenue`)
 # Grille de `racines_balayage` (locale à la fonction, non exposée) : recopiée, et contrôlée au bit
 # contre les points que `racines_balayage` évalue (`controler_grille`).
 GRILLE_BALAYAGE = tuple(-0.60 + k * 0.001 for k in range(1601))
-LIBELLE_PHI_NUL = ("point stationnaire de la forme fermée, non attractif au sens de P563 (boucle "
-                   "conjointe explosive au point de référence ; spectre local non mesuré)")
-# Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), le libellé de P563
+# Racine de C51 sous φ = 0 (P717, révisant D-88-3 ; φ = 0 reste hors du jugement dynamique, P563).
+LIBELLE_PHI_NUL = "point stationnaire de la forme fermée ; attraction non établie (spectre local non mesuré)"
+# Hors du domaine C51 (−5 % < r̂ ≤ 100 %, `dans_domaine` de `racines_balayage`), ce libellé
 # ne s'applique pas (D-88-3 ; décision du mainteneur du 19/12/2026, #274, M1).
 LIBELLE_HORS_C51 = "racine de la forme fermée hors du domaine C51 ; non classée"
-# Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), le libellé de P563 ne s'applique
+# Dans C51 mais refusée par le contrôle de domaine (`HorsDomaine`), il ne s'applique
 # pas non plus : la racine est publiée « refusée par le contrôle de domaine (<motif>) ; non classée »
 # (décision du mainteneur du 20/12/2026, #278). Sous-chaîne de LIBELLE_HORS_C51 : ne pas la chercher
 # seule dans une ligne pour classer une racine (forme complète ci-dessus).
@@ -168,7 +170,7 @@ NB_PAS_E8B = 2400  # S-13 (tour 2 400)
 NB_PAS_56B = 120  # #56 (B), P_120
 NB_PAS_MEMOIRE = 360  # S-17 (tour 360, ouverture du tour 361)
 PAS_CONTROLE_GP = 600  # contrôle (i)
-VALEUR_E8B_TOUR_120 = "0,3251"  # g_119 − π*, point (spécification, E-8b, V2)
+VALEUR_E8B_TOUR_120 = "0,4028"  # g_119 − π*, point (spécification, E-8b, V2)
 PAS_E8B_TOUR_120 = 119
 # K-A et K-T lisent leurs constantes à leur source : `HAUSSE_DE_TAUX`, `PAS_DE_P36`, `TOURS_DU_CHOC`
 # du banc de P_36 (`test_socle_complet.py`) ; `BAISSE_TENUE` du banc de E-8b.
@@ -374,6 +376,7 @@ class Choc:
 def derouler(choc: Choc, etat, nb_pas: int, r_bar: float) -> Trajectoire:
     """`nb_pas` pas depuis `etat` sous `choc` ; arrêt du noyau ou du moteur relevé, jamais
     rattrapé autrement."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.diagnostics import ArretMoteur
     from nations.noyau.diagnostics import ArretNoyau
@@ -382,7 +385,7 @@ def derouler(choc: Choc, etat, nb_pas: int, r_bar: float) -> Trajectoire:
     if 0 in injections:
         etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + injections[0])
     releve = _Releve(etat, choc.avant.parametres, r_bar, m)
-    entrees = m.socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for t in range(nb_pas):
@@ -402,6 +405,7 @@ def sans_choc(branche) -> Choc:
 
 def choc_k_gp(branche, a: float) -> Choc:
     """K-Gp(a) : composition du choc (Gp) de `mesures_longues`, facteur a."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.phases import PHASES
@@ -410,7 +414,7 @@ def choc_k_gp(branche, a: float) -> Choc:
     fp = o.parametres.finances_publiques
     theta = fp.theta_G * a
     parametres = dataclasses.replace(o.parametres, finances_publiques=varier(fp, theta_G=theta))
-    o = ordo.assembler(PHASES, m.socle.blocs_du_socle_complet(), parametres, m.socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), parametres, assemblage.ENTREES_DU_SOCLE)
     m.lin.controler_activite(o.parametres, {("finances_publiques", "theta_G"): theta})
     return Choc(f"K-Gp({virgule(a)})", o, o, math.inf)
 
@@ -424,6 +428,7 @@ def choc_k_t(branche, s: float, n2: float, bc2_dans: bool, retour: bool) -> Choc
     """K-T(s ; n₂ ; BC2) : taux tenu à i_CB,0 + s aux tours 1 à n₂, puis à i_CB,0 ; BC2 dans la
     boucle (`taux_neutre_suivant`) ou hors (`_taux_neutre_inchange`) ; `retour` : la trajectoire
     dépasse n₂ (nom publié « puis i_CB,0 »)."""
+    from nations.assemblage import socle as assemblage
     from nations.blocs import banque_centrale as bloc_8
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
@@ -435,7 +440,7 @@ def choc_k_t(branche, s: float, n2: float, bc2_dans: bool, retour: bool) -> Choc
 
     def assembler(taux):
         bloc = t78.bloc_8_a_taux_tenu(lambda i_regle: taux, bc2)
-        return ordo.assembler(PHASES, t78._avec_bloc_8(socle, bloc), tables, socle.ENTREES_DU_SOCLE)
+        return ordo.assembler(PHASES, t78._avec_bloc_8(socle, bloc), tables, assemblage.ENTREES_DU_SOCLE)
     avant = assembler(i0 + s)
     apres = assembler(i0) if math.isfinite(n2) else avant
     nom = (f"K-T({'+' if s > 0 else ''}{virgule(s)} ; {'∞' if not math.isfinite(n2) else int(n2)} ; "
@@ -454,11 +459,12 @@ def tables_sous_phi(branche, phi: float):
 def choc_k_a(branche, phi: float) -> tuple[Choc, Choc]:
     """(K-A(φ), contrôle sous φ) : r̂* += Δ à l'ouverture du pas 0, −Δ à celle du pas 12,
     Δ = 0,01/(1 + π*) (banc de P_36)."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.phases import PHASES
     m = ml().modules()
-    o = ordo.assembler(PHASES, m.socle.blocs_du_socle_complet(), tables_sous_phi(branche, phi),
-                       m.socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), tables_sous_phi(branche, phi),
+                       assemblage.ENTREES_DU_SOCLE)
     delta = m.sc.HAUSSE_DE_TAUX / (1.0 + branche.etat.pi_etoile)
     choc = Choc(f"K-A({phi:g})", o, o, math.inf, ((0, delta), (m.sc.TOURS_DU_CHOC, -delta)))
     return choc, Choc(f"sans choc (φ = {phi:g})", o, o, math.inf)
@@ -495,9 +501,9 @@ def forme_fermee(branche, a: float) -> dict[str, float]:
     es = ml().modules().socle.script()
     base = base_fermee(branche)
     e0 = es.etat_stationnaire(base)
-    res = es.resoudre_alpha(base, a * e0["theta_G"], e0["rho_L"])
+    res = es.resoudre_alpha(base, a * e0["theta_G"], es.normes_de(e0))
     r = es.racine_unique(res, f"θ_G × {a}, ζ = {base.zeta:g}")["r"]
-    e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=True)
+    e1 = es.etat_stationnaire(base, r_neutre=r, **es.normes_de(e0), controler=True)
     return {"r̂*": r, **valeurs_fermees(base, e1), "θ_G0": e0["theta_G"], "r̄": base.rbar}
 
 
@@ -520,7 +526,7 @@ def racines_toutes(branche, a: float, phi: float):
     """Racines de θ_G(r̂) = a·θ_G0 sur [−60 % ; 100 %] (sans `racine_unique`)."""
     es = ml().modules().socle.script()
     base, e0 = base_et_reference(branche, phi)
-    return es.resoudre_alpha(base, a * e0["theta_G"], e0["rho_L"])
+    return es.resoudre_alpha(base, a * e0["theta_G"], es.normes_de(e0))
 
 
 def lignes_phi_nul(branche, sortie: list[str]) -> None:
@@ -532,7 +538,7 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
     es = ml().modules().socle.script()
     zeta = branche.sentier.par.zeta
     base, e0 = base_et_reference(branche, 0.0)
-    theta = [es._theta_alpha(base, r, e0["rho_L"]) for r in GRILLE_BALAYAGE]
+    theta = [es._theta_alpha(base, r, es.normes_de(e0)) for r in GRILLE_BALAYAGE]
     k = max((i for i, x in enumerate(theta) if not math.isnan(x)), key=lambda i: theta[i])
     sortie.append(f"  φ = 0, ζ = {zeta:g} : θ_G0 = {e0['theta_G']:.12g} ; max θ_G/θ_G0 sur la grille de "
                   f"`racines_balayage` (0,1 point) = {theta[k] / e0['theta_G']:.6f} à r̂ = "
@@ -546,14 +552,14 @@ def lignes_phi_nul(branche, sortie: list[str]) -> None:
         for x in res["racines"]:
             r = x["r"]
             dans = any(y is x for y in res["dans_domaine"])
-            d = ((es._theta_alpha(base, r + PAS_DERIVEE, e0["rho_L"])
-                  - es._theta_alpha(base, r - PAS_DERIVEE, e0["rho_L"])) / (2 * PAS_DERIVEE))
+            d = ((es._theta_alpha(base, r + PAS_DERIVEE, es.normes_de(e0))
+                  - es._theta_alpha(base, r - PAS_DERIVEE, es.normes_de(e0))) / (2 * PAS_DERIVEE))
             texte = (f"    θ_G × {virgule(a)} : r̂ = {100 * r:.6f} % ; dθ_G/dr̂ = {d:+.4f} (point par point, "
                      f"signe {'+' if d > 0 else '−'}) ; dans C51 : {'oui' if dans else 'non'}")
             libelle = LIBELLE_PHI_NUL if dans else LIBELLE_HORS_C51
             if dans:
                 try:
-                    e1 = es.etat_stationnaire(base, r_neutre=r, rho_bar_L=e0["rho_L"], controler=True)
+                    e1 = es.etat_stationnaire(base, r_neutre=r, **es.normes_de(e0), controler=True)
                     v = valeurs_fermees(base, e1)
                     texte += (f" ; contrôle de domaine tenu ; i_CB = {100 * v['i_CB']:.6f} % ; tu = "
                               f"{v['B2']:.8f} ; C/PIB = {v['C/PIB']:.8f} ; T^cou/PIB = "
@@ -611,16 +617,6 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
         (arrets if verdict else signales).append(f"condition d'arrêt 4 : {texte}")
 
     for a in FACTEURS:
-        if (zeta, a) in NON_EXECUTES:
-            res = racines_toutes(branche, a, 1.0)
-            n = len(res["dans_domaine"])
-            sortie.append(f"  forme fermée (φ = 1), θ_G × {virgule(a)} : racines "
-                          f"{[round(100 * x['r'], 6) for x in res['racines']]} % ; {n} racine(s) dans C51 : "
-                          "non exécuté (aucun comparateur, D-88-2)")
-            if n:
-                arrets.append(f"condition d'arrêt 1 : θ_G × {virgule(a)}, ζ = {zeta:g} : {n} racine(s) dans C51, "
-                              "écart à D-88-2 (non exécuté)")
-            continue
         f = forme_fermee(branche, a)
         fermees[a] = f
         sortie.append(f"  forme fermée (φ = 1), θ_G × {virgule(a)} : r̂* = {f['r̂*']:.12g} (racine unique dans "

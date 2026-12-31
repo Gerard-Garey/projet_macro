@@ -12,7 +12,7 @@ résolveur, non modifié, est rappelé à (τ′, ν, pr′). Il rend l'état pu
 
 **Recherche de r̂*.** Sous φ = 1 et sans « Taux », θ_G = α′ + β′ u : une racine ou aucune, à quelque taux que ce soit,
 donc l'existence et l'unicité sont prouvées. Sinon, `racines_balayage` d'`outils/etat_stationnaire.py` sur
-[−60 % ; 100 %] ; la règle est celle de `racine_unique` : une seule racine dans ]−5 % ; 100 %] et aucun pôle (point F5).
+[−60 % ; 100 %] ; la règle est celle du point F5, antérieure à P712 et P715 : une seule racine dans ]−5 % ; 100 %], aucun pôle.
 Une racine ou un pôle où ν λ_H ≥ 1 est hors du domaine de « Taux » (§ 3.0.1.2) : publié avec ce motif, il ne compte pas.
 Les conditions d'existence sont jugées sur la grille d'efforts `EFFORTS_DE_VERDICT` ; un changement est
 réduit par bissection.
@@ -67,11 +67,12 @@ SYMBOLES = {"phi_b": "φ_b", "eps": "ε", "alpha": "α"}
 B_BAR_PUBLIES = (0.20426249, 0.28858504, 0.35369638, 0.40552561, 0.44779565, 0.51270940, 0.59712175)  # `PROFIL_PI`
 
 N = 12  # pas par an
+TABLE_DU_STATU_QUO = {"eta_D": 0.0}  # par unité de taux réel annuel ; « Taux » de T2 porte ε dans H3, hors du moteur
 PI_REF = 0.02  # cible du critère 4 dont les normes sont tenues
 EFFORTS = (-5.0, -3.0, -2.0, -1.0, 1.0, 2.0, 3.0, 5.0)  # points de PIB
 EFFORTS_DE_VERDICT = tuple(k / 4 for k in range(-12, 13))
 LARGEUR_EFFORT = 1e-6  # bissection en effort, points de PIB
-DOMAINE_GARANTI = 0.10  # |Δϱ_L|, par an
+DOMAINE_GARANTI = pdl.es.DOMAINE_GARANTI  # |Δϱ_L|, par an
 TAUX_RELEVE = -0.0075  # plus bas taux directeur de l'expérience relevée (critère 1 (b))
 MARGE_SUPERNEUTRALITE = 0.001  # critère 4 (a)
 PB_DE_LA_SOURCE = 15.0  # critère 2, points de base par point de dette
@@ -112,6 +113,11 @@ class Configuration:
         return self.famille.replace("Dette", self.forme) if self.forme else self.famille
 
     @property
+    def table(self) -> dict[str, float]:
+        """Paramètres de la table du moteur que la configuration fixe."""
+        return dict(TABLE_DU_STATU_QUO)
+
+    @property
     def phi(self) -> float:
         return 0.0 if self.forme == "Dette-3" else 1.0
 
@@ -147,7 +153,9 @@ class Cadre:
 
 @lru_cache(maxsize=None)
 def reference(pi: float):
-    return pdl.reference(pi)
+    """Statu quo de la fiche : l'épargne insensible au taux (η_D = 0), H4 d'avant la décision M54 (#340 ; ADR 0022, point 23)."""
+    par = replace(pdl.reference(pi).par, **TABLE_DU_STATU_QUO)
+    return pdl.Reference(par, es.etat_stationnaire(par))
 
 
 def dette_visee(pi: float) -> float:
@@ -185,7 +193,7 @@ class Termes(NamedTuple):
 def _termes(entrees, r: float, rho_bar_L: float, alpha: float) -> Termes:
     t = resolveur.taux(entrees, r)
     x_alpha = math.exp(-entrees.zeta * (t.rho_L - rho_bar_L) * alpha / (1 - alpha))
-    e = resolveur.etat_stationnaire(replace(entrees, pr_0=entrees.pr_0 * x_alpha), r, rho_bar_L)
+    e = resolveur.etat_stationnaire(replace(entrees, pr_0=entrees.pr_0 * x_alpha), r, rho_bar_L, t.rho_D)  # sans effet à η_D = 0
     X0, echelle = e.D_c - e.D_H, e.p * e.y_pot
     return Termes((1 + e.i_D) / (1 + entrees.pi_etoile) - 1, x_alpha, X0 / echelle,
                   (e.A0 - e.t_cou * X0 / N) / echelle, e.c - e.t_cou / N, (e.p * e.v - e.I) / echelle, e.pis, e.gam)
@@ -298,7 +306,7 @@ class Fermeture:
         rappel = self.phi_b / N * (V + q.X0 - N * self.cad.b_bar / s)
         par = replace(self.par, tau_H=self.par.tau_H + rappel / (q.A + q.c * V), nu_H=nu,
                       pr_0=self.par.pr_0 * q.x_alpha, theta_Tr=self.par.theta_Tr / s)
-        e = resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, self.cad.rho_bar_L)
+        e = resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, self.cad.rho_bar_L, self.cad.rho_bar_D)
         ou = f"{self.conf.nom}, π* = {par.pi_cible!r}, τ_H = {self.par.tau_H!r}, θ_G = {self.theta!r}, r̂* = {r!r}"
         if not all(math.isfinite(x) for x in e):
             raise ControleNonTenu(f"{ou} : valeur non finie")
@@ -841,7 +849,7 @@ def _critere_2() -> str:
     a_I = es.Parametres().a_I
     for conf in CONFIGURATIONS:
         for pi in es.POINTS_PI:
-            avant = pdl.grandeurs(pdl._etat(reference(pi).par, reference(pi).par.rbar, reference(pi).etat["rho_L"]))
+            avant = pdl.grandeurs(pdl._etat(reference(pi).par, reference(pi).par.rbar, es.normes_de(reference(pi).etat)))
             for levier in ("theta_G", "tau_H"):
                 for E in (1.0, -1.0):
                     d, debut = ecart_de_taux(conf, pi, levier, E), (conf.nom, _pct(pi), levier, _n(E, 0, True))

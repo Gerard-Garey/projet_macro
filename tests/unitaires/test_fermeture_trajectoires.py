@@ -15,6 +15,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
+
 RACINE = Path(__file__).resolve().parents[2]
 PI = 0.02
 
@@ -88,9 +90,9 @@ def test_chaque_piece_agit(outil):
     for i, nom in enumerate(noms):
         for autre in noms[i + 1:]:
             assert np.max(np.abs(series[nom] / series[autre] - 1)) > 1e-8, (nom, autre)
-    socle = outil.modules().socle
-    reels = [type(x) for x in socle.blocs_du_socle_complet()]
-    assert [type(x) for x in outil.blocs_des_options.blocs_de_l_option(socle, outil.fb.STATU_QUO, None)] == reels
+    reels = [type(x) for x in assemblage.blocs_du_socle_complet()]
+    neutres = outil.blocs_des_options.blocs_de_l_option(assemblage, outil.fb.STATU_QUO, None)
+    assert [type(x) for x in neutres] == reels
 
 
 def test_T3_lit_la_productivite_effective(outil):
@@ -98,7 +100,7 @@ def test_T3_lit_la_productivite_effective(outil):
     pas sous la forme tendancielle ; μ̃, donc T2, est le même."""
     b = outil.branche(PI)
     etat = replace(b.etat, K_vol=1.01 * b.etat.K_vol)
-    entrees = outil.modules().socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
 
     def salaire(e, ouverture):
         o = outil.assembler(e, PI, b.ordonnanceur.parametres)
@@ -128,7 +130,7 @@ def test_nu_lit_le_taux_reel_sur_la_cible(outil):
     def visee(**champs):
         vu = {}
         observateur = SimpleNamespace(relever=lambda x: vu.update(getattr(x, "variables_du_pas", ())))
-        outil.ordo.executer_pas(replace(b.etat, **champs), outil.modules().socle.entrees_du_tour(), o, observateur)
+        outil.ordo.executer_pas(replace(b.etat, **champs), assemblage.entrees_du_tour(), o, observateur)
         return vu["V_etoile_H"]
     assert visee(pi_e=b.etat.pi_e + 0.03) == visee()
     assert visee(i_D=b.etat.i_D + 0.01) / visee() == pytest.approx(math.exp(e.conf.eps * 0.01 / (1 + PI)), rel=1e-12)
@@ -143,7 +145,7 @@ def test_releve_relu_sur_l_etat(outil):
     o, etats = outil.assembler(e, PI, tables), [b.etat]
     choc = outil.derouler(((0, o, 0.0),), b.etat, 6)
     for _ in range(6):
-        etats.append(outil.ordo.executer_pas(etats[-1], outil.modules().socle.entrees_du_tour(), o, outil.ObservateurNul()))
+        etats.append(outil.ordo.executer_pas(etats[-1], assemblage.entrees_du_tour(), o, outil.ObservateurNul()))
     assert etats[-1].B_CB > 0
     for t in range(6):
         o_t, tour = etats[t], t + 1
@@ -604,6 +606,16 @@ def test_valeur_publiee_comparee_a_sa_precision(outil):
     with pytest.raises(outil.ControleNonTenu, match="publié"):
         outil._publie("−0,176", -0.1766, "P_36")
     assert outil.CONTROLES == (outil._statu_quo_retrouve, outil._options_neutralisees, outil._etat_resolu_point_fixe)
+
+
+def test_statu_quo_publie_retrouve_a_son_propre_pas(outil, monkeypatch):
+    """S2, P_36 et E-8b du statu quo de la fiche, hors des lectures de S1, longues : retrouvés au pas de leur publication, non
+    à celui de l'horizon en vigueur, que suit `PAS_NON_REGRESSION`. Mutation : pas lu dans `trajectoires_apres_choc.py`."""
+    monkeypatch.setattr(outil, "RAYONS_PUBLIES", {})
+    outil._statu_quo_retrouve()
+    monkeypatch.setattr(outil, "PAS_S2_PUBLIE", outil.tac.ml().H_DECLARES[0.02]["calibration"][0] - 1)
+    with pytest.raises(outil.ControleNonTenu, match="S2, r̂"):
+        outil._statu_quo_retrouve()
 
 
 def test_sortie_du_statu_quo(outil, monkeypatch):

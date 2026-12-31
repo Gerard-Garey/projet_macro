@@ -49,6 +49,11 @@ DUREE_MAX = 10.0  # secondes, « quelques secondes » (brief de #65), exécution
 PLATEFORME_DE_REFERENCE = os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "linux"
 
 
+# Chiffres du relevé en attente de republication : identifiant → mesure à la dernière décimale publiée, None si la
+# remesure est devenue « sans objet ». Vide depuis la republication de #340.
+EN_ATTENTE_340: dict[str, str | None] = {}
+
+
 @pytest.fixture(scope="module")
 def maquette():
     """Module `outils/maquette_conjointe.py`, chargé par son chemin (`outils/` n'est pas un paquet)."""
@@ -134,10 +139,10 @@ def test_releve_couvre_chaque_chiffre_recense(maquette):
 
 
 def test_racine_baisse_262_publiee(maquette):
-    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997444), est écrite, hors
+    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997887), est écrite, hors
     valeur barrée, dans sec:banque_centrale-conditions, seul paragraphe qu'elle déclare."""
     (c,) = [c for c in maquette.releve() if c.ident == "socle.racine.pi0.1.baisse.reelle"]
-    assert c.motif == "0,997444" and c.ou == ("sec:banque_centrale-conditions",)
+    assert c.motif == "0,997887" and c.ou == ("sec:banque_centrale-conditions",)
     trouves = {label for label, _ in maquette.lignes_du_motif(maquette.lire_spec(), c.motif, c.ou)}
     assert trouves == set(c.ou)
 
@@ -159,7 +164,7 @@ def _barre_au_journal(maquette, texte, label, motif):
 
 
 def test_chaque_chiffre_releve_a_sa_ligne(maquette):
-    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les huit
+    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les quatre
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent,
     ou au journal des mesures sous la section de ce paragraphe (#319) :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
@@ -174,8 +179,8 @@ def test_chaque_chiffre_releve_a_sa_ligne(maquette):
         trouves |= {f for f in c.ou if maquette.lignes_du_motif_fiches(fiches, c.motif, (f,))}
         absents += [(c.ident, label) for label in c.ou if label not in trouves]
     attendus = [(c.ident, label) for c in releve if c.ident in SANS_OBJET_M34 for label in c.ou]
-    assert len(attendus) == 12 and sorted(absents) == sorted(attendus)
-    # Les huit chiffres sans objet se lisent dans chacun de leurs paragraphes une fois les valeurs barrées levées,
+    assert len(attendus) == 6 and sorted(absents) == sorted(attendus)
+    # Les quatre chiffres sans objet se lisent dans chacun de leurs paragraphes une fois les valeurs barrées levées,
     # par la règle de `lignes_du_motif` (aucun n'est déclaré dans une fiche), ou barrés au journal des mesures.
     texte = maquette.SPEC.read_text(encoding="utf-8")
     for c in releve:
@@ -277,16 +282,15 @@ ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hauss
 # (a) (racine réelle à θ_H = 0,8) et les périodes de la branche ×2 (racines réelles). Ils restent au relevé, publiés
 # « sans objet » ; `test_chaque_chiffre_releve_a_sa_ligne` les lit barrés. À λ_e = 2,7 (#163 sous Ball, 1994,
 # PR #240), deux chiffres de plus : la marge conjointe du pire des deux régimes et celle du régime de hausse ne
-# passent plus 1 sur [1 ; 2,9] (publiées « ≥ 2,9 (domaine de a_π) », amendement prospectif C5).
+# passent plus 1 sur [1 ; 2,9] (publiées « ≥ 2,9 (domaine de a_π) », amendement prospectif C5). Depuis l'épargne
+# sensible au taux (#340), la marge conjointe et ses périodes ont de nouveau une valeur : restent quatre chiffres.
+# φ* et le doublement à 2 % (sous φ = 0) et l'écart à 1 de la racine réelle à a_I réduit, sans objet à leur tour et
+# retirés du texte, ont quitté le relevé.
 SANS_OBJET_M34 = frozenset({
     "instabilite17.frontiere_h",
     "instabilite17.frontiere_nu_H",
     "menages_inflation.a.periode.max",
     "menages_inflation.a.periode.min",
-    "socle.marge_conjointe.facteur",
-    "socle.marge_conjointe.facteur.hausse",
-    "socle.marge_conjointe.x2.baisse.periode",
-    "socle.marge_conjointe.x2.hausse.periode",
 })
 NON_REPRODUITS_ATTENDUS = ECARTS_ATTENDUS | SANS_OBJET_M34 | set(ORIGINES_ATTENDUES)
 # Cause mesurée de chaque chiffre sans objet (#168), début de la justification publiée : frontière disparue de
@@ -297,12 +301,6 @@ CAUSES_SANS_OBJET = {
                                     "[0,3 ; 2]",
     "menages_inflation.a.periode.max": "à θ_H = 0,8, racine dominante réelle (hausse : 0,983113, paire de module",
     "menages_inflation.a.periode.min": "à θ_H = 0,8, racine dominante réelle (hausse : 0,983113, paire de module",
-    "socle.marge_conjointe.facteur": "marge conjointe, pire des deux régimes (publiée ≥ 2,9 (domaine de a_π)) : "
-                                     "rayon sous 1 aux 11 points de [1 ; 2,9]",
-    "socle.marge_conjointe.facteur.hausse": "marge conjointe, régime de hausse (publiée ≥ 2,9 (domaine de a_π)) : "
-                                            "rayon sous 1 aux 11 points de [1 ; 2,9]",
-    "socle.marge_conjointe.x2.baisse.periode": "racine dominante réelle (lecture (c), régime de baisse",
-    "socle.marge_conjointe.x2.hausse.periode": "racine dominante réelle (lecture (c), régime de hausse",
 }
 #
 # #45 (λ_w = 1 → 0,18, M34) : les variantes « toutes÷2 », « toutes×2 » et « lambda_w×2 » de la boucle salaires --
@@ -315,8 +313,8 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 # famille est en échec attendu strict jusqu'au commit docs: qui la republie (rang 6 de la ligne 15 quater), puis
 # rejoint le reste du relevé. Un écart hors de ces listes fait échouer la famille « reste », sans marque. Vide depuis
 # le rang 6 de la ligne 15 quater : 258_socle, 259_finances_c62 et 259_fiches, republiées par les commits docs: de
-# #258 et #259, ont rejoint le reste.
-ECARTS_EN_ATTENTE: dict[str, tuple[frozenset[str], str]] = {}
+# #258 et #259, ont rejoint le reste, comme la famille « 340 » (#340), dont la mesure de chaque chiffre était exigée aussi.
+ECARTS_EN_ATTENTE: dict[str, tuple[dict[str, str | None], str]] = {}
 
 
 @pytest.fixture(scope="module")
@@ -377,7 +375,7 @@ def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
     for label, num in maquette.lignes_paragraphes(lignes):
         places.setdefault(label, []).append(num)
     assert all(nums == sorted(set(nums)) for nums in places.values())
-    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.02"]
+    (c,) = [c for c in maquette.releve() if c.ident == "finances.phi_star.pi0.1"]
     x = maquette.evaluer(c, lignes, fiches)
     assert len(x["reperes"]) == len(x["lignes"]) + len(x["lignes_fiches"]) > 0
     for num in (n for nums in places.values() for n in nums):
@@ -398,8 +396,8 @@ def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
 def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
-    """Liste exacte : 13 chiffres non reproduits sur 215, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
-    `ECARTS_MOTIFS`), 8 sans objet à la table
+    """Liste exacte : 9 chiffres non reproduits sur 209, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    `ECARTS_MOTIFS`), 4 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 5 valeurs d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
     table T1, sont reproduits. Vérifié par famille : chaque famille de `ECARTS_EN_ATTENTE` sur ses seuls chiffres,
@@ -407,14 +405,17 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     r, texte = releve_affiche
     tous = {x["ident"] for x in r["releve"]}
     en_attente = set().union(*(idents for idents, _ in ECARTS_EN_ATTENTE.values()))
-    univers = tous - en_attente if famille == "reste" else ECARTS_EN_ATTENTE[famille][0]
+    univers = tous - en_attente if famille == "reste" else set(ECARTS_EN_ATTENTE[famille][0])
     assert univers <= tous
     if famille != "reste":
-        # État entier de la famille avant tout contrôle : tout en écart (marque) ou tout reproduit (XPASS) ; un
-        # état partiel échoue hors de la marque (Failed, pas AssertionError).
-        en_ecart = {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers
-        if en_ecart and en_ecart != univers:
-            pytest.fail(f"famille {famille} partiellement en écart : {sorted(en_ecart)} sur {sorted(univers)}")
+        # État entier de la famille avant tout contrôle : tout à la mesure nommée (marque) ou tout reproduit (XPASS) ;
+        # un état partiel, ou une autre mesure, échoue hors de la marque (Failed, pas AssertionError).
+        mesures = ECARTS_EN_ATTENTE[famille][0]
+        a_la_mesure = {x["ident"] for x in r["releve"] if x["ident"] in univers and not x["reproduit"] and (
+            x["remesure"] is None if mesures[x["ident"]] is None else
+            x["remesure"] is not None and maquette.es.comparer(mesures[x["ident"]], x["remesure"])[2])}
+        if any(not x["reproduit"] for x in r["releve"] if x["ident"] in univers) and a_la_mesure != univers:
+            pytest.fail(f"famille {famille}, mesure différente de celle nommée : {sorted(univers - a_la_mesure)}")
     assert {x["ident"] for x in r["releve"] if not x["reproduit"]} & univers == NON_REPRODUITS_ATTENDUS & univers
     assert {x["ident"] for x in r["releve"] if x["verdict"] == "écart"} & univers == ECARTS_ATTENDUS & univers
     assert {x["ident"] for x in r["releve"] if x["verdict"] == "sans objet"} & univers == SANS_OBJET_M34 & univers
@@ -427,19 +428,22 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
     if famille != "reste":
         return
-    assert len(r["releve"]) == 215
-    assert len(SANS_OBJET_M34) == 8 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
-    assert not en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS)
+    assert len(r["releve"]) == 209
+    assert len(SANS_OBJET_M34) == 4 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
+    assert en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS) == {
+        i for i in SANS_OBJET_M34 if i.startswith("socle.marge_conjointe.")}  # ont de nouveau une valeur (#340)
     par_ident = {x["ident"]: x for x in r["releve"]}
     assert set(CAUSES_SANS_OBJET) == SANS_OBJET_M34
     for ident, debut in CAUSES_SANS_OBJET.items():
+        if ident in en_attente:
+            continue
         assert par_ident[ident]["justification"].startswith(debut), (ident, par_ident[ident]["justification"])
     assert {i for i, x in par_ident.items() if x["verdict"] == "origine"} == set(ORIGINES_ATTENDUES)
     for ident, en_vigueur in ORIGINES_ATTENDUES.items():
         assert par_ident[ident]["justification"].endswith(f"en vigueur : {en_vigueur}")
         assert par_ident[en_vigueur]["verdict"] == "reproduit"
         assert par_ident[en_vigueur]["remesure"] == par_ident[ident]["remesure"]  # même grandeur remesurée
-    assert len(NON_REPRODUITS_ATTENDUS) == 13
+    assert len(NON_REPRODUITS_ATTENDUS) == 9
     assert bilan.endswith(f"5 valeurs d'origine : {', '.join(ORIGINES_ATTENDUES)}")
     assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
@@ -542,15 +546,22 @@ def _base_remplacee(maquette, monkeypatch, **champs):
 def a_nu_H_un(maquette, monkeypatch):
     """Maquette sur la table d'avant #62 et #45 (ν_H = 1, λ_w = 1 ; état E2, ϑ = 0,15) : les propriétés de la branche
     ×2 sans a_I y sont construites (à ν_H = 1,1 et λ_w = 1, cette branche sort de la région stable du régime de
-    hausse ; à λ_w = 0,18, ses racines (c) sont réelles dans les deux régimes)."""
-    yield from _base_remplacee(maquette, monkeypatch, nu_H=1.0, lambda_w=1.0)
+    hausse ; à λ_w = 0,18, ses racines (c) sont réelles dans les deux régimes). Table d'avant #340 aussi : η_D = 0."""
+    yield from _base_remplacee(maquette, monkeypatch, nu_H=1.0, lambda_w=1.0, eta_D=0.0)
+
+
+@pytest.fixture
+def a_eta_D_nul(maquette, monkeypatch):
+    """Maquette à η_D = 0, épargne des ménages insensible au taux : table d'avant #340 (M54), où les propriétés
+    publiées de la marge conjointe, de φ* et de l'instabilité 18 ont été construites."""
+    yield from _base_remplacee(maquette, monkeypatch, eta_D=0.0)
 
 
 @pytest.fixture
 def a_lambda_w_un(maquette, monkeypatch):
     """Maquette sur la table d'avant #45 (λ_w = 1, ν_H = 1,1 ; état E3) : les propriétés de la frontière de la marge
     conjointe et de la branche ×2 sans a_I construites au rang 6 (#62) y sont gardées."""
-    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0)
+    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, eta_D=0.0)
 
 
 @pytest.fixture
@@ -558,7 +569,7 @@ def a_lambda_w_un_avant_163(maquette, monkeypatch):
     """Table d'avant #45 et #163 (λ_w = 1, ν_H = 1,1, λ_e = 0,2) : à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), la
     frontière du régime de hausse à λ_w = 1 passe à 2,0424 et la branche ×2 sans a_I y devient réelle sous 1 ; la
     propriété de #62 est gardée sur la table où elle a été construite."""
-    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, lambda_e=0.2)
+    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, lambda_e=0.2, eta_D=0.0)
 
 
 def test_branche_x2_sans_a_I_explosive_en_hausse_avant_lambda_w(a_lambda_w_un_avant_163):
@@ -625,12 +636,14 @@ def test_variantes_de_vitesse_de_l_offre_relatives_a_la_table(maquette, monkeypa
     assert maquette._vitesses_offre(0.5) == {"lambda_v": 2.0, "lambda_IN": 1.0}
 
 
-def test_branche_x2_sans_a_I_racine_reelle_a_la_table_calibree(maquette):
+def test_branche_x2_sans_a_I_racine_reelle_a_la_table_calibree(a_eta_D_nul):
     """À la table calibrée (λ_w = 0,18, #45), la frontière du régime de hausse est au-delà de 2 (sans passage de 1
     sur [1 ; 2,9] à λ_e = 2,7, #163 sous Ball, 1994, publiée « ≥ 2,9 (domaine de a_π) » ; 2,7965 à λ_e = 0,30 ;
     2,7831 à λ_e = 0,2 sous BC2 en log, P415 ; 2,7826 sous la forme arithmétique) : la lecture (c) de la branche ×2 sans a_I est une
     racine réelle positive sous 1 dans les deux régimes, à a_I ×0,001 et ×0,01, et son écart à 1 est mesurable
-    (8,44e−6 et 8,51e−5 à λ_e = 0,30 ; 8,44e−6 et 8,52e−5 à λ_e = 0,2 ; à peu près proportionnel à a_I)."""
+    (8,44e−6 et 8,51e−5 à λ_e = 0,30 ; 8,44e−6 et 8,52e−5 à λ_e = 0,2 ; à peu près proportionnel à a_I). À η_D = 0 ;
+    sous #340, `test_marge_conjointe_sous_l_epargne_sensible_au_taux`."""
+    maquette = a_eta_D_nul
     assert maquette.BASE.lambda_w == 0.18 and maquette.BASE.nu_H == 1.1
     f_h = maquette.frontiere_marge("hausse")
     assert f_h is None or f_h > 2.0
@@ -961,7 +974,10 @@ def test_stocks_tenus_et_racine_nominale_sur_chaque_carte_publiee(maquette, monk
     # grille G augmentée aussi à π̄ = 0 et 10 % (pires branches publiées) ; φ = 0 à ζ = 2 et 20 (π̄ = 2 et 10 %) et à
     # ζ_c, ζ = 2 et ζ de la table (π̄ = 0), cités par la fiche de calibration et par C62 (#116).
     frontieres = sum(f is not None for f in (maquette.marge_conjointe()["facteur"], maquette.frontiere_marge("hausse")))
-    attendu = (6 + 2 * len(branches) + 2 * 2 * (len(maquette.PHI_TABLE) + 1) + 2 * (3 + frontieres) + 2 * 7
+    # φ* : une carte par régime là où il existe ; à 2 %, plus de passage de 1 depuis #340.
+    phi_etoiles = sum(maquette.phi_star(pi) is not None for pi in (0.02, 0.10))
+    assert phi_etoiles == 1
+    attendu = (6 + 2 * len(branches) + 2 * 2 * len(maquette.PHI_TABLE) + 2 * phi_etoiles + 2 * (3 + frontieres) + 2 * 7
                + 2 * 2 * len(grille) + len(maquette.variantes_F()) + len(maquette.SEUILS_18))
     assert len(cas) == attendu
     assert cas[-len(maquette.SEUILS_18):] == maquette.cas_seuils_18()
@@ -1008,9 +1024,10 @@ def test_controle_avant_arriere_detecte_un_coude(maquette):
     assert maquette.ecart_avant_arriere(coude) > maquette.TOL_COUDE
 
 
-def test_couverture_phi(maquette):
+def test_couverture_phi(a_eta_D_nul):
     """φ* est la frontière de la lecture (c) entre φ = 0 (pays joué) et φ = 1 (règle de référence) ; elle
-    monte avec l'inflation ; le doublement est ln 2/ln du rayon à φ = 0."""
+    monte avec l'inflation ; le doublement est ln 2/ln du rayon à φ = 0. À η_D = 0 ; sous #340, test suivant."""
+    maquette = a_eta_D_nul
     phis = {}
     for pi in (0.02, 0.10):
         bas, haut = maquette.rayon_phi(pi, 0.0), maquette.rayon_phi(pi, 1.0)
@@ -1027,7 +1044,17 @@ def test_couverture_phi(maquette):
     assert maquette.doublement(0.999) is None
 
 
-def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
+def test_couverture_phi_sous_l_epargne_sensible_au_taux(maquette):
+    """#340 : l'épargne amortit la boucle de la dette. À π* = 2 %, le pays joué (φ = 0) passe sous 1 : φ* n'existe plus,
+    ni temps de doublement ; à 10 %, il reste explosif, φ* et le rayon reculent. Témoin à η_D = 0 : test précédent."""
+    rayon = maquette.rayon_phi(0.02, 0.0)
+    assert 0.9999 < rayon < 1 and maquette.phi_star(0.02) is None and maquette.doublement(rayon) is None
+    assert 1 < maquette.rayon_phi(0.10, 0.0) < 1.009
+    f = maquette.phi_star(0.10)
+    assert 0.4 < f < 0.6 and maquette.rayon_phi(0.10, f - 1e-6) > 1 > maquette.rayon_phi(0.10, f + 1e-6)
+
+
+def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(a_eta_D_nul):
     """À la table calibrée (λ_w = 0,18, #45), la lecture (c) de l'ensemble (β, a_π, η_r) reste sous 1 sur [1 ; 2]
     (0,99726 à ×1, 0,99718 à ×2 à λ_e = 0,30, #163 ; 0,99749 et 0,99718 à λ_e = 0,2 sous BC2 en log, P415). Elle
     passait 1 à 2,7965 à λ_e = 0,30 (2,7831 à λ_e = 0,2 ; 2,7826 sous la forme arithmétique) ; à λ_e = 2,7 (#163
@@ -1035,7 +1062,8 @@ def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     mainteneur du 17/11/2026 et du 01/12/2026, #231 : à 3, a_π = 1,5 est hors domaine) : la marge est sans objet,
     publiée « ≥ 2,9 (domaine de a_π) » (amendement prospectif C5), sans erreur, avec sa cause mesurée. Une marge
     chiffrée reste égale à la frontière du régime de hausse. Les racines (c) à ×2 sont réelles positives sous 1,
-    sans période."""
+    sans période. À η_D = 0 ; sous #340, `test_marge_conjointe_sous_l_epargne_sensible_au_taux`."""
+    maquette = a_eta_D_nul
     m = maquette.marge_conjointe()
     assert maquette.BORNES_MARGE == (1.0, 2.9)
     assert maquette.rayon_c(maquette._ensemble(1.0)) < 1 and maquette.rayon_c(maquette._ensemble(2.0)) < 1
@@ -1051,6 +1079,30 @@ def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(maquette):
     for x in m["x2"].values():
         assert x["nature"] == "réelle positive" and x["periode"] is None and x["rayon"] < 1
     assert max(x["rayon"] for x in m["x2"].values()) == maquette.rayon_c(maquette._ensemble(2.0))
+
+
+def test_marge_conjointe_sous_l_epargne_sensible_au_taux(maquette):
+    """#340 (`monnaie`, `macro`) : la boucle taux, épargne, dépense, prix fait passer 1 à un cycle court. Facteur commun
+    de β, a_π et η_r : 1,90 en régime de hausse, 2,03 en baisse, la marge étant celle du pire régime ; à ×2, racine
+    complexe de 18 à 20 tours, au-dessus de 1 en hausse seulement. a_π seul : frontière en hausse entre 1,38 et 1,385
+    aux trois cibles, dans le domaine déclaré a_π < 1,5. Le moteur encadre les mêmes frontières
+    (`tests/invariants/test_stabilite_lineaire.py`). Témoins à η_D = 0 : aucun passage. Mutation : H4 sans e^{−η_D x}."""
+    m = maquette.marge_conjointe()
+    assert (maquette.publication_marge("hausse"), maquette.publication_marge("baisse")) == ("1,9006", "2,0326")
+    assert m["facteur"] == pytest.approx(maquette.frontiere_marge("hausse"), abs=1e-12)
+    for regime, instable in (("hausse", True), ("baisse", False)):
+        x = m["x2"][regime]
+        assert x["nature"] == "complexe" and 18 < x["periode"] < 20 and (x["rayon"] > 1) == instable, regime
+
+    def frontiere_a_pi(pi, eta_D):
+        def rayon(facteur):
+            par = dataclasses.replace(maquette.parametres_socle(pi, facteurs={"a_pi": facteur}), eta_D=eta_D)
+            return maquette.lectures(par, "hausse").rayon_c
+        return maquette.frontiere_ou_aucune(rayon, 1.0, 2.9)
+
+    a_pi = [maquette.BASE.a_pi * frontiere_a_pi(pi, maquette.BASE.eta_D) for pi in (0.0, 0.02, 0.10)]
+    assert [round(x, 3) for x in a_pi] == [1.383, 1.384, 1.381]
+    assert [frontiere_a_pi(pi, 0.0) for pi in (0.0, 0.02, 0.10)] == [None] * 3
 
 
 def test_frontiere_ou_aucune(maquette):
@@ -1101,10 +1153,10 @@ def test_frontieres_publiees_refusent_un_passage_multiple(maquette, monkeypatch)
     psi = {"prix.frontiere_psi": maquette.BORNES_PSI, "prix.frontiere_psi.vitesses×2": maquette.BORNES_PSI_VITESSES_2}
     zeta = {"c62.zeta_c.pi0.phi0": maquette.BORNES_ZETA, "fiches.socle.zeta_c.pi0.phi0": maquette.BORNES_ZETA,
             "c62.zeta_bascule.pi0.02": maquette.BORNES_ZETA_C62}
-    phi = {f"finances.phi_star.pi{pi}": (0.0, 1.0) for pi in ("0.02", "0.1")}
+    phi = {c.ident: (0.0, 1.0) for c in maquette.releve() if c.ident.startswith("finances.phi_star.")}
     lti = {c.ident: maquette.BORNES_LAMBDA_TI for c in maquette.releve()
            if c.ident.startswith("investissement.frontiere_lambda_ti.")}
-    assert len(lti) == 5
+    assert len(lti) == 5 and phi
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     try:
         for ident, bornes in (psi | zeta | phi | lti).items():
@@ -1179,11 +1231,13 @@ def test_frontiere_de_la_marge_en_regime_de_hausse(maquette):
     assert f_h >= maquette.marge_conjointe()["facteur"]
 
 
-def test_frontiere_de_la_marge_en_regime_de_baisse_publiee_au_dela_du_domaine(maquette):
+def test_frontiere_de_la_marge_en_regime_de_baisse_publiee_au_dela_du_domaine(a_eta_D_nul):
     """Décision du mainteneur du 01/12/2026 (#163, rang 4) : à λ_e = 0,30, la lecture (c) du régime de baisse reste
     sous 1 sur `BORNES_MARGE` = [1 ; 2,9] (0,99961 à 2,9 ; frontière 2,8904 à λ_e = 0,2) ; sa frontière est publiée
     sans passage (`MARGE_SANS_PASSAGE`, « ≥ 2,9 (domaine de a_π) », libellé unique depuis le 02/12/2026, constat m-b
-    d'`audit` ; « ≥ 2,9 » auparavant), sans erreur et sans élargir l'intervalle (a_π ×3 = 1,5 est hors domaine)."""
+    d'`audit` ; « ≥ 2,9 » auparavant), sans erreur et sans élargir l'intervalle (a_π ×3 = 1,5 est hors domaine).
+    À η_D = 0."""
+    maquette = a_eta_D_nul
     assert maquette.BORNES_MARGE == (1.0, 2.9)
     assert maquette.frontiere_marge("baisse") is None
     assert maquette.publication_marge("baisse") == maquette.MARGE_SANS_PASSAGE == "≥ 2,9 (domaine de a_π)"
@@ -1404,14 +1458,15 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
     with pytest.raises(ValueError):
         s("ouvert ~~0,1 et rien")
     # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)), puis 0,282 et 0,620 (λ_e = 0,2, avant la
-    # calibration de #163), puis 0,270 et 0,615 (λ_e = 0,30), n'y sont écrits que barrés ; 0,244 et 0,604 en vigueur
-    # (λ_e = 2,7, #163 sous Ball (1994)).
+    # calibration de #163), puis 0,270 et 0,615 (λ_e = 0,30), puis 0,244 et 0,604 (avant #340), n'y sont écrits que
+    # barrés ; 0,483 en vigueur, à 10 % seulement.
     fiches = maquette.lire_fiches()
     recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
     fiche9 = "docs/blocs/finances_publiques.md"
-    assert {(fiche9, "0,244"), (fiche9, "0,604")} <= recenses
+    en_vigueur = {(fiche9, c.publie) for c in maquette.releve() if c.ident.startswith("finances.phi_star.") and fiche9 in c.ou}
+    assert en_vigueur and en_vigueur <= recenses
     assert not {(fiche9, "0,286"), (fiche9, "0,632"), (fiche9, "0,282"), (fiche9, "0,620"), (fiche9, "0,270"),
-                (fiche9, "0,615")} & recenses
+                (fiche9, "0,615"), (fiche9, "0,244"), (fiche9, "0,604")} & recenses
     assert maquette.lignes_du_motif_fiches(fiches, "0,286", (fiche9,)) == []
 
 
@@ -1431,34 +1486,39 @@ def test_exclusions_localisees_ecrites_une_fois_hors_barre(maquette):
         assert len(ecrits) == 1, (fichier, trouve[0], nombre)
 
 
-def _fiches_sans_phi_star_dans_l_annotation(maquette):
-    """Fiches relevées, en mémoire, où 0,604 (φ* à 10 %) est retiré de l'annotation du 30/11/2026 de la fiche de
-    calibration ; rend aussi le numéro de la ligne du constat de #168 (base 1)."""
+EXCLU_LOCALISE = "0,604"  # frontière en h de la calibration indicative, seul nombre d'`EXCLUS_LIGNES`
+
+
+def _fiches_a_phi_star_pose(maquette, phi_star):
+    """Fiches relevées, en mémoire, où φ* à 10 % est écrit `phi_star` dans l'annotation du 30/11/2026 de la fiche de
+    calibration ; rend aussi les numéros (base 1) de cette ligne et de celle du constat de #168. Le cas de #237, φ* égal
+    au nombre exclu sur la ligne du constat, se pose ainsi quelle que soit la valeur publiée de φ*."""
     cal = "docs/blocs/calibration.md"
+    assert [n for *_, n in maquette.EXCLUS_LIGNES] == [EXCLU_LOCALISE]
+    (publie,) = [c.publie for c in maquette.releve() if c.ident == "finances.phi_star.pi0.1"]
     fiches = {f: list(l) for f, l in maquette.lire_fiches().items()}
     annotation = [i for i, l in enumerate(fiches[cal]) if l.startswith("> *Annotation du 30/11/2026 (#131, P415")]
     constat = [i + 1 for i, l in enumerate(fiches[cal])
                if l.startswith("> **Constat** (`docs/blocs/calibration.md`, § 6.6 et § 7.8 ;")]
-    assert len(annotation) == len(constat) == 1 and "0,604" in fiches[cal][annotation[0]]
-    fiches[cal][annotation[0]] = fiches[cal][annotation[0]].replace("0,604", "0,6xx")
-    return fiches, constat[0]
+    assert len(annotation) == len(constat) == 1 and publie in maquette.sans_barres_md(fiches[cal][annotation[0]])
+    fiches[cal][annotation[0]] = fiches[cal][annotation[0]].replace(publie, phi_star)
+    return fiches, annotation[0] + 1, constat[0]
 
 
 def test_exclusion_localisee_ne_couvre_pas_un_chiffre_releve(maquette):
-    """#237 (Q7) : 0,604 de la ligne du constat de #168 (frontière en h de la calibration indicative) ne se lit plus
-    comme φ* à 10 % (`finances.phi_star.pi0.1`) : φ* retiré de l'annotation qui le publie, la recherche du motif ne
-    renvoie plus aucune ligne de la fiche de calibration."""
+    """#237 (Q7) : 0,604 de la ligne du constat de #168 (frontière en h de la calibration indicative) ne se lit pas
+    comme φ* à 10 % (`finances.phi_star.pi0.1`), même si φ* prend cette valeur : φ* retiré de l'annotation qui le
+    publie, la recherche du motif ne renvoie aucune ligne de la fiche de calibration."""
     cal = "docs/blocs/calibration.md"
-    fiches, _ = _fiches_sans_phi_star_dans_l_annotation(maquette)
-    assert maquette.lignes_du_motif_fiches(fiches, "0,604", (cal,)) == []
-    # Témoin : sur les fiches du dépôt, φ* se lit dans l'annotation, et seulement là dans cette fiche.
-    reelles = maquette.lire_fiches()
-    annotation = next(i for i, l in enumerate(reelles[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
-    assert maquette.lignes_du_motif_fiches(reelles, "0,604", (cal,)) == [f"calibration.md:{annotation}"]
+    fiches, _, _ = _fiches_a_phi_star_pose(maquette, "0,6xx")
+    assert maquette.lignes_du_motif_fiches(fiches, EXCLU_LOCALISE, (cal,)) == []
+    # Témoin : φ* écrit 0,604 se lit dans l'annotation, et seulement là dans cette fiche.
+    fiches, annotation, _ = _fiches_a_phi_star_pose(maquette, EXCLU_LOCALISE)
+    assert maquette.lignes_du_motif_fiches(fiches, EXCLU_LOCALISE, (cal,)) == [f"calibration.md:{annotation}"]
 
 
 def test_exclusion_localisee_hors_des_manquants(maquette):
-    """#237 (Q7) : si φ* à 10 % était publié 0,603, l'occurrence de 0,604 sur la ligne du constat de #168 ne serait pas
+    """#237 (Q7) : si φ* à 10 %, écrit 0,604, était relevé 0,603, l'occurrence de 0,604 sur la ligne du constat de #168 ne serait pas
     parmi les nombres recensés manquants (exclusion localisée), alors que celle de l'annotation, non exclue, le
     serait (témoin)."""
     cal = "docs/blocs/calibration.md"
@@ -1466,13 +1526,11 @@ def test_exclusion_localisee_hors_des_manquants(maquette):
               for c in maquette.releve()]
     assert any(c.publie == "0,603" for c in releve)
     couverts = {(label, c.publie.replace("{,}", ",")) for c in releve for label in c.ou}
-    fiches = maquette.lire_fiches()
+    fiches, annotation, constat = _fiches_a_phi_star_pose(maquette, EXCLU_LOCALISE)
     manquants = [x for x in maquette.recenser_fiches(fiches)
                  if (x[0], x[2]) not in couverts and (x[0], x[2]) not in maquette.EXCLUS]
-    _, constat = _fiches_sans_phi_star_dans_l_annotation(maquette)
-    annotation = next(i for i, l in enumerate(fiches[cal], 1) if l.startswith("> *Annotation du 30/11/2026 (#131"))
-    assert (cal, constat, "0,604") not in manquants
-    assert (cal, annotation, "0,604") in manquants
+    assert (cal, constat, EXCLU_LOCALISE) not in manquants
+    assert (cal, annotation, EXCLU_LOCALISE) in manquants
 
 
 def _ligne_de(carte, nom):
@@ -1597,10 +1655,32 @@ def test_instabilite_18_chiffre_altere_dans_le_texte_detecte(maquette):
     assert essais == sum(len(c.ou) for c in _chiffres_18(maquette)) > 24
 
 
-def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
+def test_instabilite_18_sous_l_epargne_sensible_au_taux(maquette):
+    """#340 : l'épargne sensible au taux réduit l'instabilité 18 sans la supprimer. Sous la règle de taux, le levier de
+    la fiche ne passe plus 1 et l'absence des deux fuites (τ_H = 0, ϑ = 0) ne suffit plus à l'explosion ; à taux
+    exogène, elle suffit encore, et l'une des deux fuites stabilise. F reste stable, les dépôts oscillants. Témoins à
+    η_D = 0 : deux tests suivants."""
+    v, leviers = maquette.variantes_F(), set(maquette.LEVIERS_PK)
+    assert max(x["rayon"] for x in v if x["configuration"] == "fiche" and x["taux"] == "regle"
+               and x["financement"] in leviers) < 1
+    assert {x["nature"] for x in v if "depots_ventes" in x["financement"]} == {"réelle négative"}
+    assert max(x["rayon"] for x in v if x["configuration"] == "socle" and x["financement"] == "F") < 1
+    socle = maquette.parametres_socle(0.02)
+
+    def pire(taux, **fuites):
+        return max(maquette.lectures(dataclasses.replace(socle, lambda_ti=socle.lambda_ti * f, **fuites), regime, taux,
+                                     levier).rayon_c
+                   for f in maquette.LAMBDA_TI_F for levier in leviers for regime in ("hausse", "baisse"))
+    assert pire("exogene", tau_H=0.0, vartheta=0.0) > 1 > pire("regle", tau_H=0.0, vartheta=0.0)
+    assert pire("exogene", tau_H=0.0) < 1 and pire("exogene", vartheta=0.0) < 1
+
+
+def test_instabilite_18_proprietes_du_levier_et_des_depots(a_eta_D_nul):
     """Affirmations sans décimale du texte (critère 3 de `macro`) : écart du levier à F au socle, passage de 1 sous la
     règle de taux dans la fiche, dépôts oscillants, F stable sur les plages des seuils ; levier au socle : racine
-    dominante de même nature que celle de F à taux exogène, stable jusqu'à λ_w = 1 si π^e est tenue à la cible."""
+    dominante de même nature que celle de F à taux exogène, stable jusqu'à λ_w = 1 si π^e est tenue à la cible. À
+    η_D = 0."""
+    maquette = a_eta_D_nul
     v, leviers = maquette.variantes_F(), set(maquette.LEVIERS_PK)
     cle = lambda x: (x["lambda_ti"], x["taux"], x["regime"])  # noqa: E731
     F = {cle(x): x["rayon"] for x in v if x["configuration"] == "socle" and x["financement"] == "F"}
@@ -1629,11 +1709,12 @@ def test_instabilite_18_proprietes_du_levier_et_des_depots(maquette):
                         assert maquette.lectures(par, regime, taux).rayon_c < 1, (nom, x, f_ti, taux, regime)
 
 
-def test_instabilite_18_chacune_des_deux_fuites_suffit(maquette):
+def test_instabilite_18_chacune_des_deux_fuites_suffit(a_eta_D_nul):
     """Critère 4 de `macro` : au socle, sans impôt des ménages (τ_H = 0) ni fonds propres retenus (ϑ = 0), le levier est
     explosif à taux exogène et sous la règle ; l'une des deux fuites rétablie, il est stable ; si π^e est
     tenue à la cible, il l'est sans aucune des deux (table T1). ϑ = 0 est hors du domaine
-    de la spécification : exploration assumée, comme `parametres_fiche`, B6 hors de son coude (contrôlé)."""
+    de la spécification : exploration assumée, comme `parametres_fiche`, B6 hors de son coude (contrôlé). À η_D = 0."""
+    maquette = a_eta_D_nul
     socle = maquette.parametres_socle(0.02)
 
     def pire(taux, **fuites):
@@ -1681,8 +1762,8 @@ def test_instabilite_18_seuils(maquette):
     """Les configurations de `SEUILS_18` atteignent les bornes des plages : λ_w sous la règle et à taux exogène, λ_H à
     taux exogène seul, λ_ti de base et ×2, deux régimes. Chaque passage de 1 est unique sur l'intervalle
     (`frontiere_ou_aucune`), du côté annoncé (explosif au-dessus en λ_w, au-dessous en λ_H), et les cartes aux seuils
-    tiennent les contrôles de `cas_controles`. Sous la règle de taux, chaque seuil en λ_H est sous le plus petit seuil
-    à taux exogène."""
+    tiennent les contrôles de `cas_controles`. Sous la règle de taux, plus aucun seuil en λ_H depuis #340 : le levier
+    est stable sur tout l'intervalle (avant, chaque seuil y était sous le plus petit seuil à taux exogène)."""
     for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
         bas, haut = maquette.INTERVALLES_18[nom]
         seuils = {}
@@ -1699,8 +1780,10 @@ def test_instabilite_18_seuils(maquette):
             # Bissection courte du script contre bissection complète : au plus son demi-intervalle final.
             assert abs(maquette.seuils_18()[ident] - extreme(seuils.values())) <= \
                 0.5 * (haut - bas) / 2 ** maquette.ITERATIONS_SEUIL_18 + 1e-9
-    assert max(maquette.seuil_18("lambda_H", "regle", f_ti, regime) for f_ti in maquette.LAMBDA_TI_F
-               for regime in ("hausse", "baisse")) < maquette.seuils_18()["seuil.lambda_H.min"]
+    for f_ti in maquette.LAMBDA_TI_F:
+        for regime in ("hausse", "baisse"):
+            assert maquette.seuil_18("lambda_H", "regle", f_ti, regime) is None
+            assert maquette.rayon_18("lambda_H", "regle", f_ti, regime)(maquette.INTERVALLES_18["lambda_H"][0]) < 1
     cas = maquette.cas_seuils_18()
     assert len(cas) == len(maquette.SEUILS_18)
     for etiquette, par, regime, taux, financement, B6 in cas:
@@ -1713,7 +1796,7 @@ def test_instabilite_18_seuils(maquette):
 
 
 @pytest.mark.parametrize("champs, absents, cote", [
-    ({"lambda_e": 1.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
+    ({"lambda_e": 1.0, "eta_D": 0.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
     ({"lambda_w": 1.0}, {"seuil.lambda_H.min", "seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points"),
     ({"lambda_w": 0.64}, {"seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points")])
 def test_instabilite_18_seuil_disparu_sans_objet(maquette, monkeypatch, champs, absents, cote):

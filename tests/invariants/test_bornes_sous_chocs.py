@@ -4,7 +4,7 @@
 **Banc commun** (critères écrits avant l'essai au rang 2 de la ligne 14 bis par `macro`, pilote,
 `monnaie` consulté ; historique de la feuille de route, « Complément du rang 2 de la ligne 14
 bis », « Convention et banc communs » ; décisions P358, P370 et P371) : tour n = pas t = n − 1 ;
-socle complet, blocs 2 à 9 réels (`socle.blocs_du_socle_complet()`), état initial résolu
+socle complet, blocs 2 à 9 réels (`assemblage.blocs_du_socle_complet()`), état initial résolu
 (`socle.etat_initial`), tables `socle.parametres_du_sentier(socle.sentier(π*))` = T1 (n_a = 12,
 ζ = 8, ν_G = 1,15, ν_F = 1/6 an, lv* = 0,4, τ_F = 0, θ_Tr = 0, θ_CB = 0) ; π* ∈ {0 ; 2 % ;
 10 %}. Chocs par composition dans `tests/` (F1) : `bloc_9_compose` (méthode d'étape réelle sur
@@ -1861,7 +1861,9 @@ def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle
     (`_paiements_d_avant_m36`) est exactement l'ensemble des pas où i_CB < 0 ou Π^CB < 0 :
     l'identité de M36 ne se rompt que par les gardes max(0 ; ·) de E8. Non vide sous les chocs
     forts (sinon le test serait vacueux), vide sous le témoin négatif."""
-    sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e)
+    # Le cas à λ_e = 2,7 rejoue la publication d'alors, table entière : η_D = 0, avant #340 (M54) ; sous
+    # l'épargne sensible au taux, i_CB n'y passe plus sous zéro et le cas ne serait plus fort.
+    sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e, eta_D=0.0)
     nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
     releve, arret = derouler_par_phase(socle, sentier, NB_PAS_219,
                                        bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(facteur)))

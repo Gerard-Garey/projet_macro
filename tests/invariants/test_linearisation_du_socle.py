@@ -1,6 +1,6 @@
 """Outil de linéarisation sur le socle complet, branche de référence (#231, rang 5 de la ligne 15).
 
-**Banc** : socle complet (blocs 2 à 9 réels, `socle.blocs_du_socle_complet()`), tables alignées
+**Banc** : socle complet (blocs 2 à 9 réels, `assemblage.blocs_du_socle_complet()`), tables alignées
 sur le sentier du script (`socle.parametres_du_sentier`, table T1), ν_G = 1,15, état initial
 résolu (`socle.etat_initial`), π̄ ∈ {0 ; 2 % ; 10 %}, pas 0, sans scénario. C'est la branche de
 référence de S1 ; la grille G et les verdicts sont l'essai du rang 6, hors de ce fichier.
@@ -31,6 +31,7 @@ import dataclasses
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.phases import PHASES
 from nations.observation.observateur import ObservateurNul
@@ -58,16 +59,16 @@ def branche(socle):
     rendus = {}
     for pi in POINTS_PI:
         sentier = socle.sentier(pi)
-        o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                           socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+        o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                           socle.parametres_du_sentier(sentier), assemblage.ENTREES_DU_SOCLE)
         rendus[pi] = (o, socle.etat_initial(sentier))
     return rendus
 
 
 @pytest.fixture(scope="module")
-def lectures(branche, socle, linearisation):
+def lectures(branche, linearisation):
     """π̄ → lecture de S1 de la branche de référence, h = 1e−6."""
-    return {pi: linearisation.lecture_du_socle(e, o, pi, socle.ENTREES_SANS_SCENARIO)
+    return {pi: linearisation.lecture_du_socle(e, o, pi, assemblage.ENTREES_SANS_SCENARIO)
             for pi, (o, e) in branche.items()}
 
 
@@ -81,11 +82,11 @@ def test_lecture_du_socle_sur_la_branche_de_reference(branche, lectures, lineari
     li = lecture.linearisation
     assert len(li.noms) == 36 and sum(n.startswith("registre_prix[") for n in li.noms) == 13
     assert li.residu <= lin_.SEUIL_POINT_FIXE
-    assert {s.nom for s in li.structurelles} == {"pr", "N_pa", "pi_etoile", "varrho_bar_L",
+    assert {s.nom for s in li.structurelles} == {"pr", "N_pa", "pi_etoile", "varrho_bar_L", "varrho_bar_D",
                                                   "B_CB", "B_H", "Res", "T_F_m1"}
     # 1/Γ̄ lu sur `facteur_de_tendance`, jamais sur le facteur du sentier du script (Q2).
     inverse = 1.0 / lin_.facteur_de_tendance("u.m.", branche[pi][0].parametres, pi)
-    attendues = {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "B_CB": inverse,
+    attendues = {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "varrho_bar_D": 1.0, "B_CB": inverse,
                  "B_H": inverse, "Res": 0.0, "T_F_m1": 0.0}
     assert lecture.inverse_gamma == inverse
     for s in li.structurelles:
@@ -116,7 +117,7 @@ def test_lecture_du_socle_sur_la_branche_de_reference(branche, lectures, lineari
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
-def test_registre_a_13_niveaux_contre_12_sur_la_variete(branche, socle, linearisation, pi,
+def test_registre_a_13_niveaux_contre_12_sur_la_variete(branche, linearisation, pi,
                                                        publier):
     """P428 (`macro`, § 1.1 (a)) : le spectre de module > 1e−3 de la carte à 13 niveaux égale
     celui de la carte à 12 niveaux, R_0 recalculé sur la variété, à 1e−7, dans chaque régime ;
@@ -126,7 +127,7 @@ def test_registre_a_13_niveaux_contre_12_sur_la_variete(branche, socle, linearis
     sans seuil, l'écart à h = 1e−5."""
     o, e = branche[pi]
     treize, douze = linearisation.linearisations_du_registre(e, o, pi,
-                                                             socle.ENTREES_SANS_SCENARIO)
+                                                             assemblage.ENTREES_SANS_SCENARIO)
     lignes = []
     for regime in linearisation.REGIMES:
         a, b = treize.jacobienne(regime), douze.jacobienne(regime)
@@ -141,14 +142,14 @@ def test_registre_a_13_niveaux_contre_12_sur_la_variete(branche, socle, linearis
                       f"{z.real:+.4f}{z.imag:+.4f}i, κ = {kappa_13:.1e} à 13 niveaux, "
                       f"{kappa_12:.1e} à 12")
     # Lecture d'information hors du pas de l'outil : sans les refus de P428 (#234, point 2).
-    information = linearisation.ecart_du_registre(e, o, pi, socle.ENTREES_SANS_SCENARIO, 1e-5,
+    information = linearisation.ecart_du_registre(e, o, pi, assemblage.ENTREES_SANS_SCENARIO, 1e-5,
                                                   controles=False)
     lignes.append("information, sans seuil, h = 1e−5 : "
                   + " ; ".join(f"{r} {x:.1e}" for r, x in information.items()))
     publier(f"Registre à 13 contre 12 niveaux, π̄ = {100 * pi:g} %, h = 1e−6 (#231)", lignes)
 
 
-def test_prix_precedent_sur_la_variete_des_etats_du_moteur(branche, socle, linearisation):
+def test_prix_precedent_sur_la_variete_des_etats_du_moteur(branche, linearisation):
     """La variété du contrôle du registre est tenue par tout état produit par le moteur :
     R_0 = f(g_pr) W exp(μ̃)/pr, à 1e−15 relatif, à l'état initial résolu et après trois pas
     depuis un état hors du sentier (W × 1,01)."""
@@ -163,19 +164,19 @@ def test_prix_precedent_sur_la_variete_des_etats_du_moteur(branche, socle, linea
         assert ecart(e) <= 1e-15
         etat = dataclasses.replace(e, W=e.W * 1.01)
         for _ in range(3):
-            etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, ObservateurNul())
+            etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, ObservateurNul())
             assert ecart(etat) <= 1e-15, pi
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
-def test_stabilite_au_pas(branche, socle, linearisation, pi, publier):
+def test_stabilite_au_pas(branche, linearisation, pi, publier):
     """P428 (`macro`, § 1.6 (b)) : écart de ρ_c et de λ* entre h ∈ {1e−5 ; 1e−7} et h = 1e−6
     ≤ 1e−7, dans les deux régimes, nature de λ* inchangée ; contrôles du point fixe, des lignes
     structurelles et du coude au seul pas de l'outil (lecture de la session du 01/12/2026)."""
     o, e = branche[pi]
     ecarts = linearisation.ecarts_au_pas(
         lambda h, controles: linearisation.lecture_du_socle(
-            e, o, pi, socle.ENTREES_SANS_SCENARIO, h, controles=controles))
+            e, o, pi, assemblage.ENTREES_SANS_SCENARIO, h, controles=controles))
     assert ecarts.rayon <= linearisation.SEUIL_PAS
     assert ecarts.racine <= linearisation.SEUIL_PAS
     assert ecarts.nature_inchangee
@@ -200,22 +201,22 @@ def test_concordance_avec_la_maquette(lectures, linearisation, pi, publier):
     publier(f"Concordance moteur–maquette, π̄ = {100 * pi:g} % (#231)", lignes)
 
 
-def test_lecture_deterministe(branche, socle, linearisation):
+def test_lecture_deterministe(branche, linearisation):
     """Deux lectures de la même branche rendent des jacobiennes identiques au bit."""
     o, e = branche[0.02]
-    a = linearisation.lecture_du_socle(e, o, 0.02, socle.ENTREES_SANS_SCENARIO)
-    b = linearisation.lecture_du_socle(e, o, 0.02, socle.ENTREES_SANS_SCENARIO)
+    a = linearisation.lecture_du_socle(e, o, 0.02, assemblage.ENTREES_SANS_SCENARIO)
+    b = linearisation.lecture_du_socle(e, o, 0.02, assemblage.ENTREES_SANS_SCENARIO)
     for regime in linearisation.REGIMES:
         assert np.array_equal(a.linearisation.jacobienne(regime),
                               b.linearisation.jacobienne(regime))
 
 
-def test_lecture_sans_controles_refusee_au_pas_de_l_outil(branche, socle, linearisation):
+def test_lecture_sans_controles_refusee_au_pas_de_l_outil(branche, linearisation):
     """Au pas de l'outil, une lecture du socle sans les contrôles de P428 est refusée (audit,
     m-a) : aucune lecture publiée ne contourne les refus ; aux pas de stabilité, elle est admise."""
     o, e = branche[0.02]
     with pytest.raises(ValueError, match="sans les contrôles de P428"):
-        linearisation.lecture_du_socle(e, o, 0.02, socle.ENTREES_SANS_SCENARIO, controles=False)
+        linearisation.lecture_du_socle(e, o, 0.02, assemblage.ENTREES_SANS_SCENARIO, controles=False)
 
 
 @pytest.mark.parametrize("matrice", [np.diag([1.02, 0.5]), np.diag([1.0, 0.5]),

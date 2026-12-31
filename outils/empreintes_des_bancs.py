@@ -49,10 +49,11 @@ et la part 0,5 du placement raté, écrits en ligne dans le test, sont repris).
 module introuvable à l'import (`ImportError`, par exemple un fichier de
 `src/nations/blocs/` absent de la version « avant » extraite) ; banc dont les
 blocs ne sont pas, dans l'ordre canonique, un par radical, réels exactement
-pour `BLOCS_REELS_ATTENDUS` (`blocs_reels()` saute en silence un module
-absent) ; paquet `nations` chargé hors de `<racine>/src`. Un bloc est **réel**
-si sa classe est définie dans `nations.blocs.<radical>` (`type(bloc).__module__`,
-test strict : une sous-classe d'un bloc réel définie ailleurs est refusée) ;
+pour `BLOCS_REELS_ATTENDUS` (dans un arbre antérieur à l'ADR 0022,
+`blocs_reels()` saute en silence un module absent) ; paquet `nations` chargé
+hors de `<racine>/src`. Un bloc est **réel** si sa classe est définie dans
+`nations.blocs.<radical>` (`type(bloc).__module__`, test strict : une
+sous-classe d'un bloc réel définie ailleurs est refusée) ;
 seule exception, le bloc 9 composé des bancs D et BF (`BANCS_A_BLOC_9_COMPOSE`) :
 classe définie dans le module des scénarios du socle complet
 (`MODULE_DU_SOCLE_COMPLET`), de base directe unique la classe réelle (P185, m-a).
@@ -139,7 +140,7 @@ arrêté n'a pas d'empreinte agrégée.
 
     uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--pas N]
         [--bancs NOM …] [--ecrire FICHIER] [--comparer FICHIER]
-        [--exclure-variables NOM …]
+        [--exclure-variables NOM …] [--eta-D X]
 
 `--racine` : arbre à mesurer (par défaut le dépôt) ; pour une version
 « avant », l'extraire **avec `src/`, `tests/` et `outils/`**
@@ -155,7 +156,7 @@ même nombre de pas, même version d'encodage). Codes de sortie :
   tous les écarts sont listés, ceux des grandeurs d'ouverture compris ;
 - 2 : refus (banc non conforme, racine invalide, fichier illisible, variable
   exclue inconnue ou présente dans la référence, référence mesurée avec
-  exclusion) ;
+  exclusion, référence écrite avec `--eta-D` et comparée sans) ;
 - 3 : trajectoires identiques, seules les sous-empreintes `grandeurs`
   diffèrent (ajout ou retrait de grandeurs d'ouverture, P186, P189) : critère
   tenu, écart à déclarer dans le commit.
@@ -163,6 +164,15 @@ même nombre de pas, même version d'encodage). Codes de sortie :
 Avec `--exclure-variables`, les codes 0 et 3 valent tous deux « critère de
 P187 tenu » (variable du pas ajoutée, trajectoire préexistante identique) :
 3 si, en plus, les grandeurs d'ouverture diffèrent, 0 sinon.
+
+**Sensibilité de l'épargne** (`--eta-D`, P707, #340) : les bancs se construisent avec ce η_D, dans le
+sentier du script et dans ses tables ; `--comparer` ne juge alors que `montants`, sur les bancs mesurés,
+qui peuvent être un sous-ensemble de ceux de la référence (`etats` et `variables` changent par le seul
+ajout de ϱ̄_D et de ϱ_D). Un document écrit avec cette option porte son η_D (clé `eta_D`, absente sans
+l'option) ; ce n'est pas une référence de la table : sans `--eta-D`, `--comparer` le refuse (code 2) avant
+tout déroulé ; avec elle, l'η_D de la référence est affiché. À η_D = 0, le moteur redonne au bit les flux d'avant la décision M54 :
+
+    uv run python outils/empreintes_des_bancs.py --eta-D 0 --comparer outils/empreintes_des_bancs_48181f4.json
 """
 
 from __future__ import annotations
@@ -300,11 +310,21 @@ class Hacheur:
 # --------------------------------------------------------------------------
 
 
+def assemblage_de_la_racine(source: Path, socle):
+    """Module où se lisent `ENTREES_DU_SOCLE` et `derouler` : `nations.assemblage.socle` si l'arbre
+    mesuré l'a (ADR 0022), sinon `socle`, le `socle_partiel` de cet arbre, qui les définissait. Seul
+    point de l'outil qui distingue les deux cas."""
+    if (source / "nations" / "assemblage" / "socle.py").is_file():
+        return importlib.import_module("nations.assemblage.socle")
+    return socle
+
+
 class Racine:
     """Modules d'une racine : paquet `nations` de `<racine>/src`, et modules de
     `tests/invariants/` qui construisent les bancs, chargés par leur chemin."""
 
-    def __init__(self, racine: Path):
+    def __init__(self, racine: Path, variations: dict[str, float] | None = None):
+        self.variations = dict(variations or {})  # paramètres du sentier et de ses tables
         racine = Path(racine).resolve()
         source = racine / "src"
         if not (source / "nations").is_dir():
@@ -324,6 +344,7 @@ class Racine:
             from nations.observation.observateur import FinDePas
             invariants = racine / "tests" / "invariants"
             self.socle = _charger("socle_partiel", invariants / "socle_partiel.py")
+            self.assemblage = assemblage_de_la_racine(source, self.socle)
             self.complet = _charger(MODULE_DU_SOCLE_COMPLET,
                                     invariants / "test_socle_complet.py")
             self.boucle = _charger("empreintes_boucle_t3_bc3",
@@ -345,8 +366,8 @@ class Racine:
         nb_pas)` joue le banc par la fonction de déroulé de son test."""
         s, c = self.socle, self.complet
         if banc in (SOCLE_COMPLET, SOCLE_COMPLET_D, SOCLE_COMPLET_BF):
-            sentier = (s.sentier(pi, theta_CB=THETA_CB_DU_BANC_BF) if banc == SOCLE_COMPLET_BF
-                       else s.sentier(pi))
+            sentier = (s.sentier(pi, theta_CB=THETA_CB_DU_BANC_BF, **self.variations)
+                       if banc == SOCLE_COMPLET_BF else s.sentier(pi, **self.variations))
             bloc_9, placement = None, None
             if banc == SOCLE_COMPLET_D:
                 bloc_9 = c.bloc_9_compose(c.choc_de_theta_G(c.AU_DELA_DE_LA_MARGE[pi]))
@@ -363,11 +384,11 @@ class Racine:
             return c.blocs(s, bloc_9), s.etat_initial(sentier), derouler
         if banc == P87:
             lam = self.boucle.LAMBDA_DE_LA_TABLE
-            sentier = s.sentier(pi, lambda_e=lam)
+            sentier = s.sentier(pi, lambda_e=lam, **self.variations)
             tables = s.parametres_du_sentier(sentier, self.boucle.parametres(pi, lam))
             blocs = s.blocs(sentier, reels=self.boucle.reels(), **s.emission_x3())
         else:
-            sentier = s.sentier(pi)
+            sentier = s.sentier(pi, **self.variations)
             tables = s.parametres_du_sentier(sentier)
             if banc in (X4_SEULE, X4_X3):
                 nom = {X4_SEULE: self.j3d1.X4_SEULE, X4_X3: self.j3d1.X4_X3}[banc]
@@ -382,8 +403,8 @@ class Racine:
         initial = s.etat_initial(sentier)
 
         def derouler(observateur, nb_pas):
-            o = self.ordo.assembler(self.phases, blocs, tables, s.ENTREES_DU_SOCLE)
-            s.derouler(initial, nb_pas, o, observateur)
+            o = self.ordo.assembler(self.phases, blocs, tables, self.assemblage.ENTREES_DU_SOCLE)
+            self.assemblage.derouler(initial, nb_pas, o, observateur)
         return blocs, initial, derouler
 
 
@@ -571,6 +592,23 @@ def comparer(mesure: dict, reference: dict) -> list[str]:
     return ecarts
 
 
+def comparer_montants(mesure: dict, reference: dict) -> list[str]:
+    """Écarts de la seule sous-empreinte `montants` (flux exécutés) sur les bancs mesurés, qui peuvent
+    être un sous-ensemble de ceux de la référence (P707, `--eta-D`) ; un arrêt est un écart."""
+    ecarts = [f"{cle} : mesuré {mesure.get(cle)!r}, référence {reference.get(cle)!r}"
+              for cle in ("version_encodage", "nb_pas", "points_pi")
+              if mesure.get(cle) != reference.get(cle)]
+    if ecarts:
+        return ecarts
+    for banc, par_pi in mesure["bancs"].items():
+        for pi, valeurs in par_pi.items():
+            lue = reference["bancs"].get(banc, {}).get(pi, {}).get("montants")
+            if lue is None or valeurs.get("montants") != lue:
+                ecarts.append(f"{banc}, π* = {pi}, montants : mesuré {valeurs.get('montants')}, "
+                              f"référence {lue}")
+    return ecarts
+
+
 class ExclusionIncompatible(ValueError):
     """Refus de comparer (code 2) : exclusions de la mesure et de la référence incompatibles."""
 
@@ -662,7 +700,7 @@ def main(argv=None) -> int:
         epilog="codes de sortie : 0 conforme ; 1 écart de trajectoire ou arrêt du moteur ; "
                "2 refus (banc non conforme, racine invalide, fichier illisible, variable "
                "exclue inconnue ou présente dans la référence, référence mesurée avec "
-               "exclusion) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
+               "exclusion, référence écrite avec --eta-D et comparée sans) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
                "(P186, P189) ; avec --exclure-variables, 0 et 3 valent tous deux critère de "
                "P187 tenu (3 si en plus les grandeurs d'ouverture diffèrent)")
     parser.add_argument("--racine", type=Path, default=RACINE_DU_DEPOT,
@@ -677,6 +715,9 @@ def main(argv=None) -> int:
     parser.add_argument("--exclure-variables", nargs="+", default=[], metavar="NOM",
                         help="variables du pas retirées de la sous-empreinte variables et des "
                              "empreintes qui en dépendent (P187) ; nom inconnu refusé (code 2)")
+    parser.add_argument("--eta-D", type=float, default=None, dest="eta_D", metavar="X",
+                        help="sensibilité de l'épargne au taux η_D des bancs, à la place de celle de la "
+                             "table ; --comparer ne juge alors que la sous-empreinte montants (P707)")
     args = parser.parse_args(argv)
     if args.pas < 1:
         parser.error("--pas doit être ≥ 1")
@@ -687,9 +728,15 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as erreur:
         print(f"refus : référence illisible ({erreur})", file=sys.stderr)
         return REFUS
+    if reference is not None and "eta_D" in reference and args.eta_D is None:
+        print(f"refus : référence écrite avec --eta-D {reference['eta_D']!r}, non à la table ; comparaison refusée "
+              "(comparer avec --eta-D, qui ne juge que les montants)", file=sys.stderr)
+        return REFUS
     try:
-        racine = Racine(args.racine)
+        racine = Racine(args.racine, {} if args.eta_D is None else {"eta_D": args.eta_D})
         document = empreintes(racine, bancs, args.pas, args.exclure_variables)
+        if args.eta_D is not None:
+            document["eta_D"] = args.eta_D
     except BancNonConforme as erreur:
         print(f"refus : {erreur}", file=sys.stderr)
         return REFUS
@@ -708,6 +755,15 @@ def main(argv=None) -> int:
               f"({len(document['exclues_non_etablies'])}) : "
               f"{', '.join(document['exclues_non_etablies'])} ; inconnues non établies",
               file=sys.stderr)
+    if reference is not None and args.eta_D is not None:
+        ecarts = comparer_montants(document, reference)
+        if "eta_D" in reference:
+            print(f"référence écrite avec --eta-D {reference['eta_D']!r}")
+        for ligne in ecarts:
+            print(f"  ÉCART : {ligne}", file=sys.stderr)
+        if not ecarts:
+            print(f"montants identiques à {args.comparer}, η_D = {args.eta_D!r}")
+        return ECART if ecarts else code
     if reference is not None:
         try:
             non_etablies = verifier_exclusions(document, reference)

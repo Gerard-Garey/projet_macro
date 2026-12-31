@@ -172,3 +172,56 @@ def test_controle_de_collecte_saute_sous_lf(tmp_path):
     reprise = collecter("--lf", dossier)
     assert reprise.returncode == 0, reprise.stdout + reprise.stderr
     assert [x for x in reprise.stdout.splitlines() if "::" in x] == [echoue]
+
+
+def test_lien_en_attente_de_republication():
+    """Un lien d'`A_REPUBLIER` attend l'écart et la mesure nommée (#340) : aucun défaut à cette mesure ; défaut à toute
+    autre, à une ligne absente et au retour du littéral ; écart ordinaire sans la marque. Mutations : mesure non
+    comparée ; ligne absente admise."""
+    comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
+    lien = registre.Lien("f", "g", {"pi": 0.0}, rf"x {registre.NOMBRE} au pas (\d+)", ("2,65", "4"), (("sec:s", ()),))
+    attendus = {registre.cle(lien, (lien,)): ("3,10", "4")}
+
+    def lire(*lignes, **options):
+        return registre.defauts(lien, lignes, comparer, **{"attendus": attendus, "perimes": {}, "liens": (lien,)} | options)
+    assert lire("x 3.1 au pas 4") == []
+    assert "autre mesure" in lire("x 3.2 au pas 4")[0] and "autre mesure" in lire("x 3.1 au pas 5")[0]
+    assert "0 lignes" in lire("rien")[0] and "0 lignes" in lire()[0]
+    attendus[registre.cle(lien, (lien,))] = ("2,65", "4")
+    assert "à retirer" in lire("x 2.651 au pas 4")[0]
+    assert len(lire("x 3.1 au pas 4", attendus={})) == 1
+
+
+def test_lien_au_motif_perime():
+    """Un lien de `MOTIFS_PERIMES` (#340) : son motif ne lit plus rien, et la ligne d'aujourd'hui porte la mesure nommée ;
+    défaut si le motif se lit de nouveau, si la ligne manque ou si la mesure diffère. Un motif sans valeur exige sa seule
+    ligne. Mutations : ligne de remplacement non lue ; motif d'origine non contrôlé."""
+    comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
+    lien = registre.Lien("f", "g", {}, rf"x {registre.NOMBRE} au pas 12", ("2,65",), (("sec:s", ()),), 1e3)
+    ici = registre.cle(lien, (lien,))
+
+    def lire(perime, *lignes):
+        return registre.defauts(lien, lignes, comparer, {}, {ici: perime}, (lien,))
+    deplace = registre.MotifPerime(rf"x {registre.NOMBRE} au pas (\d+)", ("3,1", "9"), "maximum déplacé")
+    assert lire(deplace, "x 3.1 au pas 9") == []
+    assert "à retirer" in lire(deplace, "x 0.00265 au pas 12")[0]
+    assert "mesuré 3.4" in lire(deplace, "x 3.4 au pas 9")[0] and "0 lignes" in lire(deplace, "rien")[0]
+    absent = registre.MotifPerime(r"x : aucun$", (), "plus de pas")
+    assert lire(absent, "x : aucun") == [] and "0 lignes" in lire(absent, "x : 3")[0]
+
+
+def test_marques_du_registre():
+    """Chaque marque désigne un lien du registre, une seule fois et dans un seul dictionnaire ; elle a autant de valeurs que
+    son lien, dont une au moins diffère du littéral ; un motif périmé a autant de valeurs que de groupes, et sa raison."""
+    comparer = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py").comparer
+    par_cle = {registre.cle(x): x for x in registre.LIENS}
+    assert len(par_cle) == len(registre.LIENS)
+    assert set(registre.A_REPUBLIER) | set(registre.MOTIFS_PERIMES) <= set(par_cle)
+    assert not set(registre.A_REPUBLIER) & set(registre.MOTIFS_PERIMES)
+    for cle, valeurs in registre.A_REPUBLIER.items():
+        textes = par_cle[cle].valeurs
+        assert len(valeurs) == len(textes) and any(
+            not comparer(t.replace(" ", ""), float(v.replace(" ", "").replace(",", ".")))[2]
+            for v, t in zip(valeurs, textes, strict=True)), cle
+    for cle, perime in registre.MOTIFS_PERIMES.items():
+        assert re.compile(perime.motif).groups == len(perime.valeurs) and perime.raison, cle

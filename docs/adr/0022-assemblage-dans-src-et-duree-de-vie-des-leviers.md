@@ -1,0 +1,186 @@
+---
+status: accepted
+date: 2026-12-30
+---
+
+# Le socle complet s'assemble dans `src/nations/assemblage/` ; un levier est une entrée du tour donnée en entier à chaque pas, et sa valeur maintenue vit dans un journal des entrées, hors de l'état
+
+> **Statut « accepté » le 30/12/2026, par décisions du mainteneur** (outil de questions de la session, au vu des avis de `jeu` et de `monnaie` du même jour) : durée de vie des leviers, **M55** (point 12) ; levier de taux en écart, **M56** (point 14) ; critère 2 de #340 complété, **P707** (point 23) ; tout le reste, corrections de texte des deux avis comprises, **P708**. Rédigé avant le code par `architect-approfondi` (Fable, branche `claude/assemblage-et-epargne`) sur M49 (CV-34, CV-35, 24/12/2026) ; avis intégrés par `architect`.
+
+## Contexte
+
+**Le modèle complet n'est assemblé que dans les tests** (CV-34). Aucun module de `src/` n'importe `nations.blocs` (`grep -rn 'nations.blocs' src/`, hors `src/nations/blocs/` : aucune ligne). La liste des huit blocs, la déclaration des entrées et la boucle des pas sont dans `tests/invariants/socle_partiel.py` (1 288 lignes) : `ENTREES_DU_SOCLE` (l. 136), `entrees_du_tour` (l. 139), `blocs_du_socle_complet` (l. 562), `derouler` (l. 745). Quatorze fichiers de tests et huit outils chargent ce module par son chemin, dont celui qui écrit les références (`outils/regenerer_references.py:508-510`). Le reste du fichier est le **socle partiel d'essai**, qui dépend d'`outils/etat_stationnaire.py` et n'a pas sa place dans `src/`.
+
+**Quatre voies de choc coexistent dans la version 1** (CV-35), relevées dans le code :
+
+| Voie | Forme | Où |
+|---|---|---|
+| a | entrée de scénario ς_L, ς_B | `socle_partiel.py:745` ; `test_socle_complet.py:206` |
+| b | état retouché entre deux pas : r̂\* décalé pour une hausse de taux, π\* posée pour une marche de cible | `outils/fermeture_trajectoires.py:227` ; `trajectoires_apres_choc.py:383, 390` ; `ratio_de_sacrifice.py:409` ; `mesures_longues.py:683` ; `lecture_inflation.py:162` |
+| c | table modifiée : enveloppe de bloc (`bloc_9_compose`, `_VueAvecParametres`, `test_socle_complet.py:150-178`) ou ordonnanceur réassemblé par segment (`fermeture_trajectoires.py:214`) | tests et outils |
+| d | bloc à équation modifiée (taux tenu, options des fiches T2 et T3) | `test_i1_fiches_7_et_8.py:473` ; `outils/blocs_des_options.py` |
+
+Seule la voie a est celle du moteur. La voie c est l'option écartée le 07/10/2026 (entrées dans les tables), pratiquée hors du moteur. La voie d est une variante de modèle à l'étude, non un choc du joueur.
+
+**La voie des entrées du tour existe et n'a jamais porté un levier.** `DeclarationDesEntrees` et `EntreesDuTour` ont un champ `leviers` (`moteur/ordonnanceur.py:226-244`), publié en phase 1, groupe 0, avant tout bloc (l. 818, 968-969). Le banc du socle n'en déclare aucun, et BC1 pose i_CB = i^règle (`blocs/banque_centrale.py:162`).
+
+**Mesures** (sondes hors dépôt, `uv run python` dans le dépôt, 30/12/2026, sur `70c6b36` ; un bloc 8 dérivé en mémoire lit un levier d'écart de taux par `vue.lire`) :
+
+| N° | Mesure | Sortie |
+|---|---|---|
+| m1 | huit blocs importés statiquement, contre `blocs_du_socle_complet()` | mêmes classes, même ordre ; 720 pas : sauvegardes identiques à l'octet, ordre de la liste inversé compris |
+| m2 | état et tables du banc (`socle.etat_initial(sentier(π))`, `parametres_du_sentier`) contre `scenarios.initial.etat_initial` aux tables de référence, π\* = 0, 2 et 10 % | égaux aux trois cibles |
+| m3 | levier déclaré, lu en phase 1 par le bloc 8 | assemblage accepté ; lecture sans déclaration : `DefautDeDeclaration` ; valeur absente au pas : `RefusDuMoteur` en phase 0 |
+| m4 | écart nul à chaque pas, contre le moteur sans levier, 720 pas, trois cibles | sauvegardes identiques à l'octet à chaque pas |
+| m5 | hausse d'un point aux tours 1 à 12 : levier contre voie b (r̂\* décalé), 120 pas | pire écart relatif (y, p, i_CB, plans, W) : 9,3·10⁻¹⁴, 3,0·10⁻¹⁴ et 8,0·10⁻¹⁵ à 0, 2 et 10 % ; états finals non identiques au bit ; sous la voie b, pendant le choc, r̂\* de l'état est faussé de 0,01/(1 + π\*), soit 0,0100, 0,0098 et 0,0091, et i^règle est relevé d'un point ; l'égalité des deux voies suppose π\* constante |
+| m6 | sauvegarde au pas 6, pendant le choc, puis reprise | identique à l'octet avec les mêmes entrées ; différente si l'écart n'est pas redonné ; le levier n'est pas dans la sauvegarde |
+| m7 | coût par pas, médiane de 7 × 720 pas | 0,6525 ms sans levier, 0,6553 ms avec |
+| m8 | `dataclasses.replace(ordonnanceur, parametres=…)` | accepté sans contrôle ; aucun usage dans `outils/` ni `tests/` (`grep`) |
+| m9 | `outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_48181f4.json` | code 0, globale `11481a9f…d823`, 24 s |
+
+**Pourquoi maintenant.** La première tranche du J4 doit composer le modèle ; l'épargne sensible au taux (#340) change le schéma d'état, donc toutes les empreintes : le déplacement doit être prouvé avant elle.
+
+## Décision
+
+Arrêtée par le mainteneur le 30/12/2026 (M55, M56, P707, P708), sur proposition d'`architect`.
+
+### A. Assemblage
+
+1. **Une couche nouvelle, `src/nations/assemblage/`**, neuvième élément de la liste de l'ADR 0002. Elle seule importe `nations.blocs`. Module unique à ce jour, `assemblage/socle.py` :
+   - `blocs_du_socle_complet() → tuple` : les huit blocs réels, dans l'ordre de `moteur.phases.RADICAUX_DES_BLOCS`, par **import statique** des huit classes (l'exploration par `importlib` du banc est interdite dans `src/`, ADR 0014, H6.3) ;
+   - `ENTREES_DU_SOCLE`, `entrees_du_tour(varsigma_L=0.0, varsigma_B=0.0)`, `ENTREES_SANS_SCENARIO` : repris tels quels ;
+   - `assembler(parametres) → Ordonnanceur` : `ordonnanceur.assembler(PHASES, blocs_du_socle_complet(), parametres, ENTREES_DU_SOCLE)`, sans autre argument ;
+   - `derouler(etat, nb_pas, ordonnanceur, observateur, programme=None) → EtatPays` : la boucle d'`executer_pas`, `programme` étant une fonction du pas d'ouverture t vers les `EntreesDuTour` (défaut : `ENTREES_SANS_SCENARIO`). Aucun arrêt n'y est rattrapé ;
+   - en branche 2 seulement, une **fonction de lecture de la prescription** : pour un état d'ouverture et des tables, elle rend i^règle du tour à venir, par la fonction BC1 du bloc 8, sans exécuter le pas ni récrire l'équation. BC1 ne lisant que l'ouverture, la valeur est exacte ; un test la tient égale au bit à celle du pas.
+   Les noms du banc sont gardés : le déplacement ne renomme rien.
+2. **Direction des imports.** `assemblage` importe `blocs` et `moteur` ; à la première tranche, `leviers`. Aucune couche n'importe `assemblage`, sinon l'interface. Elle n'importe ni `scenarios` ni `observation` : l'appelant apporte l'état initial (`scenarios.initial.etat_initial`) et l'observateur. Inchangé : `scenarios` n'importe ni `blocs` ni l'ordonnanceur (ADR 0015, pt 9.7) ; `leviers` importe `moteur` (ADR 0012).
+3. **Le seam reste `moteur.ordonnanceur.assembler`.** Il a désormais deux adaptateurs : `assemblage.socle` pour le modèle livré, les bancs de `tests/` pour les blocs d'essai. `assemblage` n'offre aucun argument de substitution de bloc : une variante se compose hors de `src/`, sur le n-uplet rendu par `blocs_du_socle_complet()`, et passe par `ordonnanceur.assembler`.
+4. **Restent dans `tests/`** (ADR 0014, H6.1 et H6.2, inchangés) : le socle partiel d'essai entier (`socle_partiel.py` garde son nom) ; ses accroches (`regles`, `lignes`, `declarations`, `chocs_des_plans`, `choc_pi_e`) ; la garde des tables (`parametres_du_sentier`) ; les blocs volontairement fautifs des tests de l'ordonnanceur ; les enveloppes de la voie c jusqu'à leur portage (point 16). `blocs_reels()` devient `blocs_du_socle_complet()[:-1]`.
+5. **Outils.** Un outil lit l'assemblage du socle complet dans `nations.assemblage.socle`, par import ordinaire. **Aucun outil qui écrit une référence de non-régression ne charge un module de `tests/`** : `regenerer_references.py` d'abord. Un outil qui mesure sur un socle partiel, sous la garde du sentier ou par une enveloppe de la voie c continue de charger le module de tests concerné, et la PR en tient la liste avec le motif.
+6. **« Aucun drapeau de mode » s'étend à la couche**, en quatre règles :
+   - aucun argument d'`assemblage` ne choisit une variante de bloc ou d'équation ;
+   - un levier est un **opérande** d'une équation de la spécification ; il ne choisit jamais une branche de code, et « suivre la règle » est une **valeur** du levier, pas un mode ;
+   - un levier fermé n'est pas déclaré : sa valeur à levier fermé reste un paramètre de table (ADR 0014, H3.4), et l'ouvrir est un changement du bloc et de la spécification, fait une fois ;
+   - les variantes de la voie d restent hors de `src/` (ADR 0002, « Options écartées »).
+7. **L'interface** (première tranche) est un paquet de `src/nations/` qui importe `assemblage`, `scenarios`, `leviers`, `observation` et `etat.sauvegarde` ; jamais `blocs`, `noyau` ni `moteur.ordonnanceur`. Elle montre la prescription avant la décision (point 1) et la passe au contrôle de saisie (point 19), `leviers` n'important pas `assemblage`. Le test « observation importée par le moteur seul » (`tests/unitaires/test_observation.py:346`) admettra alors l'interface, dans le commit qui la crée.
+
+### B. Voie des entrées du tour
+
+8. **Confirmée sans amendement de code** (M49 ; m3, m4, m7). Un levier est un couple (nom, `float` fini) d'`EntreesDuTour.leviers`, déclaré à l'assemblage, publié par le moteur en phase 1, groupe 0, lu par son bloc par `vue.lire(nom)` sous une `Lecture("1", nom)` déclarée. Le contrôle statique des lectures (H5) le relève, à la différence d'un paramètre (H5.4) : la liste de ses lecteurs est tenue par les déclarations.
+9. **Deux voies sont fermées aux essais nouveaux** : retoucher l'état entre deux pas pour simuler un levier ouvert (voie b), et faire varier une table en cours de trajectoire (voie c). Changer de tables demande de réassembler ; `replace(ordonnanceur, parametres=…)` est hors contrat (m8).
+10. **Une retouche de l'état à t = 0 n'est pas un levier** : c'est un choix d'état initial (état perturbé de l'ADR 0019, π\*_0 d'un scénario). Elle reste admise.
+
+### C. Durée de vie
+
+11. **Pour le moteur, une entrée ne vaut que pour son pas.** `executer_pas` reste sans mémoire ; chaque pas reçoit la valeur **complète** de chaque levier déclaré. Il n'existe ni valeur « inchangé », ni sentinelle, ni variation.
+12. **Pour le joueur, un levier est maintenu jusqu'à nouvel ordre ; une entrée de scénario ne vaut qu'un tour** (**M55**, 30/12/2026 : « Maintenue, dans un journal »). La mémoire est un **journal des entrées**, hors de l'état : une suite d'ordres (pas, pays, levier, valeur), au plus un par triplet, triée par pas, identifiant de pays puis nom. Une fonction pure de `leviers/` rend les `EntreesDuTour` du pas t : pour chaque levier déclaré, la valeur du dernier ordre de pas ≤ t, sinon sa **valeur neutre** ; pour chaque entrée de scénario, la valeur du pas t, sinon zéro. Revenir à la règle est un ordre de valeur neutre. Un ordre peut porter sur un tour futur ; il se remplace ou s'annule tant que ce tour n'est pas joué, ce qui permet de programmer un retrait par étapes en une fois. Un ordre sur un pas déjà exécuté est refusé (`sec:leviers`, M22). Motif, mesuré par `jeu` : un point de hausse valable un seul tour ne baisse l'inflation que de 0,115 point ; tenu 12 tours, de 0,98. Risque du maintien : l'oubli, traité par un rappel (restitution, branche 2).
+13. **Une variable d'état n'existe que si une équation lit la valeur à l'ouverture d'un pas ultérieur.** C'est le cas de la cible (ADR 0010, délai d'un tour) : π\*_t reste dans l'état ; à l'ouverture de son levier, BC4 devient π\*_{t+1} = valeur du levier, donnée à chaque pas comme les autres. Un levier à délai nul (taux, leviers budgétaires de `tab:leviers-cadre`) n'a pas de variable d'état. **L'ADR 0010 n'est pas amendé.**
+14. **Levier de taux : un écart à la prescription** (**M56**, 30/12/2026 : « Écart, effacement déclaré »). Unité « par an, taux de flux » ; valeur neutre 0,0 exactement ; BC1 devient i_CB,t = i^règle_t + écart_t. La valeur saisie est l'écart total, jamais une variation. BC2, BC3 et BC4 sont inchangées et ne lisent ni l'écart ni i_CB (sous réserve de #223).
+    - **Motifs** : la valeur neutre est dans le domaine, sans branche ni sentinelle (point 6) ; x + 0,0 rend x au bit (m4 ; seul −0,0 devient +0,0) ; P702, #56 et l'encadré joueur de `sec:banque_centrale` sont écrits en écart ; maintenu, l'écart suit la règle au lieu de figer un niveau.
+    - **Conséquence déclarée : un écart maintenu s'efface.** r̂\* l'absorbe, le taux et l'inflation reviennent à leur valeur d'équilibre, et seul le niveau des prix reste déplacé, d'environ −3,9 % par point (−e/[(1 + π\*)a_I]). À +1 point, la hausse effective du taux n'est plus que de 0,33 point au tour 120, et l'effet sur l'inflation passe de −0,89 point (tour 12) à −0,08 (tour 120 ; `monnaie`, π\* = 2 %).
+    - Un niveau tenu s'obtient par un ordre à chaque tour, la prescription étant connue avant (point 1).
+    - **Amende les textes d'application de M32 qui décrivent un niveau** : `tab:leviers` ; fiche 8, § 9.1. L'exigence de persistance de la fiche 8 (critère 10 (b) (ii) : 0,1 point au tour 120, sous un taux tenu) reste jugée sur son essai, mais aucun ordre unique du joueur ne la produit plus (0,07 pour un écart de −1).
+    - Le nom du levier et le texte de BC1 sont fixés par la spécification en branche 2 (#135).
+15. **Reprise exacte, déterminisme.** ADR 0014, D3, est confirmé : la sauvegarde ne porte aucun levier, et la reprise est exacte « à paramètres et entrées identiques » (m6). Reprendre une partie demande donc l'état, les tables et le journal entier : c'est le **paquet de partie** (#324), qui porte le journal. D'ici là, le journal d'un scénario apparié est un fichier d'entrée de l'interface. Le résultat ne dépend pas de l'ordre de saisie : la clé d'un ordre est unique, et le tri est canonique.
+16. **Portage des essais de la version 1**, à mesure que les leviers s'ouvrent (CV-35, première solution) :
+    - voie a : en branche 1, sur `derouler(…, programme)` ;
+    - voie b, taux : en branche 2, avec l'ouverture du levier ; voie b, cible : avec le levier de cible, s'il s'ouvre (P694) ;
+    - voie c : en branche 7, avec les leviers budgétaires ;
+    - voie d : jamais, ce ne sont pas des leviers.
+    Jusqu'à son portage, un essai garde sa voie, sans essai nouveau sur elle (point 9).
+17. **J5 et J7.** Les entrées sont par pays ; le journal est indexé par identifiant, parcouru dans l'ordre canonique. Les ordres de tous les joueurs sont réunis avant le pas : aucune barrière n'est touchée. L'évaluation de sortie « à leviers figés » (#155) est le même journal, sans ordre nouveau. Sous n_m > 1, le journal rendrait la valeur maintenue à chaque pas : le contrat du moteur ne change pas.
+
+### D. Typage, bornes, régimes : points d'extension
+
+18. **Catalogue dans `leviers/`**, créé en branche 2 pour le seul levier de taux, sur le modèle de `Parametre` : nom, symbole, unité du vocabulaire fermé, bloc lecteur, valeur neutre, domaine de définition, labels. Rien en branche 1.
+19. **Deux domaines distincts.** Le **domaine de définition** (finitude, intervalle fixe) est contrôlé par le moteur à la publication (`DOMAINES_DES_ENTREES`), par refus, jamais par écrêtage. La **borne de saisie** (P702 : hausse d'au plus 4 points à π\* = 2 %, alerte dès 3 ; provisoire) est une donnée du catalogue, contrôlée par `leviers/` quand un ordre entre au journal, avec un refus qui nomme le levier et le tour. Un outil de mesure peut la dépasser en construisant ses entrées lui-même. La borne de P702 a été établie sur des hausses de 12 et 60 tours : seule, une hausse de 4 points retirée en une fois laisse le taux positif après 120 tours de maintien, non après 240 (−0,31 %). « Taux décidé ≥ 0 » se contrôle à la saisie, pour le tour courant seulement ; sa règle pendant le maintien et pour un ordre sur un tour futur reste à trancher (branche 2 ; #223 ; avis de `jeu` : signaler, ni refuser ni écrêter).
+20. **Régime de souveraineté** : non codé. Un levier lu par un bloc assemblé est toujours déclaré (m3 : sinon l'assemblage refuse). Un régime qui ferme un levier agit sur le journal, en refusant l'ordre ou en fixant la valeur. Un régime qui impose le taux (union, ancrage) ne s'écrit pas comme un écart fixe : l'équation du taux et le sort de BC2 y relèvent du J5, sans être préjugés ici.
+
+### E. Épargne sensible au taux (#340)
+
+21. **Rien ne change dans `assemblage`.** ϱ̄_D est une variable d'état du bloc ménages, recopiée à chaque pas comme ϱ̄_L (P128) : déclarée dans `etat/menages.py`, donnée par le résolveur, contrôlée par la bijection d'`assembler`. Ce n'est ni un levier ni une entrée. Le schéma passe à la version 6 (ADR 0014, annotation du 30/12/2026).
+22. **Ordre imposé** : le déplacement (points 24 et 25) précède tout commit de #340, qui change l'état, donc les empreintes.
+23. **Outils des fiches T2 et T3.** Leurs variantes restent des sous-classes composées dans `outils/blocs_des_options.py` sur `blocs_du_socle_complet()` (point 3). L'ancien statu quo se retrouve par la **table**, sans variante : `varier(tables.menages, <ε>=0.0)`, ce qui demande le domaine ε ≥ 0. La composition V3 de `blocs_de_la_voie` sort de l'outil une fois le bloc réel jugé (critère 2 de #340). **Ce critère est complété** (**P707**, 30/12/2026, amendant P706) : « avec une sensibilité au taux mise à zéro, le moteur redonne exactement, au bit près, les flux d'avant », en plus des trajectoires à 10⁻¹² près, sans les remplacer. Mesure : à ε = 0, la sous-empreinte `montants` des trois bancs du socle complet égale celle de `48181f4`. Les deux écritures de H4, e^{−εx}·Ṽ comme le terme en `expm1(−εx)`, le rendent (10⁶ tirages, `monnaie`) : aucune forme n'est imposée, celle de la spécification est gardée. ε = 0 est une valeur économique (pas de substitution), non un mode. Reste à vérifier que l'outil d'empreintes et sa garde des tables acceptent ε = 0.
+
+### F. Plan et critères, écrits avant le code
+
+24. **Commits du déplacement** (branche 1), chacun sous ses batteries :
+
+| Rang | Domaine | Contenu |
+|---|---|---|
+| K1 | `code:` | `src/nations/assemblage/` créé, sans consommateur ; docstring de `src/nations/__init__.py` |
+| K2 | `tests:` | tests de la couche ; dans `socle_partiel.py`, les quatre définitions sont supprimées et leurs noms liés à ceux de `src/` |
+| K3 | `code:` | les outils lisent ces noms dans `nations.assemblage.socle` ; `regenerer_references.py` ne charge plus `tests/` |
+| K4 | `tests:` | les tests font de même ; les liaisons de passage de `socle_partiel.py` sont retirées |
+| K5 | `tests:`, puis `code:` | voie a portée sur `derouler(…, programme)` |
+
+   Si un test d'outil fige la forme d'accès (`tests/unitaires/test_ratio_de_sacrifice.py:623`), le commit `tests:` qui l'assouplit précède le commit `code:` de l'outil.
+25. **Critères de la branche 1.**
+    - C1 : sur chacun des commits K1 à K5, les quatre batteries passent, et `outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_48181f4.json` rend le code 0 (huit bancs, trois cibles, 720 pas : états, montants et variables au bit ; m9). C'est la preuve d'identité.
+    - C2 : `git diff 70c6b36 -- tests/references outils/empreintes_des_bancs_48181f4.json outils/mesures_publiees.txt docs/specification` est vide à K5.
+    - C3 : un test tient la liste : un bloc par module de `src/nations/blocs/`, classe définie dans ce module, ordre des radicaux ; un module de plus ou de moins le fait échouer.
+    - C4 : graphe d'imports (`test_observation.py:314`) : `assemblage` n'importe que `blocs`, `moteur` et `leviers` ; seule `assemblage` importe `blocs` ; aucune couche n'importe `assemblage` ; le contrôle sait échouer.
+    - C5 : `regenerer_references.py` ne contient plus « socle_partiel » ; la PR liste les outils qui chargent encore un module de `tests/`, avec le motif.
+    - C6 : aucune balise `# eq:` dans `assemblage` ; concordance inchangée ; `test_budget_par_pays_semaine` inchangé.
+    - C7 : `ENTREES_DU_SOCLE.leviers == ()` : aucun levier n'est déclaré en branche 1, une variable du pas de plus changerait les empreintes.
+26. **Critères de la branche 2** (ouverture du levier de taux).
+    - D1 : écart neutre à chaque pas : `empreintes_des_bancs.py --exclure-variables <levier>` rend le code 0 contre le fichier en vigueur (P187), puis le fichier est republié.
+    - D2 : chaque essai de la voie b porté rend ses séries publiées à 10⁻¹² près en relatif de l'ancienne voie (m5 : 9,3·10⁻¹⁴ au pire) ; tableau avant / après ; toute valeur publiée qui bouge à sa précision d'affichage suit un commit de republication.
+    - D3 : r̂\* n'est plus décalé (0,01/(1 + π\*)) ni i^règle relevé d'un point pendant une hausse (m5) : `monnaie` relit toute série publiée de l'un ou de l'autre.
+    - D4 : reprise identique à l'octet avec le journal ; un test montre qu'elle diffère sans lui (m6).
+    - D5 : aucun outil ni test ne retouche plus r̂\* entre deux pas (`grep`).
+27. **Surface documentaire** (`docwriter`, fin de branche 1) : `sec:cadre-phases`, « Ordonnanceur » et « Entrées du tour » (lieu de l'assemblage ; valeur complète à chaque pas ; journal hors de l'état) ; `README.md` (couches, liste des outils) ; aucun label, aucune équation. `CLAUDE.md`, « Architecture », reçoit une ligne (`claude:`, par la session) : « `src/nations/assemblage/` : seule couche qui importe les blocs ; elle réunit les huit blocs réels, la déclaration des entrées du tour et la boucle des pas (ADR 0022) ; aucun argument n'y choisit une variante. » `CONTEXT.md` : entrées faites avec le présent ADR. En branche 2 : `tab:phases` (#135), BC1, `sec:leviers`, `tab:leviers` (écart, non niveau).
+
+**Rapport aux ADR existants.** *Amende* l'ADR 0002 : une couche s'ajoute à sa liste, comme l'annotation « G1 tranchée » de l'ADR 0012 l'exigeait. *Ne contredit pas* l'option (c) qu'elle écarte, qui visait le **schéma**, toujours statique dans `etat/` (G1 (a)). *Complète* l'ADR 0014 : G4 (durée de vie, catalogue), graphe d'imports, H6.1 étendu à la couche. *Confirme* D3 et l'option écartée le 07/10/2026 (entrées dans les tables). *N'amende ni* l'ADR 0010, *ni* l'ADR 0015, *ni* l'ADR 0019. *Amende* aussi les textes d'application de M32 (point 14). Les ADR 0002 et 0014 portent une annotation de renvoi du 30/12/2026.
+
+## Options écartées
+
+- **Assembler dans `moteur/`.** `moteur` importerait `blocs`, qui importent `moteur.contrat_bloc` : dépendance circulaire entre couches, et l'ordonnanceur cesserait d'ignorer les blocs réels, ce que les bancs d'essai exploitent.
+- **Assembler dans `scenarios/`.** Contraire à l'ADR 0015, pt 9.7 : l'état initial se résout sans blocs ni ordonnanceur.
+- **Assembler dans l'interface** (troisième solution de CV-34). Tests et outils devraient importer l'interface, ou garder leur copie : le constat resterait.
+- **Garder l'exploration dynamique des modules.** Interdite dans `src/` (H6.3) ; C3 rend le même service.
+- **Un argument de substitution dans `assemblage`** (`blocs=`, `reels=`). C'est l'interface du banc d'essai portée dans `src/` : un mode. Le seam existe déjà un cran plus bas.
+- **Déplacer aussi le socle partiel ou la garde du sentier.** Ils dépendent d'`outils/` et des blocs d'essai (H6.1).
+- **Valeur maintenue dans l'état, écrite par le bloc** (piste de la fiche CV-35). Écartée hors du cas du point 13 : la sauvegarde porterait des leviers, contre D3 et `sec:cadre-phases` ; chaque levier ouvert changerait la version du schéma et le résolveur ; un ordre « inchangé » demanderait une sentinelle, que le type des entrées refuse ; et l'ancienne voie b, qui logeait la décision dans r̂\*, faussait r̂\* et i^règle (m5).
+- **Valeur maintenue par le moteur** (mémoire dans l'ordonnanceur). `executer_pas` cesserait d'être sans état propre (ADR 0014, B5).
+- **Entrées dans les tables de paramètres.** Écartée le 07/10/2026 ; confirmé.
+- **Levier de taux en niveau, avec « suivre la règle » comme valeur à part.** Il faut une sentinelle ou une seconde entrée booléenne, donc une branche dans BC1 ; le maintien devient un taux figé pendant que l'inflation bouge ; la borne de P702 ne s'écrit plus sur l'entrée. Mesuré par `monnaie` : l'effet tient (−0,65 point à +1), mais r̂\* dérive sans borne, et le retour à la règle après 120 tours est brutal (taux de 4,02 à 1,34 %, inflation +2,5 points). Écartée par le mainteneur (M56).
+- **Un ordre « tenir le taux » en plus de l'écart.** Non retenu (M56) : un retrait par quarts fait aussi bien (rebond de 0,29 point, contre 0,38 ; `jeu`).
+- **Ouvrir le levier de taux dès la branche 1.** Les conditions de #56, #135 et le texte de BC1 sont en branche 2 (P704).
+- **Porter d'un coup tous les essais de la version 1.** Les voies b et c attendent chacune un levier.
+
+## Conséquences
+
+- **Fichiers, branche 1** : `src/nations/assemblage/` ; `tests/invariants/socle_partiel.py` allégé de quatre définitions ; `tests/unitaires/test_observation.py` (graphe) ; un test de la couche ; huit outils. Branche 2 : `src/nations/leviers/`, bloc 8, interface.
+- **Effet sur les résultats.** Branche 1 : **aucun**, prouvé au bit par C1. Branche 2 : aucun à levier neutre (D1) ; les essais de la voie b bougent d'au plus 10⁻¹³ en relatif, et r̂\* et i^règle sous choc de taux cessent d'être faussés (D2, D3) : tableau avant / après, validé par `monnaie`, visa du mainteneur si une valeur publiée change.
+- **Ce qui reste à faire** : le déplacement (point 24) ; en branche 2, l'ouverture du levier et la liste de `docs/feuille-de-route.md`, § 2.
+- **Ce que l'ADR ne règle pas** : le taux négatif pendant un maintien (point 19 ; branche 2, #223) ; la valeur neutre des leviers budgétaires, qui est celle de la table résolue (branche 7) ; le format du paquet de partie et les migrations (#324, #222) ; la restitution (#242) ; les graines des pays d'un monde (J5).
+- **Conditions de réouverture** : un levier dont la valeur maintenue doit être lue par une équation sans passer par son bloc ; un régime (J5) où un pays n'est pas maître de ses ordres, ou dont le taux est imposé en niveau ; un coût de publication des leviers qui menace le budget (m7 : +0,003 ms pour un levier).
+
+## Annotation du 31/12/2026 : l'effacement d'un écart maintenu suppose la couverture intégrale (P719)
+
+Par `architect`, sur mesure de `monnaie` et décision du mainteneur (« **Garder M56, corriger le texte** »). Le texte du point 14 n'est pas réécrit ; M56 n'est pas rouverte : le levier de taux reste un écart à la prescription.
+
+La « conséquence déclarée » du point 14, « un écart maintenu s'efface », et ses chiffres ne valent que sous la **couverture intégrale des intérêts** (φ = 1), réglage par défaut. Sous « intérêts financés par le déficit » (φ = 0), pour un écart de +1 point maintenu, ζ = 8 :
+- à π\* = 0, l'écart finit par s'effacer ;
+- à π\* = 2 %, il ne s'efface pas : hausse effective du taux de 0,66 point au tour 120, 1,18 au tour 1 200 ;
+- à π\* = 10 %, il diverge, et le moteur s'arrête après 588 pas.
+
+Sonde de `monnaie`, 31/12/2026, hors dépôt. Les textes de la branche 2 qui annoncent l'effacement au joueur portent cette réserve.
+
+## Annotation du 31/12/2026 : trois lieux de #340 gardent la voie b jusqu'à la branche 2 (P721)
+
+Par `architect`, sur constat de la revue finale de la PR #341 et décision du mainteneur (« **Accepter jusqu'à la branche 2** »). Les points 9 et 16 ne sont pas réécrits. Trois lieux, écrits pour #340 après l'acceptation de cet ADR, modifient l'état entre deux pas, ce que le point 9 ferme aux essais nouveaux :
+
+| Lieu | Fichier | État modifié en cours de trajectoire |
+|---|---|---|
+| `_a_la_main` | `tests/unitaires/test_poids_du_taux.py` | r̂\* (hausses de taux) et π\* (cibles) |
+| `_moteur` | `tests/unitaires/test_epargne_et_borne_du_taux.py` | r̂\* ; π\* n'y est posée qu'à t = 0, ce que le point 10 admet |
+| `plus_bas_taux` | `outils/epargne_et_borne_du_taux.py` | r̂\*, par `derouler` d'`outils/fermeture_trajectoires.py` |
+
+- **Portée** : ces trois lieux, et eux seuls, sont acceptés en l'état. Pour tout autre essai, la règle des points 9 et 16 est inchangée ; la dérogation n'est pas un précédent.
+- **Limite dans le temps** : leur portage sur le levier de taux, en branche 2, sous les critères D2, D3 et D5 (point 26).
+- **Motif** : aucun levier n'est déclaré en branche 1 (critère C7), et l'écart entre les deux voies est négligeable : 9,3·10⁻¹⁴ au pire en relatif (m5, à π\* = 0 ; 3,0·10⁻¹⁴ à 2 %). m5 porte sur une hausse d'un point pendant 12 tours, à π\* constante ; elle n'a pas été refaite sur les trois lieux, ce que fera D2.
+- **Reste ouvert** : la part « cible » de `_a_la_main` (aller-retour de π\*) n'est ni couverte par m5, ni portable en branche 2, le levier de cible ne s'ouvrant qu'en dernier, et sous conditions (point 16 ; P694). La réécrire en branche 2, ou prolonger la dérogation : au mainteneur, au cadrage de cette branche.
+
+Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).

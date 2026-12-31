@@ -42,6 +42,7 @@ from typing import NamedTuple
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.etat import schema
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.phases import PHASES
@@ -198,7 +199,7 @@ class Essai(NamedTuple):
     arret: object
 
 
-def derouler_essai(socle, zero, graine, amplitudes):
+def derouler_essai(zero, graine, amplitudes):
     """`Essai` de la graine : 720 pas à π* = 2 % depuis l'état perturbé, sans choc ; un arrêt du
     moteur raccourcit la trajectoire sans lever (`derouler` du test zéro)."""
     ei = zero.resolu(zero.PI_DES_BANDES, graine=graine)
@@ -206,19 +207,19 @@ def derouler_essai(socle, zero, graine, amplitudes):
     serie = SerieDuTestZero(ep.etat, pas_par_an=ep.parametres.cadre.pas_par_an,
                             r_bar=ep.parametres.banque_centrale.r_bar.valeur)
     releve = zero.Releve()
-    _, arret = zero.derouler(socle, ep, NB_L, zero.Ensemble(serie, releve))
+    _, arret = zero.derouler(ep, NB_L, zero.Ensemble(serie, releve))
     return Essai(ei, amplitudes, ep, serie, releve, arret)
 
 
 @pytest.fixture(scope="module")
-def essai_de(socle, zero):
+def essai_de(zero):
     """Graine → `Essai`, calculé à la première demande et gardé : l'échec du banc d'une graine
     ne met pas les autres en erreur."""
     rendus = {}
 
     def essai(graine):
         if graine not in rendus:
-            rendus[graine] = derouler_essai(socle, zero, graine, pert.AMPLITUDES_F2)
+            rendus[graine] = derouler_essai(zero, graine, pert.AMPLITUDES_F2)
         return rendus[graine]
     return essai
 
@@ -234,10 +235,10 @@ def rayon(socle, linearisation):
     """Rayon ρ_c de S1 à la branche de référence (`test_linearisation_du_socle.py`), π̄ = 2 %,
     h = 1e−6, remesuré : (ρ_c, pire des deux régimes ; {régime : lecture})."""
     sentier = socle.sentier(0.02)
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier), assemblage.ENTREES_DU_SOCLE)
     lecture = linearisation.lecture_du_socle(socle.etat_initial(sentier), o, 0.02,
-                                             socle.ENTREES_SANS_SCENARIO)
+                                             assemblage.ENTREES_SANS_SCENARIO)
     lectures = {r: lecture.lectures[r] for r in linearisation.REGIMES}
     return max(lu.rayon for lu in lectures.values()), lectures
 
@@ -366,7 +367,7 @@ def test_perturbation_active(essai_de, zero, centres_f2, graine):
 
 
 @pytest.mark.parametrize("graine", GRAINES_F2)
-def test_trajectoire_jugee_partie_de_l_etat_perturbe(essai_de, socle, zero, graine):
+def test_trajectoire_jugee_partie_de_l_etat_perturbe(essai_de, zero, graine):
     """Garde (m1 de l'audit) : l'état t + 1 du premier pas jugé diffère de celui d'un pas exécuté
     depuis l'état résolu non perturbé ; la série est construite sur l'état perturbé : sa valeur
     de B5 au pas n_a − 1 (premier pas sur 12 tours, qui lit W et P_{t−1} du pas −1 sur l'état
@@ -375,7 +376,7 @@ def test_trajectoire_jugee_partie_de_l_etat_perturbe(essai_de, socle, zero, grai
     e = essai_de(graine)
     n = e.perturbe.parametres.cadre.pas_par_an
     assert len(e.releve.pas) >= n, (len(e.releve.pas), e.arret)
-    temoin, arret = zero.derouler(socle, e.resolu, 1, ObservateurNul())
+    temoin, arret = zero.derouler(e.resolu, 1, ObservateurNul())
     assert arret is None, arret
     assert e.releve.pas[0]["etat"] != temoin[0]
     v = e.releve.pas[n - 1]["variables"]

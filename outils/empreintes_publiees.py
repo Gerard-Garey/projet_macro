@@ -13,7 +13,8 @@ porterait sans la barrer est refusée de même.
 
 **Ce qui est jugé**, par outil (`OUTILS`) :
 - le code de sortie, égal au code publié : 0, sauf `mesures_de_linearisation.py` (1, la ligne 4 du
-  critère I1 est non tenue, #272) ;
+  critère I1 est non tenue, #272) ; `trajectoires_apres_choc.py` est revenu à 0 par la décision P716
+  (2 depuis #340, θ_G × 0,95 à ζ = 4 n'étant pas exécuté) ;
 - l'empreinte **normalisée**, quand la spécification en publie une (`mesures_longues.py`,
   `trajectoires_apres_choc.py`, `mesures_de_linearisation.py`).
 

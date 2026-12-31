@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.etat.schema import CHAMPS, CHAMPS_D_IDENTITE, VARIABLE
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -105,7 +106,7 @@ def document(modele):
 def test_liste_ecrite_egale_au_schema_et_aux_grandeurs():
     identite = {n for n, _ in CHAMPS_D_IDENTITE} | {"t"}
     assert ref.CHAMPS_ENREGISTRES == tuple(c for c in CHAMPS if c not in identite)
-    assert sum(VARIABLE[c].longueur for c in ref.CHAMPS_ENREGISTRES) == 49
+    assert sum(VARIABLE[c].longueur for c in ref.CHAMPS_ENREGISTRES) == 50
     assert ref.MOYENNES_ENREGISTREES == tuple(g for g in GRANDEURS if g != "r̂*")
     assert len(ref.MOYENNES_ENREGISTREES) == 32
 
@@ -113,10 +114,10 @@ def test_liste_ecrite_egale_au_schema_et_aux_grandeurs():
 def test_decompte_par_partie_et_par_classe():
     """Décomptes du § 2.1 et du § 2.3 des critères."""
     cles = ref.cles()
-    assert len(cles) == len({c.chemin for c in cles}) == ref.NB_VALEURS == 4665
+    assert len(cles) == len({c.chemin for c in cles}) == ref.NB_VALEURS == 4674
     assert Counter(c.chemin[0] for c in cles) == {
-        "etats": 441, "moyennes_graine_0": 384, "etat_perturbe": 3840}
-    assert Counter(c.classe for c in cles) == {"O": 3675, "Z": 576, "E": 414}
+        "etats": 450, "moyennes_graine_0": 384, "etat_perturbe": 3840}
+    assert Counter(c.classe for c in cles) == {"O": 3675, "Z": 576, "E": 423}
 
 
 def test_classes_declarees_sur_des_grandeurs_de_la_liste():
@@ -129,7 +130,8 @@ def test_classes_declarees_sur_des_grandeurs_de_la_liste():
 # Table nominale (critères, § 2.3), écrite en dur : zéros par règle, écarts et leur échelle.
 ZEROS_ATTENDUS = {"B_H", "B_CB", "Res", "V_flux_banque_centrale", "T_F_m1", "B19 Res (H)",
                   "B19 E^CB", "B19 B_CB", "B26"}
-ECARTS_ATTENDUS = {"pi_e": 0.01, "i_D": 0.01, "B8": 0.01, "B25": 0.01, "B19 identité": 1.0}
+ECARTS_ATTENDUS = {"pi_e": 0.01, "i_D": 0.01, "B8": 0.01, "B25": 0.01, "B19 identité": 1.0,
+                   "varrho_bar_D": 0.01}
 
 
 def test_table_nominale_des_classes():
@@ -197,7 +199,7 @@ def test_document_entier_altere_signale_chaque_cle(modele, document, signe):
     comparaison = ref.comparer(modele, document)
     assert not comparaison.defauts and not comparaison.tenue
     assert [j.cle for j in comparaison.hors_critere] == list(ref.cles())
-    assert len({ref.texte_du_chemin(j.cle.chemin) for j in comparaison.hors_critere}) == 4665
+    assert len({ref.texte_du_chemin(j.cle.chemin) for j in comparaison.hors_critere}) == 4674
 
 
 def test_document_non_altere_ou_altere_sous_le_seuil_tenu(modele, document):
@@ -269,7 +271,7 @@ def test_cle_absente_ou_en_trop_nommee(modele, document, chemin):
     (("etats", "cibles", "0.0", "0", "valeurs", "registre_prix"), [1.0] * 12),
     (("etats", "cibles", "0.0", "120", "identite", "t"), 119),
     (("etats", "cibles", "0.0", "120", "identite", "graine"), 1),
-    (("version_du_schema",), 6),
+    (("version_du_schema",), 7),
     (("etat_perturbe", "amplitudes", "relative"), 0.002),
     # Point 4 : une échelle élargie ou une classe changée dans le fichier est refusée.
     (("definitions", "moyennes", "B8", "echelle"), 1.0),
@@ -694,13 +696,12 @@ def test_trajectoire_perturbee_egale_au_banc_monte_ici():
     etats, serie = ref.trajectoire(0.02, 3, perturbee=True, avec_serie=True)
     ei = etat_initial_d_essai(0.02, 3)
     etat = pert.perturber(ei, pert.Amplitudes(relative=0.001, pi_e=0.0005, r_hat_etoile=0.0005))
-    socle = sys.modules["socle_partiel"]
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), ei.parametres,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), ei.parametres,
+                       assemblage.ENTREES_DU_SOCLE)
     temoin = SerieDuTestZero(etat, pas_par_an=12, r_bar=0.01)
     attendus = {"0": valeurs_de(etat)}
     for t in range(1, 721):
-        etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, temoin)
+        etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, temoin)
         if t in (120, 720):
             attendus[str(t)] = valeurs_de(etat)
     assert {t: e["valeurs"] for t, e in etats.items()} == attendus

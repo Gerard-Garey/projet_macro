@@ -34,6 +34,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
+
 OUTILS = Path(__file__).resolve().parent
 
 
@@ -68,6 +70,20 @@ A_PI = (0.125, 0.25, 0.5, 1.0, 1.45)
 A_I = (0.0625, 0.125, 0.25, 0.5, 1.0)
 CONDITIONS_DES_TITRES = frozenset({"B", "B_Bk"})  # identifiants du résolveur : B ≥ 0 et B_Bk ≥ 0
 SR_PUBLIES = {"C": "2,8748", "D": "2,8346", "SR_U": "2,58", "SR_Y": "2,86"}  # statu quo, λ_e = 2,5
+# Courbe SR_Y^Ball(λ_e) du statu quo, publiée le 11/12/2026 (#244), avant l'épargne sensible au taux (#340) : celle de la
+# fiche T2, qui ne suit pas les republications de `ratio_de_sacrifice.py`.
+COURBE_DU_STATU_QUO: tuple[tuple[float, float], ...] = (
+    (0.20, 14.684266), (0.30, 11.001390), (0.40, 8.893329), (0.50, 7.433543), (0.60, 6.456070),
+    (0.70, 5.772296), (0.80, 5.268139), (0.90, 4.885290), (1.00, 4.570003), (1.10, 4.316295),
+    (1.20, 4.108294), (1.30, 3.925468), (1.40, 3.771366), (1.50, 3.640373), (1.60, 3.520256),
+    (1.70, 3.416750), (1.80, 3.323665), (1.90, 3.239479), (2.00, 3.165965), (2.10, 3.095965),
+    (2.20, 3.034450), (2.30, 2.975347), (2.40, 2.923163), (2.50, 2.874802), (2.60, 2.829881),
+    (2.70, 2.788048), (2.80, 2.749006), (2.90, 2.712496), (3.00, 2.678278), (3.10, 2.647655),
+    (3.20, 2.617369), (3.30, 2.588853), (3.40, 2.561942), (3.50, 2.537722), (3.60, 2.513618),
+    (3.70, 2.490776), (3.80, 2.469112), (3.90, 2.449537), (4.00, 2.429926),
+    (5.00, 2.278647), (6.00, 2.176976), (7.00, 2.104514), (8.00, 2.049898), (9.00, 2.007551),
+    (10.00, 1.973812), (11.00, 1.946298), (12.00, 1.923010),
+)
 
 
 def configuration(nom: str):
@@ -94,15 +110,15 @@ def dette_visee_du_pas(regime):
 @lru_cache(maxsize=None)
 def ratio_de_l_option(nom: str, regime=None):
     """Exemplaire neuf d'`outils/ratio_de_sacrifice.py` dont `construire` pose les blocs de l'option."""
-    rs, conf, socle = ft.modules().rs, configuration(nom), ft.modules().socle
+    rs, conf = ft.modules().rs, configuration(nom)
     module = ft.copie_neuve(rs, "de_l_option")
 
     def construire(pi: float, valeurs: dict | None = None):
-        b = rs.construire(pi, valeurs)
+        b = rs.construire(pi, {**conf.table, **(valeurs or {})})
         blocs = ft.blocs_des_options.blocs_de_l_option(
-            socle, conf, fb.cadre(conf, pi, pi), dette_visee=dette_visee_du_pas(regime) if conf.forme else None)
+            assemblage, conf, fb.cadre(conf, pi, pi), dette_visee=dette_visee_du_pas(regime) if conf.forme else None)
         return replace(b, ordonnanceur=ft.ordo.assembler(ft.PHASES, blocs, b.ordonnanceur.parametres,
-                                                         socle.ENTREES_DU_SOCLE))
+                                                         assemblage.ENTREES_DU_SOCLE))
     module.construire = construire
     return module
 
@@ -222,7 +238,7 @@ def lecture_de_la_regle(rs, points) -> tuple[str, str]:
 def _lambda_e() -> str:
     rs, noms = ft.modules().rs, ("Dette-2", "Dette-2 + Taux")
     courbes = {nom: courbe(nom) for nom in noms}
-    publiee = dict(rs.COURBE_PUBLIEE)
+    publiee = dict(COURBE_DU_STATU_QUO)
     lignes = [(_n(lam, 1), _n(publiee[lam], 4), *(_tirets(courbes[nom][k][1], 4) if math.isfinite(courbes[nom][k][1])
                                                  else "—" for nom in noms))
               for k, (lam, *_) in enumerate(courbes[noms[0]])]
@@ -231,7 +247,7 @@ def _lambda_e() -> str:
         f"Plus petit λ_e de la grille à partir duquel SR_Y^Ball (lecture C) reste au plus à {_n(rs.BORNE_BALL, 2)} ; grille au "
         "pas de 0,1 de 0,2 à 4, puis 5 à 12. Statu quo : courbe publiée, λ_e = 2,5. Aucune calibration n'en est tirée.",
         _tableau(("configuration", "λ_e retenu", "lecture"),
-                 [("Statu quo (publié)", _n(rs.regle(rs.COURBE_PUBLIEE)[0], 1), "concluant"),
+                 [("Statu quo (publié)", _n(rs.regle(COURBE_DU_STATU_QUO)[0], 1), "concluant"),
                   *((nom, *lecture_de_la_regle(rs, courbes[nom])) for nom in noms)]),
         "Courbes SR_Y^Ball(λ_e).", _tableau(("λ_e", "Statu quo (publié)", *noms), lignes))
 
@@ -289,7 +305,7 @@ def _critere_1_autrement() -> str:
 def poids_sous_la_regle(nom: str, a_pi: float, a_I: float):
     """((A, B, R) sur le glissement, R lu, conditions manquées) du critère 8, la règle de taux ayant les gains a_π et a_I."""
     module = ft.copie_neuve(ft, "regle_de_taux")
-    b = ft.modules().rs.construire(PI, {"a_pi": a_pi, "a_I": a_I})
+    b = ft.modules().rs.construire(PI, {**fb.TABLE_DU_STATU_QUO, "a_pi": a_pi, "a_I": a_I})
     module.branche = lambda pi, facteurs=(): b
     module.horizon = lambda essai: module.FIN_DE_PARTIE
     essai = module.Essai(next(c for c in module.fb.CONFIGURATIONS if c.nom == nom))

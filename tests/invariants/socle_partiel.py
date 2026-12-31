@@ -91,7 +91,6 @@ socle à `echelle = 100` à 100 fois le socle à `echelle = 1`.
 
 from __future__ import annotations
 
-import importlib
 import importlib.util
 import math
 import sys
@@ -101,6 +100,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
 from nations.blocs.banque import refinancement
 from nations.etat import schema
@@ -114,7 +114,7 @@ from nations.moteur.contrat_bloc import (
     Siege,
 )
 from nations.moteur.conversions import TauxDeFlux, par_pas
-from nations.moteur.ordonnanceur import INDICE_DES_PRIX, DeclarationDesEntrees, EntreesDuTour
+from nations.moteur.ordonnanceur import INDICE_DES_PRIX
 from nations.moteur.parametres import TauxDeCroissance, varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES
@@ -127,22 +127,8 @@ ETIQUETTE = "π^e exogène (bloc d'essai 8) ; émission aux montants du sentier 
 GRAINE = 20261113
 NU_G = 1.15  # ν_G retenu (décision du mainteneur du 05/10/2026, #84) ; synthèse du rang 1a, § 6
 POINTS_PI = (0.0, 0.02, 0.10)
-# Entrées du tour du socle (B3, B5 ; ADR 0012, B5, phase 0) : la part refusée de la hausse de
-# crédit demandée ς_{L,t}, entrée de scénario publiée en phase 0 et lue par F1 du bloc 6 réel
-# (#67 ; `sec:investissement-financement`, `sec:banque-offre`), nulle hors scénario de refus
-# (C31) ; la part non souscrite du reliquat de l'émission ς_{B,t}, lue par E11 du bloc 9 réel
-# (#132 ; `sec:banque-placement`), nulle hors scénario de placement raté ; aucun levier. Les
-# blocs d'essai 6 et 9 ne les lisent pas (X3 lit ς_B du sentier).
-ENTREES_DU_SOCLE = DeclarationDesEntrees(("varsigma_L", "varsigma_B"), ())
-
-
-def entrees_du_tour(varsigma_L: float = 0.0, varsigma_B: float = 0.0) -> EntreesDuTour:
-    """Entrées d'un pas du socle : ς_{L,t} et ς_{B,t} (`float`), nulles hors scénario."""
-    return EntreesDuTour((("varsigma_L", float(varsigma_L)), ("varsigma_B", float(varsigma_B))),
-                         ())
-
-
-ENTREES_SANS_SCENARIO = entrees_du_tour()
+# Entrées du tour : `assemblage.ENTREES_DU_SOCLE` ; les blocs d'essai 6 et 9 ne les lisent pas (X3
+# lit ς_B du sentier).
 
 
 def script():
@@ -200,7 +186,7 @@ def sentier(pi: float, **variations: float) -> Sentier:
     # Part de la banque centrale à l'émission (BC5), paramètre que `un_pas` ne publie pas.
     s["theta_CB"] = par.theta_CB
     # Norme ϱ̄_L, constante résolue que le bloc 6 recopie à chaque pas (P128) : valeur d'ouverture.
-    s["rho_bar_L"] = o["rho_bar_L"]
+    s["rho_bar_L"], s["rho_bar_D"] = o["rho_bar_L"], o["rho_bar_D"]
     n = par.n_a
     f = es.facteurs(par)
     facteurs = {
@@ -239,7 +225,8 @@ VARIABLES_D_ETAT = {
     "i_L": ("i_L_1", CONSTANTE), "i_D": ("i_D_1", CONSTANTE), "pi_e": ("pi_e_1", CONSTANTE),
     "r_hat_etoile": ("r_hat_1", CONSTANTE), "pi_etoile": ("pi_cible_1", CONSTANTE),
     # Bloc 5 (schéma v4, #60) : YD_t, écrit en phase 9, retenu pour le pas suivant.
-    "YD_m1": ("YD", NOMINAL),
+    # ϱ̄_D recopiée en phase 2 (schéma v6, #340).
+    "YD_m1": ("YD", NOMINAL), "varrho_bar_D": ("rho_bar_D", CONSTANTE),
     # Bloc 6 (schéma v4, #67) : ti_{t+1} (S6) et y_t en phase 5 ; T_{F,t} en phase 9 ; ϱ̄_L
     # recopiée en phase 2 (P128).
     "ti": ("ti_1", CONSTANTE), "y_m1": ("y", VOLUME), "T_F_m1": ("T_F", NOMINAL),
@@ -541,48 +528,11 @@ def blocs(sentier: Sentier, *, echelle: float = 1.0,
     return tuple(rendus)
 
 
-# Radicaux des bancs partiels : le bloc 9 réel (#132) n'y entre pas. Les bancs de P87 et de
-# J3-d1 gardent le bloc d'essai 9 (X1 à X4 ; ADR 0013, annotation du 15/11/2026 (J3-d2), point
-# 6), et `blocs_reels` rend les blocs 2 à 8 ; le banc du socle complet prend
-# `blocs_du_socle_complet`.
-RADICAUX_DES_BANCS_PARTIELS = RADICAUX[:-1]
-
-
 def blocs_reels() -> tuple[object, ...]:
-    """Les blocs réels de `src/nations/blocs/` des bancs partiels (`RADICAUX_DES_BANCS_PARTIELS`,
-    blocs 2 à 8), dans l'ordre des radicaux : un module par radical, dont l'unique classe
-    déclarée sous ce radical est instanciée (ADR 0012, annotation du 13/11/2026, point 5 : chaque
-    module porte un seul bloc, dont le radical est le nom du module). Au rang 6 de J3-c : la
-    production (#113), le travail (#50), les prix (#51), la banque (#90) et la banque centrale
-    (#91) ; au rang 3 de J3-d1, les ménages (#60) ; au rang 4, l'investissement (#67). Le bloc 9
-    réel (#132) n'y est pas : `blocs_du_socle_complet`."""
-    return _blocs_des_modules(RADICAUX_DES_BANCS_PARTIELS)
-
-
-def blocs_du_socle_complet() -> tuple[object, ...]:
-    """Les huit blocs réels du socle complet (blocs 2 à 9, aucun bloc d'essai ; #132, J3-d2),
-    dans l'ordre des radicaux ; refus si un module manque."""
-    rendus = _blocs_des_modules(RADICAUX)
-    if len(rendus) != len(RADICAUX):
-        raise AssertionError("socle complet : un module de bloc manque dans src/nations/blocs/")
-    return rendus
-
-
-def _blocs_des_modules(radicaux: tuple[str, ...]) -> tuple[object, ...]:
-    dossier = RACINE / "src" / "nations" / "blocs"
-    rendus = []
-    for radical in radicaux:
-        if not (dossier / f"{radical}.py").exists():
-            continue
-        module = importlib.import_module(f"nations.blocs.{radical}")
-        classes = [c for c in vars(module).values() if isinstance(c, type)
-                   and type(getattr(c, "declaration", None)) is DeclarationDeBloc
-                   and c.declaration.radical == radical and c.__module__ == module.__name__]
-        if len(classes) != 1:
-            raise AssertionError(f"nations.blocs.{radical} : un seul bloc attendu, "
-                                 f"{len(classes)} trouvés")
-        rendus.append(classes[0]())
-    return tuple(rendus)
+    """Les blocs réels des bancs partiels (blocs 2 à 8), dans l'ordre des radicaux : ceux du socle
+    complet sans le bloc 9 (#132). Les bancs de P87 et de J3-d1 gardent le bloc d'essai 9 (X1 à
+    X4 ; ADR 0013, annotation du 15/11/2026 (J3-d2), point 6)."""
+    return assemblage.blocs_du_socle_complet()[:-1]
 
 
 # Paramètres des tables des blocs 7 et 8 que lit le script pour construire le sentier : radical
@@ -712,11 +662,12 @@ def ordonnanceur(sentier: Sentier, parametres=PARAMETRES_DE_REFERENCE, **options
     """Ordonnanceur du socle partiel d'essai, aux tables de référence par défaut, les tables
     alignées sur le sentier ou refusées (R1, `parametres_du_sentier`)."""
     return ordo.assembler(PHASES, blocs(sentier, **options),
-                          parametres_du_sentier(sentier, parametres), ENTREES_DU_SOCLE)
+                          parametres_du_sentier(sentier, parametres),
+                          assemblage.ENTREES_DU_SOCLE)
 
 
 # --------------------------------------------------------------------------
-# État initial résolu et déroulement
+# État initial résolu
 # --------------------------------------------------------------------------
 
 
@@ -740,17 +691,6 @@ def etat_initial(sentier: Sentier, *, echelle: float = 1.0, graine: int = GRAINE
     registre = tuple(x * echelle for x in pays.registre_prix)
     return EtatPays(identifiant=identifiant, graine=graine, t=0, registre_prix=registre,
                     **positions, **v_flux, **variables)
-
-
-def derouler(etat: EtatPays, nb_pas: int, o, observateur,
-             refus_de_credit: Callable[[int], float] | None = None) -> EtatPays:
-    """Déroule `nb_pas` pas depuis `etat` ; `refus_de_credit` : t → ς_{L,t} (scénario de refus de
-    crédit, C31), nulle par défaut."""
-    for _ in range(nb_pas):
-        entrees = (ENTREES_SANS_SCENARIO if refus_de_credit is None
-                   else entrees_du_tour(refus_de_credit(etat.t)))
-        etat = ordo.executer_pas(etat, entrees, o, observateur)
-    return etat
 
 
 # Seuil relatif du contrôle d'injection d'un choc de plan (#213, #326).

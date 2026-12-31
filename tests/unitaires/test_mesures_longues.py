@@ -413,7 +413,8 @@ def test_agregation_de_s2(ml):
 
 def test_table_des_horizons_declares(ml):
     """27 branches à chaque π̄, celles de la grille G sans η_r ; à 2 %, colonne à 24 t½ au-dessus de
-    celle à 20 t½ ; sommes de la session (7852923628) : 128 927 et 154 710 pas. Mutation tuée :
+    celle à 20 t½ ; sommes sous l'épargne sensible au taux (#340) : 153 241 et 183 888 pas (128 927 et
+    154 710 à la session 7852923628). Mutation tuée :
     une valeur de la table mal recopiée."""
     noms = [n for n, _ in ml.branches_de_s2()]
     assert len(noms) == 27 and ml.REFERENCE in noms
@@ -421,11 +422,11 @@ def test_table_des_horizons_declares(ml):
     for pi in ml.POINTS_PI:
         assert list(ml.H_DECLARES[pi]) == noms, pi
     col = ml.H_DECLARES[0.02].values()
-    assert sum(h for h, _ in col) == 128_927 and sum(h for _, h in col) == 154_710
+    assert sum(h for h, _ in col) == 153_241 and sum(h for _, h in col) == 183_888
     assert all(h24 > h20 for h20, h24 in col)
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 5587
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 4656
-    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 8103
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 6607
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 5506
+    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 10_239
 
 
 def test_controle_d_un_horizon_declare(ml):

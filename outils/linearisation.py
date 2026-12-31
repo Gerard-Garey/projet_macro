@@ -88,7 +88,7 @@ un σ₁ de bruit donne `CoudeMultiple`. Cas sans objet au socle (σ₁ ≈ 21, 
 dont la ligne de S⁻¹JS vaut c·e_i porte la valeur propre c, de vecteur
 propre à gauche e_i ; le reste du spectre est celui de J privée de sa ligne
 et de sa colonne (structure triangulaire par blocs). Au socle : pr, N^pa,
-π*, ϱ̄_L en 1 ; B_CB, B_H en 1/Γ̄ (racine de B_H déclarée, P429) ; Res,
+π*, ϱ̄_L et ϱ̄_D en 1 ; B_CB, B_H en 1/Γ̄ (racine de B_H déclarée, P429) ; Res,
 T_{F,t−1} en 0 (`lignes_structurelles_du_socle`). Chaque ligne est contrôlée
 avant la sortie, dans les deux régimes : hors diagonale ≤
 `SEUIL_HORS_DIAGONALE`, |diag − c| ≤ `SEUIL_DIAGONALE`, sinon refus
@@ -866,10 +866,10 @@ def gradient_de_valeur_nette(noms: Sequence[str], echelle: np.ndarray, secteur: 
 
 
 def lignes_structurelles_du_socle(parametres: object, pi_barre: float) -> dict[str, float]:
-    """Lignes structurelles du socle et leur valeur propre (P428, P429) : pr, N^pa, π*, ϱ̄_L en
-    1 ; B_CB, B_H en 1/Γ̄ (Γ̄ lu par `facteur_de_tendance`) ; Res, T_{F,t−1} en 0."""
+    """Lignes structurelles du socle et leur valeur propre (P428, P429) : pr, N^pa, π*, ϱ̄_L,
+    ϱ̄_D (#340) en 1 ; B_CB, B_H en 1/Γ̄ (Γ̄ lu par `facteur_de_tendance`) ; Res, T_{F,t−1} en 0."""
     inverse = 1.0 / facteur_de_tendance("u.m.", parametres, pi_barre)
-    return {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0,
+    return {"pr": 1.0, "N_pa": 1.0, "pi_etoile": 1.0, "varrho_bar_L": 1.0, "varrho_bar_D": 1.0,
             "B_CB": inverse, "B_H": inverse, "Res": 0.0, "T_F_m1": 0.0}
 
 
@@ -911,7 +911,7 @@ def _garder_les_controles(pas_relatif: float, controles: bool, objet: str) -> No
 def lecture_du_socle(etat: object, ordonnanceur: object, pi_barre: float,
                      entrees: EntreesDuTour = EntreesDuTour((), ()),
                      pas_relatif: float = PAS_RELATIF, *, controles: bool = True) -> LectureDuSocle:
-    """S1 sur une branche : carte à `coordonnees_du_socle` (31 variables, 13 niveaux du
+    """S1 sur une branche : carte à `coordonnees_du_socle` (32 variables, 13 niveaux du
     registre), lignes structurelles sorties (`lignes_structurelles_du_socle`), soit 36
     coordonnées réduites, racines nominale et de E^CB identifiées, rayon de chaque régime.
     `controles` : voir `linearisation_par_regime` (les racines déclarées restent identifiées

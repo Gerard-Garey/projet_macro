@@ -1,6 +1,6 @@
 """Non-régression du moteur contre `tests/references/test_zero.json` (critère H1, #293).
 
-Le document des 4 665 valeurs est recalculé une fois par `outils/regenerer_references.py`, puis
+Le document des 4 674 valeurs est recalculé une fois par `outils/regenerer_references.py`, puis
 comparé à la référence au seuil de H1 : 1e−10 à l'échelle de la classe de la grandeur, zéro exact
 pour un zéro par règle. Jamais au bit : le test vaut sur toute plateforme. Un échec nomme les
 grandeurs hors critère et leur écart ; il signale un changement de résultat, à expliquer et à viser
@@ -67,7 +67,7 @@ def test_chaque_valeur_alteree_de_1e_9_est_hors_critere(references, reference, e
     altere = copy.deepcopy(essai)
     for cle in references.cles():
         alterer(references, altere, cle, signe)
-    with pytest.raises(pytest.fail.Exception, match="4665 valeur"):
+    with pytest.raises(pytest.fail.Exception, match="4674 valeur"):
         exiger_conformite(references, reference, altere)
 
 

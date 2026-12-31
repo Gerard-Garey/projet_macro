@@ -1,6 +1,6 @@
 """Test zéro du jalon J3 depuis l'état initial de `scenarios/` (#176) : A1, A2, B1 à B26, F1, C1.
 
-**Banc** : huit blocs réels (`socle.blocs_du_socle_complet()`, aucun bloc d'essai), tables de
+**Banc** : huit blocs réels (`assemblage.blocs_du_socle_complet()`, aucun bloc d'essai), tables de
 référence (table T1, décision M34) à π* ∈ {0 ; 2 % ; 10 %} par `varier`, état initial et tables
 alignées (θ_G résolu) rendus par `nations.scenarios.initial.etat_initial` à la normalisation de
 référence, graine 0, sans choc ni scénario (ς_L = ς_B = 0), n_a = 12, ν_G = 1,15 de la table.
@@ -40,6 +40,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import banque as bloc_7
 from nations.blocs import production as bloc_2
 from nations.etat.sauvegarde import sauvegarder
@@ -128,15 +129,15 @@ class Ensemble:
             o.relever(e)
 
 
-def derouler(socle, ei, nb_pas, observateur):
+def derouler(ei, nb_pas, observateur):
     """`nb_pas` pas du socle complet depuis l'état initial résolu `ei` ; rend les états t + 1 et,
     le cas échéant, l'arrêt du moteur (exception relevée, `None` sinon)."""
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), ei.parametres,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), ei.parametres,
+                       assemblage.ENTREES_DU_SOCLE)
     etats, etat = [], ei.etat
     for _ in range(nb_pas):
         try:
-            etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, observateur)
+            etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, observateur)
         except (ArretMoteur, DefautComptable) as arret:
             return etats, arret
         etats.append(etat)
@@ -144,7 +145,7 @@ def derouler(socle, ei, nb_pas, observateur):
 
 
 @pytest.fixture(scope="module")
-def trajectoires(socle):
+def trajectoires():
     """π* → (état initial résolu, série, relevé, arrêt) : 720 pas sans choc."""
     rendus = {}
     for pi in POINTS_PI:
@@ -152,7 +153,7 @@ def trajectoires(socle):
         serie = SerieDuTestZero(ei.etat, pas_par_an=ei.parametres.cadre.pas_par_an,
                                 r_bar=ei.parametres.banque_centrale.r_bar.valeur)
         releve = Releve()
-        _, arret = derouler(socle, ei, NB_L, Ensemble(serie, releve))
+        _, arret = derouler(ei, NB_L, Ensemble(serie, releve))
         rendus[pi] = (ei, serie, releve, arret)
     return rendus
 
@@ -851,13 +852,13 @@ def test_c1_compte_un_evenement_par_categorie(trajectoires):
 # --------------------------------------------------------------------------
 
 
-def test_f1_independance_a_la_graine(socle, publier):
+def test_f1_independance_a_la_graine(publier):
     """F1 : graines {0 ; 1 ; 2^63}, π* = 2 %, 720 pas : sauvegardes de chaque état identiques à
     l'octet, la graine (champ d'identité) ramenée à 0."""
     documents = {}
     for graine in GRAINES_F1:
         ei = resolu(PI_DES_BANDES, graine)
-        etats, arret = derouler(socle, ei, NB_L, ObservateurNul())
+        etats, arret = derouler(ei, NB_L, ObservateurNul())
         assert arret is None, arret
         assert all(e.graine == graine for e in etats)
         documents[graine] = [sauvegarder([dataclasses.replace(e, graine=0)]) for e in etats]
@@ -877,15 +878,15 @@ def test_f1_independance_a_la_graine(socle, publier):
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
-def test_observation_sans_effet(socle, pi):
+def test_observation_sans_effet(pi):
     """ADR 0014, E1 : sauvegardes identiques à l'octet, à chaque pas de 720, sous la série du test
     zéro et sous `ObservateurNul`."""
     ei = resolu(pi)
     serie = SerieDuTestZero(ei.etat, pas_par_an=ei.parametres.cadre.pas_par_an,
                             r_bar=ei.parametres.banque_centrale.r_bar.valeur)
-    sous_serie, arret = derouler(socle, ei, NB_L, serie)
+    sous_serie, arret = derouler(ei, NB_L, serie)
     assert arret is None
-    sous_nul, arret = derouler(socle, ei, NB_L, ObservateurNul())
+    sous_nul, arret = derouler(ei, NB_L, ObservateurNul())
     assert arret is None
     assert [sauvegarder([e]) for e in sous_serie] == [sauvegarder([e]) for e in sous_nul]
     assert serie.pas() == tuple(range(NB_L))
@@ -923,7 +924,7 @@ def tables_sans_credit():
         PARAMETRES_DE_REFERENCE.investissement, lv_etoile=0.0))
 
 
-def test_observation_sans_effet_a_credit_nul(socle):
+def test_observation_sans_effet_a_credit_nul():
     """lv* = 0 : L = 0 à l'ouverture, B17 sans objet. La série ne lève pas (ni
     `ZeroDivisionError`, ni NaN refusé) et reste sans effet : sauvegardes identiques à l'octet sous
     la série et sous `ObservateurNul`, 24 pas ; B17 non relevée tant que L = 0 ; centre de B17
@@ -933,9 +934,9 @@ def test_observation_sans_effet_a_credit_nul(socle):
     assert ei.etat.L == 0.0
     serie = SerieDuTestZero(ei.etat, pas_par_an=ei.parametres.cadre.pas_par_an,
                             r_bar=ei.parametres.banque_centrale.r_bar.valeur)
-    sous_serie, arret = derouler(socle, ei, 24, serie)
+    sous_serie, arret = derouler(ei, 24, serie)
     assert arret is None, arret
-    sous_nul, arret = derouler(socle, ei, 24, ObservateurNul())
+    sous_nul, arret = derouler(ei, 24, ObservateurNul())
     assert arret is None, arret
     assert [sauvegarder([e]) for e in sous_serie] == [sauvegarder([e]) for e in sous_nul]
     assert serie.pas() == tuple(range(24))

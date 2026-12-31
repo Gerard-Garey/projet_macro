@@ -4,7 +4,7 @@ import importlib
 
 import pytest
 
-SOUS_PAQUETS = ("noyau", "blocs", "moteur", "etat", "scenarios", "leviers", "observation")
+SOUS_PAQUETS = ("noyau", "blocs", "moteur", "etat", "scenarios", "leviers", "assemblage", "observation")
 
 
 def test_paquet_se_charge():

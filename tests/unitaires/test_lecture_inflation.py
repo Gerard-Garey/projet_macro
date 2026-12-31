@@ -4,6 +4,7 @@ valeur mesurée d'une option n'est figée. Trajectoires réelles bornées à 120
 import importlib.util
 import math
 import sys
+import time
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
@@ -11,6 +12,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+
+from nations.assemblage import socle as assemblage
 
 CHEMIN = Path(__file__).resolve().parents[2] / "outils" / "lecture_inflation.py"
 PI_E, CIBLE, MANQUE, TENU, MUET = 0.05, 0.01, False, True, None
@@ -33,7 +36,7 @@ def _pas(outil, essai, etat):
             vu.v, vu.etat = dict(e.variables_du_pas), e.etat
         else:
             vu.termes.update({(ligne, nom): x for ligne, termes in e.montants for nom, x in termes})
-    ft.ordo.executer_pas(etat, ft.modules().socle.entrees_du_tour(), ft.assembler(
+    ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), ft.assembler(
         essai, 0.02, ft.branche(0.02).ordonnanceur.parametres), SimpleNamespace(relever=relever))
     return vu.v, vu.termes, vu.etat
 
@@ -125,6 +128,14 @@ def test_verdicts_des_marches(outil, pose, sens):
         assert lire("A3 bis", glissement={24: .1001, 120: .5001, **g}) is MANQUE, g
     juges = [outil.borne(outil.EM, "", x, "", "", 0.1, bas).tenu for x in (0.1, None, math.nan) for bas in (False, True)]
     assert juges == [TENU, TENU, MANQUE, MANQUE, MUET, MUET]  # seuil compris ; arrêt ; non mesurable
+
+
+def test_horloge_du_systeme_intacte(outil):
+    """L'horloge de processeur d'A9 est posée sur l'exemplaire de l'outil, jamais sur le module `time`, que tout le processus
+    partage. Mutation : `ft.time.perf_counter` remplacée en place."""
+    assert outil.ft.time is not time and outil.ft.time.perf_counter is time.process_time
+    assert time.perf_counter.__name__ == "perf_counter" != time.process_time.__name__
+    assert outil.fc._charger("fermeture_trajectoires").time is time  # exemplaire partagé des outils de T2
 
 
 def test_verdict_a1(outil, pose):

@@ -104,8 +104,11 @@ monotonie M = {5 ; 6 ; … ; 12} ; λ_e retenu = min{λ ∈ G′ : SR_Y^Ball(λ�
 G′ ∪ M}, sur la valeur non arrondie ; si la courbe remonte entre deux points consécutifs de G′ ∪ M
 (courbe non monotone, même sans effet sur le point retenu ; un λ retenu différent du premier point qui
 tient la borne en est un cas), ou si λ retenu dépasse 4, non concluant (arrêt pour rapport). La courbe
-publiée par la dernière exécution est `COURBE_PUBLIEE` (G′ puis M, valeurs à six décimales) ; le test
-unitaire vérifie, sans réexécuter la grille, que la règle appliquée à cette courbe rend λ_e de la table.
+publiée par la dernière exécution est `COURBE_PUBLIEE` (G′ puis M, valeurs à six décimales) ; les tests la
+remesurent autour de la borne et lui appliquent la règle, sans réexécuter la grille. **Deux verdicts séparés**,
+une ligne chacun : la borne (SR_Y^Ball ≤ 2,92 % à λ_e de la table) et la règle de choix (λ_e de la table = λ
+retenu). Depuis #340, la borne est tenue et la règle de choix ne l'est pas (elle désigne 2,4) : λ_e = 2,5 est gardé
+et recalé une seule fois, après l'instruction de a_π et a_I (P688, #322). Le code 1 dit cet écart, voulu.
 Règle antérieure, gardée comme trace (verdict « tenu » à λ_e = 0,30, publié, P454) : G_λ = {0,20 ; 0,21 ;
 … ; 0,60}, borne 11,7 % de L. Ball, NBER WP 4306, 1993, tableau III, source antérieure, à l'échelle d'un
 trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est exactement 4).
@@ -143,6 +146,7 @@ from pathlib import Path
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres import varier
@@ -213,29 +217,31 @@ SEUIL_PARTIE_IMAGINAIRE = 1e-12
 MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 
 # Courbe SR_Y^Ball(λ) publiée par la dernière exécution de `--grille` (λ, % d'une année de production par
-# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244), tête de la mesure :
-# `TETE_DE_LA_COURBE`, outil du commit `code:` de #244 (exécution du 11/12/2026, 281,6 s ; λ_e passé
+# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244) et l'épargne des ménages
+# sensible au taux (#340, M54), tête de la mesure : `TETE_DE_LA_COURBE` (exécution du 30/12/2026 ; λ_e passé
 # explicitement à chaque point, la table n'entre pas dans la courbe). Aucune remontée de la courbe, aucun
-# contrôle R en échec ; la lecture A, recalculée sur les mêmes trajectoires, reproduit au millionième la
-# courbe antérieure (tête 2908d7f, 02/12/2026), qui reste publiée comme trace.
-TETE_DE_LA_COURBE = "a677ec9"  # commit code: de #244 dont l'outil a mesuré la courbe
+# contrôle R en échec. `tests/invariants/test_ratio_de_sacrifice.py` la remesure à λ_e = 2,3, 2,4 et 2,5, autour
+# de la borne : une courbe périmée y échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
+# `outils/fermeture_complements.py` (`COURBE_DU_STATU_QUO`).
+TETE_DE_LA_COURBE = "24ac60e"  # commit dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
-    (0.20, 14.684266), (0.30, 11.001390), (0.40, 8.893329), (0.50, 7.433543), (0.60, 6.456070),
-    (0.70, 5.772296), (0.80, 5.268139), (0.90, 4.885290), (1.00, 4.570003), (1.10, 4.316295),
-    (1.20, 4.108294), (1.30, 3.925468), (1.40, 3.771366), (1.50, 3.640373), (1.60, 3.520256),
-    (1.70, 3.416750), (1.80, 3.323665), (1.90, 3.239479), (2.00, 3.165965), (2.10, 3.095965),
-    (2.20, 3.034450), (2.30, 2.975347), (2.40, 2.923163), (2.50, 2.874802), (2.60, 2.829881),
-    (2.70, 2.788048), (2.80, 2.749006), (2.90, 2.712496), (3.00, 2.678278), (3.10, 2.647655),
-    (3.20, 2.617369), (3.30, 2.588853), (3.40, 2.561942), (3.50, 2.537722), (3.60, 2.513618),
-    (3.70, 2.490776), (3.80, 2.469112), (3.90, 2.449537), (4.00, 2.429926),
+    (0.20, 15.630335), (0.30, 11.263996), (0.40, 8.891804), (0.50, 7.471173), (0.60, 6.528878),
+    (0.70, 6.143079), (0.80, 5.671292), (0.90, 5.293913), (1.00, 4.989510), (1.10, 4.742662),
+    (1.20, 4.534874), (1.30, 4.353240), (1.40, 4.193634), (1.50, 4.056173), (1.60, 3.933331),
+    (1.70, 3.825242), (1.80, 3.725662), (1.90, 3.636936), (2.00, 3.554839), (2.10, 3.476130),
+    (2.20, 3.016919), (2.30, 2.959263), (2.40, 2.905904), (2.50, 2.857538), (2.60, 2.812343),
+    (2.70, 2.770549), (2.80, 2.731870), (2.90, 2.695892), (3.00, 2.663004), (3.10, 2.631648),
+    (3.20, 2.602278), (3.30, 2.574709), (3.40, 2.548783), (3.50, 2.524358), (3.60, 2.501306),
+    (3.70, 2.479552), (3.80, 2.459641), (3.90, 2.440152), (4.00, 2.421651),
     # contrôle de monotonie M
-    (5.00, 2.278647), (6.00, 2.176976), (7.00, 2.104514), (8.00, 2.049898), (9.00, 2.007551),
-    (10.00, 1.973812), (11.00, 1.946298), (12.00, 1.923010),
+    (5.00, 2.277857), (6.00, 2.182557), (7.00, 2.115442), (8.00, 2.064817), (9.00, 2.025526),
+    (10.00, 1.994144), (11.00, 1.968495), (12.00, 1.947137),
 )
 
 SECTION_CALIBRATION = "tab:calibration"
 SECTION_ANTICIPATION = "sec:banque_centrale-anticipation"
 SECTION_CALIBRATION_TEXTE = "sec:calibration"  # texte de la section, hors du tableau (lecture D)
+SANS_VALEUR_D = "sans valeur sous la lettre de Ball"  # littéral publié quand la lecture D n'a pas de pic (#340)
 # (section, grandeur, valeur publiée, fonction de calcul dans l'unité publiée, catégorie, λ_e de la mesure) ;
 # catégorie T : trajectoire du moteur depuis l'état initial résolu, λ_e de la table (None), deux décimales ;
 # P : paramètre de la table ; D : SR_Y^Ball sous la lecture D (robustesse, hors verdict, P534, #261),
@@ -244,15 +250,15 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str, float | None], ...] = 
     (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P", None),
     (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
      lambda m: m.sr_u, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,86",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,87",
      lambda m: m.sr_y, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,87",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,86",
      lambda m: m.ball.valeur, "T", None),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", "2,9339",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.3),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,4", "2,8824",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,4", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.4),
-    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,5", "2,8346",
+    (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,5", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.5),
 )
 
@@ -325,15 +331,17 @@ def construire(pi: float, valeurs: dict | None = None) -> Branche:
         PARAMETRES_DE_REFERENCE,
         **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **vals)
            for radical, vals in sorted(aux_tables.items())})
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier, parametres), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier, parametres), assemblage.ENTREES_DU_SOCLE)
     lin.controler_activite(o.parametres, {(s1.table_du_parametre(n), n): v for n, v in valeurs.items()})
     return Branche(pi, tuple(sorted(valeurs.items())), sentier, o, socle.etat_initial(sentier))
 
 
 def comparer(publie: str, mesure: float) -> tuple[float, float, bool]:
     """(écart, seuil, concordance) : arrondi au plus proche de la dernière décimale publiée (`comparer`
-    d'`outils/etat_stationnaire.py`)."""
+    d'`outils/etat_stationnaire.py`). `SANS_VALEUR_D` publié concorde avec une mesure sans valeur, et avec elle seule."""
+    if publie == SANS_VALEUR_D:
+        return math.nan, 0.0, math.isnan(mesure)
     socle, _, _ = modules()
     return socle.script().comparer(publie, mesure)
 
@@ -364,9 +372,9 @@ def horizon(rayon: float) -> tuple[float, int]:
 
 def lecture(branche: Branche):
     """Lecture de S1 (`lecture_du_socle`, contrôles de P428 compris)."""
-    socle, lin, _ = modules()
+    _, lin, _ = modules()
     return lin.lecture_du_socle(branche.etat, branche.ordonnanceur, branche.pi,
-                                socle.ENTREES_SANS_SCENARIO)
+                                assemblage.ENTREES_SANS_SCENARIO)
 
 
 # --------------------------------------------------------------------------
@@ -403,13 +411,12 @@ class Trajectoire:
 
 def trajectoire(branche: Branche, nb_pas: int, choc: float) -> Trajectoire:
     """`nb_pas` pas depuis l'état résolu, π*_0 abaissé de `choc` (0 : contrôle apparié)."""
-    socle, _, _ = modules()
     etat = branche.etat
     if choc != 0.0:
         etat = dataclasses.replace(etat, pi_etoile=etat.pi_etoile - choc)
     releve = _Releve(etat)
     passe = list(reversed(etat.registre_prix))  # P_{−13}, …, P_{−1}
-    entrees = socle.entrees_du_tour()
+    entrees = assemblage.entrees_du_tour()
     arret = None
     try:
         for _ in range(nb_pas):
@@ -636,10 +643,10 @@ def forme_lineaire(branche: Branche, lec, nb_pas: int) -> dict:
     """SR_U^lin par régime : x_{k+1} = J x_k + b, x_0 = 0, b colonne structurelle de π* × (−Δ)/s_π* ;
     U_t du moteur = x_{t+1} ; mode nominal (identifié par `identifier`) retiré ; refus si une autre valeur propre est à moins
     de `SEPARATION` du mode nominal (racine quasi double : retrait non robuste dans une somme modale)."""
-    socle, lin, _ = modules()
+    _, lin, _ = modules()
     e, o = branche.etat, branche.ordonnanceur
     carte = lin.carte_du_moteur(e, o, lin.coordonnees_du_socle(len(e.registre_prix) - 1), branche.pi,
-                                socle.ENTREES_SANS_SCENARIO)
+                                assemblage.ENTREES_SANS_SCENARIO)
     j = carte.noms.index("pi_etoile")
     colonne = lin.colonnes_hors_spectre(carte, [j], lin.PAS_RELATIF)[:, 0]
     li = lec.linearisation
@@ -1156,9 +1163,9 @@ def executer_defaut(strict: bool) -> int:
             verdicts.append((f"sensibilité {nom} ×{f:g} : |écart| ≤ {SEUIL_SENSIBILITE:.0%}",
                              ok_b and abs(ecart) <= SEUIL_SENSIBILITE))
         retenu, premier = regle(COURBE_PUBLIEE)
-        verdicts.append((f"λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe publiée "
-                         f"({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})",
-                         retenu_par_la_courbe_publiee(m.parametres["lambda_e"])))
+        choix = retenu_par_la_courbe_publiee(m.parametres["lambda_e"])
+        verdicts.append((f"règle de choix : λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe "
+                         f"publiée ({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})", choix))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
         for section, grandeur, publie, fonction, categorie, _ in VALEURS_PUBLIEES:
             if categorie == "D":
@@ -1210,8 +1217,17 @@ def executer_defaut(strict: bool) -> int:
         print("Verdict : non concluant")
         return 2 if strict else 0
     tenu = all(t for _, t in verdicts)
+    print(f"Borne (C2) : SR_Y^Ball = {m.ball.valeur:.4f} % pour {BORNE_BALL} % au plus à λ_e = {lam:g} : "
+          + (verdict_tenu(non_robuste) if borne else "non tenu"))
+    print(ligne_du_choix(lam, retenu, choix))
     print("Verdict : " + (verdict_tenu(non_robuste) if tenu else "non tenu"))
     return 0 if (tenu or not strict) else 1
+
+
+def ligne_du_choix(lam: float, retenu: float | None, tenu: bool) -> str:
+    """Verdict de la règle de choix C3, séparé de celui de la borne (M54, P688)."""
+    texte = "aucun" if retenu is None else f"{retenu:g}"
+    return f"Règle de choix (C3) : λ_e de la table {lam:g}, λ retenu {texte} : {'tenu' if tenu else 'non tenu'}"
 
 
 def retenu_par_la_courbe_publiee(lam: float) -> bool:
@@ -1281,7 +1297,12 @@ def executer_grille(strict: bool) -> int:
         print(f"Verdict : non concluant (λ retenu {retenu:g} > {LAMBDA_MAXIMAL:g}, aucun point de G′ ; arrêt "
               "pour rapport)")
         return 2 if strict else 0
-    tenu = retenu == lam_table
+    tenu, a_la_table = retenu == lam_table, dict(courbe).get(lam_table)
+    print("Borne (C2) : " + (
+        f"λ_e de la table {lam_table:g} hors de la grille" if a_la_table is None else
+        f"SR_Y^Ball = {a_la_table:.4f} % pour {BORNE_BALL} % au plus à λ_e = {lam_table:g} : "
+        + ("tenu" if a_la_table <= BORNE_BALL else "non tenu")))
+    print(ligne_du_choix(lam_table, retenu, tenu))
     print("Verdict : " + ("tenu (λ_e de la table = λ retenu)" if tenu
                           else f"non tenu (λ_e de la table {lam_table:g} ≠ λ retenu {retenu:g})"))
     return 0 if (tenu or not strict) else 1

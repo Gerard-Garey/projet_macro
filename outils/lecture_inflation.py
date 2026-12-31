@@ -31,6 +31,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
+
 _fc = importlib.util.spec_from_file_location("fermeture_complements_lectures",
                                              Path(__file__).resolve().parent / "fermeture_complements.py")
 sys.modules[_fc.name] = fc = importlib.util.module_from_spec(_fc)  # exemplaire neuf ; il contrôle l'origine des autres outils
@@ -63,8 +65,8 @@ class Configuration(fb.Configuration):
         return self.lecture + voie + ("" if self.a_pi is None else f", a_π = {_n(self.a_pi, 2)}")
 
 
-def _composer(socle, conf, cad, **options):
-    return bo.blocs_de_la_lecture(bo.blocs_de_l_option(socle, conf, cad, **options), conf.lecture, conf.a_pi)
+def _composer(assemblage, conf, cad, **options):
+    return bo.blocs_de_la_lecture(bo.blocs_de_l_option(assemblage, conf, cad, **options), conf.lecture, conf.a_pi)
 
 
 class Releve(ft.Releve):
@@ -155,7 +157,7 @@ def sous_cibles(essai, cibles: tuple[tuple[int, float], ...], nb_pas: int):
     """`nb_pas` pas depuis l'état résolu ; `cibles` : (pas, π* posée à son ouverture), par pas croissant."""
     b, posees = ft.branche(PI), dict(cibles)
     etat, o = b.etat, ft.assembler(essai, PI, b.ordonnanceur.parametres)
-    releve, entrees, arret = Releve(etat, o.parametres.finances_publiques.tau_H), ft.modules().socle.entrees_du_tour(), None
+    releve, entrees, arret = Releve(etat, o.parametres.finances_publiques.tau_H), assemblage.entrees_du_tour(), None
     try:
         for t in range(nb_pas):
             if t in posees:
@@ -210,11 +212,11 @@ def distance_a_S0(essai, sous_S0, choc: str) -> float | None:
 
 
 def a1(essai) -> list[Constat]:
-    lin, socle, rendu = ft.modules().lin, ft.modules().socle, []
+    lin, rendu = ft.modules().lin, []
     for pi in ft.CIBLES:
         b = ft.branche(pi)
         carte = lin.carte_du_moteur(b.etat, ft.assembler(essai, pi, b.ordonnanceur.parametres),
-                                    lin.coordonnees_du_socle(ft.N), pi, socle.ENTREES_SANS_SCENARIO)
+                                    lin.coordonnees_du_socle(ft.N), pi, assemblage.ENTREES_SANS_SCENARIO)
         rendu.append(borne(essai, f"état initial de S0 à π* = {fb._pct(pi)}, résidu d'un pas", lin.residu_point_fixe(carte),
                            "relatif", "un pas", SEUIL_INITIAL))
     tour, sous_S0 = ft.horizon(essai), replace(essai, conf=replace(essai.conf, lecture="S0", a_pi=None))
@@ -364,16 +366,19 @@ def a7(essai) -> list[Constat]:
     return rendu
 
 
+ARRETS_DE_247 = {0.0: 114, 0.02: 113, 0.10: 114}  # statu quo de la fiche (η_D = 0) : pas de l'arrêt, par cible
+
+
 def banc_247():
     return ft.modules().rs._charger("echelle_effondree_pour_lecture", ft.modules().rs.INVARIANTS / "test_echelle_effondree.py")
 
 
 @lru_cache(maxsize=None)
 def desancrage(essai, pi: float) -> tuple[int, str]:
-    """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seul le jeu de blocs est composé, voie comprise."""
+    """(pas exécutés, arrêt) sur le banc de #247, θ_Tr = 0,4, dont seuls changent le jeu de blocs et la table des ménages, voie comprise."""
     banc, socle = banc_247(), ft.modules().socle
-    lu = bo._Relais(socle, blocs_du_socle_complet=lambda: _composer(socle, essai.conf, fb.cadre(essai.conf, pi, pi)))
-    releve, arret = banc.derouler(lu, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS)
+    blocs = _composer(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi))
+    releve, arret = banc.derouler(socle, pi, 0.4, banc.PAS_RATES_195, banc.NB_PAS, base=blocs, **essai.conf.table)
     return len(releve.pas), "aucun arrêt" if arret is None else " ".join(str(arret).split()).replace("|", "∣")
 
 
@@ -511,7 +516,7 @@ def controler() -> None:
     """Statu quo publié par les deux outils réutilisés, puis pas d'arrêt du banc de #247."""
     ft._statu_quo_retrouve()
     fc.controler()
-    for pi, pas in banc_247().PAS_D_ARRET_04.items():
+    for pi, pas in ARRETS_DE_247.items():
         if desancrage(S0, pi)[0] != pas:
             raise ft.ControleNonTenu(f"banc de #247, π* = {pi!r} : {desancrage(S0, pi)!r}, arrêt au pas {pas} publié")
 

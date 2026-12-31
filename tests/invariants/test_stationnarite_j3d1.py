@@ -58,6 +58,7 @@ from pathlib import Path
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.moteur.parametres.cadre import CADRE, PAS_PAR_AN
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
@@ -137,7 +138,7 @@ def derouler(socle, sentier, nb_pas, options, facteur_g=None):
     initial = socle.etat_initial(sentier)
     releve = Releve()
     o = socle.ordonnanceur(sentier, reels=socle.blocs_reels(), **options)
-    socle.derouler(initial, nb_pas, o, releve)
+    assemblage.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
@@ -705,7 +706,7 @@ def test_arret_de_x4_seule_en_o2_fait_du_banc(socle, publier):
                                    chocs_des_plans={"G_plan": _choc_de_g(facteur)},
                                    **options_du_banc(socle, X4_SEULE))
             try:
-                socle.derouler(socle.etat_initial(sentier), NB_PAS, o, releve)
+                assemblage.derouler(socle.etat_initial(sentier), NB_PAS, o, releve)
                 issue = f"aucun arrêt sur {NB_PAS} pas"
             except DefautComptable as defaut:
                 issue = f"arrêt au pas {len(releve.pas)} : {defaut}"

@@ -143,7 +143,7 @@ def test_arret_du_moteur_consigne_comme_ecart(emp, racine, monkeypatch, capsys):
 
 
 def test_bloc_manquant_refuse_en_appel_direct(emp, racine):
-    """`blocs_reels()` saute un module absent : le banc qui en résulte est refusé."""
+    """Un bloc réel retiré de la liste : le banc qui en résulte est refusé."""
     s = racine.socle
     sentier = s.sentier(0.02)
     reels = tuple(b for b in s.blocs_reels() if b.declaration.radical != "investissement")
@@ -151,7 +151,8 @@ def test_bloc_manquant_refuse_en_appel_direct(emp, racine):
     with pytest.raises(emp.BancNonConforme, match="manquants : \\['investissement'\\]"):
         emp.verifier_blocs(emp.SANS_X4, blocs, s.RADICAUX)
     with pytest.raises(emp.BancNonConforme, match="radicaux"):
-        emp.verifier_blocs(emp.SOCLE_COMPLET, s.blocs_du_socle_complet()[:-1], s.RADICAUX)
+        emp.verifier_blocs(emp.SOCLE_COMPLET, racine.assemblage.blocs_du_socle_complet()[:-1],
+                           s.RADICAUX)
 
 
 @pytest.mark.parametrize("module", ["investissement", "production"])
@@ -168,6 +169,17 @@ def test_racine_sans_un_module_de_bloc_refusee(tmp_path, module):
         capture_output=True, text=True, cwd=tmp_path, check=False)
     assert sortie.returncode == 2, sortie.stderr
     assert module in sortie.stderr and "refus" in sortie.stderr
+
+
+def test_assemblage_lu_dans_l_arbre_mesure(emp, racine, tmp_path):
+    """ADR 0022 : `nations.assemblage.socle` quand l'arbre l'a, sinon son `socle_partiel`, qui
+    définissait les mêmes noms avant lui."""
+    from nations.assemblage import socle
+    assert racine.assemblage is socle
+    assert not hasattr(racine.socle, "derouler") and not hasattr(racine.socle, "ENTREES_DU_SOCLE")
+    ancien = object()
+    assert emp.assemblage_de_la_racine(tmp_path, ancien) is ancien
+    assert emp.assemblage_de_la_racine(RACINE / "src", ancien) is socle
 
 
 def test_comparer_signale_un_ecart(emp, tmp_path, capsys):
@@ -574,3 +586,43 @@ def test_reference_comparee_par_la_ci_est_celle_du_readme():
             for f in ("README.md", ".github/workflows/ci.yml")}
     assert lues["README.md"] == lues[".github/workflows/ci.yml"] and len(lues["README.md"]) == 1
     assert (RACINE / lues["README.md"][0]).is_file()
+
+
+def test_eta_D_ne_juge_que_les_montants(emp, tmp_path, capsys):
+    """P707 (#340) : `--eta-D` fait varier la sensibilité de l'épargne dans le sentier et ses tables, et `--comparer` n'y
+    juge que `montants`, sur les bancs mesurés, sous-ensemble admis de la référence. À η_D = 0, les montants du
+    banc D se reproduisent ; ils diffèrent à 2,5. L'égalité au fichier publié, sur 720 pas, est la commande du critère. Le nombre de pas doit être celui de la
+    référence. Mutation : option lue et non transmise au sentier ; comparaison de l'empreinte entière."""
+    reference = tmp_path / "reference.json"
+    banc = ["--bancs", "socle complet D", "--pas", "40"]
+    assert emp.main([*banc, "--eta-D", "0", "--ecrire", str(reference)]) == 0
+    assert emp.main([*banc, "--eta-D", "0", "--comparer", str(reference)]) == 0
+    assert "montants identiques" in capsys.readouterr().out
+    assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 1
+    assert "montants : mesuré" in capsys.readouterr().err
+    publiee = json.loads((emp.RACINE_DU_DEPOT / "outils" / "empreintes_des_bancs_48181f4.json").read_text())
+    mesure = json.loads(reference.read_text())
+    assert emp.comparer_montants(mesure, publiee) == ["nb_pas : mesuré 40, référence 720"]
+    assert emp.comparer_montants({**publiee, "bancs": {"essai pur": publiee["bancs"]["essai pur"]}}, publiee) == []
+
+
+def test_document_ecrit_avec_eta_D_refuse_comme_reference_de_la_table(emp, tmp_path, capsys, monkeypatch):
+    """Un document écrit avec `--eta-D` porte son η_D ; comparé sans l'option, même à η_D de la table, il est refusé
+    (code 2) avant tout déroulé. Écrit sans l'option, il n'a pas la clé et reste comparable. Les références du dépôt n'en
+    portent pas. Mutations : η_D non enregistré ; clé écrite sans l'option ; refus retiré, ou étendu à `--eta-D`."""
+    avec, sans = tmp_path / "avec.json", tmp_path / "sans.json"
+    banc = ["--bancs", "socle complet", "--pas", "3"]
+    assert emp.main([*banc, "--eta-D", "2.5", "--ecrire", str(avec)]) == 0
+    assert emp.main([*banc, "--ecrire", str(sans)]) == 0
+    lus = [json.loads(f.read_text(encoding="utf-8")) for f in (avec, sans)]
+    assert lus[0].pop("eta_D") == 2.5 and "eta_D" not in lus[1]
+    assert lus[0] == lus[1]  # η_D de la table : mêmes trajectoires, seule la clé distingue
+    assert emp.main([*banc, "--comparer", str(sans)]) == 0
+    for reference in (avec, sans):
+        assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 0
+    capsys.readouterr()
+    monkeypatch.setattr(emp, "empreintes", lambda *_: pytest.fail("déroulé avant le refus"))
+    assert emp.main([*banc, "--comparer", str(avec)]) == 2
+    assert "référence écrite avec --eta-D 2.5" in capsys.readouterr().err
+    publiees = sorted((RACINE / "outils").glob("empreintes_des_bancs_*.json"))
+    assert publiees and all("eta_D" not in json.loads(f.read_text(encoding="utf-8")) for f in publiees)

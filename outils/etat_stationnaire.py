@@ -49,7 +49,10 @@ si bien que l'équation de (α) n'aurait aucune racine hors de π* = 2 % : la
 norme fixée est la seule lecture où (α) est définie. Allocations du verdict
 (liste L2 du J3, critère 13 (a) de la fiche 8 ; correction prospective du
 05/10/2026, appliquée au script le 01/12/2026, #215) : C/PIB, I^vol/y et tu
-sous le seuil de 0,1 point, V_H/(n_a YD^HS) en invariance exacte ; les autres
+sous le seuil de 0,1 point, V_H/(n_a YD^HS) en invariance exacte, clause non
+tenue depuis #340 (épargne sensible au taux) ; à sa place, texte prospectif de
+`macro` : V_H/(n_a YD^HS) = ν_H e^{η_D(ϱ_D − ϱ̄_D)} à 1e−12 près en relatif, son
+étendue sous le même seuil de 0,1 point. Les autres
 allocations sont publiées en mesure, dont C/Y_o et ti (liste L2 d'origine,
 verdict publié) (`ALLOCATIONS_VERDICT`, `ALLOCATIONS_INVARIANTES`,
 `ALLOCATIONS_MESUREES`).
@@ -156,6 +159,7 @@ class Parametres:
     varpi_D: float = 0.01
     vartheta: float = 0.15
     nu_H: float = 1.1
+    eta_D: float = 2.5
     tau_H: float = 0.25
     tau_F: float = 0.0
     theta_Tr: float = 0.0
@@ -254,6 +258,12 @@ DECLARATIONS: dict[str, tuple[str, str, str]] = {
               "nette de F.2 sur B.6g, 4,32 % (2002-2023), contre 4,27 % d'épargne nominale dans le modèle ; écart "
               "déclaré : B.6g contient l'excédent des logements et le revenu mixte ; tab:calibration ; décision M34"),
              "H3"),
+    "eta_D": ("par unité de taux réel annuel, sans dimension (sensibilité de niveau)",
+              ("D. W. Elmendorf, « The Effect of Interest-Rate Changes on Household Saving and Consumption: A Survey », "
+               "Finance and Economics Discussion Series 1996-27, Federal Reserve Board, juin 1996, tableau 8, p. 79 : "
+               "calcul de court terme sur un modèle de cycle de vie, non une mesure ; forme exponentielle et report de "
+               "l'effet sur la richesse durable : choix de conception (P208) ; décision M54"),
+              "H4"),
     "tau_H": ("fraction de l'assiette", "tab:calibration (indicative)", "E3"),
     "tau_F": ("fraction de l'assiette", "sec:finances_publiques-stationnaire (nul au socle)", "E5"),
     "theta_Tr": ("fraction de la production potentielle", "sec:finances_publiques-stationnaire (nul au socle)", "E6"),
@@ -383,6 +393,8 @@ def controler_domaine(par: Parametres) -> list[str]:
         raise HorsDomaine(f"pi_cible = {par.pi_cible!r} : π* > −1 attendu (sec:menages-conditions)")
     if not 0 < par.nu_H * par.lambda_H < 1:
         raise HorsDomaine(f"ν_H λ_H = {par.nu_H * par.lambda_H!r} : 0 < ν_H λ_H < 1 attendu (sec:menages-conditions)")
+    if not par.eta_D >= 0:
+        raise HorsDomaine(f"eta_D = {par.eta_D!r} : η_D ≥ 0 attendu (sec:menages-plan)")
     # Facteurs de croissance contrôlés avant toute racine n_a-ième : une base négative donnerait un complexe
     # (`TypeError` à la comparaison suivante) au lieu d'un refus. Chaque taux séparément, comme le domaine
     # `TAUX_DE_CROISSANCE_ANNUEL` des tables (`nations.moteur.parametres.production` et `.travail`) : le
@@ -482,7 +494,7 @@ def controler_domaine(par: Parametres) -> list[str]:
 # Champ d'`EntreesStationnaires` (nom des tables du moteur) → champ de `Parametres` (nom du script).
 CORRESPONDANCE_DES_ENTREES: dict[str, str] = {
     "pas_par_an": "n_a", "g_pr": "g_pr", "sigma": "sigma", "kappa": "kappa", "g_N": "g_N", "U_eq": "U_eq",
-    "mu_bar": "mu_bar", "nu_H": "nu_H", "delta": "delta", "tu_bar": "tu_bar", "lv_etoile": "lv", "nu_F": "nu_F",
+    "mu_bar": "mu_bar", "nu_H": "nu_H", "eta_D": "eta_D", "delta": "delta", "tu_bar": "tu_bar", "lv_etoile": "lv", "nu_F": "nu_F",
     "zeta": "zeta", "eta_r": "eta_r", "varpi_L": "varpi_L", "varpi_D": "varpi_D", "vartheta": "vartheta",
     "pi_etoile": "pi_cible", "r_bar": "rbar", "theta_CB": "theta_CB", "tau_H": "tau_H", "tau_F": "tau_F",
     "theta_Tr": "theta_Tr", "phi": "phi", "nu_G": "nu_G", "p_0": "p_0", "pr_0": "pr_0", "N_pa_0": "N_pa_0",
@@ -589,13 +601,15 @@ def facteur_restitue(n: int, x: float) -> float:
 
 
 def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L: float | None = None,
-                      controler: bool = True) -> dict[str, float]:
+                      controler: bool = True, *, rho_bar_D: float | None = None) -> dict[str, float]:
     """État stationnaire en formes fermées (`resolveur.etat_stationnaire`), ordre triangulaire de `macro` (§ 3).
 
     `r_neutre` : taux réel neutre de l'état (r̂* = r̄ de BC1) ; par défaut le
     paramètre r̄ (lecture (e)). Le taux de référence de E4 lit toujours le
-    paramètre `par.rbar` (lecture A). `rho_bar_L` : norme ϱ̄_L de S2 ; par
-    défaut ϱ_L de l'état (`resolveur.taux`, Δϱ = 0, état initial résolu). Rend
+    paramètre `par.rbar` (lecture A). `rho_bar_L` et `rho_bar_D` : normes ϱ̄_L
+    de S2 et ϱ̄_D de H4 ; par défaut ϱ_L et ϱ_D de l'état (`resolveur.taux`,
+    Δϱ = 0, état initial résolu). Une arrivée tient les deux normes de son
+    état initial : n'en donner qu'une est refusé (`ValueError`, #340). Rend
     les niveaux d'ouverture du pas 0 et les flux du pas 0, en u.m., u.v. et
     personnes. `controler` : lever `HorsDomaine` sur les conditions des formes
     fermées (`resolveur.relever_conditions` : D1, D2, existence du dividende de
@@ -617,9 +631,13 @@ def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L:
     """
     entrees = entrees_stationnaires(par)
     r = par.rbar if r_neutre is None else r_neutre
-    rho_bar = resolveur.taux(entrees, r).rho_L if rho_bar_L is None else rho_bar_L
+    if (rho_bar_L is None) != (rho_bar_D is None):
+        raise ValueError("ϱ̄_L et ϱ̄_D vont ensemble : les deux normes de l'état initial, ou aucune")
+    normes = resolveur.taux(entrees, r)
+    if rho_bar_L is None:
+        rho_bar_L, rho_bar_D = normes.rho_L, normes.rho_D
     try:
-        etat = resolveur.etat_stationnaire(entrees, r, rho_bar)
+        etat = resolveur.etat_stationnaire(entrees, r, rho_bar_L, rho_bar_D)
     except resolveur.EtatStationnaireInexistant as refus:
         _refuser(refus.conditions, par)
         raise
@@ -692,7 +710,9 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     YD_e = Gam_e * o["YD_m1"]  # H2
     V_H = o["D_H"] + o["B_H"]
     V_star = par.nu_H * n * (YD_e - pis * V_H)  # H3
-    C_regle = YD_e - gam_e * V_H - par.lambda_H / n * (V_star - V_H)  # H4
+    rho_D = (1 + o["i_D"]) / (1 + pi_c) - 1  # taux réel des dépôts (eq:menages-taux-reel-depots)
+    C_regle = YD_e - gam_e * V_H - par.lambda_H / n * (
+        V_star - math.exp(-par.eta_D * (rho_D - o["rho_bar_D"])) * V_H)  # H4
     C_plan = min(o["D_H"], max(0.0, C_regle))  # H5
     rho_L = (1 + o["i_L"]) / (1 + pi_c) - 1  # S1
     tu_star = par.tu_bar * math.exp(par.zeta * (rho_L - o["rho_bar_L"]))  # S2
@@ -707,7 +727,7 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     Tr_lev = P[0] * (1 + pis) * par.theta_Tr * y_pot  # E6
     Tr = min(Tr_lev, max(0.0, o["M_G"] + T_H - i_CB * B / n - G_plan))
     s.update(IN_star=IN_star, y_star=y_star, N_star=N_star, UC=UC, YD_e=YD_e, V_star=V_star, C_regle=C_regle,
-             C_plan=C_plan, rho_L=rho_L, tu_star=tu_star, I_vol_plan=I_vol_plan, I_plan=I_plan, G_plan=G_plan,
+             C_plan=C_plan, rho_D=rho_D, rho_L=rho_L, tu_star=tu_star, I_vol_plan=I_vol_plan, I_plan=I_plan, G_plan=G_plan,
              T_cou=T_cou, T_H=T_H,
              Tr=Tr, Tr_lev=Tr_lev, plafond_E6=o["M_G"] + T_H - i_CB * B / n - G_plan)
     # Phase 3 : crédit (F1).
@@ -1482,28 +1502,64 @@ def sensibilite_fermeture(par: Parametres, h: float = 1e-4) -> dict[str, float]:
     }
 
 
-def _theta_alpha(par: Parametres, r: float, rho_bar: float) -> float:
-    """θ_G de l'état stationnaire à r̄ = r, norme ϱ̄_L fixée, sans contrôle de domaine (balayage)."""
+def _theta_alpha(par: Parametres, r: float, normes: dict[str, float]) -> float:
+    """θ_G de l'état stationnaire à r̄ = r, normes ϱ̄_L et ϱ̄_D fixées, sans contrôle de domaine (balayage)."""
     try:
-        return etat_stationnaire(par, r_neutre=r, rho_bar_L=rho_bar, controler=False)["theta_G"]
+        return etat_stationnaire(par, r_neutre=r, **normes, controler=False)["theta_G"]
     except (ZeroDivisionError, OverflowError):
         return math.nan
 
 
-def resoudre_alpha(par: Parametres, theta_cible: float, rho_bar: float) -> dict[str, object]:
-    """Racines de F(r̄) = θ_G(r̄ ; π*, n_a) − θ_G* (part de `monnaie`, § 4), par `racines_balayage`."""
-    def F(r):
-        return _theta_alpha(par, r, rho_bar) - theta_cible
+def normes_de(e: dict[str, float]) -> dict[str, float]:
+    """Normes ϱ̄_L et ϱ̄_D figées à l'état initial `e`, arguments d'`etat_stationnaire` pour une arrivée (M54)."""
+    return {"rho_bar_L": e["rho_L"], "rho_bar_D": e["rho_D"]}
 
-    return racines_balayage(F)
+
+def resoudre_alpha(par: Parametres, theta_cible: float, normes: dict[str, float]) -> dict[str, object]:
+    """Racines de F(r̄) = θ_G(r̄ ; π*, n_a) − θ_G* (part de `monnaie`, § 4), par `racines_balayage` ; chacune porte
+    son écart Δϱ_L à la norme (`d_rho_L`, par an) et le résultat la marge d'unicité (`marge_d_unicite`, par pas ;
+    infinie à η_D = 0, où l'unicité est acquise), que lit `racine_unique`."""
+    def F(r):
+        return _theta_alpha(par, r, normes) - theta_cible
+
+    res = racines_balayage(F)
+    entrees = entrees_stationnaires(par)
+    for x in res["racines"]:  # mêmes objets que dans `dans_domaine`
+        x["d_rho_L"] = resolveur.taux(entrees, x["r"]).rho_L - normes["rho_bar_L"]
+    # Unicité acquise à η_D = 0 (θ_G croît en r̂*) ; sinon elle demande une marge strictement positive (P715).
+    res["marge_d_unicite"] = marge_d_unicite(par) if par.eta_D > 0 else math.inf
+    return res
+
+
+def marge_d_unicite(par: Parametres) -> float:
+    """γ̄ − π^{∗,pas} − (1 − τ_H)(i^ref/n_a − π^{∗,pas}), par pas : croissance réelle moins rendement réel après impôt des
+    ménages. Positive, θ_G croît en r̂* tant que D1 > 0, et la racine est unique quel que soit η_D ; négative sous
+    η_D > 0, une seconde racine apparaît (`macro`, #340)."""
+    f = facteurs(par)
+    i_ref = (1 + par.rbar) * (1 + par.pi_cible) - 1
+    return f["gam"] - f["pis"] - (1 - par.tau_H) * (i_ref / par.n_a - f["pis"])
 
 
 def racine_unique(res: dict[str, object], contexte: str) -> dict[str, float]:
-    """Rend la racine du domaine C51 ; refus (`HorsDomaine`) s'il n'y en a pas exactement une, ou s'il y a un pôle."""
-    if len(res["dans_domaine"]) != 1 or res["poles"]:
-        raise HorsDomaine(f"lecture (α), {contexte} : {len(res['dans_domaine'])} racine(s) dans (−5 % ; 100 %] au "
-                          f"lieu d'une ; racines {[x['r'] for x in res['racines']]!r} ; pôles {res['poles']!r}")
-    return res["dans_domaine"][0]
+    """Racine d'arrivée (condition C51, point F5 de la fiche T2 ; texte de `macro`, #340, P712 précisée par P715).
+
+    Une seule racine dans ]−5 % ; 100 %], l'unicité étant acquise (η_D = 0, ou `marge_d_unicite` > 0) : c'est l'arrivée.
+    S'il y en a plusieurs, ou si l'unicité n'est pas acquise, l'arrivée est la seule qui se trouve dans le domaine
+    garanti de l'investissement, |Δϱ_L| ≤ `DOMAINE_GARANTI` ; les autres restent dans `res["racines"]`,
+    publiées avec leur valeur. Refus (`HorsDomaine`) si le domaine garanti en contient zéro ou plusieurs, ou en
+    présence d'un pôle. Sous η_D > 0, une seconde racine apparaît quand (1 − τ_H)(i^ref/n_a − π^{∗,pas}) >
+    γ̄ − π^{∗,pas} (`marge_d_unicite` négative) ; aux tables de référence l'inégalité est inverse aux trois cibles et la
+    racine est unique (testé).
+    """
+    dans, garanties = res["dans_domaine"], ""
+    if dans and (len(dans) > 1 or not res["marge_d_unicite"] > 0) and not res["poles"]:
+        dans = [x for x in dans if abs(x["d_rho_L"]) <= DOMAINE_GARANTI]
+        garanties = f", dont {len(dans)} dans le domaine garanti |Δϱ_L| ≤ {100 * DOMAINE_GARANTI:g} points,"
+    if len(dans) != 1 or res["poles"]:
+        raise HorsDomaine(f"lecture (α), {contexte} : {len(res['dans_domaine'])} racine(s) dans (−5 % ; 100 %]"
+                          f"{garanties} au lieu d'une ; racines {[x['r'] for x in res['racines']]!r} ; pôles "
+                          f"{res['poles']!r}")
+    return dans[0]
 
 
 def racines_balayage(F) -> dict[str, object]:
@@ -1560,7 +1616,7 @@ def racines_balayage(F) -> dict[str, object]:
 
 
 def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -> dict[str, object]:
-    """r̄_α(π*) en lecture (α) : θ_G et ϱ̄_L de l'état résolu à π* = 2 %, r̄ = 1 %, au même n_a.
+    """r̄_α(π*) en lecture (α) : θ_G, ϱ̄_L et ϱ̄_D de l'état résolu à π* = 2 %, r̄ = 1 %, au même n_a.
 
     `lecture_ref` : « A » (retenue) — E4 garde le paramètre r̄ = 1 %. La
     lecture B (i^ref suit r̄_α) n'est pas dans le script : elle se mesure une
@@ -1579,14 +1635,15 @@ def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -
     base = replace(par, pi_cible=0.02, n_a=n_a, rbar=0.01)
     e0 = etat_stationnaire(base)
     point = replace(base, pi_cible=pi)
-    res = resoudre_alpha(point, e0["theta_G"], e0["rho_L"])
+    res = resoudre_alpha(point, e0["theta_G"], normes_de(e0))
     racine = racine_unique(res, f"π* = {pi!r}, n_a = {n_a}")
     r_a = racine["r"]
-    e = etat_stationnaire(point, r_neutre=r_a, rho_bar_L=e0["rho_L"])
+    e = etat_stationnaire(point, r_neutre=r_a, **normes_de(e0))
     return {
         "pi": pi, "n_a": n_a, "r_alpha": r_a, "F": racine["F"], "iterations": racine["iterations"],
         "racines": [x["r"] for x in res["racines"]], "poles": res["poles"],
-        "theta_G": e["theta_G"], "d_rho": e["d_rho"], "allocations": allocations_alpha(e, n_a),
+        "theta_G": e["theta_G"], "d_rho": e["d_rho"], "d_rho_D": e["rho_D"] - e0["rho_D"],
+        "allocations": allocations_alpha(e, n_a),
     }
 
 
@@ -1602,6 +1659,7 @@ ALLOCATIONS_MESUREES = (
     "C/(p v)", "G/(p v)", "I/(p v)", "ΔIN/(p v)", "T^cou/PIB",
 )
 TOL_INVARIANCE = 1e-12  # invariance exacte, relative
+DOMAINE_GARANTI = 0.10  # |Δϱ_L| ≤ 10 points par an : domaine garanti de l'investissement (`sec:investissement-conditions`)
 # Sensibilité à ζ (décision de `macro`, complément de #84) : le verdict reste jugé à ζ du paramètre (8, M34) ; l'étendue
 # des allocations de la liste L2 est publiée en mesure sur ζ ∈ {4 ; 8}, et à ζ = 2 en illustration, sans verdict. Les
 # allocations qui en dépendent (par r̄_α) sont mesurées, non supposées. `ZETA_PLAGE` n'est pas une plage de la table :
@@ -1634,7 +1692,8 @@ GRANDEURS_ALPHA: tuple[Grandeur, ...] = (
              "y", "pas", "fiche 8, critère 13 (a), liste L2 d'origine, verdict publié"),
     Grandeur("tu", "taux d'utilisation tu = t̄u e^{ζΔϱ} (verdict)", "fraction de la capacité normale", "y^cap", "pas",
              "fiche 8, critère 13 (a), liste L2 du J3"),
-    Grandeur("V_H/(n_a YD^HS)", "richesse sur revenu de Haig-Simons (invariance exacte, = ν_H)",
+    Grandeur("V_H/(n_a YD^HS)", "richesse sur revenu de Haig-Simons (= ν_H e^{η_D(ϱ_D − ϱ̄_D)} depuis #340 ; "
+             "invariance exacte, = ν_H, à η_D = 0)",
              "années de revenu de Haig-Simons", "n_a YD^HS", OUV, "fiche 8, critère 13 (a), liste L2"),
     Grandeur("I^vol/y", "part d'investissement réalisée I^vol/y (verdict, à la place de ti)",
              "fraction de la production", "y", "pas", "fiche 8, critère 13 (a), liste L2 du J3"),
@@ -1683,6 +1742,12 @@ def _etendue(vals) -> float:
     return max(vals) - min(vals)
 
 
+def _plus_grand(vals) -> float:
+    """Maximum ; NaN dès qu'une valeur n'est pas finie, pour la raison de `_etendue`."""
+    vals = list(vals)
+    return max(vals) if all(math.isfinite(x) for x in vals) else math.nan
+
+
 def superneutralite(par: Parametres) -> dict[str, object]:
     """Critère 13 de la fiche 8 (#80), lecture (α) pour le verdict, (β) en mesure (part de `monnaie`, § 7).
 
@@ -1729,6 +1794,10 @@ def superneutralite(par: Parametres) -> dict[str, object]:
         # `afficher`), jamais `ZeroDivisionError` ; non finie, l'étendue est déjà NaN (#188).
         "invariance": {q: _rapport(ecart(grille, q), abs(grille[0.02]["allocations"][q]))
                        for q in ALLOCATIONS_INVARIANTES},
+        # Texte prospectif de #80 (`macro`, #340) : plus grand écart relatif, sur le profil, à la forme fermée.
+        "richesse_fermee": _plus_grand(
+            abs(_rapport(a["allocations"]["V_H/(n_a YD^HS)"], par.nu_H * math.exp(par.eta_D * a["d_rho_D"])) - 1.0)
+            for a in grille.values()),
         "C_PIB_relatif_2": {pi: grille[pi]["allocations"]["C/PIB"] - grille[0.02]["allocations"]["C/PIB"]
                             for pi in (0.0, 0.10)},
         "beta_theta_G": _etendue(theta_beta),
@@ -2301,6 +2370,7 @@ ENTREES_D_ORIGINE: dict[str, float] = {
     "mu_bar": 0.25,  # μ̄ avant la décision M34 (#92) : valeur des publications barrées
     "vartheta": 0.10,  # ϑ avant la décision M34 (#130) : valeur des publications barrées
     "nu_H": 1.0,  # ν_H avant la décision M34 (#62) : valeur des publications barrées
+    "eta_D": 0.0,  # H4 avant la décision M54 (#340) : épargne insensible au taux
     "zeta": 4.0,  # ζ avant la décision M34 (#55) : valeur des publications barrées
     "lambda_w": 1.0,  # λ_w avant la décision M34 (#45) : valeur des publications barrées
 }
@@ -2367,24 +2437,24 @@ VALEURS_PUBLIEES += tuple(
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", f"r̄_α à π* = {pub_pi} %, %", pub,
      (lambda c, pi=pi: 100 * c.alpha()["alpha"][pi]["r_alpha"]), "D")
     for pi, pub_pi, pub in zip(PROFIL_PI, ("0", "1", "2", "3", "4", "6", "10"),
-                               ("1,270", "1,109", "1,000", "0,932", "0,899", "0,922", "1,278"), strict=True)
+                               ("1,254", "1,103", "1,000", "0,936", "0,904", "0,925", "1,260"), strict=True)
 ) + (
-    ("sec:banque_centrale-conditions", "r̄_α(0) − r̄_α(10 %), point", "-0,008",
+    ("sec:banque_centrale-conditions", "r̄_α(0) − r̄_α(10 %), point", "-0,007",
      lambda c: -100 * c.alpha()["ecart_bornes"], "D"),
-    ("sec:banque_centrale-conditions", "écart maximal de r̄_α sur le profil, point", "0,379",
+    ("sec:banque_centrale-conditions", "écart maximal de r̄_α sur le profil, point", "0,356",
      lambda c: 100 * c.alpha()["ecart_profil"], "D"),
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 %, point", "-0,07",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 %, point", "-0,06",
      lambda c: 100 * c.alpha()["marche_2_3"], "D"),
     ("sec:finances_publiques-impots", "racine parasite à 0 %, %", AUCUNE, lambda c: _racine_parasite(c, 0.0), "D"),
     ("sec:finances_publiques-impots", "racine parasite à 2 %, %", AUCUNE, lambda c: _racine_parasite(c, 0.02), "D"),
     ("sec:finances_publiques-impots", "racine parasite à 10 %, %", AUCUNE, lambda c: _racine_parasite(c, 0.10), "D"),
     ("fiche 9 § 6.3", "(β) : écart de θ_G entre 0, 2 et 10 %, point", "0,101",
      lambda c: 100 * c.alpha()["beta_theta_G"], "D"),
-    ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point", "0,433",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point", "0,415",
      lambda c: 100 * c.alpha()["C_PIB_relatif_2"][0.0], "D"),
-    ("fiche 9 § 3.C", "(α) : C/PIB à 10 % moins à 2 %, point", "-0,191",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 10 % moins à 2 %, point", "-0,211",
      lambda c: 100 * c.alpha()["C_PIB_relatif_2"][0.10], "D"),
-    ("fiche 9 § 6.3", "(α) : max − min de C/PIB, point", "0,624", lambda c: 100 * c.alpha()["allocations"]["C/PIB"],
+    ("fiche 9 § 6.3", "(α) : max − min de C/PIB, point", "0,626", lambda c: 100 * c.alpha()["allocations"]["C/PIB"],
      "D"),
 )
 
@@ -2397,7 +2467,7 @@ _NU = NU_G_RETENU  # colonne des valeurs publiées « à ν_G = 1,15 »
 
 
 def _derivee_norme_tenue(calc: Calculs, phi: float, zeta: float, h: float = 1e-4) -> float:
-    """dθ_G/dr̂ à l'arrivée, norme ϱ̄_L et i^ref tenus à l'état résolu (π* = 2 %, n_a = 12, ν_G retenu), sous φ et ζ
+    """dθ_G/dr̂ à l'arrivée, normes ϱ̄_L, ϱ̄_D et i^ref tenus à l'état résolu (π* = 2 %, n_a = 12, ν_G retenu), sous φ et ζ
     donnés ; différence centrée de pas h autour de r̄, en point de la production potentielle par point."""
     r = calc.par(nu=calc.nu_g_retenu).rbar
     return (_theta_norme_tenue(calc, phi, zeta, r + h) - _theta_norme_tenue(calc, phi, zeta, r - h)) / (2 * h)
@@ -2529,10 +2599,10 @@ def _canal_ecarts_nominaux(calc: Calculs, zeta: float) -> float:
 
 
 def _theta_norme_tenue(calc: Calculs, phi: float, zeta: float, r: float) -> float:
-    """θ_G à l'arrivée sous r̂ = r, norme ϱ̄_L et i^ref tenus à l'état résolu (π* = 2 %, n_a = 12, ν_G retenu)."""
+    """θ_G à l'arrivée sous r̂ = r, normes ϱ̄_L, ϱ̄_D et i^ref tenus à l'état résolu (π* = 2 %, n_a = 12, ν_G retenu)."""
     p = replace(calc.par(nu=calc.nu_g_retenu), phi=phi, zeta=zeta)
-    rho = calc.etat(nu=calc.nu_g_retenu)["rho_L"]
-    return etat_stationnaire(p, r_neutre=r, rho_bar_L=rho, controler=False)["theta_G"]
+    normes = normes_de(calc.etat(nu=calc.nu_g_retenu))
+    return etat_stationnaire(p, r_neutre=r, **normes, controler=False)["theta_G"]
 
 
 def _hausse_d_un_point(calc: Calculs, phi: float, zeta: float) -> float:
@@ -2665,46 +2735,46 @@ VALEURS_PUBLIEES += tuple(
      lambda c: sensibilite_fermeture(c.par(pi=0.0, nu=c.nu_g_retenu))["dtheta_G_dr"], "A"),
     ("sec:banque_centrale-stationnaire", "dθ_G/dr̄ à 10 %, point par point", "-0,488",
      lambda c: sensibilite_fermeture(c.par(pi=0.10, nu=c.nu_g_retenu))["dtheta_G_dr"], "A"),
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point", "0,160",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point", "0,182",
      lambda c: _derivee_norme_tenue(c, 1.0, 4.0), "A"),
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point", "0,320",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point", "0,342",
      lambda c: _derivee_norme_tenue(c, 1.0, 8.0), "A"),
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point", "-0,107",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point", "-0,085",
      lambda c: _derivee_norme_tenue(c, 0.0, 4.0), "A"),
-    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point", "0,053",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point", "0,075",
      lambda c: _derivee_norme_tenue(c, 0.0, 8.0), "A"),
     ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point",
-     "+0,157", lambda c: _hausse_d_un_point(c, 1.0, 4.0), "A"),
+     "+0,179", lambda c: _hausse_d_un_point(c, 1.0, 4.0), "A"),
     ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point",
-     "+0,308", lambda c: _hausse_d_un_point(c, 1.0, 8.0), "A"),
+     "+0,330", lambda c: _hausse_d_un_point(c, 1.0, 8.0), "A"),
     ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point",
-     "-0,131", lambda c: _hausse_d_un_point(c, 0.0, 4.0), "A"),
+     "-0,123", lambda c: _hausse_d_un_point(c, 0.0, 4.0), "A"),
     ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point",
-     "0,001", lambda c: _hausse_d_un_point(c, 0.0, 8.0), "A"),
+     "0,009", lambda c: _hausse_d_un_point(c, 0.0, 8.0), "A"),
     ("sec:banque_centrale-stationnaire", "L^CB_0 à 2 %, ν_G = 1,15, u.m.", "0,252554",
      lambda c: ouverture(c.etat(nu=_NU), c.par(nu=_NU))["L_CB"], "A"),
-    ("sec:banque_centrale-conditions", "Δr̄_α, verdict (ζ = 8), point", "0,278",
+    ("sec:banque_centrale-conditions", "Δr̄_α, verdict (ζ = 8), point", "0,260",
      lambda c: 100 * c.alpha()["delta_r_alpha"], "D"),
-    ("sec:banque_centrale-conditions", "(α) : écart de C/Y_o, point", "0,854",
+    ("sec:banque_centrale-conditions", "(α) : écart de C/Y_o, point", "0,821",
      lambda c: 100 * c.alpha()["allocations"]["C/Y_o"], "D"),
-    ("sec:banque_centrale-conditions", "(α) : écart de ti, point", "0,257",
+    ("sec:banque_centrale-conditions", "(α) : écart de ti, point", "0,243",
      lambda c: 100 * c.alpha()["allocations"]["ti"], "D"),
-    ("sec:banque_centrale-conditions", "(α) : écart de tu, point", "2,003",
+    ("sec:banque_centrale-conditions", "(α) : écart de tu, point", "1,897",
      lambda c: 100 * c.alpha()["allocations"]["tu"], "D"),
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point", "1,197", lambda c: _delta_r_alpha(c, 2.0), "D"),
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point", "0,278", lambda c: _delta_r_alpha(c, 8.0), "D"),
-    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point", "0,1614", lambda c: _delta_r_alpha(c, 68.0), "D"),
-    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point", "0,1598",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point", "0,940", lambda c: _delta_r_alpha(c, 2.0), "D"),
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point", "0,260", lambda c: _delta_r_alpha(c, 8.0), "D"),
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point", "0,1598", lambda c: _delta_r_alpha(c, 68.0), "D"),
+    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point", "0,1582",
      lambda c: minimum_delta_r_alpha_en_zeta(c)[1], "D"),
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point", "-0,33",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point", "-0,26",
      lambda c: 100 * (c.r_alpha(0.03, 2.0) - c.r_alpha(0.02, 2.0)), "D"),
-    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point", "-0,07",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point", "-0,06",
      lambda c: 100 * (c.r_alpha(0.03, 8.0) - c.r_alpha(0.02, 8.0)), "D"),
-    ("sec:banque_centrale-conditions", "canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point", "0,182",
+    ("sec:banque_centrale-conditions", "canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point", "0,163",
      lambda c: _canal_ecarts_nominaux(c, 4.0), "D"),
-    ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %", "0,8451",
+    ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %", "0,8623",
      lambda c: 100 * c.r_alpha(0.03, 4.0), "D"),
-    ("fiche 8 § 9.6", "r̄_α(3 %) à ζ = 8, %", "0,9320", lambda c: 100 * c.r_alpha(0.03, 8.0), "D"),
+    ("fiche 8 § 9.6", "r̄_α(3 %) à ζ = 8, %", "0,9357", lambda c: 100 * c.r_alpha(0.03, 8.0), "D"),
 ) + tuple(
     ("sec:finances_publiques-stationnaire", f"{nom} à {round(100 * pi)} %, ν_G = 1,15{unite}", pub,
      (lambda c, pi=pi, cle=cle: c.v(pi=pi, nu=_NU)[cle]), "A")
@@ -3270,6 +3340,11 @@ def afficher(r: dict[str, object], sortie=None) -> None:
       + f" ; seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : {verdict}")
     p("- invariance exacte (écart relatif max − min, seuil " + f"{TOL_INVARIANCE:g}) : " + " ; ".join(
         f"{q} {_fini_ou_sans_objet(v, '.3g')}" for q, v in sn["invariance"].items()) + f" : {invariance}")
+    for q in ALLOCATIONS_INVARIANTES:
+        p(f"- richesse d'arrivée (liste L2 depuis #340) : {q} = ν_H e^{{η_D(ϱ_D − ϱ̄_D)}}, seuil {TOL_INVARIANCE:g} en "
+          f"relatif : {_verdict_seuil([sn['richesse_fermee']], TOL_INVARIANCE, 'tenue', 'NON TENUE')} ; max − min sur "
+          f"{{0 ; 2 ; 10 %}} {_point_ou_sans_objet(al[q], ' point')}, seuil {100 * SEUIL_SUPERNEUTRALITE:g} point : "
+          f"{_verdict_seuil([al[q]], SEUIL_SUPERNEUTRALITE)}")
     p("- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : " + " ; ".join(
         f"{q} {_point_ou_sans_objet(al[q])}" for q in ALLOCATIONS_MESUREES))
     p("- lecture (β) (r̄ = 1 % à chaque π*, mesure sans verdict) : "

@@ -60,14 +60,17 @@ def gamma_e_et_cible(pi, n_a, g_pr=0.02, g_N=0.0):
     return gamma, gamma - 1.0, f - 1.0
 
 
-def plan(D_H, B_H, YD_m1, pi, n_a=N_A, nu_H=TABLE.nu_H, lambda_H=TABLE.lambda_H.valeur):
-    """H2 à H5 par les fonctions du bloc, qui lisent D_H en max(0 ; ·) (#142) ; `V_H` rendu :
+def plan(D_H, B_H, YD_m1, pi, n_a=N_A, nu_H=TABLE.nu_H, lambda_H=TABLE.lambda_H.valeur,
+         x=0.0, eta_D=TABLE.eta_D):
+    """H2 à H5 par les fonctions du bloc, qui lisent D_H en max(0 ; ·) (#142) ; `x` = ϱ_D − ϱ̄_D,
+    écart du taux réel des dépôts à sa norme (nul par défaut, #340) ; `V_H` rendu :
     Ṽ_H = max(0 ; D_H) + B_H, pour les critères."""
     Gamma_e, gamma_e, pis = gamma_e_et_cible(pi, n_a)
     V_H = max(0.0, D_H) + B_H
     YD_e = bloc.revenu_attendu(Gamma_e, YD_m1)
     V_etoile = bloc.richesse_visee(nu_H, n_a, YD_e, pis, D_H, B_H)
-    C_regle = bloc.plan_de_la_regle(YD_e, gamma_e, D_H, B_H, lambda_H / n_a, V_etoile)
+    C_regle = bloc.plan_de_la_regle(YD_e, gamma_e, D_H, B_H, lambda_H / n_a, V_etoile,
+                                    eta_D, x, 0.0)
     return {"YD_e": YD_e, "V_etoile_H": V_etoile, "C_regle": C_regle,
             "C_plan": bloc.budget_de_consommation(D_H, C_regle), "V_H": V_H,
             "pis": pis, "Gamma_e": Gamma_e, "gamma_e": gamma_e}
@@ -98,6 +101,12 @@ def test_table_egale_aux_defauts_du_script(stationnaire):
     assert lam.source == stationnaire.DECLARATIONS["lambda_H"][1] + " ; M27 ; unité P65"
     assert "F.2" in nu.source and "B.6g" in nu.source and "décision M34" in nu.source
     assert "16684" in lam.source and "décision M34" in lam.source
+    eta = table_menages.ETA_D
+    assert TABLE.eta_D == defauts.eta_D == 2.5
+    assert (eta.symbole, eta.unite, eta.etiquettes) == ("η_D", "sans dimension",
+                                                        ("eq:menages-plan-consommation",))
+    assert eta.source.startswith(stationnaire.DECLARATIONS["eta_D"][1])
+    assert "1996-27" in eta.source and "tableau 8" in eta.source and "décision M54" in eta.source
 
 
 @pytest.mark.parametrize("variation, motif", [
@@ -109,6 +118,8 @@ def test_table_egale_aux_defauts_du_script(stationnaire):
     ({"nu_H": -1.0}, "ν_H > 0"),
     ({"nu_H": math.nan}, "ν_H > 0"),
     ({"lambda_H": math.inf}, "float fini"),
+    ({"eta_D": -0.1}, "η_D ≥ 0"),
+    ({"eta_D": math.nan}, "η_D ≥ 0"),
 ])
 def test_domaine_de_la_table_refuse(variation, motif):
     """§ 9.2 et `sec:menages-conditions` : ν_H λ_H = 1 (ou > 1), λ_H > n_a, λ_H ≤ 0, ν_H ≤ 0 ou
@@ -121,6 +132,7 @@ def test_bornes_de_la_table_admises():
     """λ_H = n_a admise avec ν_H λ_H < 1 (ν_H = 1/24 an) ; ν_H λ_H juste sous 1 admise."""
     varier(TABLE, lambda_H=float(N_A), nu_H=1.0 / 24.0)
     varier(TABLE, nu_H=math.nextafter(2.5, 0.0))
+    assert varier(TABLE, eta_D=0.0).eta_D == 0.0  # absence de substitution (P707, ADR 0022, point 23)
 
 
 def test_coefficient_de_richesse_refuse_au_chargement_de_l_ensemble():
@@ -272,7 +284,7 @@ def _etat_du_cas():
          for s in cat.SECTEURS}
     variables = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W": 0.8, "U": 0.05,
                  "N": 0.95, "N_pa": 1.0, "mu_tilde": 0.2, "YD_m1": 80.0, "ti": 0.14,
-                 "y_m1": 1.0, "T_F_m1": 0.0, "varrho_bar_L": 0.0296, "i_L": 0.05,
+                 "y_m1": 1.0, "T_F_m1": 0.0, "varrho_bar_D": 0.0002, "varrho_bar_L": 0.0296, "i_L": 0.05,
                  "i_D": 0.03, "pi_e": 0.02, "r_hat_etoile": 0.01, "pi_etoile": 0.02,
                  "Y_HS_m1": 80.0}
     return schema.EtatPays(identifiant="A", graine=1, t=0,
@@ -357,7 +369,7 @@ class _VueDEssai:
         self.ouverture = etat
         self.parametres = parametres
         self._grandeurs = grandeurs
-        self.pas = {}
+        self.pas, self.etat = {}, {}
 
     def lire(self, nom):
         return self._grandeurs[nom]
@@ -365,6 +377,10 @@ class _VueDEssai:
     def ecrire_pas(self, nom, valeur):
         assert nom not in self.pas
         self.pas[nom] = valeur
+
+    def ecrire_etat(self, nom, valeur):
+        assert nom not in self.etat
+        self.etat[nom] = valeur
 
 
 def _grandeurs(pi):
@@ -383,14 +399,15 @@ def test_plan_insensible_au_registre_de_l_indice():
     vues = [_VueDEssai(e, _grandeurs(0.02)) for e in (etat, autre)]
     for vue in vues:
         bloc.Menages().phase_2(vue)
-    assert set(vues[0].pas) == {"YD_e", "V_etoile_H", "C_regle", "C_plan"}
+    assert set(vues[0].pas) == {"YD_e", "V_etoile_H", "varrho_D", "C_regle", "C_plan"}
     assert {k: v.hex() for k, v in vues[0].pas.items()} == {
         k: v.hex() for k, v in vues[1].pas.items()}
 
 
 def test_changement_de_cible_releve_le_budget(stationnaire):
     """Fiche 5, § 9.6, « Effet d'un changement de cible » (réserve 9) : appel direct, états
-    d'ouverture fixés à l'état résolu à 2 %, π* passant de 2 % à 1 % : le plan monte, d'une
+    d'ouverture fixés à l'état résolu à 2 %, π* passant de 2 % à 1 %, **à taux réel des dépôts tenu à sa
+    norme** (termes de tendance et de richesse visée seuls ; effet net au test suivant) : le plan monte, d'une
     ampleur dans [0,3 % ; 0,8 %] (+0,5750 % à ν_H = 1,1 ; +0,5543 % à ν_H = 1, mesure de la
     fiche 5, avant M34)."""
     par = dataclasses.replace(stationnaire.Parametres(), pi_cible=0.02, nu_G=1.15)
@@ -400,6 +417,76 @@ def test_changement_de_cible_releve_le_budget(stationnaire):
     hausse = a_1 / a_2 - 1.0
     assert 0.003 <= hausse <= 0.008
     assert round(100 * hausse, 4) == 0.5750
+
+
+def test_cible_abaissee_reduit_le_budget_par_le_taux_reel(stationnaire):
+    """#340 (M54), critère au libellé corrigé par P713 (texte prospectif, écrit après la mesure ; l'ancien, qui veut une
+    hausse, reste publié « non tenu ») : mêmes états d'ouverture, π* de 2 à 1 %, effet net de H2 à H5. À i_D d'ouverture
+    donné, ϱ_D monte d'environ un point (1,02/1,01 − 1 = 0,99 %) ; l'épargne l'emporte sur les
+    termes de tendance et de richesse visée, et le budget baisse. La hausse symétrique le relève. À
+    η_D = 0, témoin (ii), le signe s'inverse, dans la fourchette de l'ancien libellé [0,3 % ; 0,8 %]. Identité (iii) :
+    l'écart entre les deux, rapporté au budget à 2 %, vaut −(λ_H/n_a)(1 − e^{−η_D x}) Ṽ_H/C^plan, à 1e−12 relatif, x
+    lu à la cible de 1 %, Ṽ_H = D_H + B_H d'ouverture. Mutations : signe de l'exposant ; ϱ_D lu sur une autre
+    inflation ; facteur porté sur V*_H."""
+    par = dataclasses.replace(stationnaire.Parametres(), pi_cible=0.02, nu_G=1.15)
+    o = stationnaire.ouverture(stationnaire.etat_stationnaire(par), par)
+    norme = bloc.taux_reel_des_depots(o["i_D"], 0.02)
+    assert norme == o["rho_bar_D"]
+
+    def variation(pi, eta_D):
+        x = bloc.taux_reel_des_depots(o["i_D"], pi) - norme
+        assert math.copysign(1.0, x) == math.copysign(1.0, 0.02 - pi) and 0.009 < abs(x) < 0.011
+        base = plan(o["D_H"], o["B_H"], o["YD_m1"], 0.02, eta_D=eta_D)["C_plan"]
+        return plan(o["D_H"], o["B_H"], o["YD_m1"], pi, x=x, eta_D=eta_D)["C_plan"] / base - 1.0
+    assert variation(0.01, 2.5) < 0.0 < variation(0.03, 2.5)
+    assert variation(0.01, 0.0) > 0.0 > variation(0.03, 0.0)
+    net, temoin = variation(0.01, TABLE.eta_D), variation(0.01, 0.0)
+    assert 0.003 <= temoin <= 0.008
+    x = (1.0 + o["i_D"]) / 1.01 - (1.0 + o["i_D"]) / 1.02
+    budget_a_2 = plan(o["D_H"], o["B_H"], o["YD_m1"], 0.02)["C_plan"]
+    attendu = -TABLE.lambda_H.valeur / N_A * (1.0 - math.exp(-TABLE.eta_D * x)) * (o["D_H"] + o["B_H"]) / budget_a_2
+    assert attendu < -0.01  # le canal du taux réel agit
+    assert net - temoin == pytest.approx(attendu, rel=1e-12)
+
+
+@pytest.mark.parametrize("x", [-0.05, -0.01, 0.01, 0.05])
+def test_h4_pondere_la_seule_richesse_detenue(x):
+    """#340 : l'écart de taux réel x déplace C^règle de (λ_H/n_a)(e^{−η_D x} − 1) Ṽ_H, forme recalculée
+    ici ; signe opposé à x ; ni YD^e ni V*_H ne changent. Mutations : facteur porté sur V*_H, sur
+    γ^e Ṽ_H ou sur λ_H entier."""
+    a, b = plan(1200.0, 0.0, 80.0, 0.02), plan(1200.0, 0.0, 80.0, 0.02, x=x)
+    attendu = par_pas(TABLE.lambda_H) * math.expm1(-2.5 * x) * 1200.0
+    assert b["C_regle"] - a["C_regle"] == pytest.approx(attendu, rel=1e-12)
+    assert math.copysign(1.0, attendu) == -math.copysign(1.0, x)
+    assert (b["YD_e"], b["V_etoile_H"]) == (a["YD_e"], a["V_etoile_H"])
+
+
+def test_norme_ou_eta_nul_rendent_h4_d_avant_au_bit():
+    """P707, à l'échelle de la fonction : à ϱ_D = ϱ̄_D, ou à η_D = 0 quel que soit ϱ_D, H4 rend au bit la
+    forme antérieure (`_ancien_plan_de_la_regle`), 2 000 tirages, graine déclarée."""
+    rng = np.random.default_rng(20261230)
+    for YD_e, gamma_e, D_H, lam, V_etoile, rho in zip(
+            rng.uniform(1.0, 200.0, 2000), rng.uniform(-0.01, 0.02, 2000), rng.uniform(0.0, 3000.0, 2000),
+            rng.uniform(0.001, 1.0, 2000), rng.uniform(0.0, 3000.0, 2000), rng.uniform(-0.5, 0.5, 2000)):
+        avant = _ancien_plan_de_la_regle(YD_e, gamma_e, D_H, lam, V_etoile).hex()
+        assert bloc.plan_de_la_regle(YD_e, gamma_e, D_H, 0.0, lam, V_etoile, 2.5, rho, rho).hex() == avant
+        assert bloc.plan_de_la_regle(YD_e, gamma_e, D_H, 0.0, lam, V_etoile, 0.0, rho, 0.01).hex() == avant
+
+
+def test_phase_2_lit_le_taux_et_la_norme_de_l_ouverture():
+    """#340 : la phase 2 compose ϱ_D sur i_D et π*_t d'ouverture, passe ϱ̄_D de l'état à H4 et la recopie
+    au bit, quelle que soit la cible (P128) ; η_D est lu sur la table. Mutations : norme recalculée ;
+    ϱ_D lu sur π^e ; recopie de ϱ_D."""
+    etat = dataclasses.replace(_etat_du_cas(), i_D=0.047, varrho_bar_D=0.0123, pi_e=0.09)
+    sans = dataclasses.replace(PARAMETRES_DE_REFERENCE, menages=varier(TABLE, eta_D=0.0))
+    vues = [_VueDEssai(etat, _grandeurs(0.02), p) for p in (PARAMETRES_DE_REFERENCE, sans)]
+    for vue in vues:
+        bloc.Menages().phase_2(vue)
+        assert vue.pas["varrho_D"] == 1.047 / 1.02 - 1.0
+        assert vue.etat == {"varrho_bar_D": 0.0123}
+    ecart_de_plan = vues[0].pas["C_regle"] - vues[1].pas["C_regle"]
+    x = 1.047 / 1.02 - 1.0 - 0.0123
+    assert ecart_de_plan == pytest.approx(par_pas(TABLE.lambda_H) * math.expm1(-2.5 * x) * 1200.0, rel=1e-12)
 
 
 def test_bornes_plafond_et_plancher_par_appel_direct(stationnaire):
@@ -481,7 +568,8 @@ def test_localite_lecture_nette_egale_au_bit_a_l_ancienne_composition():
         lambda_H_pas, nu_H = 0.1 / (1 + k % 3), 0.5 + (k % 11) / 4
         ancien = _ancienne_phase_2(nu_H, N_A, YD_e, pis, gamma_e, lambda_H_pas, D_H, B_H)
         V_etoile_H = bloc.richesse_visee(nu_H, N_A, YD_e, pis, D_H, B_H)
-        C_regle = bloc.plan_de_la_regle(YD_e, gamma_e, D_H, B_H, lambda_H_pas, V_etoile_H)
+        C_regle = bloc.plan_de_la_regle(YD_e, gamma_e, D_H, B_H, lambda_H_pas, V_etoile_H,
+                                        TABLE.eta_D, 0.01, 0.01)
         nouveau = (V_etoile_H, C_regle, bloc.budget_de_consommation(D_H, C_regle))
         assert [x.hex() for x in nouveau] == [x.hex() for x in ancien], (D_H, B_H)
 
@@ -493,7 +581,8 @@ def test_localite_lecture_nette_egale_au_bit_a_l_ancienne_composition():
 
 def test_declaration_conforme_a_tab_menages_phases():
     """`tab:menages-phases` et fiche 5, § 9.6, « Phases » : sièges en phases 2, 5 et 9
-    seulement ; en phase 2, l'ouverture (D_H, B_H, YD_{t−1}) et les grandeurs du moteur
+    seulement ; en phase 2, l'ouverture (D_H, B_H, YD_{t−1}, et, pour l'épargne sensible au taux (#340),
+    i_D, π*_t et ϱ̄_D, recopiée) et les grandeurs du moteur
     (Γ^e, γ^e, π^{∗,pas}) seulement, ni WB, N*, y*, G^plan, I^plan, ni le registre ; en phase 5,
     p et C^vol (écrits par les blocs prix et production, groupes antérieurs), ligne 1 ; en
     phase 9, les montants exécutés des lignes 5, 6, 7, 10, 11a, 14 et 15 (phases ≤ 6), état
@@ -502,10 +591,12 @@ def test_declaration_conforme_a_tab_menages_phases():
     assert set(sieges) == {"2", "5", "9"}
     deux = sieges["2"]
     assert set(deux.lit) == {Lecture(OUVERTURE, "D_H"), Lecture(OUVERTURE, "B_H"),
-                             Lecture(OUVERTURE, "YD_m1"), Lecture("0", "Gamma_e"),
+                             Lecture(OUVERTURE, "YD_m1"), Lecture(OUVERTURE, "varrho_bar_D"),
+                             Lecture(OUVERTURE, "i_D"), Lecture(OUVERTURE, "pi_etoile"),
+                             Lecture("0", "Gamma_e"),
                              Lecture("0", "gamma_e"), Lecture("0", "pi_etoile_pas")}
-    assert deux.ecrit == ("YD_e", "V_etoile_H", "C_regle", "C_plan")
-    assert (deux.propose, deux.couvre, deux.etat) == ((), (), ())
+    assert deux.ecrit == ("YD_e", "V_etoile_H", "varrho_D", "C_regle", "C_plan")
+    assert (deux.propose, deux.couvre, deux.etat) == ((), (), ("varrho_bar_D",))
     cinq = sieges["5"]
     assert set(cinq.lit) == {Lecture("5", "p"), Lecture("5", "C_vol")}
     assert (cinq.ecrit, cinq.propose, cinq.couvre, cinq.etat) == ((), ("1",), (), ())
@@ -522,11 +613,13 @@ def test_declaration_conforme_a_tab_menages_phases():
     assert touchent - set(bloc.LIGNES_DU_REVENU) == {"1", "17", "19a-ménages", "19b-ménages"}
 
 
-def test_empreinte_une_variable_d_etat_aucun_tirage():
-    """Fiche 5, § 9.6, « Empreinte » : une variable d'état, YD_{t−1}, du radical `menages` ;
+def test_empreinte_deux_variables_d_etat_aucun_tirage():
+    """Fiche 5, § 9.6, « Empreinte » : deux variables d'état du radical `menages`, YD_{t−1} et la norme
+    recopiée ϱ̄_D (#340) ;
     aucun registre lu (déclaration) ; aucun tirage (ni `numpy`, ni `random`, ni graine dans le
     module)."""
-    assert [v.nom for v in schema.VARIABLES_DES_BLOCS if v.proprietaire == "menages"] == ["YD_m1"]
+    assert [v.nom for v in schema.VARIABLES_DES_BLOCS if v.proprietaire == "menages"] == [
+        "YD_m1", "varrho_bar_D"]
     lues = {lu.source for s in bloc.Menages.declaration.sieges for lu in s.lit}
     assert "registre" not in lues
     arbre = ast.parse(inspect.getsource(bloc))

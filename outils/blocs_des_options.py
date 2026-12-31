@@ -8,8 +8,10 @@ lectures nommées. Partagé par `outils/fermeture_trajectoires.py` et par les te
 **Lectures de l'inflation** (#263 ; fiche `docs/blocs/taux_et_anticipations.md`, § 3.0.1) : `blocs_de_la_lecture` pose E, EM
 et EM-R sur des blocs déjà composés, options comprises. π^e est celle de l'ouverture ; l'État garde π* et son facteur Γ^e.
 
-**Voies du taux** (#337 ; même fiche, § 3.0.2) : `blocs_de_la_voie` pose V3 (H4) ou V5 (S3) avant la lecture de l'inflation :
-V3 lit ainsi celle des ménages.
+**Voies du taux** (#337 ; même fiche, § 3.0.2) : `blocs_de_la_voie` pose V5 (S3) avant la lecture de l'inflation. V3 (H4) est
+dans le moteur depuis #340 (M54) : c'est le bloc réel, à η_D de la table (`Configuration.table` d'`outils/poids_du_taux.py`),
+dont une lecture change l'inflation comme celle des autres équations des ménages. Les autres outils des fiches T2 et T3 partent
+de tables à η_D = 0 (`TABLE_DU_STATU_QUO` d'`outils/fermeture_budgetaire.py`), le moteur redonnant alors les flux d'avant au bit.
 
 Une pièce absente (coefficient à None) laisse le bloc réel en place ; une pièce neutralisée (coefficient nul) passe par la
 sous-classe, ce qui permet d'en éprouver la fidélité.
@@ -31,7 +33,7 @@ from types import SimpleNamespace
 
 from nations.blocs.banque_centrale import resultat
 from nations.blocs.finances_publiques import FinancesPubliques, production_potentielle
-from nations.blocs.menages import Menages, budget_de_consommation
+from nations.blocs.menages import Menages
 from nations.blocs.production import Production
 from nations.blocs.travail import Travail
 from nations.moteur.conversions import TauxDeCroissance, TauxDeFlux, facteur_par_pas, par_pas
@@ -62,10 +64,11 @@ def productivite_effective(etat, parametres, alpha: float) -> float:
     return etat.pr * x ** alpha
 
 
-def blocs_de_l_option(socle, conf, cad, *, salaire_tendanciel: bool = False, dette_visee=None) -> tuple[object, ...]:
-    """Les huit blocs du socle, ceux que `conf` touche étant remplacés par leur sous-classe. `conf` et `cad` :
+def blocs_de_l_option(assemblage, conf, cad, *, salaire_tendanciel: bool = False, dette_visee=None) -> tuple[object, ...]:
+    """Les huit blocs réels d'`assemblage`, ceux que `conf` touche étant remplacés par leur sous-classe. `conf` et `cad` :
     `Configuration` et `Cadre` d'`outils/fermeture_budgetaire.py`. b̄ et ϱ̄_D, données de l'état initial, sont passés à la
-    construction : le schéma d'état du moteur ne les déclare pas. `dette_visee` : état d'ouverture → b̄ du pas, à la place
+    construction : le schéma d'état du moteur ne déclare pas b̄, et « Taux » ne lit pas la norme de l'état, propre à l'H4 du
+    moteur, que la table neutralise ici (η_D = 0, #340). `dette_visee` : état d'ouverture → b̄ du pas, à la place
     de la constante `cad.b_bar` ; elle ne lit que t et π*."""
     if conf.tendanciel:
         raise ValueError(f"{conf.nom} : lecture F4 (potentiel tendanciel) sans équations au pas")
@@ -127,26 +130,15 @@ def blocs_de_l_option(socle, conf, cad, *, salaire_tendanciel: bool = False, det
     if conf.phi_b is not None or conf.alpha is not None:
         sous_classes.append(FinancesPubliquesDeLOption)
     remplacants = {classe.declaration.radical: classe() for classe in sous_classes}
-    return tuple(remplacants.get(b.declaration.radical, b) for b in socle.blocs_du_socle_complet())
+    return tuple(remplacants.get(b.declaration.radical, b) for b in assemblage.blocs_du_socle_complet())
 
 
-def blocs_de_la_voie(blocs, eps: float | None, rho_bar_D: float, facteur_eta_r: float | None) -> tuple[object, ...]:
-    """`blocs`, dont ceux que la voie touche sont remplacés par une sous-classe de leur propre classe ; None : voie absente.
-    V3 : ϱ̄_D figée à l'état initial, ν_H constant dans V*. V5 : η_r de la table × `facteur_eta_r` ; les facteurs d'une branche
-    s'appliquent donc à la valeur relevée."""
+def blocs_de_la_voie(blocs, facteur_eta_r: float | None) -> tuple[object, ...]:
+    """`blocs`, dont celui que V5 touche est remplacé par une sous-classe de sa propre classe ; None : voie absente. η_r de la
+    table × `facteur_eta_r` ; les facteurs d'une branche s'appliquent donc à la valeur relevée."""
+    if facteur_eta_r is None:
+        return tuple(blocs)
     par_radical = {b.declaration.radical: b for b in blocs}
-
-    class MenagesDeLaVoie(type(par_radical["menages"])):
-        __slots__ = ()
-
-        def phase_2(self, vue):  # H4 : le terme e^{−εx} Ṽ remplace Ṽ dans l'écart à V* ; H5 suit
-            o, ecrits = vue.ouverture, {}
-            super().phase_2(_Relais(vue, ecrire_pas=ecrits.__setitem__))
-            x = (1 + o.i_D) / (1 + o.pi_etoile) - 1 - rho_bar_D
-            ecrits["C_regle"] += par_pas(vue.parametres.menages.lambda_H) * math.expm1(-eps * x) * (max(0.0, o.D_H) + o.B_H)
-            ecrits["C_plan"] = budget_de_consommation(o.D_H, ecrits["C_regle"])
-            for nom, valeur in ecrits.items():
-                vue.ecrire_pas(nom, valeur)
 
     class EntreprisesDeLaVoie(type(par_radical["investissement"])):
         __slots__ = ()
@@ -156,10 +148,7 @@ def blocs_de_la_voie(blocs, eps: float | None, rho_bar_D: float, facteur_eta_r: 
             table = varier(p.investissement, eta_r=facteur_eta_r * p.investissement.eta_r)
             super().phase_2(_Relais(vue, parametres=_Relais(p, investissement=table)))
 
-    sous_classes = ([MenagesDeLaVoie] if eps is not None else []) + (
-        [EntreprisesDeLaVoie] if facteur_eta_r is not None else [])
-    remplacants = {classe.declaration.radical: classe() for classe in sous_classes}
-    return tuple(remplacants.get(b.declaration.radical, b) for b in blocs)
+    return tuple(EntreprisesDeLaVoie() if b.declaration.radical == "investissement" else b for b in blocs)
 
 
 LECTURES = ("S0", "E", "EM", "EM-R")

@@ -29,6 +29,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.etat import schema
 from nations.etat.sauvegarde import charger, sauvegarder
 from nations.moteur import ordonnanceur as ordo
@@ -118,7 +119,7 @@ def trajectoires(socle):
         sentier = socle.sentier(pi)
         initial = socle.etat_initial(sentier)
         releve, residus = Releve(), ReleveDesResidus()
-        socle.derouler(initial, NB_PAS, socle.ordonnanceur(sentier), Double(releve, residus))
+        assemblage.derouler(initial, NB_PAS, socle.ordonnanceur(sentier), Double(releve, residus))
         rendues[pi] = Trajectoire(sentier, initial, releve, residus)
     return rendues
 
@@ -261,7 +262,7 @@ VARIATIONS_DES_TABLES_7_ET_8 = (
     ("banque_centrale", "pi_etoile", "pi_cible", 0.05, 0.03),
     ("banque_centrale", "r_bar", "rbar", 0.015, 0.005),
 )
-# Les treize entrées du résolveur lues dans les tables des blocs 2 à 6 (#327), mêmes colonnes.
+# Les quatorze entrées du résolveur lues dans les tables des blocs 2 à 6 (#327), mêmes colonnes.
 VARIATIONS_DES_TABLES_2_A_6 = (
     ("production", "g_pr", "g_pr", 0.015, 0.025),
     ("production", "sigma", "sigma", 0.3, 0.2),
@@ -270,6 +271,7 @@ VARIATIONS_DES_TABLES_2_A_6 = (
     ("travail", "U_eq", "U_eq", 0.06, 0.04),
     ("prix", "mu_bar", "mu_bar", 0.5, 0.55),
     ("menages", "nu_H", "nu_H", 1.05, 1.15),
+    ("menages", "eta_D", "eta_D", 1.25, 5.0),
     ("investissement", "delta", "delta", 0.055, 0.045),
     ("investissement", "tu_bar", "tu_bar", 0.82, 0.78),
     ("investissement", "lv_etoile", "lv", 0.38, 0.42),
@@ -363,7 +365,7 @@ def test_cible_en_vigueur_hors_du_sentier_reconduite_au_bit(socle, pi_0, publier
     sentier = socle.sentier(0.02)
     initial = dataclasses.replace(socle.etat_initial(sentier), pi_etoile=pi_0)
     releve = Releve()
-    socle.derouler(initial, NB_PAS, socle.ordonnanceur(sentier), releve)
+    assemblage.derouler(initial, NB_PAS, socle.ordonnanceur(sentier), releve)
     assert all(p["etat"].pi_etoile == pi_0 for p in releve.pas)
     # g recalculée : elle n'est plus publiée (#144, point 3).
     g = (1 + sentier.par.g_pr) * (1 + sentier.par.g_N) - 1
@@ -448,25 +450,25 @@ def test_stationnarite_partielle(trajectoires, socle, pi, publier):
 # --------------------------------------------------------------------------
 
 
-def test_reprise_a_la_frontiere_de_tour_sous_le_schema_v5(socle):
-    """D4 : sauvegarde v5 après la phase 9 du pas 359, rechargée : trajectoire, clôtures et
+def test_reprise_a_la_frontiere_de_tour_sous_le_schema_v6(socle):
+    """D4 : sauvegarde v6 après la phase 9 du pas 359, rechargée : trajectoire, clôtures et
     états identiques au bit à ceux d'une trajectoire continue, variables des blocs comprises,
     π* comprise (critère de #61), YD_{t−1} comprise (critère de #60), ti, y_{t−1}, T_{F,t−1} et
     ϱ̄_L comprises (#67), Y^HS_{t−1} comprise (#132)."""
     sentier = socle.sentier(0.02)
     o = socle.ordonnanceur(sentier)
     continu = Empreinte()
-    fin_continue = socle.derouler(socle.etat_initial(sentier), NB_PAS, o, continu)
+    fin_continue = assemblage.derouler(socle.etat_initial(sentier), NB_PAS, o, continu)
     avant, apres = Empreinte(), Empreinte()
-    milieu = socle.derouler(socle.etat_initial(sentier), NB_PAS // 2, o, avant)
+    milieu = assemblage.derouler(socle.etat_initial(sentier), NB_PAS // 2, o, avant)
     document = sauvegarder([milieu])
-    assert b'"version": 5' in document and b'"mu_tilde"' in document
+    assert b'"version": 6' in document and b'"mu_tilde"' in document
     assert b'"Y_HS_m1"' in document
     assert b'"pi_etoile"' in document and b'"YD_m1"' in document
     assert b'"ti"' in document and b'"varrho_bar_L"' in document
     repris, = charger(document)
     assert repris == milieu
-    fin_reprise = socle.derouler(repris, NB_PAS - NB_PAS // 2, o, apres)
+    fin_reprise = assemblage.derouler(repris, NB_PAS - NB_PAS // 2, o, apres)
     assert sauvegarder([fin_reprise]) == sauvegarder([fin_continue])
     assert avant.evenements + apres.evenements == continu.evenements
 
@@ -479,9 +481,9 @@ def test_invariance_sous_100_des_variables_nouvelles(socle, publier):
     relatif."""
     sentier = socle.sentier(0.02)
     un, cent = Releve(), Releve()
-    socle.derouler(socle.etat_initial(sentier), NB_PAS, socle.ordonnanceur(sentier), un)
-    socle.derouler(socle.etat_initial(sentier, echelle=100.0), NB_PAS,
-                   socle.ordonnanceur(sentier, echelle=100.0), cent)
+    assemblage.derouler(socle.etat_initial(sentier), NB_PAS, socle.ordonnanceur(sentier), un)
+    assemblage.derouler(socle.etat_initial(sentier, echelle=100.0), NB_PAS,
+                        socle.ordonnanceur(sentier, echelle=100.0), cent)
     pire_nouvelles = pire_positions = pire_registre = 0.0
     for p1, p100 in zip(un.pas, cent.pas, strict=True):
         e1, e100 = p1["etat"], p100["etat"]
@@ -518,13 +520,13 @@ def test_reprise_avec_les_blocs_reels(socle, pi):
     sentier = socle.sentier(pi)
     o = socle.ordonnanceur(sentier, reels=reels)
     continu = Empreinte()
-    fin_continue = socle.derouler(socle.etat_initial(sentier), NB_PAS, o, continu)
+    fin_continue = assemblage.derouler(socle.etat_initial(sentier), NB_PAS, o, continu)
     for k in (1, NB_PAS // 2 - 1, NB_PAS // 2 + 1):
         avant, apres = Empreinte(), Empreinte()
-        milieu = socle.derouler(socle.etat_initial(sentier), k, o, avant)
+        milieu = assemblage.derouler(socle.etat_initial(sentier), k, o, avant)
         repris, = charger(sauvegarder([milieu]))
         assert repris == milieu
-        fin_reprise = socle.derouler(repris, NB_PAS - k, o, apres)
+        fin_reprise = assemblage.derouler(repris, NB_PAS - k, o, apres)
         assert sauvegarder([fin_reprise]) == sauvegarder([fin_continue]), k
         assert avant.evenements + apres.evenements == continu.evenements, k
 
@@ -540,10 +542,10 @@ def test_invariance_sous_100_avec_les_blocs_reels(socle, publier):
                                                     "investissement", "banque", "banque_centrale"]
     sentier = socle.sentier(0.02)
     un, cent = Releve(), Releve()
-    socle.derouler(socle.etat_initial(sentier), NB_PAS,
-                   socle.ordonnanceur(sentier, reels=reels), un)
-    socle.derouler(socle.etat_initial(sentier, echelle=100.0), NB_PAS,
-                   socle.ordonnanceur(sentier, echelle=100.0, reels=reels), cent)
+    assemblage.derouler(socle.etat_initial(sentier), NB_PAS,
+                        socle.ordonnanceur(sentier, reels=reels), un)
+    assemblage.derouler(socle.etat_initial(sentier, echelle=100.0), NB_PAS,
+                        socle.ordonnanceur(sentier, echelle=100.0, reels=reels), cent)
     pire_nouvelles = pire_positions = pire_registre = 0.0
     for p1, p100 in zip(un.pas, cent.pas, strict=True):
         e1, e100 = p1["etat"], p100["etat"]
@@ -572,15 +574,15 @@ def test_permutation_des_blocs_d_un_groupe_identique_au_bit(socle, monkeypatch):
     `assembler` aussi."""
     sentier = socle.sentier(0.02)
     reference = Empreinte()
-    socle.derouler(socle.etat_initial(sentier), 120, socle.ordonnanceur(sentier), reference)
+    assemblage.derouler(socle.etat_initial(sentier), 120, socle.ordonnanceur(sentier), reference)
     liste = Empreinte()
     o = ordo.assembler(socle.PHASES, tuple(reversed(socle.blocs(sentier))),
-                       socle.PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
-    socle.derouler(socle.etat_initial(sentier), 120, o, liste)
+                       socle.PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)
+    assemblage.derouler(socle.etat_initial(sentier), 120, o, liste)
     monkeypatch.setattr(ordo, "_ordre_du_groupe", lambda groupe: tuple(sorted(groupe,
                                                                               reverse=True)))
     inverse = Empreinte()
-    socle.derouler(socle.etat_initial(sentier), 120, socle.ordonnanceur(sentier), inverse)
+    assemblage.derouler(socle.etat_initial(sentier), 120, socle.ordonnanceur(sentier), inverse)
     assert any(len(g) > 1 for e in ETAPES for g in e.groupes)
     assert liste.evenements == reference.evenements
     assert inverse.evenements == reference.evenements
@@ -600,7 +602,7 @@ def _avec_etat(declaration, etape, etat):
 def _assembler_avec(socle, declarations):
     sentier = socle.sentier(0.02)
     return ordo.assembler(socle.PHASES, socle.blocs(sentier, declarations=declarations),
-                          socle.PARAMETRES_DE_REFERENCE, socle.ENTREES_DU_SOCLE)
+                          socle.PARAMETRES_DE_REFERENCE, assemblage.ENTREES_DU_SOCLE)
 
 
 @pytest.mark.parametrize("nom", [v.nom for v in schema.VARIABLES_DES_BLOCS])
@@ -655,9 +657,9 @@ def test_acheteurs_au_prix_du_pas_sur_les_volumes_servis(socle):
     table = {plan: (lambda plan: lambda t: chocs(plan, t))(plan) for plan in ("C_plan", "G_plan")}
 
     base, choque = Releve(), Releve()
-    socle.derouler(socle.etat_initial(sentier), 24, socle.ordonnanceur(sentier), base)
-    socle.derouler(socle.etat_initial(sentier), 24,
-                   socle.ordonnanceur(sentier, chocs_des_plans=table), choque)
+    assemblage.derouler(socle.etat_initial(sentier), 24, socle.ordonnanceur(sentier), base)
+    assemblage.derouler(socle.etat_initial(sentier), 24,
+                        socle.ordonnanceur(sentier, chocs_des_plans=table), choque)
     for t, (p0, p1) in enumerate(zip(base.pas, choque.pas, strict=True)):
         v = p1["variables"]
         assert p1["1"] == v["p"] * v["C_vol"]
@@ -699,9 +701,9 @@ def test_plan_exogene_hors_domaine_refuse(socle, nom, radical, facteur):
         return facteur if t == 3 else 1.0
     reels = tuple(b for b in socle.blocs_reels() if b.declaration.radical != radical)
     o = socle.ordonnanceur(sentier, chocs_des_plans={nom: choc}, reels=reels)
-    etat = socle.derouler(socle.etat_initial(sentier), 3, o, ObservateurNul())
+    etat = assemblage.derouler(socle.etat_initial(sentier), 3, o, ObservateurNul())
     with pytest.raises(PlanHorsDomaine) as refus:
-        ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, ObservateurNul())
+        ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, ObservateurNul())
     assert (refus.value.t, refus.value.etape, refus.value.bloc, refus.value.nom) == (
         3, "2", radical, nom)
 
@@ -717,7 +719,7 @@ def test_variante_du_bloc_8_a_pi_e_choque(socle, publier):
 
     releve = Releve()
     initial = socle.etat_initial(sentier, choc_pi_e0=choc(0))
-    socle.derouler(initial, 24, socle.ordonnanceur(sentier, choc_pi_e=choc), releve)
+    assemblage.derouler(initial, 24, socle.ordonnanceur(sentier, choc_pi_e=choc), releve)
     ouvertures = [initial.pi_e] + [p["etat"].pi_e for p in releve.pas]
     for t, pi_e in enumerate(ouvertures):
         assert abs(pi_e - (0.02 + choc(t))) <= 1e-15, t
@@ -746,8 +748,8 @@ def test_observateur_nul_meme_trajectoire(socle):
     """E1 : la trajectoire ne dépend pas de l'observateur."""
     sentier = socle.sentier(0.10)
     o = socle.ordonnanceur(sentier)
-    a = socle.derouler(socle.etat_initial(sentier), 60, o, ObservateurNul())
-    b = socle.derouler(socle.etat_initial(sentier), 60, o, Empreinte())
+    a = assemblage.derouler(socle.etat_initial(sentier), 60, o, ObservateurNul())
+    b = assemblage.derouler(socle.etat_initial(sentier), 60, o, Empreinte())
     assert sauvegarder([a]) == sauvegarder([b])
 
 
@@ -786,7 +788,7 @@ def test_linearisation_retrouve_une_valeur_propre_connue(socle, linearisation, p
     postes = POSTES_LINEARISES
     noms = tuple(v.nom for v in schema.VARIABLES_DES_BLOCS) + postes
     carte = linearisation.carte_du_moteur(socle.etat_initial(sentier), o, noms, pi,
-                                          entrees=socle.ENTREES_SANS_SCENARIO)
+                                          entrees=assemblage.ENTREES_SANS_SCENARIO)
     assert linearisation.residu_point_fixe(carte) <= SEUIL_NUL
     valeurs = linearisation.valeurs_propres(carte)
     # π* reconduite depuis l'ouverture (BC4 à levier fermé) : valeur propre 1, racine unitaire
@@ -830,7 +832,7 @@ def test_linearisation_tendance_lue_dans_l_unite_a_croissance_demographique(socl
     postes = POSTES_LINEARISES
     noms = tuple(v.nom for v in schema.VARIABLES_DES_BLOCS) + postes
     carte = linearisation.carte_du_moteur(socle.etat_initial(sentier), o, noms, pi,
-                                          entrees=socle.ENTREES_SANS_SCENARIO)
+                                          entrees=assemblage.ENTREES_SANS_SCENARIO)
     residu = linearisation.residu_point_fixe(carte)
     assert residu <= SEUIL_NUL
     valeurs = linearisation.valeurs_propres(carte)
@@ -859,7 +861,7 @@ def test_linearisation_refuse_franchement_une_variable_au_bord_de_son_domaine(so
     etat = socle.etat_initial(sentier)
     assert etat.Res == 0.0
     carte = linearisation.carte_du_moteur(etat, socle.ordonnanceur(sentier), ("Res",), 0.02,
-                                          entrees=socle.ENTREES_SANS_SCENARIO)
+                                          entrees=assemblage.ENTREES_SANS_SCENARIO)
     with pytest.raises(DefautComptable):
         linearisation.jacobienne(carte)
 
@@ -908,8 +910,8 @@ def test_regle_de_ligne_prime_sur_acheteur_et_interets_sur_titres(socle):
 
     sentier = socle.sentier(0.02)
     releve = ReleveDesLignes()
-    socle.derouler(socle.etat_initial(sentier), 3,
-                   socle.ordonnanceur(sentier, lignes={"2": depense, "11b": interets}), releve)
+    assemblage.derouler(socle.etat_initial(sentier), 3,
+                        socle.ordonnanceur(sentier, lignes={"2": depense, "11b": interets}), releve)
     for ligne, rendus in appels.items():
         assert len(rendus) == 3, ligne
         for t, (defaut, regle) in enumerate(rendus):

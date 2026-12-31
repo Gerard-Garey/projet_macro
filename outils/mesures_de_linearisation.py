@@ -275,13 +275,14 @@ def gain_statique(pi: float, zeta: float, phi: float, h: float = PAS_G0) -> Gain
     par = parametres_du_point(pi, zeta, phi)
     r_bar = par.rbar
     try:
-        rho = es.etat_stationnaire(par)["rho_L"]
+        normes = es.normes_de(es.etat_stationnaire(par))
 
-        def theta(p=par, r=r_bar, rho_l=rho):
-            return es.etat_stationnaire(p, r_neutre=r, rho_bar_L=rho_l, controler=True)["theta_G"]
+        def theta(p=par, r=r_bar, d_norme=0.0):  # ϱ̄_L et ϱ̄_D vont ensemble : r̂* les déplace d'autant
+            return es.etat_stationnaire(p, r_neutre=r, controler=True,
+                                        **{nom: x + d_norme for nom, x in normes.items()})["theta_G"]
 
         d_r, e_r = derivee_richardson(lambda d: theta(r=r_bar + d), h)
-        d_rho = derivee_richardson(lambda d: theta(rho_l=rho + d), h)
+        d_rho = derivee_richardson(lambda d: theta(d_norme=d), h)
         d_rbar = derivee_richardson(lambda d: theta(p=replace(par, rbar=r_bar + d)), h)
         ferme = es.sensibilite_fermeture(par, h)
         hausse = -100.0 * (theta(r=r_bar + HAUSSE_FINIE) - theta())
@@ -360,6 +361,7 @@ def construire_prix_fige(pi: float, valeurs: dict | None = None) -> BranchePrixF
     19/12/2026) : p_t et P_t sur le sentier, μ̃_t = ln(p_t/UC_t) avec UC_t du bloc 2 réel ; `valeurs` : vitesses des tables (nom → valeur absolue), variées par `varier`, activité contrôlée.
     Un paramètre résolu par le script ou porté par une table alignée sur le sentier est refusé
     (`ValueError`) : il changerait le sentier, hors des branches de la période."""
+    from nations.assemblage import socle as assemblage
     from nations.moteur import ordonnanceur as ordo
     from nations.moteur.parametres import varier
     from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -378,9 +380,9 @@ def construire_prix_fige(pi: float, valeurs: dict | None = None) -> BranchePrixF
         PARAMETRES_DE_REFERENCE,
         **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **vals)
            for radical, vals in sorted(aux_tables.items())})
-    reels = tuple(b for b in socle.blocs_du_socle_complet() if b.declaration.radical != "prix")
+    reels = tuple(b for b in assemblage.blocs_du_socle_complet() if b.declaration.radical != "prix")
     o = ordo.assembler(PHASES, socle.blocs(sentier, reels=reels, **socle.prix_exogene_marge_identite()),
-                       socle.parametres_du_sentier(sentier, parametres), socle.ENTREES_DU_SOCLE)
+                       socle.parametres_du_sentier(sentier, parametres), assemblage.ENTREES_DU_SOCLE)
     lin.controler_activite(o.parametres, {(s1.table_du_parametre(n), n): v for n, v in valeurs.items()})
     return BranchePrixFige(pi, tuple(sorted(valeurs.items())), o, socle.etat_initial(sentier))
 
@@ -574,10 +576,11 @@ def lire_prix_fige(branche: BranchePrixFige, pas: float = 1e-6, controles: bool 
 def _linearisation_prix_fige(branche: BranchePrixFige, pas: float, controles: bool):
     """(linéarisation par régime de l'outil de S1, lignes structurelles, indices exclus (r̂*, π^e),
     indices gardés) de la composition à prix figé."""
-    socle, lin, _, _ = modules()
+    from nations.assemblage import socle as assemblage
+    _, lin, _, _ = modules()
     o, etat, pi = branche.ordonnanceur, branche.etat, branche.pi
     carte = lin.carte_du_moteur(etat, o, coordonnees_a_prix_fige(len(etat.registre_prix) - 1), pi,
-                                socle.ENTREES_SANS_SCENARIO)
+                                assemblage.ENTREES_SANS_SCENARIO)
     structurelles = lin.lignes_structurelles_du_socle(o.parametres, pi)
     li = lin.linearisation_par_regime(carte, structurelles, pas, controles)
     exclues = [li.noms.index(n) for n in EXCLUES_TRIANGULAIRES]
@@ -714,7 +717,8 @@ class RhoB:
 def rho_b(pi: float) -> RhoB:
     """ρ_b et ses options à π̄ (§ 3 du présent outil) ; S1 lue par `lecture_du_socle` (contrôles de
     P428) ; contrôles de l'avis et contre-épreuve à deux passes."""
-    socle, lin, _, _ = modules()
+    _, lin, _, _ = modules()
+    from nations.assemblage import socle as assemblage
     from nations.moteur.conversions import par_pas
 
     branche = rs().construire(pi)
@@ -777,7 +781,7 @@ def rho_b(pi: float) -> RhoB:
         refus_ce = f"{type(exc).__name__} : {exc}"
     try:  # même comparaison au pas de contrôle 1e−5, publiée sans seuil (avis de `monnaie`)
         h = PAS_CONTRE_EPREUVE_PUBLIE
-        li_h = lin.lecture_du_socle(branche.etat, branche.ordonnanceur, pi, socle.ENTREES_SANS_SCENARIO, h,
+        li_h = lin.lecture_du_socle(branche.etat, branche.ordonnanceur, pi, assemblage.ENTREES_SANS_SCENARIO, h,
                                     controles=False).linearisation
         ecarts[h] = contre_epreuve_de_c(branche, li_h, lec.inverse_gamma, h, False)
     except lin.LinearisationRefusee as exc:
@@ -801,10 +805,11 @@ def contre_epreuve_de_c(branche, li, inverse_gamma: float, pas: float, controles
     """Contre-épreuve de l'option C seule (B, A et D partagent u et w et n'en ont pas de propre) : J_C
     construite sur `li` contre la linéarisation, au même pas, de la carte à deux passes ; régime →
     `ComparaisonDeC`."""
-    socle, lin, _, _ = modules()
+    from nations.assemblage import socle as assemblage
+    _, lin, _, _ = modules()
     noms = list(li.noms)
     deux = lin.linearisation_par_regime(
-        carte_a_deux_passes(branche.etat, branche.ordonnanceur, branche.pi, socle.ENTREES_SANS_SCENARIO),
+        carte_a_deux_passes(branche.etat, branche.ordonnanceur, branche.pi, assemblage.ENTREES_SANS_SCENARIO),
         lin.lignes_structurelles_du_socle(branche.ordonnanceur.parametres, branche.pi), pas, controles)
     if list(deux.noms) != noms:
         raise lin.LinearisationRefusee("coordonnées réduites de la contre-épreuve différentes de S1")

@@ -3,7 +3,7 @@
 
 - groupe (a) : chiffres des formes fermées (ti selon η_r, invariance de I^vol/y, K^vol/(n_a y) et tu
   en η_r) reproduits ; variations de 2 à 1 % et profil de K^vol/(n_a y) des formes fermées à
-  l'arrondi des chiffres publiés à l'arrivée (l'arrivée égale la forme fermée à 8e−7 près) ;
+  l'arrondi des chiffres publiés à l'arrivée (l'arrivée égale la forme fermée à 2,6e−6 près) ;
   lecture d'une marche courte (π*_0 porté à la cible, ti relevé à l'état t + 1) ;
 - groupe (b) : chaque chiffre reproduit (lectures de S1, quelques secondes) ;
 - fonctions de lecture : comparaison à l'arrondi publié (décimales, notation scientifique, texte,
@@ -23,7 +23,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
+
 RACINE = Path(__file__).resolve().parents[2]
+
+
+# Chiffres de #241 et de #252 en attente de republication : libellé → mesure à l'arrondi publié. L'écart au texte est
+# exigé, et la mesure doit être celle-ci. Vides depuis la republication de #340.
+EN_ATTENTE_A: dict[str, str] = {}
+EN_ATTENTE_B: dict[str, str] = {}
+EN_ATTENTE_2_A_1: dict[str, str] = {}
+EN_ATTENTE_PROFIL_K: dict[float, str] = {}
+
+
+def _non_reproduits(chiffres):
+    return {c.libelle: c.mesure_arrondie for c in chiffres if c.compare and not c.reproduit}
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +105,17 @@ def test_racines_intercalees_et_poids_du_capital(mp):
     assert mp.chiffre_capital("eta_r ×2", 0.02, "hausse", 1.1, 0.49).reproduit
     non = mp.chiffre_capital("eta_r ×2", 0.02, "hausse", 0.4, 0.49)
     assert not non.reproduit and "non tenu (K + K^vol : 0,400000 dans z, 0,490000 dans Λ)" in non.ligne()
+
+
+def test_dix_cas_figes_dans_l_outil(mp):
+    """Les dix cas de la réserve (c), huit d'origine et deux ajoutés, sont des branches de la grille, et ne suivent pas la
+    liste du module de S1 (mutation : `NATURE_NON_ROBUSTE` lue à la place)."""
+    m = mp.modules()
+    mq = m.rs._charger("maquette_conjointe", mp.OUTILS / "maquette_conjointe.py")
+    noms = {nom for nom, _ in mq.branches_grille() + mq.branches_ajoutees()}
+    assert len(mp.CAS_DE_LA_RESERVE) == 10 and mp.CAS_AJOUTES < mp.CAS_DE_LA_RESERVE and len(mp.CAS_AJOUTES) == 2
+    assert {nom for nom, _ in mp.CAS_DE_LA_RESERVE} <= noms and {pi for _, pi in mp.CAS_DE_LA_RESERVE} <= set(m.s1.POINTS_PI)
+    assert "NATURE_NON_ROBUSTE" not in mp.chiffres_des_cas_non_robustes.__code__.co_names
 
 
 def test_differentes_a_deux_decimales(mp):
@@ -184,7 +209,7 @@ def test_paire_sous_la_racine_et_classement(mp):
 
 
 def test_arrivees_synthetiques(mp):
-    """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (8e−7
+    """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (2,6e−6
     publié) et la ligne le dit ; un arrêt donne une ligne « non reproduit » (mutations : écart
     maximal pris en minimum, arrêt ignoré). L'arrivée arrêtée porte des NaN, comme celle que rend
     `arrivee_de_la_marche`, et la ligne du cas de l'écart maximal la nomme (#270, m2 ; mutation :
@@ -215,12 +240,13 @@ def test_exception_non_typee_en_code_2(mp, monkeypatch, capsys):
 
 def test_ecart_maximal_et_son_cas(mp):
     """L'écart publié est le maximum sur les cibles et les grandeurs, avec son cas (dénominateur
-    plancher 0,01 pour r̂*) (mutation : minimum au lieu du maximum)."""
+    plancher 0,01 pour r̂*) (mutation : minimum au lieu du maximum). Écarts posés juste sous les valeurs publiées."""
+    ferme, ecart_u = (float(m.replace(",", ".")) * 10.0 ** e for m, e in (mp.PUBLIE_ECART_FERME, mp.PUBLIE_ECART_U))
     fermes = {pi: {"r̂*": 0.005, "tu": 1.0, "K^vol/(n_a y)": 2.0, "I^vol/y": 0.1, "ti": 0.14}
               for pi in (0.02,) + mp.CIBLES}
-    arrivees = {pi: mp.Arrivee(pi, dict(fermes[pi]), 0.05 + 4.2e-10, 0.05, None) for pi in mp.CIBLES}
-    arrivees[0.10].valeurs["r̂*"] += 7.9e-9  # 7,9e−7 relatif au plancher 0,01
-    arrivees[0.04].valeurs["tu"] += 1e-7
+    arrivees = {pi: mp.Arrivee(pi, dict(fermes[pi]), 0.05 + ecart_u, 0.05, None) for pi in mp.CIBLES}
+    arrivees[0.10].valeurs["r̂*"] += 0.99 * ferme * mp.PLANCHER
+    arrivees[0.04].valeurs["tu"] += 0.1 * ferme
     rendus = {c.libelle: c for c in mp.chiffres_des_arrivees(arrivees, fermes)}
     ecart = next(c for lib, c in rendus.items() if lib.startswith("(a) écart à la forme fermée"))
     assert ecart.reproduit and rendus["(a) cas de cet écart maximal"].reproduit
@@ -234,19 +260,20 @@ def test_ecart_maximal_et_son_cas(mp):
 
 def test_formes_fermees_du_groupe_a(mp):
     """Chiffres publiés d'après les formes fermées seules reproduits ; variations de 2 à 1 % et
-    profil de K^vol/(n_a y) des formes fermées à l'arrondi des chiffres publiés à l'arrivée
+    profil de K^vol/(n_a y) des formes fermées à l'arrondi des chiffres publiés à l'arrivée, hors de
+    ceux que nomment les `EN_ATTENTE_…`, dont la mesure est exigée
     (mutations : η_r non substitué, référence à 1 % au lieu de 2 %)."""
     rendus = mp.chiffres_des_formes_fermees()
-    assert len(rendus) == 9 and all(c.reproduit for c in rendus), [c.ligne() for c in rendus]
+    assert len(rendus) == 9 and _non_reproduits(rendus) == EN_ATTENTE_A, [c.ligne() for c in rendus]
     assert "|variation relative|" in rendus[2].ligne()  # « 0 » publié : invariance (R3)
     f2 = mp.forme_fermee(mp.PI_REF)
     f1 = mp.forme_fermee(mp.PI_UN)
-    for g, (publie, _) in mp.PUBLIES_2_A_1.items():
-        assert mp.chiffre_decimal(g, publie, mp.variation(g, f1[g], f2[g]), lapack=False).reproduit
-    for pi, publie in mp.PUBLIES_PROFIL_K.items():
-        x = mp.forme_fermee(pi)["K^vol/(n_a y)"]
-        assert mp.chiffre_decimal("K", publie, mp.variation("K", x, f2["K^vol/(n_a y)"]),
-                                  lapack=False).reproduit
+    assert _non_reproduits(mp.chiffre_decimal(g, publie, mp.variation(g, f1[g], f2[g]), lapack=False)
+                           for g, (publie, _) in mp.PUBLIES_2_A_1.items()) == EN_ATTENTE_2_A_1
+    profil = {pi: mp.chiffre_decimal("K", publie, mp.variation("K", mp.forme_fermee(pi)["K^vol/(n_a y)"],
+                                                               f2["K^vol/(n_a y)"]), lapack=False)
+              for pi, publie in mp.PUBLIES_PROFIL_K.items()}
+    assert {pi: c.mesure_arrondie for pi, c in profil.items() if not c.reproduit} == EN_ATTENTE_PROFIL_K
 
 
 class _SansReleve:
@@ -267,7 +294,7 @@ def test_marche_courte_porte_la_cible_et_releve_ti(mp):
     branche = m.rs.construire(mp.PI_REF, {})
     traj = ml.derouler("calibration", branche, "pi*", 3, pi_marche=0.01)
     assert traj.arret is None and traj.pi_etoile == 0.01
-    etat, entrees = dataclasses.replace(branche.etat, pi_etoile=0.01), m.socle.entrees_du_tour()
+    etat, entrees = dataclasses.replace(branche.etat, pi_etoile=0.01), assemblage.entrees_du_tour()
     ti, r_hat = [etat.ti], [etat.r_hat_etoile]
     for _ in range(3):
         etat = ordo.executer_pas(etat, entrees, branche.ordonnanceur, _SansReleve())
@@ -288,7 +315,7 @@ def test_marche_courte_porte_la_cible_et_releve_ti(mp):
 
 CONTROLE_RACINE_SUIVANTE = "(b) contrôle de la racine suivante"
 ENONCE_D1 = "(b) élasticités à λ_e = 2,7 identiques"
-EN_ATTENTE_DU_TEXTE = (CONTROLE_RACINE_SUIVANTE, ENONCE_D1)  # échecs attendus ci-dessous
+ENONCES = (CONTROLE_RACINE_SUIVANTE, ENONCE_D1)  # deux phrases du texte, tests suivants
 
 
 @pytest.fixture(scope="module")
@@ -298,30 +325,25 @@ def groupe_b(mp):
 
 def test_groupe_b_reproduit(groupe_b):
     """Chaque chiffre du groupe (b) (réserve (c) de S1, « Nature de la paire », λ_e = 2,7 (D1),
-    poids du capital (D2)) est reproduit à l'arrondi publié, hors des deux énoncés que le texte doit
-    corriger (tests suivants) ; chacun est marqué issu de LAPACK ; les deux lignes d'information de
-    D1 ne sont pas comparées."""
+    poids du capital (D2)) est reproduit à l'arrondi publié, hors de ceux d'`EN_ATTENTE_B`, dont la
+    mesure est exigée (deux énoncés compris, tests suivants) ; chacun est marqué issu de LAPACK ; les
+    deux lignes d'information de D1 ne sont pas comparées."""
     assert len(groupe_b) == 61
-    assert [c.ligne() for c in groupe_b
-            if c.compare and not c.reproduit and not c.libelle.startswith(EN_ATTENTE_DU_TEXTE)] == []
+    assert _non_reproduits(groupe_b) == EN_ATTENTE_B
     assert all(c.lapack for c in groupe_b)
     informations = [c for c in groupe_b if not c.compare]
-    assert [c.mesure_arrondie for c in informations] == ["0,004", "−0,010"]
+    assert [c.mesure_arrondie for c in informations] == ["0,001", "−0,006"]  # « 0,004 » et « −0,010 » avant #340
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
 
 
-def test_controle_de_la_racine_suivante(groupe_b):
-    """R1 (`monnaie`) : la ligne de contrôle (aucune racine réelle entre λ* et la paire, en module,
-    dix cas × deux régimes) reproduit l'énoncé du texte."""
-    controle = next(c for c in groupe_b if c.libelle.startswith(CONTROLE_RACINE_SUIVANTE))
-    assert controle.reproduit, controle.ligne()
-
-
-def test_enonce_des_elasticites_a_lambda_e_2_7(groupe_b):
-    """D1 : la liste mesurée des élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5
-    reproduit l'énoncé du texte."""
-    enonce = next(c for c in groupe_b if c.libelle.startswith(ENONCE_D1))
-    assert enonce.reproduit, enonce.ligne()
+@pytest.mark.parametrize("enonce", ENONCES)
+def test_enonces_du_texte(groupe_b, enonce):
+    """R1 (`monnaie`), aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes ; D1, liste des
+    élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5 : chaque ligne reproduit l'énoncé du texte, ou sa
+    mesure en attente de republication."""
+    [ligne] = [c for c in groupe_b if c.libelle.startswith(enonce)]
+    assert ligne.reproduit == (ligne.libelle not in EN_ATTENTE_B), ligne.ligne()
+    assert ligne.reproduit or ligne.mesure_arrondie == EN_ATTENTE_B[ligne.libelle], ligne.ligne()
 
 
 def test_sortie_empreintes_et_code(mp, monkeypatch):

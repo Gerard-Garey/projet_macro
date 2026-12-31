@@ -86,7 +86,7 @@ POSITIONS = {"D_H": 600.0, "D_F": 400.0, "L": 500.0, "B_H": 200.0, "B_Bk": 300.0
 # d'essai de ce module les reconduisent d'un pas à l'autre (aucun ne les lit).
 VARIABLES_DES_BLOCS = {"v_e": 1.0, "IN_vol": 1.4, "pr": 1.0, "K_vol": 24.0, "W": 0.8,
                        "U": 0.05, "N": 0.95, "N_pa": 1.0, "mu_tilde": 0.22314355131420976,
-                       "YD_m1": 0.7, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
+                       "YD_m1": 0.7, "varrho_bar_D": 0.0002, "ti": 0.14, "y_m1": 1.0, "T_F_m1": 0.0,
                        "varrho_bar_L": 0.0296, "i_L": 0.0502, "i_D": 0.0202, "pi_e": 0.02,
                        "r_hat_etoile": 0.01, "pi_etoile": 0.02, "Y_HS_m1": 0.8}
 
@@ -878,7 +878,7 @@ def test_fin_de_pas_porte_variables_et_grandeurs():
             ("pi_etoile_suivant", e["pi_etoile"]), ("Y_HS_m1_suivant", e["Y_HS_m1"]),
             ("varrho_bar_L_suivant", e["varrho_bar_L"]), ("ti_suivant", e["ti"]),
             ("y_m1_suivant", e["y_m1"]), ("T_F_m1_suivant", e["T_F_m1"]),
-            ("YD_m1_suivant", e["YD_m1"]),
+            ("varrho_bar_D_suivant", e["varrho_bar_D"]), ("YD_m1_suivant", e["YD_m1"]),
             (INDICE_DES_PRIX, p_t),
             ("mu_tilde_suivant", e["mu_tilde"]), ("y", 1.0 + t),
             ("v_e_suivant", e["v_e"]), ("IN_vol_suivant", e["IN_vol"]),
@@ -992,8 +992,8 @@ def test_fin_de_pas_independante_de_l_ordre_de_la_liste_de_blocs():
     assert fins[0] == fins[1] == fins[2]
     assert empreinte(fins[0]) == empreinte(fins[1]) == empreinte(fins[2])
     # Dont YD_m1_suivant (schéma v4, #60) ; ti, y_m1, T_F_m1, varrho_bar_L (#67) ; Y_HS_m1_suivant
-    # (schéma v5, #132).
-    assert len(fins[0][0].variables_du_pas) == 27
+    # (schéma v5, #132) ; varrho_bar_D_suivant (schéma v6, #340).
+    assert len(fins[0][0].variables_du_pas) == 28
 
 
 def test_ligne_16_negative_et_montant_couvert_exerces():

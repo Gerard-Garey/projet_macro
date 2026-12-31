@@ -1,0 +1,214 @@
+{
+ "version_encodage": 2,
+ "variables_exclues": [],
+ "nb_pas": 720,
+ "points_pi": [
+  0.0,
+  0.02,
+  0.1
+ ],
+ "bancs": {
+  "socle complet": {
+   "0.0": {
+    "empreinte": "8dbbc9dcd2754a06a98282b53392b9f423ed5b347415fecf3f2b2bbada18c202",
+    "etats": "393a68596b8b2ec6c555c738890e2133f919df1f657a2ac21027a033b84f3515",
+    "montants": "9a847841c9d2d88ace632b289cb28105e937b2ac7665acd7fde50c4a94c5ac48",
+    "variables": "2c61a01bf56849e006f3f9fcf671927e0b23c709fd0818f0c253be96e182fbd6",
+    "grandeurs": "29abdf6aa5040fb90c328c9000fc19791e3bdabedc8378ddc4d56a6ade62b19d"
+   },
+   "0.02": {
+    "empreinte": "bb61bd9a110e8c912ae1f0bcb566901945369e3dbde75f55aaa030a149c46157",
+    "etats": "ad353fb5de270635c14c1d331ff29e4306b97b5241519f881f7a4554af017c65",
+    "montants": "f6010368233ec47ac1fd63ee3c2daa9ce446e728ea74efc69d979643ed01a78f",
+    "variables": "2411429b31a2e298a55499dbd10de6a2d15fe3dafc225dc37f5c357304845070",
+    "grandeurs": "4237fac2574a804f02a18bd40cf0a0287bbd3c7b581b5877c1f927a27341275c"
+   },
+   "0.1": {
+    "empreinte": "12dc3451c3c8738f4844eb7c4799b3efe66a6fad9b1df8703053279689e2ad68",
+    "etats": "9f4d63e8b9a4311fb39e88c3a60dacd6dad64d55e6d1b689e18cf520c6cf53f5",
+    "montants": "fd02e9246f7d232142398fb724225648d51fdefbfdb6506193fa4ed244ef9274",
+    "variables": "d2514812d71bbc811a78676c7c8c41947fe959430ccf965c67a90ccb82405fe5",
+    "grandeurs": "f0138764cf327e9e19234c5094f05c4f3726607299d1bfcc7271489e82b73411"
+   }
+  },
+  "socle complet D": {
+   "0.0": {
+    "empreinte": "049115372fb0c45a59d121b491c34a5153aa84f3990f702a7591b6635b2bbfaf",
+    "etats": "d6b211570993d2fcea60cd10bc83c9569d9d38f4df2c69a9949d576fccd18ffb",
+    "montants": "825f3329aaa74415ca28c13f16b51f53f10f112730f8418c4d5af9e664b2612a",
+    "variables": "7dbbbb17a3be2072f9ae48e2d78fe05db17b82ea4dfddd5f4bf1718d65b4c39b",
+    "grandeurs": "05e7de93e9a3e3f7a61efb4d4e2e213c94b4b98598998d85eabab2a3d0f53469"
+   },
+   "0.02": {
+    "empreinte": "044eb9def372fb8157c64d871d0ae097680dd88b847d90f3f454c2308f626809",
+    "etats": "fdab3ee19341d6d6aec40ba3ad378916946f500fd035a644a0afbf3aa2e47d8b",
+    "montants": "608474600c1b92abfaed74e78cb7387c3f7956c4d656afea128352135e19bacf",
+    "variables": "f39c7f7c6c8761e600300cf945f880d7df361e840c418c611414440439b41af5",
+    "grandeurs": "438095c80cfcd9eeaedf476bd3b9fc26199a7fff4b18ea438f4100130dc4e99a"
+   },
+   "0.1": {
+    "empreinte": "f8950b9b6cb0a7c696187a99e009f0b229374fa0847761c9271e22a96819da66",
+    "etats": "0ee23f2dfb878afa01efe2cdd36e31c01cf7638fd6a1e1ca649afea8ee3aa387",
+    "montants": "b541b7fcc268c19c3b00c7c08283c5a6797e13655fff0c686c64b3034943ddf9",
+    "variables": "d16c11b74ab59479c7204a407e71b77d40cb9471da53fc42f185f249303dfa7f",
+    "grandeurs": "3719bb3d456c03c49235b88169ba8dcce523535901c0032757db588bf1207f8d"
+   }
+  },
+  "socle complet BF": {
+   "0.0": {
+    "empreinte": "ee27461bff0e437f0060a7ae0405ee5a11b16ba8884dcbb1b6ad42a91bf5583a",
+    "etats": "3566e4e9fb862a5f3e638e29f43ed1e4a5297c6137380e3f5a8c4333d64ebc3f",
+    "montants": "6e51c293979490cbe5fb5c60fdc352b753bb926215000a5caa8094efccb12fba",
+    "variables": "a9753f517433606c1699b9e8570c4baca53c12e36e4f144eb49008fc2e25fad5",
+    "grandeurs": "d3a4f67a511f0f3d2a1dcb30d4c95081d3dfd9baeefea81c5723606c753eb7e5"
+   },
+   "0.02": {
+    "empreinte": "429eebee8921e24698b66214a6b15a479ca20c7b9a0abbad767fbb105302fad1",
+    "etats": "bdcf0dc676ae9b16845727a0b95e804f6403059cb60b0d134d9fd2a6d3b44b23",
+    "montants": "e6c3b69821851e7ac0c727d5c939524e683411081da8ceac0c8250155bd23279",
+    "variables": "9dd7f929dba475f3d30769932fcc70a6f2f3f0d977198ea6ed96aa506ad26ce4",
+    "grandeurs": "6d8908cb958dd4a88f3d0be08046aa15701eec84e0a7ad61adc94aacd0ef6220"
+   },
+   "0.1": {
+    "empreinte": "90d17329e6609bf86297e2d34b2c1089191c873db7b998379883fb01c121e1cd",
+    "etats": "d91f32477ada504a74b3b2c18b5d0ee49e7f51d51a29fa37102b8be21f6a6b3c",
+    "montants": "41ba6c7389110fd0cd9fdbfe39a449b293bcab180f9e4afce9080b3d1de52ce0",
+    "variables": "53fe246cebb728b915e2addc6fa569511c59baedaca7d2ebf63d552029f45bd3",
+    "grandeurs": "5b1adff5696a05d28d660c6e9d47113ff378bfde6431a53301b0b36c968642cf"
+   }
+  },
+  "P87": {
+   "0.0": {
+    "empreinte": "b00602c8ac23527f5b79ea381235e8e31fd0997a59c068974d55c3e3e391d4c0",
+    "etats": "8f2dab2b0b257b4783fd9e76a3ac7dec567e48d83fbe61df476f311aa4cb06d7",
+    "montants": "8aa0a925a77551d1767b155b050e1fd37f870a60ca1cb4667c63eb85f9eba0f1",
+    "variables": "837a77453b91957365895a6f9d574773fcac5bbedac35bf813e19bf3541f3ee6",
+    "grandeurs": "83c669e13693b140320996c969934bd2bfe28fe42b18b4f09011cd4c6e76f05e"
+   },
+   "0.02": {
+    "empreinte": "2720c95eabca4e907f297d1405949065a6a3ea9aee7e10b58ab58712f61df0df",
+    "etats": "853dd2040425731e8e658d4045db0051dfae8724c7612775f210af83226c3978",
+    "montants": "d869bac1265ce1dcec55bb9e5ea2ec8e9cf569a68886a039ec7e725e0c5c3f71",
+    "variables": "d824fba2fbb02b842a1dcccc05568f80b78a712003bcacab2af5406ff786baa2",
+    "grandeurs": "f6008439ff8a09423d939020f33aa4d53cde4a125c4c19608a76560c996935c9"
+   },
+   "0.1": {
+    "empreinte": "af62a8469832bab4ba60f903f122fc679a2b517098c860b973e46e17f46e46b5",
+    "etats": "627e21e2a107e1c04a259c458ea4bcb3c9340fc8cc23e0d880b4ec115ade6acd",
+    "montants": "b5de2fc9bd090098ff9127d9b95d5c665979aab2ca0c901a69d97d545f057cc1",
+    "variables": "e0ef75d0390a730e5fdf9b1b4c75f9dee8caaea1b1ee571d7e54b8e51b4a6df9",
+    "grandeurs": "6578ef8af68042c2cc08eb84009c4bad8f0482ef7eb3f56b65208493d91cb2be"
+   }
+  },
+  "J3-d1 X4 seule": {
+   "0.0": {
+    "empreinte": "29feba90292449c2cf6944b1510b01da4c99a73556118c1c7698d36de7e33dc0",
+    "etats": "df81e60a8c4d2306dc2bf09a00b32ad4a9f36c96101ac7dc6be8bf40d9c868c9",
+    "montants": "d560b5af262cd0ed570d45b4d4ef9182f9ac7e85c6c16fffa66464a02de3fa58",
+    "variables": "6f19cf7451a47eb4e9d8c96e25d39ed0822ce7bbcd0b14a56d93175317dcda80",
+    "grandeurs": "0a9a5889ac4323e21b7632e0c9aead956fadf724de3aef28b0d70aaa98c94ab6"
+   },
+   "0.02": {
+    "empreinte": "820ff9bcfc8d18145e7aef9407f43a817d47bb07928cb52ad1be02991c0d1e6e",
+    "etats": "52d91d5df5880b5fea6d004e8c40b9dea577c797ba3ff09558804da45770bc75",
+    "montants": "d93bfb8247964c0f01e9a535090d5f34df0a83405250d3b85956a3223a8d0b72",
+    "variables": "c4d513cff83daacfeedc0300c53559200d4b93e4193e13046dc5d5087261474a",
+    "grandeurs": "3cddfcd1d01ddef639c5f4dcbebfd97e14690da4298e4020498a3ec7151ecb39"
+   },
+   "0.1": {
+    "empreinte": "6f47a73ada320c29e74bc1c3281d30b6ed41f82bbe6f8f51ea58ff5588b96dd4",
+    "etats": "e00e237a30ef79685d8e135554c611ec2f29a3887ddd8703bd1a477f5cfa86b1",
+    "montants": "1cda4039f07b35ca3bb2c688d3b48f13e747391e3d57267630a0b697a05e627d",
+    "variables": "d29ad7190caa577a105f4a12ab3356c323457166625237f229410b4f2665e1ff",
+    "grandeurs": "346423b2b3626013657fe820970c63af3072f52d71a312e9abc5422ec38e5b30"
+   }
+  },
+  "J3-d1 X4 + X3": {
+   "0.0": {
+    "empreinte": "66862091c8bebbf128da86b3c23df06de2d3540775bfe13ff60aab3a75832809",
+    "etats": "0bc6d20eefb7452e9cb1402edcce387ccd9bd090147f334065c7875dc0efae34",
+    "montants": "d575c0a93079b00661d4dcb7d19bf343a9b4522cfd5421fb5f45d803557e3581",
+    "variables": "dd4643e0a079be7a56a454ec8e64579db0b4661d4454b5126842e950939ba58a",
+    "grandeurs": "b157c1b5b1243377611b24af41de341d0805ce28f52a2435e8f5c32015d16fd9"
+   },
+   "0.02": {
+    "empreinte": "3f85adf79021e345356f30a86d8500798ec3b0c7fffb9e6460966ba9a248d53a",
+    "etats": "fd5a73bfb121518f6c8c69c45fe54b7f306eaefb5201e702ca2a4a7a881fe021",
+    "montants": "137695a7b7e6779a23cac9f9bce76e6a7ac9cf4f0817d207d63f3cf3beb3a793",
+    "variables": "a730f9b6e1acd57e767d740c0a92d0d427f273c75129880d60c594986c66b156",
+    "grandeurs": "5983e85c5f4e715cd610533dd9fdd254d241949e23d12649517d0684eeeb37d8"
+   },
+   "0.1": {
+    "empreinte": "e7b10b27a60ce374c2251de5bf5d8ebd958c0fa828e7c247a9b7e3f58d03d70d",
+    "etats": "ecc044566bed1056d2a2c0707600f7634b174789d815ebf53a080e3bbbb348bf",
+    "montants": "8d533ee2f273f9d84b9508fd63fc33dae2db76cf894b219d513a403e590e8ab6",
+    "variables": "40b45ad1fbde166e37a05045d4d0393b64c44e77ca9e8b8c392d9b14b854dda8",
+    "grandeurs": "0c28e1a7b5021f811bd29f59cbfc92d4b2e367c8bf5315ab23c18593ea4772bb"
+   }
+  },
+  "J3-d1 sans X4": {
+   "0.0": {
+    "empreinte": "2c36b18c284644fec371b4458d1bf5acfb53d7305e377bd2ab204750d16fec62",
+    "etats": "7289e1de825b710679975d24c6fcefef981ede6d19e1aa3c352631b716211a83",
+    "montants": "fa4d66f83f2748980b325d304b8668d2228bff1930472f98eabf3dd8b973312c",
+    "variables": "f099c3eb501da72fafe42fa48aa5e5871d97609c08d58766e3ddeaa3a3f6f3eb",
+    "grandeurs": "dabe2212966b2fa1d01ed40a5d8a5ccf9e4c0c0a04fa2066119bbe3f7f6c032e"
+   },
+   "0.02": {
+    "empreinte": "0df23e0b9ab0caca768b7fbeb7dc52c24cfa199a2095cfbe022887acbf7053c2",
+    "etats": "b3cdc57900998f91084f71dd3c5b55692db8a16d5a63a2ffc401aa799d8b0546",
+    "montants": "bf34fb407d2f6a9f33e0a1116abb621333a087a1b621c6563c7fd70590417d56",
+    "variables": "0680c9561f7b390a15133895a833b9114175b230e3a608de793460a5990aea0b",
+    "grandeurs": "3fddb7dba4d37666cc7ccda4ead4fc964501efb782c8d60d5dbb990d7e0d167c"
+   },
+   "0.1": {
+    "empreinte": "39dbd76aeb20a5dd58bbd7e937c8aaca767e72858d32ea1aff5adbdb629d6c94",
+    "etats": "b7391cf6640d0bf41a54675defdc50ee87a1fbfcf16ffb204a59f50378c41bd8",
+    "montants": "be3ab0678cdadfbf512648b52d6234f893a3d9d0f813e666f9a9b2b9df5c4cce",
+    "variables": "d5fa775e661bad16419e3a5cd70dfaebdcd3d836761f0bb1bcaf7d9cffe39fe8",
+    "grandeurs": "cd5222158b446bcd5d7e804aada5f3a409d8af2361df51533891e7f9bf821a3b"
+   }
+  },
+  "essai pur": {
+   "0.0": {
+    "empreinte": "a439153408850baea6d08435eae7447e1bd7333a30e1c38bda7f77ff186b57f5",
+    "etats": "823a933400058c57556a6d122b0f2ab48320a44fd40876c877084cc567f327dc",
+    "montants": "716729849f72144f03d38546d4e6691227439036f6c527531cafa7eff1b4580a",
+    "variables": "b73656f4d21a35b5b60fcb877b9c9491d4060932cd0b32bb2fda20120a0774f7",
+    "grandeurs": "26bdebef172c463e957e7a9588b2d208a212ed3741e61081bbea42a211308479"
+   },
+   "0.02": {
+    "empreinte": "2090fbd47541dc9f645f6d61a13b2c100d1cc0308e6a47cd5d79c059dcac9dc3",
+    "etats": "2cfb1cdbec0d9ba450ea5b1d3f5d25c58751ba1d18a8f3cef8720655f6a38520",
+    "montants": "edbe07173c241b4ef179dc3ec71ae586d747547d162ae9b96967ae30856202be",
+    "variables": "c234d2f30433c18208ad19ff3602d6d7d0b0d79adef89d19b25bc21990c5ae5f",
+    "grandeurs": "360fc37d7fb3631b52150bec7f5964d4c044cad8e6bfd33c939e9133fbf9ca1b"
+   },
+   "0.1": {
+    "empreinte": "0e6db8852efcbe749e47a3a072a61c0f738ccf7a2d2074e802455ce965f21a20",
+    "etats": "09af33e98e418527459959d5ba7beba91a7e11c6fa1c6de2f66e7f2d3f944174",
+    "montants": "84350a02ad9896a797762fe7cb2cf0b6f30ef4e814010607ecd6d483600a9859",
+    "variables": "efadbcf024578b53655023e7e1b1a4c0779161d6e3c983ce40b267c6640931e2",
+    "grandeurs": "3cff8a90116a9986d5e393df8957e19f792e991ffc9965c20dc4d6c61e61d89e"
+   }
+  }
+ },
+ "par_banc": {
+  "socle complet": "37b9572a3a5fabd3b0c26f403f287492540003ecf6b573a0bf2ed0e07c277208",
+  "socle complet D": "a9ce0813dba904d3dfff3097ecc0c3d0b33f58e13eafeee809c70697f0f6d550",
+  "socle complet BF": "57a28a89551fcda3e8629a5d9c5794c938042852d25a32a320a86b623e3b9895",
+  "P87": "d0654ecb338186b6454f2764ea2dc5301d032dbc089eb032dafdaeaad651910d",
+  "J3-d1 X4 seule": "8944a201effcf49131a43bf460df67f92379bc3919a0441491b06b6decdb94bd",
+  "J3-d1 X4 + X3": "e5125346e9d9e846caf359ea97a81f765cddc5a9e72b32ad8994fb536ea1c528",
+  "J3-d1 sans X4": "ab5cc2f97162a6a7f10838d7f448a6410e6b52ae7f09fd63b86502e103ce4cfa",
+  "essai pur": "328c7c06aa6c8253a8c6e6b76ea43c5572f807b98ac7f2dc494b2272b70facce"
+ },
+ "globale": "d8a9fa105238709a59461e2aaa750cca4cb8ceee43c82b1eed6cb8300fefa304",
+ "arrets": [],
+ "exclues_non_etablies": [],
+ "plateforme": {
+  "python": "3.12.3",
+  "systeme": "Linux",
+  "machine": "x86_64"
+ }
+}

@@ -10,7 +10,7 @@ sentier, π* ∈ {0 ; 2 % ; 10 %}. Aucun tirage aléatoire : aucune graine n'int
 
 **Deux bancs** pour chaque sonde :
 - « publication » : réglages du moteur aux commits des mesures, recomposés sur le code présent :
-  λ_e = `LAMBDA_E_PUBLICATION` (table d'alors), BC2 arithmétique (avant P415), facteurs, ρ̄_IN et ρ̄_K
+  λ_e = `LAMBDA_E_PUBLICATION` et η_D = `ETA_D_PUBLICATION` (table d'alors), BC2 arithmétique (avant P415), facteurs, ρ̄_IN et ρ̄_K
   du résolveur composés comme avant le commit 0e5f1ff (#233 ; derniers bits de l'état initial) et,
   pour les mesures antérieures à M36, l'encaisse visée E8 en paiements exécutés. Les chiffres publiés
   s'y comparent ;
@@ -88,6 +88,7 @@ from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur, RefusDuMoteur
@@ -105,6 +106,7 @@ POINTS_PI = (0.0, 0.02, 0.10)
 PUBLICATION, EN_VIGUEUR = "publication", "en vigueur"
 BANCS = (PUBLICATION, EN_VIGUEUR)
 LAMBDA_E_PUBLICATION = 0.2  # table aux commits cb5232e, 7308485 et 6abbba8
+ETA_D_PUBLICATION = 0.0  # H4 d'avant la décision M54 (#340)
 ETA = 1e-6  # seuil relatif d'un pas plafonné (P364)
 U = 2.0 ** -53  # unité d'arrondi de la double précision
 PAS_LONG, PAS_COURT, PAS_REFUS = 720, 120, 240
@@ -115,10 +117,9 @@ CONFIGURATIONS = tuple(
     for theta_Tr in thetas for pi in POINTS_PI)
 PAS_RATES = {BANC_195: range(5, 8), VOLET_2: PAS_DU_CHOC}
 # Refus attendus du moteur en vigueur dans la fenêtre du rejeu : bloc investissement, phase 5, ti = 0
-# (#247), pas par configuration. Liste ajoutée après mesure, reprise de `PAS_D_ARRET_04` de
-# `tests/invariants/test_echelle_effondree.py`, en échec attendu strict (un test exige l'égalité) ; ne vaut
-# pas critère 4 de l'ADR 0017, non tenu à θ_Tr = 0,4 (#247).
-ARRETS_CONNUS = {(EN_VIGUEUR, BANC_195, 0.4, pi): t for pi, t in zip(POINTS_PI, (114, 113, 114), strict=True)}
+# (#247), pas par configuration. Vide depuis #340 : sous l'épargne sensible au taux, le banc de #195 à
+# θ_Tr = 0,4 va au bout des 120 pas (avant : arrêts aux pas 114, 113 et 114). Arrêt repoussé, non supprimé (#143).
+ARRETS_CONNUS: dict[tuple[str, str, float, float], int] = {}
 
 # Formes de E8 (historique, rang 2 de la ligne 14 ter, § 3), signature de `encaisse_visee`. « RD des
 # sondes » : sans le terme max(0 ; −Π^CB) de la forme exécutée, notée « moteur ».
@@ -252,7 +253,9 @@ def resolveur_du_banc(banc: str):
 
 def sentier(banc: str, pi: float):
     socle = modules()[0]
-    return socle.sentier(pi, lambda_e=LAMBDA_E_PUBLICATION) if banc == PUBLICATION else socle.sentier(pi)
+    if banc == PUBLICATION:
+        return socle.sentier(pi, lambda_e=LAMBDA_E_PUBLICATION, eta_D=ETA_D_PUBLICATION)
+    return socle.sentier(pi)
 
 
 def derouler(banc, pi, nb_pas, *, modifier=None, varsigma_B=None, varsigma_L=None, forme=MOTEUR):
@@ -266,16 +269,16 @@ def derouler(banc, pi, nb_pas, *, modifier=None, varsigma_B=None, varsigma_L=Non
     if banc == PUBLICATION:
         bc = sc.bloc_8_compose(sc.taux_neutre_suivant_arithmetique)
         blocs = tuple(bc if b.declaration.radical == "banque_centrale" else b for b in blocs)
-    o = ordo.assembler(PHASES, blocs, tables, socle.ENTREES_DU_SOCLE)
-    etat = initial
+    o = ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
     releve, arret = sc.ReleveParPhase(), None
+
+    def programme(t):
+        return assemblage.entrees_du_tour(
+            varsigma_L=0.0 if varsigma_L is None else varsigma_L(t),
+            varsigma_B=0.0 if varsigma_B is None else varsigma_B(t))
     with substituer(bloc_9, encaisse_visee=FORMES_E8[forme]):
         try:
-            for _ in range(nb_pas):
-                entrees = socle.entrees_du_tour(
-                    varsigma_L=0.0 if varsigma_L is None else varsigma_L(etat.t),
-                    varsigma_B=0.0 if varsigma_B is None else varsigma_B(etat.t))
-                etat = ordo.executer_pas(etat, entrees, o, releve)
+            assemblage.derouler(initial, nb_pas, o, releve, programme)
         except (ArretNoyau, ArretMoteur) as e:
             arret = e
     return releve, initial, arret
@@ -928,6 +931,19 @@ FENETRES_PUBLIEES = {
     **{(f, T1): "1 à 12 ; 1 à 12 ; 1 à 12" for f in ("A", "AD", "R", "RD des sondes")},
     **{(f, T1_PRIME): "1 à 12 ; 1 à 12 ; 1 à 12" for f in ("R", "RD des sondes")},
 }
+# Arrêts de caisse non arrondis publiés sous la forme antérieure, par banc : (scénario, π*).
+ARRETS_DE_CAISSE_PUBLIES = {
+    PUBLICATION: ((T2, 0.02), (T1, 0.0), (T1, 0.02)),
+    EN_VIGUEUR: ((T1, 0.0), (T1, 0.02)),
+}
+
+
+def _libelle_des_arrets(arrets) -> str:
+    """« T2 à 2 %, T1 à 0 et 2 % » : scénarios et cibles, dans l'ordre donné."""
+    par_scenario = {}
+    for s, pi in arrets:
+        par_scenario.setdefault(s, []).append(f"{100 * pi:g}")
+    return ", ".join(f"{s} à {' et '.join(pis)} %" for s, pis in par_scenario.items())
 
 
 def encaisse_visee(processus):
@@ -960,9 +976,10 @@ def encaisse_visee(processus):
             return [(f, s, pi) for f in formes for s in scenarios for pi in pis
                     if not condition(mesures[(banc, f, s, pi)])]
         lignes += [
-            verdict(f"[{banc}] forme antérieure : arrêt de caisse non arrondi (T2 à 2 %, T1 à 0 et 2 %)",
-                    fautes([ANTERIEURE], lambda m: _arret_de_caisse(m["arret"]), (T2,), (0.02,))
-                    + fautes([ANTERIEURE], lambda m: _arret_de_caisse(m["arret"]), (T1,), (0.0, 0.02))),
+            verdict(f"[{banc}] forme antérieure : arrêt de caisse non arrondi "
+                    f"({_libelle_des_arrets(ARRETS_DE_CAISSE_PUBLIES[banc])})",
+                    [(ANTERIEURE, s, pi) for s, pi in ARRETS_DE_CAISSE_PUBLIES[banc]
+                     if not _arret_de_caisse(mesures[(banc, ANTERIEURE, s, pi)]["arret"])]),
             verdict(f"[{banc}] forme D : aucun arrêt, cliquet gardé (T1, E1 au-delà du pas 12)",
                     fautes(["D"], lambda m: m["arret"] is None)
                     + fautes(["D"], lambda m: any(t > 12 for t in m["E1"]), (T1,))),

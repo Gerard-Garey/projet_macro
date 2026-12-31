@@ -20,10 +20,10 @@ identique à l'octet (ADR 0015, point 3).
 **Module feuille** (ADR 0015, point 6) : bibliothèque standard seule, aucun
 module de `nations` ; fonctions pures sur des flottants (ni table, ni
 `EtatPays`, ni variable de module modifiée, ni cache, ni graine). Aucun
-argument optionnel ni drapeau de mode : r̂* et ϱ̄_L sont des arguments
-obligatoires de `etat_stationnaire` ; la norme de l'état initial, ϱ̄_L = ϱ_L,
-s'obtient par `taux`, que la résolution rappelle sur les mêmes opérandes
-(Δϱ = 0,0 exactement) ; le calcul des formes (`etat_stationnaire`) et le
+argument optionnel ni drapeau de mode : r̂*, ϱ̄_L et ϱ̄_D sont des arguments
+obligatoires de `etat_stationnaire` ; les normes de l'état initial, ϱ̄_L = ϱ_L
+et ϱ̄_D = ϱ_D, s'obtiennent par `taux`, que la résolution rappelle sur les mêmes
+opérandes (écarts de 0,0 exactement) ; le calcul des formes (`etat_stationnaire`) et le
 relevé des conditions d'existence violées (`relever_conditions`) sont deux
 fonctions distinctes.
 
@@ -33,8 +33,8 @@ fermées supposent E^CB_0 = 0 (M32), B_H = 0 (M27, C42) et ς_L = ς_B = 0
 structurelles du résolveur**, fixées dans les formes et non paramétrables
 (aucune entrée ne les porte). Les conventions de sélection sur le continuum
 d'équilibres, elles, s'appliquent chez l'appelant, jamais par défaut ici :
-r̂*_0 (r̂* = r̄ pour l'état initial), la norme ϱ̄_L (ϱ̄_L = ϱ_{L,0}, par
-`taux`), et les normalisations p_0, pr_0, N^pa_0 (entrées ; l'état est
+r̂*_0 (r̂* = r̄ pour l'état initial), les normes ϱ̄_L (ϱ̄_L = ϱ_{L,0}) et ϱ̄_D
+(ϱ̄_D = ϱ_{D,0} ; #340), par `taux`, et les normalisations p_0, pr_0, N^pa_0 (entrées ; l'état est
 homogène de degré un en ces échelles).
 
 **Concordance.** Les sections `sec:<bloc>-stationnaire` ne numérotent aucune
@@ -75,8 +75,8 @@ class EntreesStationnaires:
     Champs obligatoires, sans valeur par défaut : le type ne porte aucune valeur de référence
     (celles du moteur restent dans les tables, celles du script dans ses `Parametres`). Aucune
     vitesse, aucun gain, aucune entrée de scénario n'y figure : une vitesse d'ajustement ne
-    détermine pas l'état d'arrivée. ζ et η_r sont des élasticités de niveau, sans effet sous
-    Δϱ = 0. Les entrées de scénario ς_L et ς_B n'y figurent pas : ς_L = ς_B = 0 est une
+    détermine pas l'état d'arrivée. ζ, η_r et η_D sont des sensibilités de niveau, sans effet quand
+    le taux réel qu'elles lisent est à sa norme. Les entrées de scénario ς_L et ς_B n'y figurent pas : ς_L = ς_B = 0 est une
     hypothèse structurelle des formes (placement réussi). Le domaine est plus large que celui des tables (n_a ≠ 12, ν_G = 1) : seul n_a, entier
     ≥ 1, est contrôlé ici ; les domaines de définition restent ceux des tables (moteur) et de
     `controler_domaine` (script).
@@ -90,6 +90,7 @@ class EntreesStationnaires:
     U_eq: float  # U^eq, chômage d'équilibre, fraction de la population active
     mu_bar: float  # μ̄, marge visée, fraction du coût unitaire
     nu_H: float  # ν_H, richesse visée, années de revenu de Haig-Simons
+    eta_D: float  # η_D, sensibilité de l'épargne, par unité de taux réel annuel
     delta: float  # δ, dépréciation, par an
     tu_bar: float  # t̄u, utilisation normale, fraction de la capacité normale
     lv_etoile: float  # lv*, levier visé, fraction du capital comptable
@@ -129,13 +130,15 @@ class Facteurs(NamedTuple):
 
 
 class Taux(NamedTuple):
-    """Taux de l'état stationnaire (BC1 au point fixe, B1, B2, E4, S1), fractions par an."""
+    """Taux de l'état stationnaire (BC1 au point fixe, B1, B2, E4, S1, taux réel des dépôts),
+    fractions par an."""
 
     i_CB: float  # taux directeur
     i_ref: float  # taux de référence de E4 (lecture A : paramètre r̄)
     i_L: float  # taux des crédits
     i_D: float  # taux des dépôts
     rho_L: float  # ϱ_L, taux réel des crédits
+    rho_D: float  # ϱ_D, taux réel des dépôts
 
 
 class EtatStationnaire(NamedTuple):
@@ -160,6 +163,8 @@ class EtatStationnaire(NamedTuple):
     rho_L: float  # ϱ_L, par an
     rho_bar_L: float  # ϱ̄_L, norme de S2, par an
     d_rho: float  # Δϱ = ϱ_L − ϱ̄_L, par an
+    rho_D: float  # ϱ_D, par an
+    rho_bar_D: float  # ϱ̄_D, norme de H4, par an
     p: float  # prix, u.m. par u.v.
     N_pa: float  # population active, personnes
     N: float  # emploi, personnes
@@ -200,7 +205,7 @@ class EtatStationnaire(NamedTuple):
     t_cou: float  # taux de couverture des intérêts, par an
     A0: float  # revenu hors richesse, u.m. par pas
     c: float  # rendement marginal de la richesse net de l'érosion visée, par pas
-    k: float  # ν_H n_a (1 − τ_H), pas
+    k: float  # ν_H e^{η_D(ϱ_D − ϱ̄_D)} n_a (1 − τ_H), pas
     D_H: float  # dépôts des ménages, u.m. d'ouverture
     V_H: float  # richesse des ménages, u.m. d'ouverture
     B_H: float  # titres des ménages, u.m. d'ouverture
@@ -261,6 +266,7 @@ class Ouverture(NamedTuple):
     y_m1: float  # u.v. par pas
     T_F_m1: float  # u.m. par pas
     rho_bar_L: float  # par an
+    rho_bar_D: float  # par an
     L: float  # u.m.
     D_F: float  # u.m.
     YD_m1: float  # u.m. par pas
@@ -376,7 +382,8 @@ def taux(entrees: EntreesStationnaires, r_neutre: float) -> Taux:
     """Étape 1 de l'ordre triangulaire : taux de l'état (BC1 au point fixe, B1, B2, E4, S1).
 
     `r_neutre` : r̂* de l'état (BC1). Le taux de référence de E4 lit toujours r̄ (lecture A).
-    La norme de l'état initial, ϱ̄_L = ϱ_L (M32, lecture (e)), est le champ `rho_L`.
+    Les normes de l'état initial, ϱ̄_L = ϱ_L (M32, lecture (e)) et ϱ̄_D = ϱ_D (M54), sont les champs
+    `rho_L` et `rho_D`.
     """
     pi = entrees.pi_etoile
     # sec:banque_centrale-stationnaire, sec:banque-stationnaire, sec:investissement-stationnaire
@@ -385,15 +392,18 @@ def taux(entrees: EntreesStationnaires, r_neutre: float) -> Taux:
     i_L = i_CB + entrees.varpi_L
     i_D = i_CB - entrees.varpi_D
     rho_L = (1 + i_L) / (1 + pi) - 1
-    return Taux(i_CB=i_CB, i_ref=i_ref, i_L=i_L, i_D=i_D, rho_L=rho_L)
+    rho_D = (1 + i_D) / (1 + pi) - 1
+    return Taux(i_CB=i_CB, i_ref=i_ref, i_L=i_L, i_D=i_D, rho_L=rho_L, rho_D=rho_D)
 
 
-def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L: float) -> EtatStationnaire:
+def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L: float,
+                      rho_bar_D: float) -> EtatStationnaire:
     """État stationnaire en formes fermées, ordre triangulaire de la part de `macro` (§ 3).
 
-    `r_neutre` : taux réel neutre de l'état (r̂* de BC1) ; `rho_bar_L` : norme ϱ̄_L de S2. Les
-    deux sont obligatoires ; l'état initial résolu prend r̂* = r̄ et ϱ̄_L = `taux(entrees,
-    r̄).rho_L` (Δϱ = 0). Aucune condition d'existence n'est jugée ici (`relever_conditions`),
+    `r_neutre` : taux réel neutre de l'état (r̂* de BC1) ; `rho_bar_L` : norme ϱ̄_L de S2 ;
+    `rho_bar_D` : norme ϱ̄_D de H4. Les trois sont obligatoires ; l'état initial résolu prend r̂* = r̄,
+    ϱ̄_L = `taux(entrees, r̄).rho_L` (Δϱ = 0) et ϱ̄_D = `taux(entrees, r̄).rho_D`. Hors de la norme, la
+    richesse d'arrivée vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu de Haig-Simons (M54). Aucune condition d'existence n'est jugée ici (`relever_conditions`),
     sauf un pôle exact (D1 = 0 ou D2 = 0), où les formes ne sont pas définies :
     `EtatStationnaireInexistant`. Em ≤ 0 n'est pas une condition : Em = γ̄ B a le signe de γ̄.
 
@@ -457,11 +467,14 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     c = i_CB / n - pis  # rendement marginal de la richesse (C43), net de l'érosion visée
     A0p = A0 - t_cou * X0 / n
     cp = c - t_cou / n
-    k = entrees.nu_H * n * (1 - entrees.tau_H)
+    # Richesse d'arrivée : V* = e^{−η_D(ϱ_D − ϱ̄_D)} V_H dans H4 (sec:menages-plan ; #340) ; à la norme,
+    # le facteur vaut 1 et ν_H est retrouvé au bit.
+    nu = entrees.nu_H * math.exp(entrees.eta_D * (t.rho_D - rho_bar_D))
+    k = nu * n * (1 - entrees.tau_H)
     D1 = 1 - k * cp
     if D1 == 0:
         raise EtatStationnaireInexistant((_violee("D1", D1),))
-    D_H = entrees.nu_H * n * ((1 - entrees.tau_H) * A0p + Tr) / D1
+    D_H = nu * n * ((1 - entrees.tau_H) * A0p + Tr) / D1
     Y_HS = A0p + cp * D_H
     D_c = D_H + X0
     T_cou = t_cou * D_c / n
@@ -511,6 +524,7 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     return EtatStationnaire(
         g=f.g, Gr=f.Gr, Pp=f.Pp, Gam=f.Gam, gam=f.gam, pis=f.pis,
         r_neutre=r, i_CB=i_CB, i_ref=i_ref, i_L=i_L, i_D=i_D, rho_L=rho_L, rho_bar_L=rho_bar, d_rho=d_rho,
+        rho_D=t.rho_D, rho_bar_D=rho_bar_D,
         p=p, N_pa=N_pa, N=N, pr=pr, y=y, y_pot=y_pot, y_sur_v=y_sur_v, v=v, ve=v, UC=UC, W=W, WB=WB,
         IN_vol=IN_vol, rho_IN=rIN, IN=IN, dIN=dIN, tu=tu, K_vol=K_vol, rho_K=rK, K=K, I_vol=I_vol, I=I,
         ti=ti, PIB=PIB, U=entrees.U_eq, y_cap=K_vol / (n * entrees.kappa),
@@ -586,6 +600,7 @@ def ouverture(etat: EtatStationnaire, entrees: EntreesStationnaires) -> Ouvertur
         W_m1=P[0] * pr_m1 / (1 + entrees.mu_bar), mu_tilde_m1=math.log(1 + entrees.mu_bar),
         ve=etat.ve, IN_vol=etat.IN_vol, IN=etat.IN, K_vol=etat.K_vol, K=etat.K,
         ti=etat.ti, y_m1=etat.y / Gr, T_F_m1=etat.T_F / Gam, rho_bar_L=etat.rho_bar_L,
+        rho_bar_D=etat.rho_bar_D,
         L=etat.L, D_F=etat.D_F, YD_m1=etat.YD / Gam, D_H=etat.D_H, B_H=0.0,
         i_L=etat.i_L, i_D=etat.i_D, E_Bk=etat.E_Bk, L_CB=etat.L_CB, Res=etat.Res,
         B_Bk=etat.B_Bk, B_CB=etat.B_CB, M_G=etat.M_G, E_CB=0.0,

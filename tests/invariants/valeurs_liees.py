@@ -17,7 +17,14 @@ qui changent avec le processeur. **Limite déclarée** : une valeur sans phrase 
 sa section et une seule occurrence suffit ; une répétition restée périmée ailleurs dans la section
 n'est pas vue.
 
-**Republier** : corriger ici le littéral et dans le texte la valeur, dans un même commit de
+**Valeur en attente de republication** : `A_REPUBLIER` nomme les liens dont la mesure ne reproduit plus
+le littéral, encore celui du texte, avec les valeurs mesurées ; `MOTIFS_PERIMES`, ceux dont la ligne publiée
+n'a plus la forme que lit le motif, avec la ligne d'aujourd'hui et la raison. L'écart y est attendu,
+strictement, et la mesure comparée à celle du registre : une autre valeur, une ligne absente, ou un lien qui
+reproduit de nouveau le littéral (marque à retirer) est une erreur. C'est l'échec
+attendu d'un lien ; le test qui mesure, lui, garde son verdict et n'est pas marqué.
+
+**Republier** : corriger ici le littéral et dans le texte la valeur, et retirer la marque, dans un même commit de
 republication (`CLAUDE.md`, « Git et GitHub »).
 
 Champs de `Lien` :
@@ -91,9 +98,9 @@ _PLACEMENT = "test_placement_rate_de_moitie_sur_un_tour"
 _CANAUX = "test_propension_et_canaux_du_budget_a_la_calibration"
 _S = "sec:finances_publiques-conditions"
 
-# Cliquet : croissances de la dépense visée et marges du pas précédent, pas 15 à 20, en 10⁻³.
-_CROISSANCES = ("1,000", "1,568", "1,944", "2,130", "2,183", "2,166")
-_MARGES = ("0,016", "0,030", "0,008", "0,461", "1,180", "1,970")
+# Cliquet : croissances de la dépense visée et marges du pas précédent, pas 15 à 17, en 10⁻³.
+_CROISSANCES = ("1,647", "2,246", "2,641")
+_MARGES = ("1,263", "1,459", "2,120")
 
 
 def _suite(valeurs):
@@ -103,10 +110,10 @@ def _suite(valeurs):
 LIENS = (
     # Caisse des entreprises et dépôts par phase (#87)
     *_aux_trois_cibles(_BORNES, _T87, rf"min_t m_t = .* = {NOMBRE} \(pas 12, phase 4\)",
-                       ("0,025151", "0,031579", "0,053165"), _seules("sec:cadre-caisse"),
+                       ("0,025256", "0,031709", "0,053371"), _seules("sec:cadre-caisse"),
                        scenario="θ_G × 0,95 (demande autonome −5 %)"),
     # Borne N ≤ N^pa (#114, I1-e2 ; #154)
-    Lien(_I1, _E2, {"pi": 0.02}, r"f = 1\.20 : .* actif aux pas (\d+) à (\d+) ", ("4", "12"), (
+    Lien(_I1, _E2, {"pi": 0.02}, r"f = 1\.20 : .* actif aux pas (\d+) à (\d+) ", ("4", "10"), (
         ("sec:travail-conditions", ("active aux pas {0} à {1} à \\pi^\\ast = 2 %",)),
         ("tab:criteres-j3", ("à \\pi^\\ast = 2 %, la borne est active aux pas {0} à {1} et ne se "
                              "réactive pas",)),
@@ -115,25 +122,25 @@ LIENS = (
            r"dans le contrôle aux pas (\d+) à (\d+) \(\d+ pas\)$", v,
            (("sec:travail-emploi", (phrase,)),))
       for theta, v, phrase in (
-          (0.1, ("4", "22"), "aux pas {0} à {1} pour \\theta_{{\\mathit{{Tr}}}} = 0,1"),
-          (0.2, ("3", "23"), "{0} à {1} pour 0,2"), (0.3, ("2", "26"), "{0} à {1} pour 0,3"))
+          (0.1, ("4", "14"), "aux pas {0} à {1} pour \\theta_{{\\mathit{{Tr}}}} = 0,1"),
+          (0.2, ("3", "16"), "{0} à {1} pour 0,2"), (0.3, ("2", "17"), "{0} à {1} pour 0,3"))
       for pi in CIBLES),
     *(Lien(_I1, _E2, {"pi": 0.02}, rf"f = {f} : .* sur les pas 0 à 11 = {NOMBRE}", (v,),
            _seules("tab:criteres-j3"))
-      for f, v in ((r"1\.05", "0,966151"), (r"1\.10", "0,982287"), (r"1\.15", "0,998406"))),
+      for f, v in ((r"1\.05", "0,965188"), (r"1\.10", "0,980369"), (r"1\.15", "0,995542"))),
     # Alternance (I1-e3) : verdict de la calibration et variantes de vitesse
-    Lien(_I1, _E3, {"pi": 0.02}, r"calibration : premier terme négatif de b_t au pas (\d+)", ("7",),
+    Lien(_I1, _E3, {"pi": 0.02}, r"calibration : premier terme négatif de b_t au pas (\d+)", ("6",),
          (("tab:criteres-j3", ("négative à partir du pas {0}",)),)),
     *(Lien(_I1, _E3, {"pi": 0.02}, rf"^\s*{nom} : changements de signe \(a\) 0, \(b\) (\d+) ", (v,),
            (("tab:criteres-j3", (phrase,)),))
-      for nom, v, phrase in ((r"λ_v × 2", "4", "{0} sous \\lambda_v"),
-                             (r"λ_IN × 2", "2", "{0} sous \\lambda_{{\\mathit{{IN}}}}"),
-                             (r"λ_v et λ_IN × 2", "6", "{0} sous les deux ensemble"),
+      for nom, v, phrase in ((r"λ_v × 2", "1", "{0} sous \\lambda_v"),
+                             (r"λ_IN × 2", "1", "{0} sous \\lambda_{{\\mathit{{IN}}}}"),
+                             (r"λ_v et λ_IN × 2", "1", "{0} sous les deux ensemble"),
                              (r"ψ_ξ × 2", "1", "{0} sous \\psi_\\xi"))),
     # Persistance (I1-e4)
     *(Lien(_I1, _E4, {"pi": 0.02, "choc": choc}, rf"de \|e_t\|/pic : {NOMBRE}", (v,),
            _seules("sec:menages-conditions", "tab:criteres-j3"))
-      for choc, v in (("G", "0,172"), ("Tr", "0,205"))),
+      for choc, v in (("G", "0,153"), ("Tr", "0,184"))),
     # Bloc ménages : propension, canaux du budget, vitesses, dépôts
     Lien(_MENAGES, _CANAUX, {}, rf"à l'impact : {NOMBRE} \(θ_H = 0,8\) ; {NOMBRE} \(θ_H = 1\)",
          ("0,4487", "0,5609"), _seules("sec:production-conditions", "sec:menages-conditions")),
@@ -152,7 +159,7 @@ LIENS = (
          ("6,4", "2,7"), (("sec:menages-conditions", ("{0} \\cdot 10^{{-8}}", "{1} \\cdot 10^{{-9}}")),),
          (1e8, 1e9)),
     Lien(_J3D1, "test_bornes_d_de_la_fiche_5_en_o2", {"pi": 0.0},
-         rf"G\^plan × 1,05 .* de D_H/D_H d'ouverture = {NOMBRE} ", ("0,998044",),
+         rf"G\^plan × 1,05 .* de D_H/D_H d'ouverture = {NOMBRE} ", ("0,998149",),
          _seules("sec:menages-conditions")),
     *(Lien(_J3D1, "test_arret_de_x4_seule_en_o2_fait_du_banc", {},
            rf"π\* = {pi} %, G\^plan × 1,05 .* : arrêt au pas (\d+) :", (v,),
@@ -162,7 +169,7 @@ LIENS = (
     # Bloc investissement
     Lien(_INVEST, "test_refus_de_credit", {},
          rf"plan d'investissement .* : {NOMBRE} % au pas (\d+) ; .* : {NOMBRE} % au pas (\d+)",
-         ("0,63", "15", "0,19", "27"), (("sec:investissement-financement", (
+         ("0,74", "15", "0,37", "27"), (("sec:investissement-financement", (
              "+{0} % sur les 12 pas qui suivent la levée (pas 12 à 23, au pas {1})",
              "{2} % en valeur absolue sur les pas 24 à 39 (au pas {3})")),)),
     Lien(_INVEST, "test_formes_fermees_sous_un_ecart_de_taux_permanent", {},
@@ -178,13 +185,13 @@ LIENS = (
          ("1,507",), (("sec:investissement-conditions",
                        ("rapport du tour 120 au tour 12 de {0}",)),)),
     Lien(_J3D1, "test_bornes_c_de_la_fiche_6_signe_et_delai", {"pi": 0.02},
-         rf"min_t \(I\^plan/I\^plan_c − 1\) = -{NOMBRE}", ("2,0",),
+         rf"min_t \(I\^plan/I\^plan_c − 1\) = -{NOMBRE}", ("1,9",),
          (("sec:investissement-conditions", ("ne baisse que de {0} % au plus",)),), 100.0),
     Lien(_INVEST, "test_refus_de_credit", {},
-         rf"pas 12 : .* ΔDiv_F/ΔL_base = {NOMBRE}% ; .* = {NOMBRE}%", ("96,0", "80,3"),
+         rf"pas 12 : .* ΔDiv_F/ΔL_base = {NOMBRE}% ; .* = {NOMBRE}%", ("96,9", "81,3"),
          _seules("sec:banque-offre")),
     Lien(_INVEST, "test_refus_de_credit", {}, rf"creux de ΔDiv_F/ΔL_base au pas (\d+) \({NOMBRE}%\)",
-         ("16", "-8,2"), (("sec:banque-offre", ("{1} % (pas {0})",)),)),
+         ("17", "-8,0"), (("sec:banque-offre", ("{1} % (pas {0})",)),)),
     # Blocs banque, et banque centrale et anticipations
     Lien("test_banque.py", "test_bornes_plancher_inactif_publie", {"scenario": "taux nul"},
          rf"Div/Π au plus bas {NOMBRE} au pas 1 ", ("0,7240",), _seules("sec:banque-conditions")),
@@ -209,39 +216,39 @@ LIENS = (
     *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
            r"part plafonnée maximale 1\.0+e\+00 \(pas (\d+)\)", (v,), (
                ("sec:finances_publiques-depense", (phrase,)), (_S, (phrase,))))
-      for valeurs in (("6", "10"),) for phrase in ("à l'un des pas {} à {} selon".format(*valeurs),)
+      for valeurs in (("6", "9"),) for phrase in ("à l'un des pas {} à {} selon".format(*valeurs),)
       for theta, pi, v in ((0.3, 0.0, valeurs[0]), (0.2, 0.10, valeurs[1]))),
     Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.0},
-         rf"part non versée maximale {NOMBRE} \(pas 12\)", ("0,0173",),
-         _seules("sec:finances_publiques-transferts", _S)),
+         rf"part non versée maximale {NOMBRE} \(pas (\d+)\)", ("0,0115", "5"),
+         (("sec:finances_publiques-transferts", ("{0} (pas {1})",)), (_S, ("{0} (pas {1})",)))),
     Lien(_BORNES, _T154, {"theta_Tr": 0.3, "part": 1.0, "pi": 0.10},
-         rf"part non versée maximale {NOMBRE} \(pas 12\)", ("0,6212",),
-         _seules("sec:finances_publiques-transferts", _S)),
+         rf"part non versée maximale {NOMBRE} \(pas (\d+)\)", ("0,5912", "7"),
+         (("sec:finances_publiques-transferts", ("{0} (pas {1})",)), (_S, ("{0} (pas {1})",)))),
     Lien(_BORNES, _T154, {"theta_Tr": 0.1, "part": 1.0, "pi": 0.10},
-         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-24,0",), _seules(_S), 100.0),
+         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-22,4",), _seules(_S), 100.0),
     Lien(_BORNES, _T154, {"theta_Tr": 0.2, "part": 1.0, "pi": 0.10},
-         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-25,5",), _seules(_S), 100.0),
+         rf"min_t \(y/y\^c − 1\) = {NOMBRE} ", ("-24,0",), _seules(_S), 100.0),
     *(Lien(_BORNES, _T154, {"theta_Tr": theta, "part": 1.0, "pi": pi},
-           rf"part plafonnée maximale {NOMBRE} \(pas 12\)", (v,),
+           rf"part plafonnée maximale {NOMBRE} \(pas {pas}\)", (v,),
            (("sec:finances_publiques-depense", (phrase.format(*valeurs),)),))
-      for theta, valeurs, phrase in (
-          (0.0, ("0,023", "0,080", "0,393"),
+      for theta, valeurs, les_pas, phrase in (
+          (0.0, ("0,023", "0,079", "0,379"), (12, 9, 9),
            "atteint au plus {}, {} et {} à \\theta_{{{{\\mathit{{{{Tr}}}}}}}} = 0"),
-          (0.1, ("0,517", "0,575", "0,912"), "{}, {} et {} à \\theta_{{{{\\mathit{{{{Tr}}}}}}}} = 0,1"))
-      for pi, v in zip(CIBLES, valeurs)),
+          (0.1, ("0,514", "0,569", "0,883"), (7, 7, 9), "{}, {} et {} à \\theta_{{{{\\mathit{{{{Tr}}}}}}}} = 0,1"))
+      for pi, v, pas in zip(CIBLES, valeurs, les_pas, strict=True)),
     # Cliquet à ν_G = 1
-    Lien(_COMPLET, _CLIQUET, {}, rf"part plafonnée maximale {NOMBRE} au pas 12", ("0,048027",),
+    Lien(_COMPLET, _CLIQUET, {}, rf"part plafonnée maximale {NOMBRE} au pas 12", ("0,047882",),
          _seules("sec:finances_publiques-depense")),
     *(Lien(_COMPLET, _CLIQUET, {},
            rf"pas actif {t} : croissance de G\^visé {NOMBRE} ; .* − 1 {NOMBRE}$", (croissance, marge),
            (("sec:finances_publiques-depense", (_suite(_CROISSANCES), _suite(_MARGES))),), 1e3)
-      for t, croissance, marge in zip(range(15, 21), _CROISSANCES, _MARGES, strict=True)),
-    Lien(_COMPLET, _CLIQUET, {}, r"actif aux pas \[(\d+), (\d+), 16, 17, 18, 19, (\d+)\]",
-         ("12", "15", "20"), (("sec:finances_publiques-depense", ("pas {0} et {1} à {2}",)),
+      for t, croissance, marge in zip(range(15, 18), _CROISSANCES, _MARGES, strict=True)),
+    Lien(_COMPLET, _CLIQUET, {}, r"actif aux pas \[(\d+), (\d+), 16, (\d+)\]",
+         ("12", "15", "17"), (("sec:finances_publiques-depense", ("pas {0} et {1} à {2}",)),
                               ("sec:ecartees", ("pas {0} et {1} à {2}",)))),
-    Lien(_COMPLET, _CLIQUET, {}, rf"\(b\) choc : .* minimal {NOMBRE} au pas (\d+)", ("8,026", "16"),
-         (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-6}} sous le choc, au pas {1}",)),),
-         (1e6, 1.0)),
+    Lien(_COMPLET, _CLIQUET, {}, rf"\(b\) choc : .* minimal {NOMBRE} au pas (\d+)", ("1,263", "14"),
+         (("sec:finances_publiques-depense", ("+{0} \\cdot 10^{{-3}} sous le choc, au pas {1}",)),),
+         (1e3, 1.0)),
     # Placement raté de moitié, caisse au retour
     *_aux_trois_cibles(_COMPLET, _PLACEMENT, rf"M\^G/M\^G\* = {NOMBRE}$",
                        ("0,991241", "0,972049", "0,891505"), _seules(_S)),
@@ -251,43 +258,43 @@ LIENS = (
            "{}, {} et {} % à n_a = 12"),
           (rf"n_a = 52 \(appel direct.* h_ret = {NOMBRE} %", ("10,30", "14,81", "43,92"),
            "{}, {} et {} % à n_a = 52"),
-          (rf"forme statique − moteur, n_a = 12 : {NOMBRE} point", ("0,8", "1,4", "2,6"),
+          (rf"forme statique − moteur, n_a = 12 : {NOMBRE} point", ("0,8", "1,4", "2,5"),
            "surestime le moteur de {}, {} et {} points"))
       for pi, v in zip(CIBLES, valeurs)),
     *(Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": pi},
            rf"−5 % .* taux directeur : .* au plus bas {NOMBRE} % au tour (\d+)", (v, "15"),
            ((_S, ("minimum {} et {} %, au tour {{1}}".format(*valeurs),)),))
-      for valeurs in (("2,00", "10,01"),) for pi, v in zip(CIBLES[1:], valeurs, strict=True)),
-    *_aux_trois_cibles(_COMPLET, _CAISSE, rf"moteur : .* − 1 = {NOMBRE} %", ("9,48", "13,35", "41,44"),
+      for valeurs in (("2,15", "10,17"),) for pi, v in zip(CIBLES[1:], valeurs, strict=True)),
+    *_aux_trois_cibles(_COMPLET, _CAISSE, rf"moteur : .* − 1 = {NOMBRE} %", ("9,50", "13,41", "41,54"),
                        _seules(_S)),
     Lien(_COMPLET, "test_caisse_sur_le_moteur", {"pi": 0.0},
          rf"−5 % .* taux directeur : {NOMBRE} % au tour 12, au plus bas {NOMBRE} % au tour (\d+)",
-         ("0,23", "0,0066", "15"),
+         ("0,29", "0,1537", "15"),
          ((_S, ("{0} % par an au tour 12", "{1} % au plus bas, au tour {2}")),)),
     # Retour après un compte du Trésor vidé (C219)
     *(Lien(_BORNES, _T219, {"scenario": scenario, "pi": pi, "nu_G": 1.15},
            r"max\(0 ; i_CB B/n_a\) (\d+) pas", (v,),
            ((_S, ("{}, {} et {} sous ({})".format(*valeurs, scenario.split()[0]),)),))
-      for scenario, valeurs in (("T1 (θ_Tr = 0,3, ς_B = 0,95)", ("16", "10", "0")),
-                                ("T1' (θ_Tr = 0,1, ς_B = 1)", ("16", "10", "3")),
-                                ("T2 (θ_G × 0,5)", ("110", "19", "2")))
+      for scenario, valeurs in (("T1 (θ_Tr = 0,3, ς_B = 0,95)", ("14", "8", "0")),
+                                ("T1' (θ_Tr = 0,1, ς_B = 1)", ("13", "7", "0")),
+                                ("T2 (θ_G × 0,5)", ("94", "14", "0")))
       for pi, v in zip(CIBLES, valeurs)),
-    Lien(_BORNES, _T219_VI, {"pi": 0.0}, r"pas où i_CB < 0 : (\d+) à (\d+), (\d+) à (\d+) \((\d+) pas\)",
-         ("4", "27", "34", "235", "226"), ((_S, ("aux pas {0} à {1} et {2} à {3} ({4} pas",)),)),
-    Lien(_BORNES, _T219_VI, {"pi": 0.02}, r"pas où i_CB < 0 : (\d+) à (\d+) \(", ("6", "24"),
+    Lien(_BORNES, _T219_VI, {"pi": 0.0}, r"pas où i_CB < 0 : (\d+) à (\d+), (\d+) à (\d+), (\d+) à (\d+) \((\d+) pas\)",
+         ("4", "21", "35", "45", "55", "187", "162"),
+         ((_S, ("aux pas {0} à {1}, {2} à {3} et {4} à {5} ({6} pas)",)),)),
+    Lien(_BORNES, _T219_VI, {"pi": 0.02}, r"pas où i_CB < 0 : (\d+) à (\d+) \(", ("6", "19"),
          ((_S, ("aux pas {0} à {1} à 2 %",)),)),
-    Lien(_BORNES, _T219_VI, {"pi": 0.10}, r"pas où i_CB < 0 : (\d+) à (\d+) \(2 pas\)", ("14", "15"),
-         ((_S, ("aux pas {0} et {1} à 10 %",)),)),
-    *_aux_trois_cibles(_BORNES, _T219_VI, rf"min i_CB {NOMBRE}%", ("-9,43", "-7,67", "-0,285"),
+    Lien(_BORNES, _T219_VI, {"pi": 0.10}, r"pas où i_CB < 0 : aucun$", (), ((_S, ("jamais à 10 %",)),)),
+    *_aux_trois_cibles(_BORNES, _T219_VI, rf"min i_CB {NOMBRE}%", ("-7,59", "-5,78", "1,708"),
                        _seules(_S)),
     # Pays joué sous φ = 0
     Lien(_COMPLET, "test_temps_de_doublement_sous_phi_nul", {"pi": 0.10},
-         r"pas t = (\d+), tour (\d+) ", ("220", "221"),
+         r"pas t = (\d+), tour (\d+) ", ("460", "461"),
          ((_S, ("au pas {0}, soit le tour {1}",)),)),
-    Lien(_COMPLET, "test_temps_de_doublement_sous_phi_nul", {"pi": 0.10}, r"^\s*arrêt au pas (\d+) :",
-         ("575",), (("tab:chantiers", ("au pas {0}",)),)),
+    Lien(_COMPLET, "test_temps_de_doublement_sous_phi_nul", {"pi": 0.10}, r"^\s*aucun arrêt sur (\d+) pas",
+         ("720",), (("tab:chantiers", ("ne s'y arrête plus sur {0} pas",)),)),
     Lien(_COMPLET, "test_temps_de_doublement_en_regime_lineaire", {"pi": 0.10},
-         r"^\s*arrêt au pas (\d+) :", ("1 501",), (("tab:chantiers", ("au pas {0}",)),)),
+         r"^\s*arrêt au pas (\d+) :", ("2 616",), (("tab:chantiers", ("au pas {0}",)),)),
 )
 
 
@@ -310,6 +317,50 @@ def ecarts(lien, lignes, comparer):
         return [str(defaut)]
     return [f"mesuré {x:.12g}, publié {v} ({', '.join(s for s, _ in lien.textes)})"
             for v, x in zip(lien.valeurs, lues, strict=True) if not comparer(v.replace(" ", ""), x)[2]]
+
+
+def cle(lien, liens=LIENS):
+    """(test, cas, rang) du lien : rang parmi les liens du même test et du même cas, dans l'ordre du registre."""
+    memes = [x for x in liens if (x.fichier, x.fonction, x.cas) == (lien.fichier, lien.fonction, lien.cas)]
+    return lien.fonction, " ; ".join(f"{k} = {v}" for k, v in lien.cas.items()), next(
+        i for i, x in enumerate(memes) if x is lien)
+
+
+# Liens en attente de republication → valeurs mesurées, dans l'ordre et à la précision de celles du lien. Vide sinon.
+A_REPUBLIER: dict[tuple[str, str, int], tuple[str, ...]] = {}
+
+
+class MotifPerime(NamedTuple):
+    """Lien dont la mesure ne s'écrit plus sous la forme que lit son motif : la phrase du texte est à récrire, non la
+    seule valeur. `motif`, `valeurs`, `echelle` : la ligne publiée aujourd'hui et ce qu'on y lit ; `raison` : ce qui
+    a changé."""
+
+    motif: str
+    valeurs: tuple[str, ...]
+    raison: str
+    echelle: float = 1.0
+
+
+MOTIFS_PERIMES: dict[tuple[str, str, int], MotifPerime] = {}
+
+
+def defauts(lien, lignes, comparer, attendus=A_REPUBLIER, perimes=MOTIFS_PERIMES, liens=LIENS):
+    """`ecarts` du lien. En attente de republication, l'écart au littéral est attendu, strictement, et la mesure doit
+    être celle que nomme le registre : une ligne absente, une autre mesure ou un retour au littéral est un défaut. Pour
+    un motif périmé, le motif du lien ne doit lire aucune ligne, et celui de remplacement la mesure nommée."""
+    ici = cle(lien, liens)
+    if ici in perimes:
+        perime = perimes[ici]
+        if any(re.search(lien.motif, ligne) for ligne in lignes):
+            return [f"{ici} : motif lu de nouveau, marque de `MOTIFS_PERIMES` à retirer"]
+        lien = lien._replace(motif=perime.motif, valeurs=perime.valeurs, echelle=perime.echelle)
+        return [f"{ici}, motif périmé : {d}" for d in ecarts(lien, lignes, comparer)]
+    if ici not in attendus:
+        return ecarts(lien, lignes, comparer)
+    autres = ecarts(lien._replace(valeurs=attendus[ici]), lignes, comparer)
+    if autres:
+        return [f"{ici}, en attente de republication, autre mesure que celle du registre : {d}" for d in autres]
+    return [] if ecarts(lien, lignes, comparer) else [f"{ici} : reproduit, marque de `A_REPUBLIER` à retirer"]
 
 
 def designe(lien, fichier, fonction, parametres):

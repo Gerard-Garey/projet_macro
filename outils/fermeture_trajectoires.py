@@ -44,6 +44,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres import varier
@@ -135,16 +136,19 @@ def modules():
 
 @lru_cache(maxsize=None)
 def branche(pi: float, facteurs: tuple = ()):
-    """Branche du critère S1 (J3) : paramètres × facteurs, état initial résolu, activité contrôlée."""
-    return modules().rs.construire(pi, tac.ml().valeurs_absolues(facteurs))
+    """Branche du critère S1 (J3) : paramètres × facteurs, état initial résolu, activité contrôlée ; tables du statu quo de
+    la fiche, η_D = 0 (#340)."""
+    return modules().rs.construire(pi, {**fb.TABLE_DU_STATU_QUO, **tac.ml().valeurs_absolues(facteurs)})
 
 
 def assembler(essai: Essai, pi: float, tables, bloc_8=None):
-    blocs = blocs_des_options.blocs_de_l_option(modules().socle, essai.conf, fb.cadre(essai.conf, pi, pi),
+    """Ordonnanceur du socle, blocs et table des ménages de l'essai."""
+    tables = replace(tables, menages=varier(tables.menages, **essai.conf.table))
+    blocs = blocs_des_options.blocs_de_l_option(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi),
                                                 salaire_tendanciel=essai.salaire_tendanciel)
     if bloc_8 is not None:
         blocs = tuple(bloc_8 if b.declaration.radical == "banque_centrale" else b for b in blocs)
-    return ordo.assembler(PHASES, blocs, tables, modules().socle.ENTREES_DU_SOCLE)
+    return ordo.assembler(PHASES, blocs, tables, assemblage.ENTREES_DU_SOCLE)
 
 
 # --- Trajectoires -------------------------------------------------------------------
@@ -217,7 +221,7 @@ def derouler(segments, etat, nb_pas: int) -> Trajectoire:
     debuts = {debut: (o, hausse) for debut, o, hausse in segments}
     ordonnanceur, en_place = debuts[0][0], 0.0
     releve = Releve(etat, ordonnanceur.parametres.finances_publiques.tau_H)
-    entrees, arret = modules().socle.entrees_du_tour(), None
+    entrees, arret = assemblage.entrees_du_tour(), None
     try:
         for t in range(nb_pas):
             if t in debuts:
@@ -399,14 +403,14 @@ def lire(essai: Essai, pi: float, facteurs: tuple = ()):
     b, m = branche(pi, facteurs), modules()
     lin, o = m.lin, assembler(essai, pi, b.ordonnanceur.parametres)
     try:
-        return lin.lecture_du_socle(b.etat, o, pi, m.socle.ENTREES_SANS_SCENARIO)
+        return lin.lecture_du_socle(b.etat, o, pi, assemblage.ENTREES_SANS_SCENARIO)
     except lin.LinearisationRefusee as exc:
         if (not isinstance(exc, lin.RacineNonAttribuable) or essai.conf == STATU_QUO.conf
                 or (not facteurs and au_centre(essai))):
             raise ControleNonTenu(f"{essai.nom}, π* = {pi!r}, {facteurs!r} : linéarisation refusée, "
                                   f"{type(exc).__name__} : {exc}") from exc
         motif = str(exc)
-    carte = lin.carte_du_moteur(b.etat, o, lin.coordonnees_du_socle(N), pi, m.socle.ENTREES_SANS_SCENARIO)
+    carte = lin.carte_du_moteur(b.etat, o, lin.coordonnees_du_socle(N), pi, assemblage.ENTREES_SANS_SCENARIO)
     structurelles = lin.lignes_structurelles_du_socle(o.parametres, pi)
     lineaire = lin.linearisation_par_regime(carte, structurelles)
     racines = lin.racines_du_socle(lineaire, structurelles["B_CB"])
@@ -638,7 +642,7 @@ def trajectoires_longues(essai: Essai) -> list[tuple[str, Trajectoire]]:
 def cout_ms(essai: Essai) -> float:
     """Médiane de cinq mesures du coût d'un pays-pas, en ms, sur 240 pas, sans observateur."""
     b = branche(PI)
-    o, entrees, mesures = assembler(essai, PI, b.ordonnanceur.parametres), modules().socle.entrees_du_tour(), []
+    o, entrees, mesures = assembler(essai, PI, b.ordonnanceur.parametres), assemblage.entrees_du_tour(), []
     for _ in range(5):
         etat, debut = b.etat, time.perf_counter()
         for _ in range(240):
@@ -755,10 +759,13 @@ def sauts_d_impot(conf) -> tuple[float, float]:
 
 # --- Contrôles d'arrêt --------------------------------------------------------------
 
-# Statu quo publié (`docs/specification/nations_et_marches.tex`, résultats du critère S1 (J3)) ; l'arrivée de
-# S2 et E-8b se lisent dans `trajectoires_apres_choc.py`.
+# Statu quo publié avant la décision M54 (#340), celui de la fiche : résultats du critère S1 (J3), arrivée de S2, E-8b et
+# P_36. Ces valeurs ne suivent pas les republications du moteur.
 RAYONS_PUBLIES = {0.0: ("0,99725", "252", "eta_r ×0.5", "0,99820015"), 0.02: ("0,99703", "233", "eta_r ×0.5", "0,99794030"),
                   0.10: ("0,99745", "271", "lambda_ti ×0.5", "0,99829056")}
+S2_PUBLIE = {"r̂* − r̄ (point)": "0,70865946", "T^cou/PIB (%)": "0,2810601"}  # avant #340 (η_D = 0)
+PAS_S2_PUBLIE = 4655  # H − 1 de S2 à cette publication ; celui de `trajectoires_apres_choc.py` suit l'horizon en vigueur
+E8B_PUBLIE = "0,3251"  # point, tour 120, avant #340
 P36_PUBLIE = "−0,176"  # %, remesure du 19/12/2026 (`outils/mesures_publiees.txt`, #171)
 
 
@@ -780,14 +787,14 @@ def _statu_quo_retrouve() -> None:
     b, tables = branche(PI), branche(PI).ordonnanceur.parametres
     fp = tables.finances_publiques
     o = assembler(STATU_QUO, PI, replace(tables, finances_publiques=varier(fp, theta_G=1.01 * fp.theta_G)))
-    pas = tac.PAS_NON_REGRESSION
+    pas = PAS_S2_PUBLIE
     choc = derouler(((0, o, 0.0),), b.etat, pas + 1)
     for libelle, nom, base in (("r̂* − r̄ (point)", "r_hat", b.sentier.par.rbar), ("T^cou/PIB (%)", "T_cou", 0.0)):
-        _publie(tac.PUBLIES_S2[libelle], 100 * (choc.au_tour(nom, pas + 1) - base), f"statu quo, S2, {libelle}")
+        _publie(S2_PUBLIE[libelle], 100 * (choc.au_tour(nom, pas + 1) - base), f"statu quo, S2, {libelle}")
     _publie(P36_PUBLIE, ecart(STATU_QUO, hausse_de_taux(STATU_QUO, False), "p", tac.ml().modules().sc.PAS_DE_P36 + 1),
             "statu quo, P_36")
     baisse = derouler(((0, a_taux_tenu(STATU_QUO, -modules().t78.BAISSE_TENUE), 0.0),), b.etat, FIN_DE_PARTIE)
-    _publie(tac.VALEUR_E8B_TOUR_120, 100 * (baisse.au_tour("glissement", 120) - PI), "statu quo, E-8b")
+    _publie(E8B_PUBLIE, 100 * (baisse.au_tour("glissement", 120) - PI), "statu quo, E-8b")
 
 
 NEUTRALISEES = (Essai(fb.Configuration("Dette-2", phi_b=0.0)), Essai(fb.Configuration(eps=0.0)),
@@ -807,12 +814,12 @@ def _options_neutralisees() -> None:
 
 
 def _etat_resolu_point_fixe() -> None:
-    lin, socle = modules().lin, modules().socle
+    lin = modules().lin
     for essai in ESSAIS:
         for pi in CIBLES:
             b = branche(pi)
             carte = lin.carte_du_moteur(b.etat, assembler(essai, pi, b.ordonnanceur.parametres),
-                                        lin.coordonnees_du_socle(N), pi, socle.ENTREES_SANS_SCENARIO)
+                                        lin.coordonnees_du_socle(N), pi, assemblage.ENTREES_SANS_SCENARIO)
             fb._exiger(lin.residu_point_fixe(carte), TOL, f"{essai.nom}, π* = {pi!r}, un pas depuis l'état résolu")
 
 

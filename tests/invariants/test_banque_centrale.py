@@ -25,6 +25,7 @@ import math
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs.banque_centrale import BanqueCentrale, taux_indique_par_la_regle
 from nations.blocs.prix import Prix
 from nations.blocs.production import Production
@@ -93,7 +94,7 @@ def derouler(socle, sentier, nb_pas, initial=None, **options):
     releve = Releve()
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, reels=reels(), **options)
-    socle.derouler(initial, nb_pas, o, releve)
+    assemblage.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
@@ -273,7 +274,7 @@ def test_cible_identique_a_celle_du_proprietaire_provisoire(trajectoires, socle,
     (BC4 reconduite depuis l'ouverture, propriétaire provisoire du rang 3), sur 720 pas."""
     sentier, initial, releve = trajectoires[pi]
     essai = Releve()
-    socle.derouler(initial, NB_PAS, socle.ordonnanceur(
+    assemblage.derouler(initial, NB_PAS, socle.ordonnanceur(
         sentier, reels=(Production(), Travail(), Prix())), essai)
     assert [p["etat"].pi_etoile for p in releve.pas] == [p["etat"].pi_etoile for p in essai.pas]
     assert all(p["etat"].pi_etoile == initial.pi_etoile for p in releve.pas)
@@ -390,4 +391,4 @@ def test_phases_lecture_hors_ordre_refusee(socle, etape, lecture, motif):
                                         _fautif(etape, lecture)))
     with pytest.raises(DefautDeDeclaration, match=motif):
         ordo.assembler(socle.PHASES, blocs, socle.parametres_du_sentier(sentier),
-                       socle.ENTREES_DU_SOCLE)
+                       assemblage.ENTREES_DU_SOCLE)

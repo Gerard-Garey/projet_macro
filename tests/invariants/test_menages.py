@@ -31,6 +31,7 @@ import math
 import numpy as np
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.blocs import menages as bloc
 from nations.blocs.menages import Menages
 from nations.blocs.prix import Prix
@@ -107,13 +108,12 @@ def reels_du_bloc_5(socle):
     return tuple(b for b in socle.blocs_reels() if b.declaration.radical != "investissement")
 
 
-def derouler(socle, sentier, nb_pas, initial=None, reels=None, parametres=None, refus=None,
-             **options):
+def derouler(socle, sentier, nb_pas, initial=None, reels=None, parametres=None, **options):
     releve = Releve()
     initial = socle.etat_initial(sentier) if initial is None else initial
     o = socle.ordonnanceur(sentier, PARAMETRES_DE_REFERENCE if parametres is None else parametres,
                            reels=reels_du_bloc_5(socle) if reels is None else reels, **options)
-    socle.derouler(initial, nb_pas, o, releve, refus)
+    assemblage.derouler(initial, nb_pas, o, releve)
     return initial, releve
 
 
@@ -239,7 +239,7 @@ def test_plan_hors_domaine_impossible_par_la_forme(socle):
     o = socle.ordonnanceur(sentier, reels=reels_du_bloc_5(socle))
     releve = Releve()
     try:
-        ordo.executer_pas(initial, socle.ENTREES_SANS_SCENARIO, o, releve)
+        ordo.executer_pas(initial, assemblage.ENTREES_SANS_SCENARIO, o, releve)
     except PlanHorsDomaine as refus:  # pragma: no cover - échec du critère
         pytest.fail(f"plan refusé : {refus}")
     assert releve.pas[0]["variables"]["C_plan"] == 0.0
@@ -289,7 +289,9 @@ def test_delais_des_revenus_et_de_la_cible(socle, publier):
     n, dividende de la banque sur le sentier ; avec le bloc 7 réel (dividende résiduel B6), la
     même hausse au seul taux des dépôts baisse YD_n de 0,01 D_F/n_a (mesure publiée, sans
     verdict) ; cible π* − 1 point décidée au tour n (bloc d'essai 8, BC4) : C^plan au
-    tour n + 1, signe + ; dépense publique + 1 % au tour n (bloc d'essai 9, plan exogène) :
+    tour n + 1, signe − (#340, M54 : à taux donné, le taux réel des dépôts rapporté à la cible monte et
+    l'épargne l'emporte ; libellé corrigé par P713, l'ancien, signe +, restant publié « non tenu »), et signe +
+    au témoin à η_D = 0, sentier et tables construits avec ce η_D, même tour ; dépense publique + 1 % au tour n (bloc d'essai 9, plan exogène) :
     C^plan au tour n + 2 (revenu salarial au tour n + 1 par l'emploi), signe +. Le canal des
     dividendes (F3, dividende au tour n, budget au tour n + 1) attend le bloc 6 réel (#67)."""
     sentier = socle.sentier(0.02)
@@ -326,7 +328,11 @@ def test_delais_des_revenus_et_de_la_cible(socle, publier):
     _, base_8 = derouler(socle, sentier, NB_PAS_DES_DELAIS, reels=sans_8)
     _, pi = derouler(socle, sentier, NB_PAS_DES_DELAIS, reels=sans_8,
                      regles={"pi_etoile": cible})
-    mesures["cible"] = (_delai(base_8, pi), (n + 1, 1.0))
+    mesures["cible"] = (_delai(base_8, pi), (n + 1, -1.0))
+    temoin = socle.sentier(0.02, eta_D=0.0)
+    _, base_0 = derouler(socle, temoin, NB_PAS_DES_DELAIS, reels=sans_8)
+    _, pi_0 = derouler(socle, temoin, NB_PAS_DES_DELAIS, reels=sans_8, regles={"pi_etoile": cible})
+    mesures["cible, témoin à η_D = 0"] = (_delai(base_0, pi_0), (n + 1, 1.0))
 
     def g_plan(t):
         return 1.01 if t == n else 1.0
@@ -388,7 +394,8 @@ def test_propension_et_canaux_du_budget_a_la_calibration(socle, publier):
         gam = f_g * (1.0 + pis)
         YD_e = bloc.revenu_attendu(gam, YD)
         return bloc.plan_de_la_regle(YD_e, gam - 1.0, V, 0.0, lam,
-                                     bloc.richesse_visee(nu, N_A, YD_e, pis, V, 0.0))
+                                     bloc.richesse_visee(nu, N_A, YD_e, pis, V, 0.0),
+                                     TABLE.eta_D, 0.0, 0.0)  # ϱ_D à sa norme (#340)
     YD, V = o["YD_m1"], o["D_H"]
     impact = (budget(2.0 * YD, V, 0.02) - budget(YD, V, 0.02)) / YD / 1.02 ** (1 / N_A)
     V_sur_YD = nu * N_A / (1.0 + nu * N_A * (1.02 ** (1 / N_A) - 1.0))
@@ -550,7 +557,7 @@ def _pas_du_bloc_seul(V, YD_m1, Y_o, i_D, Gamma_e, gamma_e, pis, nu, lam):
     YD_e = bloc.revenu_attendu(Gamma_e, YD_m1)
     V_etoile = bloc.richesse_visee(nu, N_A, YD_e, pis, V, 0.0)
     C = bloc.budget_de_consommation(V, bloc.plan_de_la_regle(YD_e, gamma_e, V, 0.0, lam / N_A,
-                                                             V_etoile))
+                                                             V_etoile, TABLE.eta_D, 0.0, 0.0))  # ϱ_D à sa norme
     YD = Y_o + i_D / N_A * V
     return V + YD - C, YD, C
 

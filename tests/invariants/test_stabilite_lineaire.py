@@ -7,20 +7,21 @@ rang 6, à λ_e = 0,2). Republié à λ_e = 0,30 (#163, visa du mainteneur du 02
 toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,99853936. À λ_e = 2,5, table en
 vigueur (M38) : « < 1 » à toutes les branches ; pire branche des trois π̄, « λ_ti ×0,5 » à
 π̄ = 10 %, ρ_c = 0,99829056 (« η_r ×0,5 » à π̄ = 0 : 0,99820015), publiée par
-`test_verdict_s1_sur_la_grille`.
+`test_verdict_s1_sur_la_grille`. Sous l'épargne sensible au taux (#340, M54) : « < 1 » à toutes les
+branches ; pire branche « λ_ti ×0,5 » aux trois π̄, ρ_c = 0,99807284, 0,99830631 et 0,99864693 à 0, 2 et 10 %.
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
   stabilité du système commuté entre les deux, qui relève de F2 et de S2 ;
 - (b) la convergence est lente : demi-vies de λ* de 177,8 à 589,5 tours (environ 15 à 49 ans à
-  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5 (mesurées par le test) ; aucun cycle
-  n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
-  980 à 4036 à λ_e = 2,5) ;
+  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5, de 215 à 512 depuis #340 (mesurées par le
+  test) ; aucun cycle n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
+  980 à 4036 à λ_e = 2,5, au moins 1 163 depuis #340) ;
 - (c) la nature de la racine dominante n'est pas robuste près d'une égalité des deux régimes ou
-  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 et
-  2 %, vitesses ×2 à 10 %, η_r ×2, ζ ×0,5 à 0 et 2 %), λ* est publiée « nature non robuste,
+  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 %,
+  η_r ×2 à 2 %, λ_ti ×2, vitesses ×2 à 2 et 10 %, depuis #340), λ* est publiée « nature non robuste,
   période non publiée » au lieu de sa nature et de sa période, avec l'écart des rayons des deux
-  régimes. La liste est exactement celle des cas observés au rang 6 où λ* est réelle positive
+  régimes. La liste est exactement celle des cas observés où λ* est réelle positive
   (le seul critère qui la sépare du reste de la grille, audit n2), sans seuil nouveau ; elle est
   contrôlée dans les deux sens : une racine réelle hors de la liste, ou un cas de la liste
   redevenu complexe, fait échouer le test (audit n1).
@@ -77,14 +78,11 @@ lus dans l'outil, non déplacés ; à chaque branche et chaque π̄ :
   mainteneur) ; publié sur 29 et sur 31 branches, à chacun des trois π̄, avec la nature, la
   demi-vie et la période en tours de λ* et la marge 1 − ρ_c, la maquette en regard (lecture (c),
   même branche) ;
-- **marge conjointe**, mesure sans seuil : facteur commun de β, a_π et η_r où ρ_c passe 1, par
-  la bissection de la maquette (`frontiere`, `ITERATIONS_BISSECTION`) sur `BORNES_MARGE`
-  = [1 ; 2,9] (décision du mainteneur du 01/12/2026 : a_π < 1,5 impose f < 3), π̄ = 2 %, chaque
-  régime puis le pire des deux, maquette en regard ; un passage de 1 dans [1 ; 2,9] est vérifié
-  pour la marge publiée (pire des deux régimes ; sans passage, la publication serait « marge
-  ≥ 2,9 (domaine de a_π) ») ; la frontière de chaque régime est publiée si elle est dans
-  l'intervalle, « ≥ 2,9 (domaine de a_π) » sinon (un seul libellé), sans échec (lecture de la session, audit Q1) ; la valeur de la
-  frontière n'est soumise à aucun seuil.
+- **marge conjointe**, mesure sans seuil : facteur commun de β, a_π et η_r où ρ_c passe 1, π̄ = 2 %.
+  Jusqu'à #340, bissection de la maquette sur [1 ; 2,9] (a_π < 1,5 impose f < 3), publiée « ≥ 2,9
+  (domaine de a_π) » faute de passage ; depuis, encadrement par régime de la frontière de la
+  maquette (`ENCADREMENT_DE_LA_MARGE`), pire régime publié : 1,90. Même forme pour a_π seul
+  (`ENCADREMENT_DE_A_PI`). La valeur de la frontière n'est soumise à aucun seuil.
 
 Concordance avec la maquette, stabilité au pas et contrôle du registre sont des critères de la
 branche de référence (rang 5, `test_linearisation_du_socle.py`), non repris ici (avis de `macro`,
@@ -97,6 +95,7 @@ import time
 
 import pytest
 
+from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -107,18 +106,18 @@ BRANCHES_DE_G = 29
 BRANCHES_AVEC_ZETA = 31
 # Paramètres de la grille re-résolus par le script (P428, § 1.4) : lus par le résolveur ou portés
 # par les tables alignées sur le sentier (`socle.PARAMETRES_DES_TABLES_DU_SENTIER`).
-RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "a_I", "a_pi", "lambda_e"})
+RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "eta_D", "a_I", "a_pi", "lambda_e"})
 # Réserve (c) du visa (décision du mainteneur du 01/12/2026) : (branche, π̄) où la nature de λ*
 # n'est pas robuste (égalité des régimes ou changement de mode dominant), cas observés au rang 6
 # où λ* est réelle positive ; publiés « nature non robuste, période non publiée ». Contrôlée dans
-# les deux sens dans `test_verdict_s1_sur_la_grille`. Constante de test observée (P423) : à
+# les deux sens dans `test_nature_de_la_racine_dominante`. Constante de test observée (P423) : à
 # λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
 # 10 %) le devient (régime de baisse), d'où neuf cas. À λ_e = 2,7 (#163 sous Ball, 1994, PR #240),
-# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas.
+# (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas. Sous l'épargne sensible au
+# taux (#340, M54), cinq des dix redeviennent complexes et deux s'ajoutent, d'où sept cas.
 NATURE_NON_ROBUSTE = frozenset({
-    ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
-    ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
-    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})
+    ("a_I ×2", 0.0), ("eta_r ×2", 0.02), ("lambda_ti ×2", 0.0), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10),
+    ("vitesses ×2", 0.02), ("vitesses ×2", 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -161,8 +160,8 @@ def construire(socle, linearisation, pi, facteurs):
         PARAMETRES_DE_REFERENCE,
         **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **valeurs)
            for radical, valeurs in sorted(aux_tables.items())})
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(),
-                       socle.parametres_du_sentier(sentier, parametres), socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(),
+                       socle.parametres_du_sentier(sentier, parametres), assemblage.ENTREES_DU_SOCLE)
     attendues = {(table_du_parametre(nom), nom): getattr(base, nom) * f for nom, f in facteurs}
     linearisation.controler_activite(o.parametres, attendues)
     return o, socle.etat_initial(sentier), attendues
@@ -172,7 +171,7 @@ def lire_branche(socle, linearisation, pi, facteurs):
     """Lecture de S1 d'une branche (contrôles de P428 au pas de l'outil), valeurs attendues et
     paramètres de l'ordonnanceur."""
     o, e, attendues = construire(socle, linearisation, pi, facteurs)
-    return (linearisation.lecture_du_socle(e, o, pi, socle.ENTREES_SANS_SCENARIO), attendues,
+    return (linearisation.lecture_du_socle(e, o, pi, assemblage.ENTREES_SANS_SCENARIO), attendues,
             o.parametres)
 
 
@@ -209,7 +208,8 @@ def test_grille_g_recentree_sur_t1(maquette, socle, linearisation):
     assert noms == set(maquette.VITESSES_GRILLE + maquette.GAINS_GRILLE + maquette.AJOUTS_GRILLE)
     lus_par_le_script = set(socle.script().CORRESPONDANCE_DES_ENTREES.values()).union(
         *(t.values() for t in socle.PARAMETRES_DES_TABLES_DU_SENTIER.values()))
-    assert noms & lus_par_le_script == RESOLUS_PAR_LE_SCRIPT
+    # η_D n'est pas une branche de G : il a son propre test (`test_verdict_s1_aux_bouts_de_la_plage_de_eta_D`).
+    assert (noms & lus_par_le_script) | {"eta_D"} == RESOLUS_PAR_LE_SCRIPT
     for nom in sorted(noms):
         assert linearisation.valeur_relue(PARAMETRES_DE_REFERENCE, table_du_parametre(nom),
                                           nom) == getattr(base, nom), nom
@@ -229,8 +229,8 @@ def test_variation_inactive_refusee(socle, linearisation):
     base = socle.script().Parametres()
     sentier = socle.sentier(0.02, zeta=2.0 * base.zeta)
     attendues = {("investissement", "zeta"): 16.0}
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), PARAMETRES_DE_REFERENCE,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), PARAMETRES_DE_REFERENCE,
+                       assemblage.ENTREES_DU_SOCLE)
     with pytest.raises(linearisation.VariationInactive, match="zeta"):
         linearisation.controler_activite(o.parametres, attendues)
     linearisation.controler_activite(socle.parametres_du_sentier(sentier), attendues)
@@ -254,7 +254,7 @@ def test_controles_de_p428_a_chaque_branche(grille, linearisation, publier):
         assert len(li.noms) == 36
         lin_.controler_activite(b.parametres, b.attendues)
         assert li.residu <= lin_.SEUIL_POINT_FIXE, (b.nom, b.pi)
-        assert len(li.structurelles) == 8
+        assert len(li.structurelles) == 9
         for s in li.structurelles:
             assert s.hors_diagonale <= lin_.SEUIL_HORS_DIAGONALE, (b.nom, b.pi, s.nom)
             assert s.ecart_diagonale <= lin_.SEUIL_DIAGONALE, (b.nom, b.pi, s.nom)
@@ -321,13 +321,13 @@ def test_verdict_s1_sur_la_grille(grille, linearisation, pi, publier):
     branche, publié sur 29 puis sur 31 branches ; par branche : ρ_c de chaque régime, verdict,
     nature, demi-vie et période en tours de λ* (régime pire), marge 1 − ρ_c, rayon de la maquette
     (lecture (c), pire des deux régimes) et écart moteur − maquette. Réserve (c) : aux cas de
-    `NATURE_NON_ROBUSTE`, « égalité » et « nature non robuste, période non publiée » ; une racine
-    réelle hors de la liste fait échouer le test. « indéterminé » : échec explicite (rapport au
+    `NATURE_NON_ROBUSTE`, « égalité » et « nature non robuste, période non publiée » ; la liste est
+    contrôlée par `test_nature_de_la_racine_dominante`. « indéterminé » : échec explicite (rapport au
     mainteneur) ; « non tenu » : condition d'arrêt, non un défaut du code."""
     lin_ = linearisation
     branches = [b for b in grille[0] if b.pi == pi]
     assert len(branches) == BRANCHES_AVEC_ZETA
-    lignes, verdicts, hors_liste, perimes = [], [], [], []
+    lignes, verdicts = [], []
     for b in branches:
         lus = b.lecture.lectures
         pire = max(lin_.REGIMES, key=lambda r: lus[r].rayon)
@@ -339,11 +339,7 @@ def test_verdict_s1_sur_la_grille(grille, linearisation, pi, publier):
             ecart = abs(lus["hausse"].rayon - lus["baisse"].rayon)
             racine = (f"λ* nature non robuste, période non publiée (écart des régimes "
                       f"{ecart:.1e})")
-            if lu.nature == "complexe":
-                perimes.append((b.nom, pi))
         else:
-            if lu.nature != "complexe":
-                hors_liste.append((b.nom, pi, pire, lu.nature))
             racine = f"λ* ({pire}) {lu.nature}, période {_tours(lu.periode)} t"
         lignes.append(
             f"{b.nom} : ρ_c hausse {lus['hausse'].rayon:.8f}, baisse {lus['baisse'].rayon:.8f} ; "
@@ -365,55 +361,85 @@ def test_verdict_s1_sur_la_grille(grille, linearisation, pi, publier):
         pytest.fail(f"verdict « indéterminé » (|ρ_c − 1| ≤ 1e−6) : rapport au mainteneur, P428 : "
                     f"{indetermines}")
     assert all(v == "< 1" for _, _, v in verdicts), [v for v in verdicts if v[2] != "< 1"]
-    assert not hors_liste, f"nature de λ* non robuste hors de NATURE_NON_ROBUSTE : {hors_liste}"
-    assert not perimes, f"cas de NATURE_NON_ROBUSTE redevenus complexes (liste périmée) : {perimes}"
+
+
+def test_nature_de_la_racine_dominante(grille, linearisation):
+    """Réserve (c) du visa : λ* (régime pire) est complexe hors de `NATURE_NON_ROBUSTE`, réelle sur la
+    liste, aux trois π̄ ; contrôle dans les deux sens."""
+    reelles = set()
+    for b in grille[0]:
+        lus = b.lecture.lectures
+        if lus[max(linearisation.REGIMES, key=lambda r: lus[r].rayon)].nature != "complexe":
+            reelles.add((b.nom, b.pi))
+    assert reelles == NATURE_NON_ROBUSTE, (sorted(reelles - NATURE_NON_ROBUSTE), sorted(NATURE_NON_ROBUSTE - reelles))
+
+
+@pytest.mark.parametrize("facteur", [0.5, 2.0])
+def test_verdict_s1_aux_bouts_de_la_plage_de_eta_D(socle, linearisation, facteur, publier):
+    """Critère 3 de #340 : rayon < 1 à η_D = 1,25 et 5 (table × 0,5 et × 2), aux trois π̄, pire des deux
+    régimes, état initial inchangé ; activité contrôlée par `construire`. Le rayon y diffère de celui
+    de la calibration : η_D entre bien dans la carte. Mutation : H4 sans le facteur e^{−η_D x}."""
+    lignes = []
+    for pi in POINTS_PI:
+        reference = lire_branche(socle, linearisation, pi, ())[0]
+        lecture = lire_branche(socle, linearisation, pi, (("eta_D", facteur),))[0]
+        assert linearisation.verdict_s1(lecture.rayon) == "< 1", (pi, lecture.rayon)
+        assert abs(lecture.rayon - reference.rayon) > 1e-6, (pi, lecture.rayon, reference.rayon)
+        lignes.append(f"π̄ = {100 * pi:g} % : ρ_c = {lecture.rayon:.8f} ; à η_D = 2,5, {reference.rayon:.8f}")
+    publier(f"S1 (J3) à η_D = {2.5 * facteur:g} (#340, critère 3)", lignes)
+
+
+# Encadrements de la frontière de stabilité sur le moteur (#340 ; `monnaie`, accord de `macro`), fixés d'avance d'après
+# la maquette : régime de l'emploi → (point bas, rayon < 1 ; point haut, rayon ≥ 1), facteur commun de β, a_π et η_r.
+ENCADREMENT_DE_LA_MARGE = {"hausse": (1.90, 1.91), "baisse": (2.03, 2.035)}
+POINTS_SOUS_LA_FRONTIERE = (1.25, 1.5, 1.75)  # rayon < 1 dans les deux régimes : la frontière encadrée est la première
+ENCADREMENT_DE_A_PI = (1.38, 1.385)  # a_π seul, régime de hausse, aux trois π̄
 
 
 def test_marge_conjointe(socle, linearisation, maquette, publier):
-    """Marge conjointe, mesure sans seuil (P428, § 1.4 ; décision du mainteneur du 01/12/2026) :
-    facteur commun de β, a_π et η_r où ρ_c passe 1, bissection de la maquette (`frontiere`,
-    `ITERATIONS_BISSECTION`) sur `BORNES_MARGE` = [1 ; 2,9], π̄ = 2 %, chaque régime puis le pire
-    des deux, maquette en regard ; sans passage de 1 dans [1 ; 2,9], la marge du pire des deux régimes
-    est publiée « ≥ 2,9 (domaine de a_π) », sans échec (amendement prospectif C5 du 02/12/2026, PR #240 ;
-    auparavant, échec), comme la frontière d'un régime sans passage (un seul libellé) ; le moteur et la
-    maquette s'accordent sur l'existence du passage. Aucun seuil sur la
-    valeur de la frontière (mesure sans seuil). Lectures mises en commun entre les trois
-    bissections (même facteur, même lecture, contrôles de P428 à chacune)."""
-    assert maquette.BORNES_MARGE == (1.0, 2.9)
-    bas, haut = maquette.BORNES_MARGE
-    lectures = {}
+    """Marge conjointe, mesure sans seuil (P428, § 1.4 ; décision du mainteneur du 01/12/2026) : facteur commun de β,
+    a_π et η_r où ρ_c passe 1, π̄ = 2 %. **Méthode changée** (#340, accord de `macro` et `monnaie`) : sous l'épargne
+    sensible au taux, la bissection rencontre une racine quasi double que l'outil refuse d'attribuer
+    (`RacineNonAttribuable`, #243) ; le moteur encadre désormais, régime par régime, la frontière de la maquette, à
+    quatre conditions : points fixés d'avance (`ENCADREMENT_DE_LA_MARGE`) ; ρ_c < 1 au point bas et ≥ 1 au point haut,
+    sans refus d'attribution (tout refus remonte) ; ρ_c < 1 aux points intermédiaires, donc première frontière ;
+    ancienne valeur, « ≥ 2,9 (domaine de a_π) », gardée au journal des mesures. La marge publiée est celle du pire
+    régime. Mutation : H4 sans le facteur e^{−η_D x} (rayon < 1 aux points hauts)."""
+    def rayons(x):
+        lecture = lire_branche(socle, linearisation, 0.02, tuple((nom, x) for nom in maquette.GAINS_ENSEMBLE))[0]
+        return {r: lecture.lectures[r].rayon for r in linearisation.REGIMES}
 
-    def lire(x):
-        if x not in lectures:
-            lectures[x] = lire_branche(socle, linearisation, 0.02,
-                                       tuple((nom, x) for nom in maquette.GAINS_ENSEMBLE))[0]
-        return lectures[x]
+    lus = {x: rayons(x) for x in (*POINTS_SOUS_LA_FRONTIERE, *(x for b in ENCADREMENT_DE_LA_MARGE.values() for x in b))}
+    for x in POINTS_SOUS_LA_FRONTIERE:
+        assert max(lus[x].values()) < 1.0, (x, lus[x])
+    lignes = []
+    for regime, (bas, haut) in ENCADREMENT_DE_LA_MARGE.items():
+        assert lus[bas][regime] < 1.0 <= lus[haut][regime], (regime, lus)
+        reference = maquette.frontiere_marge(regime)
+        assert bas < reference < haut, (regime, reference)
+        lignes.append(f"{regime} : entre ×{bas:g} (ρ_c {lus[bas][regime]:.6f}) et ×{haut:g} (ρ_c {lus[haut][regime]:.6f}) ; "
+                      f"maquette ×{reference:.4f}")
+    pire = min(ENCADREMENT_DE_LA_MARGE, key=lambda r: ENCADREMENT_DE_LA_MARGE[r][0])
+    assert pire == "hausse" and lus[ENCADREMENT_DE_LA_MARGE["hausse"][1]]["baisse"] < 1.0
+    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, #340 ; mesure sans seuil, encadrement par régime)",
+            [*lignes, f"marge publiée : pire régime, {pire}, ×{ENCADREMENT_DE_LA_MARGE[pire][0]:.2f}"])
 
-    rayons = {"pire": lambda x: lire(x).rayon}
-    rayons.update({r: (lambda x, r=r: lire(x).lectures[r].rayon) for r in linearisation.REGIMES})
-    sans_passage = [cle for cle, rayon in rayons.items() if not rayon(bas) < 1.0 < rayon(haut)]
-    debut = time.perf_counter()
-    moteur = {cle: maquette.frontiere(rayon, bas, haut) for cle, rayon in rayons.items()
-              if cle not in sans_passage}
-    duree = time.perf_counter() - debut
-    reference = {r: maquette.frontiere_marge(r) for r in linearisation.REGIMES}
-    reference["pire"] = maquette.marge_conjointe()["facteur"]
-    # Même publication sur le moteur et la maquette : passage de 1 dans [1 ; 2,9] ou « ≥ 2,9 (domaine de a_π) »
-    # sans échec (`maquette.MARGE_SANS_PASSAGE`, un seul libellé pour chaque régime et pour le pire des deux :
-    # décision du mainteneur du 01/12/2026, #163 rang 4 ; amendement prospectif C5 du 02/12/2026, PR #240).
-    assert all((cle in moteur) == (reference[cle] is not None) for cle in ("pire", *linearisation.REGIMES)), (
-        sans_passage, reference)
-    base = socle.script().Parametres()
-    lignes = [
-        *(f"{cle} : ×{moteur[cle]:.10f} (maquette ×{reference[cle]:.10f}, écart "
-          f"{moteur[cle] - reference[cle]:+.1e})" if cle in moteur
-          else f"{cle} : marge {maquette.MARGE_SANS_PASSAGE}" for cle in ("pire", *linearisation.REGIMES)),
-        (f"rayon à la borne haute ×{str(haut).replace('.', ',')} : pire {rayons['pire'](haut):.6f} ; bissection sur "
-         f"[{bas:g} ; {haut:g}], {maquette.ITERATIONS_BISSECTION} itérations ; {len(lectures)} "
-         f"lectures en {duree:.1f} s").replace(f"[{bas:g} ; {haut:g}]", "[1 ; 2,9]")]
-    if "pire" in moteur:
-        lignes.append(
-            f"au point frontière, a_π ≈ {base.a_pi * moteur['pire']:.2f} > 1 + r̂* ≈ {1.0 + base.rbar:.2f} : zone "
-            "où le signe de l'effet d'une cible abaissée s'inverse (spécification, limites du bloc 8, "
-            "« Une cible abaissée baisse le taux à l'impact »), non mesurée, soumise à `jeu`")
-    publier("Marge conjointe sur le moteur, π̄ = 2 % (#231, rang 6 ; mesure sans seuil)", lignes)
+
+@pytest.mark.parametrize("pi", POINTS_PI)
+def test_frontiere_de_a_pi(socle, linearisation, maquette, pi, publier):
+    """a_π seul, autres réglages en vigueur (#340, `monnaie`, accord de `macro` ; mesure sans seuil, limite déclarée
+    pour #322) : le rayon du régime de hausse passe 1 entre a_π = 1,38 et 1,385, le régime de baisse restant sous 1. Le
+    domaine déclaré, a_π < 1,5, contient donc des valeurs instables. Témoin à a_π = 1 : sous 1. Mutation : H4 sans le
+    facteur e^{−η_D x}."""
+    base = socle.script().Parametres().a_pi
+
+    def rayons(a_pi):
+        lecture = lire_branche(socle, linearisation, pi, (("a_pi", a_pi / base),))[0]
+        return {r: lecture.lectures[r].rayon for r in linearisation.REGIMES}
+
+    bas, haut = ENCADREMENT_DE_A_PI
+    lus = {a: rayons(a) for a in (1.0, bas, haut)}
+    assert lus[bas]["hausse"] < 1.0 <= lus[haut]["hausse"], lus
+    assert max(lus[1.0].values()) < 1.0 and max(x["baisse"] for x in lus.values()) < 1.0, lus
+    publier(f"Frontière de a_π sur le moteur, π̄ = {100 * pi:g} % (#340 ; mesure sans seuil, critère S1 (J3))",
+            [f"régime de hausse : ρ_c {lus[bas]['hausse']:.6f} à a_π = {bas:g}, {lus[haut]['hausse']:.6f} à {haut:g}"])

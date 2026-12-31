@@ -16,7 +16,7 @@ du pas 0 portée à π* ∈ `CIBLES` (choc (π*) de `outils/mesures_longues.py`,
 du pas, définitions de `mesures_longues`) :
 - écart à la forme fermée en lecture (α) (`etat_stationnaire.mesure_alpha(par, π*, 12)`, `par` du
   sentier à 2 %) de r̂*, tu, K^vol/(n_a y), I^vol/y et ti, |x − f|/max(|f| ; 0,01), maximum sur les
-  six cibles et les cinq grandeurs, et son cas ; borne publiée « au plus » : x ≤ 8e−7 contrôlé en
+  six cibles et les cinq grandeurs, et son cas ; borne publiée « au plus » : x ≤ 2,6e−6 contrôlé en
   plus de l'arrondi ;
 - |U − U^eq|, maximum sur les six cibles (U^eq relu sur les paramètres de l'ordonnanceur) ;
 - de 2 à 1 %, à l'arrivée : r̂* en point (x − f₂ %), tu, K^vol/(n_a y), I^vol/y et ti en variation
@@ -31,10 +31,11 @@ du pas, définitions de `mesures_longues`) :
 « Nature de la paire » ; tableau des révisions, ligne 120). Lectures de S1 sur le moteur
 (`ratio_de_sacrifice.construire` et `lecture`, `lecture_du_socle`, h = 1e−6, contrôles de P428) :
 - écart de module |λ*| − |z|, z paire complexe de plus grand module des valeurs propres restantes
-  (`Lecture.restantes`, |Im z| > 1e−12), aux cas de `NATURE_NON_ROBUSTE` du module de S1, deux
-  régimes ; minimum et maximum sur les huit cas d'origine (`NATURE_NON_ROBUSTE` hors de
-  `CAS_AJOUTES`), valeurs des deux cas ajoutés (λ_ti ×2 à 2 et 10 %) ; λ* réelle positive dans les
-  deux régimes aux dix cas ; contrôle de la racine suivante (R1 de `monnaie`, reprise de #270) :
+  (`Lecture.restantes`, |Im z| > 1e−12), aux dix cas de la réserve (c) d'avant l'épargne sensible au
+  taux (`CAS_DE_LA_RESERVE`, liste figée ici : celle du module de S1, `NATURE_NON_ROBUSTE`, suit le
+  moteur), deux régimes ; minimum et maximum sur les huit cas d'origine (hors de `CAS_AJOUTES`),
+  valeurs des deux cas ajoutés (λ_ti ×2 à 2 et 10 %) ; nombre de lectures où λ* est réelle positive ;
+  contrôle de la racine suivante (R1 de `monnaie`, reprise de #270) :
   aucune racine réelle de module entre celui de la paire et celui de λ*, faute de quoi la paire
   n'est pas « juste sous » λ* (ligne « non reproduit » avec les exceptions nommées, code 1) ;
 - à la référence et à π̄ = 2 %, dans chaque régime, racine dominante Λ : facteurs de participation
@@ -100,6 +101,10 @@ INVARIANTES_EN_ETA_R = ("I^vol/y", "K^vol/(n_a y)", "tu")
 
 PI_NATURE = 0.02  # π̄ de la « Nature de la paire »
 PI_EN_TETE = (0.0, 0.10)  # « ti et r̂* restent en tête à π̄ = 0 et 10 % »
+CAS_DE_LA_RESERVE = frozenset({  # (branche, π̄) : dix cas, liste d'avant #340
+    ("a_I ×2", 0.0), ("a_I ×2", 0.02), ("vitesses ×2", 0.10),
+    ("eta_r ×2", 0.0), ("eta_r ×2", 0.02), ("eta_r ×2", 0.10),
+    ("zeta ×0.5", 0.0), ("zeta ×0.5", 0.02), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})
 CAS_AJOUTES = frozenset({("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10)})  # ajoutés à λ_e = 2,7
 SEUIL_PARTIE_IMAGINAIRE = 1e-12  # celui de `linearisation.nature_racine`
 PAS_ELASTICITE = 0.01  # ±1 % du paramètre
@@ -108,42 +113,46 @@ LIBELLES_RACINE = {"σ": "σ_Λ", "ω": "ω_Λ", "ω_n": "ω_Λ,n", "ξ": "ξ_Λ
 
 # Chiffres publiés (texte de la spécification, à la française) ---------------------------------
 # (a), de 2 à 1 %, à l'arrivée : grandeur → (publié, unité).
-PUBLIES_2_A_1 = {"r̂*": ("+0,10925", "point"), "tu": ("+1,035", "%"), "K^vol/(n_a y)": ("−1,024", "%"),
-                 "I^vol/y": ("−1,024", "%"), "ti": ("−0,769", "%")}
-PUBLIES_PROFIL_K = {0.0: "−2,44", 0.01: "−1,02", 0.03: "+0,70", 0.04: "+1,12", 0.06: "+1,22",
-                    0.10: "−1,08"}
-PUBLIES_TI_ETA_R = {0.0: "−1,024", 2.0: "−0,769", 8.0: "0"}
-PUBLIE_ECART_FERME = ("8", -7)  # 8·10⁻⁷, mantisse et exposant
+PUBLIES_2_A_1 = {"r̂*": ("+0,10283", "point"), "tu": ("+0,983", "%"), "K^vol/(n_a y)": ("−0,973", "%"),
+                 "I^vol/y": ("−0,973", "%"), "ti": ("−0,731", "%")}
+PUBLIES_PROFIL_K = {0.0: "−2,32", 0.01: "−0,97", 0.03: "+0,67", 0.04: "+1,07", 0.06: "+1,20",
+                    0.10: "−0,94"}
+PUBLIES_TI_ETA_R = {0.0: "−0,973", 2.0: "−0,731", 8.0: "0"}
+PUBLIE_ECART_FERME = ("2,6", -6)  # 2,6·10⁻⁶, mantisse et exposant
 PUBLIE_PIRE_CAS = "r̂* à 10 %"
-PUBLIE_ECART_U = ("4,2", -10)
+PUBLIE_ECART_U = ("2,6", -9)
 # (b), réserve (c) du critère S1 (J3).
-PUBLIE_ECART_MIN = ("9,8", -5)
-PUBLIE_CAS_MIN = "vitesses ×2 à 10 %"
-PUBLIE_ECART_MAX = ("2,2", -3)
+PUBLIE_ECART_MIN = ("0,0", -5)
+PUBLIE_CAS_MIN = "a_I ×2 à 2 %"
+PUBLIE_ECART_MAX = ("1,2", -3)
 PUBLIE_CAS_MAX = "eta_r ×2 à 2 %"
-PUBLIES_CAS_AJOUTES = {0.02: ("1,1", -4), 0.10: ("2,7", -4)}
+PUBLIES_CAS_AJOUTES = {0.02: ("2,3", -4), 0.10: ("1,3", -4)}
+PUBLIE_REELLES = "10 lectures sur 20"
+PUBLIE_TI_ET_R = "10 lectures sur 20"
 # (b), « Nature de la paire ».
-PUBLIES_PARTICIPATION = (("ti", "0,66"), ("r_hat_etoile", "0,46"), ("W", "0,38"), ("K", "0,27"),
-                         ("K_vol", "0,22"))
-PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,47"))
+PUBLIE_CINQ_PREMIERS = "ti, K^vol, B_Bk, r̂*, W"
+PUBLIES_DEUX_PREMIERS = {0.0: "ti, r̂*", 0.10: "ti, B_Bk"}
+PUBLIES_PARTICIPATION = (("ti", "0,83"), ("r_hat_etoile", "0,27"), ("W", "0,26"), ("K", "0,19"),
+                         ("K_vol", "0,33"))
+PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,48"))
 # (paramètre, grandeur de Λ, publié), dans l'ordre du texte.
 PUBLIES_ELASTICITES = (
-    ("eta_r", "σ", "0,62"), ("a_I", "σ", "0,57"), ("lambda_ti", "σ", "0,25"),
-    ("lambda_ti", "ω", "0,81"), ("zeta", "ω", "0,65"), ("a_I", "ω", "0,38"), ("eta_r", "ω", "−0,34"),
-    ("eta_r", "ω_n", "0,02"), ("eta_r", "ξ", "0,60"), ("zeta", "ω_n", "0,39"),
-    ("lambda_e", "σ", "0,005"), ("lambda_e", "ω", "−0,011"))
+    ("eta_r", "σ", "0,43"), ("a_I", "σ", "0,34"), ("lambda_ti", "σ", "0,51"),
+    ("lambda_ti", "ω", "1,03"), ("zeta", "ω", "0,78"), ("a_I", "ω", "0,17"), ("eta_r", "ω", "−0,39"),
+    ("eta_r", "ω_n", "−0,02"), ("eta_r", "ξ", "0,44"), ("zeta", "ω_n", "0,43"),
+    ("lambda_e", "σ", "0,001"), ("lambda_e", "ω", "−0,007"))
 # λ_e = 2,7 : valeur de la table T1 avant la décision M38 (barrée au tableau de calibration),
 # substituée en valeur absolue ; élasticités publiées « identiques à deux décimales » à celles de
 # λ_e = 2,5, sauf celles de la liste (décision D1 du mainteneur, 20/12/2026).
 LAMBDA_E_ANCIEN = 2.7
-PUBLIE_SIGMA_ETA_R_2_7 = "0,61"
+PUBLIE_SIGMA_ETA_R_2_7 = "0,43"
 # Énoncé en vigueur (spécification, « Nature de la paire », corrigé au commit 3d3a396, #270, D1) :
 # « sauf les élasticités de l'amortissement σ_Λ et de l'amortissement relatif ξ_Λ à η_r ».
-PUBLIE_SAUF_2_7 = "σ_Λ à eta_r, ξ_Λ à eta_r"
+PUBLIE_SAUF_2_7 = "aucune"
 INFORMATIONS_2_7 = (("lambda_e", "σ"), ("lambda_e", "ω"))  # à publier, D1 : trois décimales
 # Énoncé en vigueur de la réserve (c), corrigé au commit 3d3a396 (lecture A, décision du
 # 20/12/2026) : la paire est la racine suivante en module dans 16 lectures sur 20, exceptions nommées.
-PUBLIE_RACINE_SUIVANTE = "16 lectures sur 20 ; exceptions : eta_r ×2 à 0 % et 2 %, deux régimes"
+PUBLIE_RACINE_SUIVANTE = "18 lectures sur 20 ; exceptions : eta_r ×2 à 2 %, deux régimes"
 # Critère de `macro` (D2, écrit avant l'essai) : « poids du capital croissant avec η_r et
 # décroissant avec ζ » — somme des participations de K et de K^vol dans la paire z sous λ* aux cas
 # η_r ×2 et ζ ×0,5 supérieure à celle de Λ à la référence, même π̄, même régime.
@@ -496,14 +505,12 @@ def racine_dominante_complexe(lecture, regime: str) -> complex:
 
 
 def chiffres_des_cas_non_robustes() -> list[Chiffre]:
-    """Écarts de module des cas de `NATURE_NON_ROBUSTE` (réserve (c)), nature de λ* et participants
+    """Écarts de module des cas de `CAS_DE_LA_RESERVE` (réserve (c)), nature de λ* et participants
     de la paire sous λ*."""
     m = modules()
     mq = m.rs._charger("maquette_conjointe", OUTILS / "maquette_conjointe.py")
     branches = dict(mq.branches_grille() + mq.branches_ajoutees())
-    cas = sorted(m.s1.NATURE_NON_ROBUSTE)
-    if not CAS_AJOUTES <= set(cas) or len(cas) - len(CAS_AJOUTES) != 8:
-        raise MesureRefusee(f"NATURE_NON_ROBUSTE discordante : {cas}")
+    cas = sorted(CAS_DE_LA_RESERVE)
     ecarts, reelles, participants, intercalees, capital = {}, 0, 0, [], []
     for nom, pi in cas:
         lec = lecture_de(pi, branches[nom])
@@ -545,11 +552,10 @@ def chiffres_des_cas_non_robustes() -> list[Chiffre]:
                                                f"de {r}", PUBLIES_CAS_AJOUTES[pi], ecarts[(nom, pi, r)],
                                                lapack=True))
     lectures = 2 * len(cas)
-    rendus.append(chiffre_texte("(b) λ* réelle positive, dix cas × deux régimes",
-                                f"{lectures} lectures sur {lectures}",
+    rendus.append(chiffre_texte("(b) λ* réelle positive, dix cas × deux régimes", PUBLIE_REELLES,
                                 f"{reelles} lectures sur {lectures}", lapack=True))
     rendus.append(chiffre_texte("(b) ti et r̂* parmi les quatre premiers participants de la paire sous "
-                                "λ*, dix cas × deux régimes", f"{lectures} lectures sur {lectures}",
+                                "λ*, dix cas × deux régimes", PUBLIE_TI_ET_R,
                                 f"{participants} lectures sur {lectures}", lapack=True))
     mesure = f"{lectures - len(intercalees)} lectures sur {lectures}"
     if intercalees:
@@ -583,8 +589,7 @@ def chiffres_de_la_nature_de_la_paire() -> list[Chiffre]:
         lam = complex(lec.lectures[r].racine)
         facteurs, vecteur = facteurs_de_participation(lec.linearisation.jacobienne(r), lam)
         en_tete = classement(facteurs, noms)
-        rendus.append(chiffre_texte(f"(b) cinq premiers participants de Λ, 2 %, {r}",
-                                    ", ".join(NOMS_PUBLIES.get(n, n) for n, _ in PUBLIES_PARTICIPATION),
+        rendus.append(chiffre_texte(f"(b) cinq premiers participants de Λ, 2 %, {r}", PUBLIE_CINQ_PREMIERS,
                                     ", ".join(en_tete[:5]), lapack=True))
         for n, publie in PUBLIES_PARTICIPATION:
             rendus.append(chiffre_decimal(f"(b) facteur de participation de {NOMS_PUBLIES.get(n, n)}, "
@@ -604,7 +609,7 @@ def chiffres_de_la_nature_de_la_paire() -> list[Chiffre]:
                                                     complex(lec_pi.lectures[r].racine))
             en_tete = classement(facteurs, lec_pi.linearisation.noms)[:2]
             rendus.append(chiffre_texte(f"(b) deux premiers participants de Λ, {nom_de_cible(pi)}, {r}",
-                                        "ti, r̂*", ", ".join(en_tete), lapack=True))
+                                        PUBLIES_DEUX_PREMIERS[pi], ", ".join(en_tete), lapack=True))
     a_2_5 = elasticites()
     for p, g, publie in PUBLIES_ELASTICITES:
         rendus.append(chiffre_decimal(f"(b) élasticité de {LIBELLES_RACINE[g]} à {p}, 2 %, hausse", publie,
@@ -614,7 +619,8 @@ def chiffres_de_la_nature_de_la_paire() -> list[Chiffre]:
                                   PUBLIE_SIGMA_ETA_R_2_7, a_2_7[("eta_r", "σ")], lapack=True))
     rendus.append(chiffre_texte("(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux "
                                 "décimales, sauf", PUBLIE_SAUF_2_7,
-                                ", ".join(differentes_a_deux_decimales(a_2_5, a_2_7)), lapack=True))
+                                ", ".join(differentes_a_deux_decimales(a_2_5, a_2_7)) or "aucune",
+                                lapack=True))
     for p, g in INFORMATIONS_2_7:
         x = a_2_7[(p, g)]
         rendus.append(chiffre_information(f"(b) élasticité de {LIBELLES_RACINE[g]} à {p}, 2 %, hausse, "

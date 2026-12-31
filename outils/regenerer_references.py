@@ -1,9 +1,9 @@
 """Références de non-régression du critère H1 : calcul, écriture, comparaison, journaux (#293, #179).
 
-**Objet.** Ligne H1 de `tab:criteres-j3` : 4 665 valeurs du banc du test zéro (huit blocs réels,
+**Objet.** Ligne H1 de `tab:criteres-j3` : 4 674 valeurs du banc du test zéro (huit blocs réels,
 tables T1, normalisation de référence, identifiant « A », sans choc), en trois parties :
-- **états** : 49 flottants de `EtatPays` à t = 0, 120 et 720, pour π* = 0, 2 et 10 %, graine 0,
-  depuis l'état initial résolu (441 valeurs) ;
+- **états** : 50 flottants de `EtatPays` à t = 0, 120 et 720, pour π* = 0, 2 et 10 %, graine 0,
+  depuis l'état initial résolu (450 valeurs) ;
 - **moyennes, graine 0** : 32 grandeurs B1 à B26 de `GRANDEURS`, 12 blocs de 60 pas, π* = 2 %,
   depuis l'état initial résolu (384 valeurs) ;
 - **« état perturbé »** : les mêmes moyennes pour les graines 1 à 10, depuis l'état perturbé aux
@@ -14,7 +14,7 @@ formule. Critères écrits avant l'essai, approuvés par le mainteneur le 23/12/
 **Classes**, fixées par la définition de la grandeur, jamais par la valeur ou l'écart observés :
 - O, ordinaire (3 675 valeurs) : |x − x_ref| ≤ 1e−10 × |x_ref| ;
 - Z, zéro par règle (576) : x = 0 exactement, −0 admis ;
-- E, écart (414) : |x − x_ref| ≤ 1e−10 × max(|x_ref| ; E), E échelle déclarée.
+- E, écart (423) : |x − x_ref| ≤ 1e−10 × max(|x_ref| ; E), E échelle déclarée.
 Écart normalisé publié : |x − x_ref| rapporté à |x_ref| (O) ou à max(|x_ref| ; E) (E), 0 ou infini
 (Z). Une valeur non finie est hors critère. Changer une classe ou une échelle demande l'accord du
 mainteneur ; elles sont portées par le document et déclarées ici, une différence est refusée.
@@ -85,6 +85,7 @@ import zlib
 from pathlib import Path
 from typing import NamedTuple
 
+from nations.assemblage import socle as assemblage
 from nations.etat.schema import VARIABLE, VERSION_SCHEMA
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres import varier
@@ -119,14 +120,14 @@ GRAINE_RESOLUE = 0
 GRAINES_PERTURBEES = tuple(range(1, 11))
 IDENTIFIANT = "A"
 
-# Champs de l'état enregistrés (37 champs, 49 flottants), dans l'ordre du schéma ; `t`, `graine` et
+# Champs de l'état enregistrés (38 champs, 50 flottants), dans l'ordre du schéma ; `t`, `graine` et
 # `identifiant` sont comparés à l'identique, hors de la liste.
 CHAMPS_ENREGISTRES = (
     "registre_prix", "D_H", "D_F", "L", "B_H", "B_Bk", "B_CB", "Res", "L_CB", "M_G", "K", "IN",
     "V_flux_menages", "V_flux_entreprises", "V_flux_banque", "V_flux_banque_centrale",
     "V_flux_etat", "v_e", "IN_vol", "pr", "K_vol", "W", "U", "N", "N_pa", "mu_tilde", "YD_m1",
-    "ti", "y_m1", "T_F_m1", "varrho_bar_L", "i_L", "i_D", "pi_e", "r_hat_etoile", "pi_etoile",
-    "Y_HS_m1",
+    "varrho_bar_D", "ti", "y_m1", "T_F_m1", "varrho_bar_L", "i_L", "i_D", "pi_e", "r_hat_etoile",
+    "pi_etoile", "Y_HS_m1",
 )
 # Moyennes par bloc enregistrées (32) ; r̂* n'est pas une ligne B, et B25 la contient.
 MOYENNES_ENREGISTREES = (
@@ -135,7 +136,7 @@ MOYENNES_ENREGISTREES = (
     "B19 Res (H)", "B19 E^CB", "B19 B_CB", "B19 identité", "B20", "B21", "B22", "B24", "B25",
     "B26",
 )
-NB_VALEURS = 4665
+NB_VALEURS = 4674
 
 SEUIL_RELATIF = 1e-10
 ORDINAIRE, ZERO, ECART = "O", "Z", "E"
@@ -155,6 +156,7 @@ ECHELLE_DES_TAUX = 0.01  # par an
 ECHELLES = {
     "pi_e": ECHELLE_DES_TAUX, "i_D": ECHELLE_DES_TAUX, "B8": ECHELLE_DES_TAUX,
     "B25": ECHELLE_DES_TAUX,
+    "varrho_bar_D": ECHELLE_DES_TAUX,  # ϱ̄_D = (r̄(1 + π*) + π* − ϖ_D − π*)/(1 + π*), nulle à π* = 0 (r̄ = ϖ_D)
     "B19 identité": 1.0,  # résidu déjà rapporté à S^CB de l'état t + 1
 }
 # Garde d'écriture : plus petite valeur absolue admise d'une valeur O, dans son unité.
@@ -233,7 +235,7 @@ def _definitions() -> dict:
 
 
 def squelette() -> dict:
-    """Document attendu : tout ce qui se compare à l'identique, `VALEUR` à la place des 4 665
+    """Document attendu : tout ce qui se compare à l'identique, `VALEUR` à la place des 4 674
     valeurs et `TEXTE` à celle des métadonnées et des définitions. Aucune trajectoire n'est calculée."""
     tables = PARAMETRES_DE_REFERENCE
     return {
@@ -286,7 +288,7 @@ class Cle(NamedTuple):
 
 @functools.cache
 def cles() -> tuple[Cle, ...]:
-    """Les 4 665 clés, dans l'ordre du document."""
+    """Les 4 674 clés, dans l'ordre du document."""
     rendues = []
     for pi in CIBLES:
         for t in PAS_DES_ETATS:
@@ -403,7 +405,7 @@ def juger(cle: Cle, reference: object, x: object) -> Jugement:
 
 
 class Comparaison(NamedTuple):
-    """Défauts de structure et de garde, et les 4 665 jugements, dans l'ordre des clés."""
+    """Défauts de structure et de garde, et les 4 674 jugements, dans l'ordre des clés."""
 
     defauts: list[str]
     jugements: list[Jugement]
@@ -491,7 +493,7 @@ def empreinte(document: dict) -> str:
 
 
 def _charger(nom: str, chemin: Path):
-    """Module chargé par son chemin (`outils/` et `tests/` ne sont pas des paquets)."""
+    """Module chargé par son chemin (`outils/` n'est pas un paquet)."""
     if nom in sys.modules:
         return sys.modules[nom]
     spec = importlib.util.spec_from_file_location(nom, chemin)
@@ -503,11 +505,6 @@ def _charger(nom: str, chemin: Path):
         del sys.modules[nom]
         raise
     return module
-
-
-def _socle():
-    """Banc du socle complet (`tests/invariants/socle_partiel.py`), celui du test zéro."""
-    return _charger("socle_partiel", RACINE / "tests" / "invariants" / "socle_partiel.py")
 
 
 def _lire_etat(etat) -> dict:
@@ -535,7 +532,6 @@ def _lire_serie(serie: SerieDuTestZero) -> dict:
 
 def trajectoire(pi: float, graine: int, *, perturbee: bool, avec_serie: bool):
     """720 pas du banc à π* = `pi`, sans choc : (états à t = 0, 120 et 720 ; moyennes ou `None`)."""
-    socle = _socle()
     tables = dataclasses.replace(PARAMETRES_DE_REFERENCE, banque_centrale=varier(
         PARAMETRES_DE_REFERENCE.banque_centrale, pi_etoile=pi))
     ei = initial.etat_initial(tables, initial.NORMALISATION_DE_REFERENCE,
@@ -544,12 +540,12 @@ def trajectoire(pi: float, graine: int, *, perturbee: bool, avec_serie: bool):
     serie = SerieDuTestZero(etat, pas_par_an=ei.parametres.cadre.pas_par_an,
                             r_bar=ei.parametres.banque_centrale.r_bar.valeur) if avec_serie else None
     observateur = serie if avec_serie else ObservateurNul()
-    o = ordo.assembler(PHASES, socle.blocs_du_socle_complet(), ei.parametres,
-                       socle.ENTREES_DU_SOCLE)
+    o = ordo.assembler(PHASES, assemblage.blocs_du_socle_complet(), ei.parametres,
+                       assemblage.ENTREES_DU_SOCLE)
     etats = {}
     for n in range(NB_PAS + 1):
         if n:
-            etat = ordo.executer_pas(etat, socle.ENTREES_SANS_SCENARIO, o, observateur)
+            etat = ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, observateur)
         if n in PAS_DES_ETATS:
             etats[str(n)] = _lire_etat(etat)
     return etats, _lire_serie(serie) if avec_serie else None
@@ -565,7 +561,7 @@ def _jouer(pi: float, graine: int, *, perturbee: bool, avec_serie: bool):
 
 
 def calculer(metadonnees: dict) -> dict:
-    """Document des 4 665 valeurs : 13 trajectoires de 720 pas ; un arrêt ou une valeur non finie
+    """Document des 4 674 valeurs : 13 trajectoires de 720 pas ; un arrêt ou une valeur non finie
     lève `CalculEnEchec`. Les parties non numériques sont
     celles du squelette ; pas, graines, bornes et nombres sont ceux qui ont été relevés."""
     document = squelette()
