@@ -224,12 +224,13 @@ def _exiger_ecart_de_taux(series, ecarts) -> None:
                                   f"{attendu!r} décidé")
 
 
-def derouler(segments, etat, nb_pas: int) -> Trajectoire:
+def derouler(segments, etat, nb_pas: int, observer=None) -> Trajectoire:
     """`nb_pas` pas depuis `etat`. `segments` : (premier pas, ordonnanceur, écart du taux directeur à la prescription), par pas
     croissant ; l'écart, levier `ecart_taux` (par an, taux de flux), tient jusqu'au segment suivant. Il est contrôlé à chaque
-    tour, sauf s'il est nul partout : un taux tenu n'est pas la prescription."""
+    tour, sauf s'il est nul partout : un taux tenu n'est pas la prescription. `observer` : observateur qui hérite de `Releve`
+    et relève d'autres séries ; `Releve` par défaut, lu à l'appel (`lecture_inflation.py` le remplace)."""
     debuts = {debut: (o, ecart) for debut, o, ecart in segments}
-    releve = Releve(etat, debuts[0][0].parametres.finances_publiques.tau_H)
+    releve = (observer or Releve)(etat, debuts[0][0].parametres.finances_publiques.tau_H)
     ecarts, arret = [], None
     try:
         for t in range(nb_pas):
