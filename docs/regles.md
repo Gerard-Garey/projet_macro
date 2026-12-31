@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P746 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P751 et M58. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M56, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737 et P744. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M58, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737, P744 et P747 à P750. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -64,6 +64,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand une partie ou un scénario finit avec un écart de taux encore en place, en avertir le joueur ; l'effet après la fin se calcule à partir de la branche 9 du cadrage et compte dans le score au J7. | P724 | Feuille de route § 2, « Après la fin de la partie » |
 | Quand la branche des leviers budgétaires s'ouvre, juger d'abord l'équilibre entre taux et budget (1/2 ≤ R ≤ 2) ; « manqué » ou « non lu », n'ouvrir aucun de ces leviers sans accord du mainteneur, et ne choisir aucun coefficient d'après R. | P733 | Fiche `taux_et_anticipations.md`, § 9.5 ; feuille de route § 2, rang 7 |
 | Quand un réglage qui touche l'effet du taux change, rejouer l'essai du critère 15 (`uv run python outils/critere_15.py`), au plus tard après le recalage de λ_e ; un échec revient au mainteneur, et les valeurs publiées sont mises à jour sous visa. | P740 | Fiche `banque_centrale.md`, § 9.6 ; feuille de route § 2, rang 2 |
+| Quand Dette-2 (#338), les réglages a_π et a_I (#322) ou λ_e changent, rejouer l'outil du critère CS-1 (plus forte rigueur sans taux directeur négatif) ; quand la branche 7 ouvre l'alerte de rigueur, la juger par le critère J3. La liste des critères de la fiche est fermée. | P751 | Fiche `titres_et_taux_negatifs.md`, § 2.4 et § 8 ; feuille de route § 2, rangs 3 et 7 |
 
 ### 1.3 Valeurs, sources et textes
 
@@ -136,12 +137,12 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | ADR 0003 | P9, P639, P643 | D-469 |
 | ADR 0005 | P247, P248 | — |
 | ADR 0008 | P34, P562, P572, P574, P619 | — |
-| ADR 0014 | P33, P40, P44, P51 à P54, P58, P59, P63, P65, P68 à P72, P80, P81, P88, P92, P93, P96, P106, P107, P110, P114, P120, P124 à P129, P138, P139, P145, P159, P165, P187, P188, P192 à P194, P196, P251, P258, P260, P265, P299, P407, P625, P626 | A:07/10 1a-1 à 1a-4, N, C, R-1 à R-3, 14/10-3, 14/10-4, D-458 |
-| ADR 0015 | P252, P500 | — |
+| ADR 0014 | P33, P40, P44, P51 à P54, P58, P59, P63, P65, P68 à P72, P80, P81, P88, P92, P93, P96, P106, P107, P110, P114, P120, P124 à P129, P138, P139, P145, P159, P165, P187, P188, P192 à P194, P196, P251, P258, P260, P265, P299, P407, P625, P626, P749 | A:07/10 1a-1 à 1a-4, N, C, R-1 à R-3, 14/10-3, 14/10-4, D-458 |
+| ADR 0015 | P252, P500, P748 | — |
 | ADR 0016 | P297, P304 à P307, P309, P310 | — |
 | ADR 0017 | P413, P414, P615, P632 | — |
 | ADR 0019 | P502, P641 | — |
-| ADR 0022 | P708, P719, P727 à P729, P734 à P737, P744 | — |
+| ADR 0022 | P708, P719, P727 à P729, P734 à P737, P744, P747 | — |
 | Spécification, `sec:objet` | P83 | — |
 | Spécification, `sec:cadre` | P371, P422, P426, P431, P432 | — |
 | Spécification, `sec:production` | P57, P67 | — |
@@ -181,7 +182,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | `tests/invariants/generateur_j2.py` | — | D-696 |
 | `tests/invariants/test_archive_intacte.py` | — | D-625 |
 | `tests/invariants/test_attraction_f2.py` | P493 | D-669 |
-| `tests/invariants/test_bornes_sous_chocs.py` | P358, P525, P612 | — |
+| `tests/invariants/test_bornes_sous_chocs.py` | P358, P525, P612, P750 | — |
 | `tests/invariants/test_socle_complet.py` | P285 | — |
 | `tests/invariants/test_stabilite_lineaire.py` | P448 | — |
 | `tests/references/etat_stationnaire.txt` | — | D-663 |
@@ -196,7 +197,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | `tests/unitaires/test_rattrapage_du_niveau_des_prix.py` | — | D-379 |
 | `tests/unitaires/test_remesurer_v2_production.py` | — | D-626 |
 | `tests/unitaires/test_scenarios_stationnaire.py` | P263 | — |
-| Colonne « Où elle est consignée » du tableau des M, `docs/feuille-de-route.md`, § 4 | M1, M4, M5, M7 à M9, M11 à M13, M15, M16, M18, M20, M22, M24 à M38, M45, M46, M49, M53 à M56 | — |
+| Colonne « Où elle est consignée » du tableau des M, `docs/feuille-de-route.md`, § 4 | M1, M4, M5, M7 à M9, M11 à M13, M15, M16, M18, M20, M22, M24 à M38, M45, M46, M49, M53 à M58 | — |
 
 ## 4. Cas
 

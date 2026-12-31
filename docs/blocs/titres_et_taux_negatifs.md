@@ -3,8 +3,8 @@ bloc: Titres publics et taux directeur négatifs (fiche transverse : blocs 7, 8 
 module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py (code à venir)
 expert pilote: monnaie
 experts consultés: macro (dette publique, bouclage, état stationnaire) ; jeu
-statut: avis rendus ; critères du § 2 proposés, non validés ; aucune option essayée
-décision: —
+statut: décidée ; critères du § 2 validés et fermés (P751) ; aucune option essayée, code à venir (ligne 25)
+décision: M57 et M58 (31/12/2026) ; P747 à P751
 issue: #148, #223, #248
 ---
 
@@ -299,35 +299,70 @@ Refus strict des positions négatives, sur le modèle de K et IN. L et L^CB rest
 
 ## 8. Décision du mainteneur
 
-*À remplir.*
+- **Numéros** : **M57** (titres, #148) et **M58** (taux, #223) ; P747 à P751 pour les points attachés. Reportés dans `docs/feuille-de-route.md`, § 4.
+- **Date** : 31/12/2026, avant toute mesure d'une option.
+- **Source** : outil de questions de la session, rapporté par elle. Chaque fois, l'option recommandée.
 
-- **Numéro** :
-- **Date** :
-- **Questions et réponses** :
-- **Options retenues** :
-- **Critères validés** :
-- **Ce que la décision change aux décisions citées** (M31, M32, M33) :
-- **Ce qui est écarté, et pourquoi** :
+| N° | Question | Réponse | Portée |
+|---|---|---|---|
+| **M57** | Que devient l'excédent de l'État quand il n'a plus de dette ? | « **Garder au Trésor (Recommended)** » | option *Mécanisme*, forme du § 3.1 |
+| **M58** | Le taux directeur peut-il descendre sous zéro sans limite ? | « **Aucun plancher (Recommended)** » | option *Sans plancher* ; limite déclarée du modèle, à rouvrir quand les billets existeront |
+| **P747** | Montrer dès maintenant le taux des dépôts négatif, et alerter sur une baisse programmée trop forte ? | « **Oui, dans cette branche (Recommended)** » | deux messages, sans refus nouveau (P735 maintenue) ; revue d'`app-review` |
+| **P748** | Le calcul de l'état d'équilibre doit-il accepter un État sans dette, avec une épargne ? | « **Oui, dans cette branche (Recommended)** » | commit à part, visa au vu du tableau mesuré |
+| **P749** | Refuser, au chargement d'un état, cinq positions négatives ? | « **Refuser les cinq (Recommended)** » | L, L^CB, B_H, B_Bk, B_CB |
+| **P750** | Que faire du test d'égalité exacte de l'encaisse visée (#248) ? | « **La restreindre (Recommended)** » | option *Restreindre*, critère CS-2 |
+| **P751** | Valider la liste des critères du § 2 (CT-1 à CT-10, CS-1 à CS-3, J1 à J3) ? | « **Valider la liste (Recommended)** » | liste **fermée** ; J3 se juge en branche 7 |
 
-## 9. Conséquences, si l'avis du § 5 est suivi
+**Lecture du § 2 après la décision.** Son texte n'est pas retouché : « proposés, à valider » s'y lit comme validé par P751. CP-1 à CP-6 et J4 sont **sans objet**, aucun plancher n'étant essayé. J2 est retenu (P747) et se juge dans cette ligne.
 
-*Provisoire ; l'ordre des commits est à fixer par `architect`.*
+**Ce dont le mainteneur était prévenu**
+- M57 : la production change quand une dépense coupée est rétablie. L'État devrait alors tout payer, contre 72 % dans un cas mesuré.
+- M58 : l'inflation revient vers la cible, mais avec des taux et un capital irréalistes sous forte rigueur.
 
-| Étape | Contenu | Visa |
-|---|---|---|
-| 1 | Relevé « avant » (§ 2.5) et outil de CS-1 | non |
-| 2 | Refus au chargement de L et L^CB | non |
-| 3 | Mécanisme : `finances_publiques.py` (E9 à E11, phase 7, lectures d'ouverture des titres) ; refus étendu aux titres ; marque d'échec attendu de #148 retirée ; `test_bornes_sous_rachat` amendé, ancien verdict publié | tableau CT-9 au mainteneur ; autres écarts validés par l'expert pilote |
-| 4 | Résolveur ; comptes publiés de `fermeture_budgetaire.py`, `fermeture_complements.py` et `plage_des_leviers.py`, et tests qui les lient au texte | **oui**, commit séparé puis republication |
-| 5 | #248 : test de C219 (v) et témoin, selon CS-2 | non |
-| 6 | Spécification : E8 à E11, conditions et état stationnaire du bloc 9, bornes des blocs 7 et 8, contrôles d'ouverture du cadre ; ADR 0011, 0014, 0015 ; annotations des fiches 7, 9 et de fermeture | — |
+**Ce que la décision change aux décisions citées**
+- **M33** : amendée sur E9 à E11. L'État rachète au plus la dette que détiennent la banque et la banque centrale.
+- **M32** : amendée sur un point, sous rachat seulement. Le rachat se répartit selon les titres détenus, non selon θ_CB ; à l'émission, θ_CB est inchangée. Confirmée sur l'absence de plancher (lecture (b)).
+- **M31** : inchangée. Sa lecture (d), aucun plancher du taux des dépôts, n'a pas été rouverte.
+- **M53** : inchangée. Son verdict « non tenue » reste publié tel quel.
+
+**Ce qui est écarté, et pourquoi**
+- *Arrêt* : une politique réussie mettrait fin à la partie.
+- *Laisser* : la banque « devrait » des titres, et l'encours négatif resterait inexpliqué.
+- *Plancher 0 ou négatif* : une borne sans mécanisme, faute de billets ; la cible d'inflation serait manquée sans fin sous une rigueur durable.
+- *Garder partout* et *Attendre* (#248) : § 3.4.
+
+**Avis des experts, non soumis comme décisions**
+- *Alerte de rigueur* : déclencheur à un taux de zéro, sans interdiction, en branche 7. Présenté au mainteneur avec la liste des critères (P751), sans question propre.
+- *Plancher du seul taux des dépôts* : laissé à #167. Non demandé.
+
+## 9. Conséquences
+
+Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.md`, § 1, qui fait foi pour l'ordre.
+
+| Rang | Contenu | Critères | Visa du mainteneur |
+|---|---|---|---|
+| 3 | Relevé « avant » (§ 2.5) et outil de CS-1 | § 2.5 ; CS-1, première lecture | non |
+| 4 | Refus à l'ouverture de L et L^CB | CT-6, en partie | non |
+| 5 | Mécanisme (E9 à E11, phase 7, lecture des titres d'ouverture) et refus des trois titres ; marque d'échec attendu de #148 retirée ; `test_bornes_sous_rachat` amendé, ancien verdict publié | CT-1 à CT-6, CT-8 à CT-10, J1 | **V1**, tableau de CT-9 ; autres écarts validés par `monnaie` et `macro` |
+| 6 | Résolveur ; comptes publiés de `fermeture_budgetaire.py`, `fermeture_complements.py` et `plage_des_leviers.py`, et tests qui les lient au texte | CT-7 | **V2**, commit séparé puis republication |
+| 7 | #248 : test de C219 (v) et témoin | CS-2 | non |
+| 8 | Messages au joueur | J2 | non ; `jeu` relit les phrases |
+| 9 et 10 | Remesures ; spécification : E8 à E11, conditions et état stationnaire du bloc 9, bornes des blocs 7 et 8, contrôles d'ouverture du cadre, levier de taux ; annotations des fiches 7, 8, 9 et T2 | CS-1 rejoué, CS-3 | — |
+
+**Précisions d'`architect`, sans changer un critère**
+- **Surface de l'étape du résolveur, plus large que les comptes « 6 → 8 » et « 7 → 9 ».** Le motif « B » borne aussi quatre plages de `tab:plage-leviers` (à 0 et 2 %, barème et dépense) et la fin des arrivées à 10 %. Ces valeurs publiées bougeront : elles entrent dans le tableau du visa V2.
+- **E9 à E11 ont d'autres écritures.** `outils/etat_stationnaire.py` (règles rejouées une fois) suit au rang 6. `outils/maquette_conjointe.py`, linéarisée autour d'une dette positive, n'est pas touchée. Les blocs d'essai de `tests/invariants/socle_partiel.py` gardent leur forme : aucun de leurs essais n'atteint un encours négatif aujourd'hui (sonde du 31/12/2026, hors dépôt ; ADR 0014, annotation du même jour).
+- **Lecture de CS-1 « au centième de point »** : la plus forte rigueur admise sur la grille au centième, donc arrondie vers zéro. Les seuils du § 1.2, arrondis au plus proche, peuvent en différer de 0,01.
+- **`Em` reste la seule variable publiée** : le besoin d'avant la borne, Em°, se recalcule dans les tests. Une variable de plus romprait l'identité au bit de CT-3.
+- **CS-3 ne nomme pas ses trajectoires** : ce sera les chocs de TR1 et TR2, et la dépense ÷ 2 pendant 12 tours, à chacune des trois cibles. C'est une mesure sans seuil.
 
 **Attendu** : état de référence, test zéro et références inchangés au bit. Changent B, M^G, L^CB et Em sous excédent, et **production et prix quand la dépense remonte après un excédent**.
 
-**Transmis** : #338 (assiette D_c, exigence 3 (a)), #89 (dette moins épargne dans la règle de dominance), #167 (dépôts), #321 (sortie de la plage), J6 (billets et plancher ; prime et corridor, qui rompent la neutralité ; épargne et adjudication ratée).
+**Transmis** : #338 (assiette D_c, exigence 3 (a)), #89 (dette moins épargne dans la règle de dominance), #167 (dépôts), #321 (sortie de la plage), branche 7 (affichage de l'épargne, alerte de rigueur, J3), J6 (billets et plancher ; prime et corridor, qui rompent la neutralité ; épargne et adjudication ratée).
 
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
 |---|---|---|
 | 31/12/2026 | Instruction (P178, P745), avis de `macro` et de `jeu`, relance ciblée, consolidation ; critères proposés avant tout essai | `monnaie` ; `macro` ; `jeu` |
+| 31/12/2026 | **Décisions M57 et M58**, P747 à P751 : § 8 rempli, § 9 mis au plan de la feuille de route, critères fermés ; § 1 à § 7 inchangés | mainteneur ; `architect` |

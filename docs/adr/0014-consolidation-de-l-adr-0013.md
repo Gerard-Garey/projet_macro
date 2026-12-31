@@ -296,3 +296,13 @@ Rédigée par `architect` avant le code. **Elle entre en vigueur au commit `code
 7. **Effet.** État de référence inchangé (critère 1 de #340). À ε = 0, les empreintes `etats` et `variables` changent par le seul ajout, et `montants` reste égale au bit (P707).
 
 **Options écartées** : ϱ̄_D dans la table du bloc (une valeur résolue, qui dépend de la cible du scénario, n'est pas un paramètre) ; ϱ̄_D recalculée à chaque pas depuis la cible ou r̄ (la norme suivrait la politique ; #340, instabilité 13).
+
+### Annotation du 31/12/2026 (ligne 25 ; M57, P749 ; #148) : positions refusées à l'ouverture, lectures de la phase 7
+
+Rédigée par `architect` avant le code. Le point 1 entre en vigueur en deux temps, chacun à son commit `code:` (`docs/feuille-de-route.md`, § 1) : L et L^CB au rang 4 ; B_H, B_Bk et B_CB au rang 5, avec le mécanisme qui les tient positives. Les autres points entrent en vigueur au rang 5.
+
+1. **A3.1 et A5, domaines à l'ouverture.** Aux postes IN et K s'ajoutent **L, L^CB, B_H, B_Bk et B_CB ≥ 0, stricts**, sous la même règle `STOCKS_OUVERTURE` et la même fonction `controle_de_signe`, sans ε. −0 est admis. Le contrôle vaut à t = 0, à la reprise et à chaque pas : « refuser au chargement » se lit ainsi, `EtatPays` et la relecture d'une sauvegarde ne changeant pas. Refus : `DefautComptable`, phase 0, `terme` nommant le poste, `secteur` son détenteur (catalogue).
+2. **Pourquoi strict.** Aucune poussière n'est admise sur ces postes : chacun est tenu exactement par la forme de ses règles. Un refus en cours de trajectoire est donc un défaut de code, non un cas de jeu. *Mesure du 31/12/2026*, moteur actuel, `tests/unitaires` et `tests/invariants` hors marque `budget` (sonde hors dépôt) : L, L^CB, B_H et B_CB ne sont jamais négatifs à une ouverture ; B_Bk l'est dans huit cas, de cinq tests. Refuser les titres sans le mécanisme arrêterait donc ces cas.
+3. **A8.1, saturations exactes.** S'ajoute le rachat de titres : min sur la position d'ouverture, rapport évalué avant le produit.
+4. **H2.5, lectures du bloc 9 en phase 7.** S'ajoutent les postes d'ouverture B_Bk et B_CB. La borne s'écrit dans les fonctions balisées de E9 à E11, non dans la méthode de phase. Em est calculée une fois par pas ; c'est la valeur bornée, sous le même nom. **Aucune variable du pas ne s'ajoute** : le besoin d'avant la borne n'est pas publié.
+5. **D2.** `VERSION_SCHEMA` reste 6 : aucun champ ne change. Une sauvegarde qui porterait un de ces postes négatif serait refusée à son premier pas.

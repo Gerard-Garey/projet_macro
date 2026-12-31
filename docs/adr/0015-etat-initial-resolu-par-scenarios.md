@@ -153,3 +153,14 @@ Rédigée par `architect`, sur deux décisions du mainteneur du 25/12/2026 : « 
    - M^G + T_H + T_F − i_CB B/n_a − G − Tr ≥ 0, compte du Trésor en fin de phase 6.
 4. **Pourquoi deux conditions sur le Trésor.** Exigée sans la réserve Tr > 0, la marge de E6 refusait des états viables : sans transferts, E6 verse zéro quelle que soit cette marge. Mesure de `macro` (deux lots de 20 000 tirages, 6 pas, seuil de 1e−8) : à Tr = 0 et marge négative, les 345 états à caisse ≥ 0 sont tous stationnaires, les 120 à caisse < 0 s'arrêtent tous ; à Tr > 0 et marge négative, aucun des 182 états n'est stationnaire.
 5. **Portée.** Le script d'état stationnaire écarte la condition de phase 4 hors de n_a = 12 et la garde en constat. L'appel direct d'`etat_stationnaire` sans `relever_conditions` ne garantit pas l'existence de l'état rendu (docstring). La suffisance des seize conditions est mesurée sur des lots de tirages à n_a = 12, non démontrée ; une borne nouvelle demande d'y revoir la liste.
+
+### Annotation du 31/12/2026 (ligne 25 ; M57, P748 ; #148) : état résolu d'un État sans dette
+
+Rédigée par `architect` avant le code, sur décision du mainteneur : « **Oui, dans cette branche** ». Elle entre en vigueur au commit `code:` du résolveur (`docs/feuille-de-route.md`, § 1, rang 6), **après visa du tableau mesuré** ; sans visa, elle est sans effet, et l'état sans dette reste refusé.
+
+1. **Forme.** M^G° est l'encaisse de la forme en vigueur. Si D_c + M^G° ≥ 0, rien ne change, au bit. Sinon B = 0, M^G = −D_c et Em = 0 : l'État n'a plus de dette et garde une épargne. Sous D2 > 0, les deux cas s'excluent, couvrent tout et se raccordent, pour les deux signes du taux (démonstration à la main de `macro` et `monnaie`, à contrôler par CT-7).
+2. **Ce n'est pas un drapeau de mode** : le cas se lit sur le signe d'une grandeur résolue, sans argument ni itération, comme les deux branches du signe de i_CB (P403).
+3. **Point 8.1 et annotation du 25/12/2026, liste des seize conditions** : nombre et ordre inchangés. B ≥ 0 devient inatteignable, comme B_Bk ≥ 0 et B_CB ≥ 0 ; la condition reste, pour garder les formes. La marge du plafond de E1 se lit Γ̄(M^G − G) dans le second cas ; dans le premier, son écriture ne change pas.
+4. **« Compte du Trésor égal à l'encaisse visée »** ne vaut plus que dans le premier cas. Dans le second, M^G croît de Γ̄ par pas, au-dessus de M^G\*.
+5. **Seconde écriture.** `outils/etat_stationnaire.py` rejoue E9 à E11 pour contrôler l'état résolu : elle suit la forme du bloc 9 dans le même commit. La sortie du script, sur la table de référence, doit rester identique à sa référence.
+6. **Effet.** État de référence et test zéro inchangés. Changent les comptes et les plages publiés qui avaient « dette brute négative » pour motif : outils de fermeture budgétaire et `plage_des_leviers.py`. Republication à part ; le verdict « non tenue » de M53 reste publié (P683).

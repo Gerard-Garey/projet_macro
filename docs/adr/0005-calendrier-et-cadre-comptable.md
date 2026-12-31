@@ -172,4 +172,10 @@ Rédigée par `architect` le 30/11/2026 sur la décision **M36** du mainteneur, 
 - **Effet sur les résultats.** Attendu : trajectoires sans choc identiques au bit (termes ajoutés nuls au bit hors plafond ; critère C219 (v), à mesurer) ; trajectoires sous chocs changées, avec tableau avant / après et visa du mainteneur au rang 4.
 - **Point 5, dépendance à n_a** : inchangée.
 
+## Annotation du 31/12/2026 (point 13 ; décision M57)
+
+Rédigée par `architect` avant le code ; en vigueur au commit `code:` du mécanisme (#148 ; ADR 0011, annotation du même jour). Le texte d'origine n'est pas réécrit.
+
+- **Point 13, « l'État émet le besoin réalisé du pas ».** Vaut tant que ce besoin est positif, ou que le rachat ne dépasse pas les titres détenus par la banque et la banque centrale. Au-delà, l'État rachète ces titres et **garde le reste au compte du Trésor**, qui dépasse alors M^G\*. Le bouclage reste exact : la variation du compte égale les flux du pas, sans solde résiduel. La règle de M^G\* est inchangée.
+
 Issues : #15, #16, #17 (décision), #18 (spécification), #19 (script des matrices) ; #24, #39 et #40 (annotation du 03/10/2026, ADR 0008) ; #39 (annotation du 04/10/2026) ; #72, #73 et #26 (annotation du 04/10/2026, M32, M33 et ADR 0011) ; #95, #98 et #90 (annotations du 07/10/2026, points 10 et 19, ADR 0012) ; #175 et #176 (annotation du 26/11/2026, ADR 0015) ; #195 et #200 (annotation du 30/11/2026, M35, ADR 0017) ; #219 et #154 (annotation du 30/11/2026, point 13, M36).
