@@ -11,6 +11,7 @@ import functools
 import os
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from nations.interface.journal import (
     lire_texte,
 )
 from nations.interface.nombres import ecart, niveau, points
+from nations.leviers.catalogue import ECART_TAUX
 from nations.leviers.journal import Journal, Ordre
 from nations.leviers.saisie import annuler, saisir
 from nations.moteur.diagnostics import RefusDuMoteur
@@ -43,6 +45,7 @@ PROGRAMMES = {
     "baisse": "1 ; −1\n13 ; 0", "baisse maintenue": "1 ; -1,5",
     "taux négatif": "1 ; 4\n13 ; -2", "forte hausse": "1 ; 2\n7 ; 3\n19 ; 4\n100 ; 0,25",
     "quarts": "1 ; 1\n13 ; 0,75\n19 ; 0,5\n25 ; 0,25\n31 ; 0", "changement de signe": "1 ; 1\n13 ; -1", "inversion forte": "1 ; 4\n13 ; -2",
+    "plein emploi": "1 ; 4\n13 ; -4", "plein emploi tardif": "1 ; 4\n61 ; 0",
 }
 
 
@@ -138,6 +141,24 @@ def test_aide_et_commande_mal_ecrite(lancer):
         assert lancer(None, *arguments) == (2, "", commande.AIDE)
 
 
+def test_limites_de_saisie_dites_avant_l_essai():
+    """L'aide et le README disent la hausse maximale du catalogue et la limite du mois 1."""
+    lisez_moi = (RACINE / "README.md").read_text(encoding="utf-8")
+    hausse = points(100.0 * ECART_TAUX.borne.hausse_max, signe=False).replace(",00", "")
+    for texte in (commande.AIDE, lisez_moi):
+        assert f"au plus {hausse} au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un " \
+               "taux négatif" in d_un_trait(texte)
+    assert max(map(len, commande.AIDE.split("\n"))) <= rapport.LARGEUR
+    assert "rapport impossible à écrire" in lisez_moi
+
+
+def test_cran_de_saisie():
+    """Le cran toléré par l'avertissement de retrait est le plus petit écart qu'un journal porte."""
+    assert lire_texte("1 ; 0,01") == (OrdreLu(1, ev.CRAN_DE_SAISIE),)
+    with pytest.raises(JournalIllisible):
+        lire_texte("1 ; 0,001")
+
+
 # --------------------------------------------------------------------------
 # Nombres
 # --------------------------------------------------------------------------
@@ -170,6 +191,30 @@ def test_forme_de_la_sortie(nom, phi):
     assert [t[:2] for t in titres] == ["1.", "2.", "3.", "4.", "5.", "6.", "DÉ"]
     mots = set(texte.replace("'", " ").replace(".", " ").replace(",", " ").lower().split())
     assert not mots & {"tour", "tours", "pas_t", "i_cb", "r̂*", "φ", "ecart_taux"}
+
+
+def test_replis_autour_des_guillemets():
+    """Ni « « » en fin de ligne, ni « » » en début, quelle que soit la place du repli : le texte est
+    décalé d'une colonne à chaque essai. Témoin : sans le lien, le repli tomberait après « « »."""
+    coupe = 0
+    for n in range(1, rapport.LARGEUR):
+        texte = f"{'x' * n} « mot » suite"
+        lignes = rapport.paragraphe(texte)
+        assert " ".join(lignes) == texte and max(map(len, lignes)) <= rapport.LARGEUR
+        assert not any(x.endswith("«") or x.startswith("»") for x in lignes), n
+        coupe += any(x.endswith("«") for x in textwrap.wrap(texte, rapport.LARGEUR))
+    assert coupe
+
+
+def test_deux_nombres_ne_se_touchent_jamais():
+    """Une baisse de 100 points au mois 2, acceptée, porte l'écart des prix au-delà de 1 000 %."""
+    c = partie.jouer(lire_texte("2 ; -100")).comparaison
+    prix = next(e for e in c.effets if e.nom == "prix")
+    assert max(prix.valeurs) > 1000.0
+    ligne = next(x for x in rapport._effets(c) if x.startswith(rapport._EFFETS["prix"]))
+    assert ligne[len(rapport._EFFETS["prix"]):].split() == [*map(ecart, prix.valeurs), *"————"]
+    assert rapport._colonnes(("+1,00", "—"), 8) == "   +1,00       —"
+    assert rapport._colonnes(("+12345,67",) * 2, 8) == " +12345,67 +12345,67"
 
 
 def test_les_tableaux_affichent_la_comparaison():
@@ -245,6 +290,9 @@ def test_journal_vide():
     ("Alerte, mois 7 : votre écart passe de 2,00 à 3,00 points au-dessus", "forte hausse", "taux négatif"),
     ("elle revient quand le taux redescend, ou peu à peu s'il reste haut.", "A", "baisse"),
     ("elle manque quand le taux remonte, ou peu à peu s'il reste bas.", "baisse", "A"),
+    ("Plein emploi du mois 17 au mois 24 : toute la main-d'œuvre est employée, la production ne peut pas "
+     "monter davantage.", "plein emploi", "A"),
+    ("Plein emploi du mois 66 au mois 69 : ", "plein emploi tardif", "B"),
     ("À certains mois, l'un des deux taux réels est au-dessus du scénario sans décision et l'autre "
      "au-dessous.", "A", "B"),
     ("Intérêts de la dette : couverts par l'impôt.", "A", None),
@@ -282,6 +330,12 @@ def test_taux_negatif_d_un_mois_ou_presque_nul(fait, attendu):
         "échappe.")
 
 
+def test_plein_emploi_d_un_seul_mois():
+    assert messages.evenement(ev.PleinEmploi(17, 17)) == (
+        "Plein emploi au mois 17 : toute la main-d'œuvre est employée, la production ne peut pas monter "
+        "davantage.")
+
+
 def test_retrait_dit_avant_le_nouvel_episode():
     texte = d_un_trait(sortie("changement de signe"))
     mois_13 = texte[texte.index("Mois 13, votre ordre"):]
@@ -292,8 +346,12 @@ def test_definitions_et_arrondis():
     texte = d_un_trait(sortie("A"))
     for phrase in (
             "Écart de taux (parties 1, 2 et 5) : points que votre ordre ajoute à la règle, ou lui retire. "
-            "Écart au scénario sans décision (parties 2, 3 et 4) : valeur avec votre décision, moins "
-            "(points) ou rapportée à (%) la valeur du même mois sans elle.",
+            "Écart au scénario sans décision (parties 2 et 3) : valeur avec votre décision, moins "
+            "(points) ou rapportée à (%) la valeur du même mois sans elle. Cumul (partie 3) : ",
+            "4. QUI GAGNE (+), QUI PERD (−) (en volume ; écart cumulé, en % du PIB cumulé sans décision)",
+            "Partie 4, en volume : chaque flux payé ou reçu est divisé par le niveau des prix de son mois, "
+            "le PIB aussi. Somme depuis le mois 1 avec votre décision, moins la même somme sans elle, en % "
+            "du PIB cumulé sans décision.",
             "d'après le taux neutre et l'inflation sur 12 mois du mois précédent.",
             "Niveau des prix : indice des prix du mois.",
             "Reste au mois 120 : écart au scénario sans décision, ce mois-là."):
@@ -353,6 +411,25 @@ def test_alerte_nee_d_une_annulation():
     alerte, = annuler(journal, 0, "A", "ecart_taux", pas_courant=0).alertes
     assert messages.alerte(alerte).startswith(
         "Alerte, mois 7 : votre écart passe de 0,00 à 3,00 points au-dessus de la règle.")
+
+
+def test_alerte_depuis_une_baisse():
+    """L'écart en place est sous la règle : les deux nombres portent leur signe."""
+    pays = partie.depart()
+    for en_place, attendu in ((-0.02, "de −2,00 à +3,00 points par rapport à la règle."),
+                              (0.0, "de 0,00 à 3,00 points au-dessus de la règle."),
+                              (0.01, "de 1,00 à 3,00 points au-dessus de la règle.")):
+        _, (alerte,) = partie.saisir_les_ordres((OrdreLu(1, en_place), OrdreLu(13, 0.03)), pays)
+        assert messages.alerte(alerte).startswith(f"Alerte, mois 13 : votre écart passe {attendu} Une ")
+
+
+@pytest.mark.parametrize("effet, dit", [(0.004, False), (0.006, True), (None, False)])
+def test_effacement_sans_effet_a_afficher(effet, dit):
+    """« ne relève plus le taux que de 0,00 point » ne s'écrit pas ; la suite reste."""
+    for hausse in (True, False):
+        texte = messages.evenement(ev.Effacement(120, hausse, effet, 3.9))
+        assert ("La règle compense peu à peu votre écart" in texte) is dit and "0,00" not in texte
+        assert texte.startswith("Tenu sans fin, l'écart cesserait d'agir") is not dit
 
 
 @pytest.mark.parametrize("erreur, attendu", [

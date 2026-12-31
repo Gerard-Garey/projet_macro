@@ -285,8 +285,10 @@ def test_la_dette_compte_les_titres_de_la_banque_centrale():
 
 @pytest.mark.parametrize("programme, sens", [
     (HAUSSE_D_UN_AN, 1), (((1, -1.0),), -1), (((1, 1.0), (13, -2.0)), -1), (((1, 2.0), (13, -1.0)), 1),
-    (((1, 1.0), (13, -1.0)), 1), (((5, 0.0),), 0), ((), 0)])
+    (((1, 1.0), (13, -1.0)), -1), (((1, 4.0), (13, -4.0)), -1), (((1, -1.0), (13, 1.0)), 1),
+    (((1, 1.0), (13, -1.0), (20, 0.0)), 1), (((1, -1.0), (61, 1.0)), 1), (((5, 0.0),), 0), ((), 0)])
 def test_sens_du_programme(programme, sens):
+    """La plus grande amplitude ; à égalité, le sens tenu le plus longtemps, puis la hausse."""
     assert comparaison(programme).sens == sens
 
 
@@ -331,6 +333,39 @@ def test_retrait_rapide():
     # Deux épisodes, deux annonces ; un changement de signe retire tout l'écart.
     deux = ((1, 1.0), (13, 0.0), (30, 1.0), (42, -1.0))
     assert [(f.mois, f.hausse) for f in faits(ev.RetraitRapide, deux)] == [(13, True), (42, True)]
+
+
+@pytest.mark.parametrize("programme", [
+    ((1, 4.0), (13, 3.0), (19, 2.0), (25, 1.0), (31, -1.0)),
+    ((1, -2.0), (13, -1.5), (19, -1.0), (25, -0.5), (31, 0.5)),
+    ((1, 1.5), (13, 1.12), (19, 0.75), (25, 0.37), (31, 0.0)),
+    ((1, -1.5), (13, -1.12), (19, -0.75), (25, -0.37), (31, 0.0)),
+    ((1, 0.5), (13, 0.38), (19, 0.25), (25, 0.12), (31, 0.0)),
+    ((1, -0.5), (13, -0.38), (19, -0.25), (25, -0.12), (31, 0.0))])
+def test_quarts_sans_avertissement(programme):
+    """Quarts tous les six mois, arrondis au cran de saisie ou finis par un changement de signe."""
+    assert len(faits(ev.PriseDEffet, programme)) == 5
+    assert faits(ev.RetraitRapide, programme) == []
+
+
+def test_quarts_arrondis_a_tout_niveau():
+    """Les 400 niveaux de 0,01 à 4 points, à la hausse et à la baisse, quarts arrondis au plus proche,
+    vers le bas et vers le haut : aucun avertissement. La tolérance s'arrête là : un premier retrait
+    d'un quart plus un cran passe, d'un quart plus deux crans avertit."""
+    modele = tours()[0]
+
+    def retraits(crans):
+        niveaux = [crans[0]] * 12 + [n for n in crans[1:] for _ in range(6)]
+        return [f.mois for f in ev._changements([dataclasses.replace(modele, variables={
+            "ecart_taux": n / 1e4, "i_regle": 0.03, "i_CB": 0.03 + n / 1e4}) for n in niveaux])
+            if type(f) is ev.RetraitRapide]
+
+    for sommet in range(1, 401):
+        for signe in (1, -1):
+            for arrondi in (round, math.floor, math.ceil):
+                quarts = [signe * arrondi(sommet * k / 4) for k in range(4, -1, -1)]
+                assert retraits(quarts) == [], quarts
+    assert retraits([100, 74, 49, 24, 0]) == [] and retraits([100, 73, 49, 24, 0]) == [13]
 
 
 def test_rappel():
@@ -386,6 +421,24 @@ def test_periodes_de_taux_negatif_separees():
     serie = [tour(i) for i in (0.01, -0.01, -0.02, 0.0, -1e-13, -0.005)]
     assert ev.periodes_de_taux_negatif(serie) == (
         ev.TauxNegatif(2, 3, -2.0, 3), ev.TauxNegatif(6, 6, -0.5, 6))
+
+
+def test_plein_emploi():
+    """Deux programmes où le chômage tombe à zéro ; aucun dans les exemples, ni sans décision."""
+    assert faits(ev.PleinEmploi, ((1, 4.0), (13, -4.0))) == [ev.PleinEmploi(17, 24)]
+    assert faits(ev.PleinEmploi, ((1, 4.0), (61, 0.0))) == [ev.PleinEmploi(66, 69)]
+    for programme in (HAUSSE_D_UN_AN, HAUSSE_MAINTENUE, ()):
+        assert faits(ev.PleinEmploi, programme) == []
+
+
+def test_periodes_de_plein_emploi_separees():
+    """Chômage exactement nul : un chômage infime n'en est pas."""
+    def tour(U):
+        return dataclasses.replace(tours()[0], cloture=dataclasses.replace(tours()[0].cloture, U=U))
+
+    serie = [tour(U) for U in (0.0, 0.05, 0.0, 0.0, 1e-15, 0.0)]
+    assert ev.periodes_de_plein_emploi(serie) == (
+        ev.PleinEmploi(1, 1), ev.PleinEmploi(3, 4), ev.PleinEmploi(6, 6))
 
 
 def test_fin_et_effacement():
