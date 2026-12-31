@@ -12,7 +12,7 @@ résolveur, non modifié, est rappelé à (τ′, ν, pr′). Il rend l'état pu
 
 **Recherche de r̂*.** Sous φ = 1 et sans « Taux », θ_G = α′ + β′ u : une racine ou aucune, à quelque taux que ce soit,
 donc l'existence et l'unicité sont prouvées. Sinon, `racines_balayage` d'`outils/etat_stationnaire.py` sur
-[−60 % ; 100 %] ; la règle est celle de `racine_unique` : une seule racine dans ]−5 % ; 100 %] et aucun pôle (point F5).
+[−60 % ; 100 %] ; la règle est celle du point F5, antérieure à P712 et P715 : une seule racine dans ]−5 % ; 100 %], aucun pôle.
 Une racine ou un pôle où ν λ_H ≥ 1 est hors du domaine de « Taux » (§ 3.0.1.2) : publié avec ce motif, il ne compte pas.
 Les conditions d'existence sont jugées sur la grille d'efforts `EFFORTS_DE_VERDICT` ; un changement est
 réduit par bissection.
