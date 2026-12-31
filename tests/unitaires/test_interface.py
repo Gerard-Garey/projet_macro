@@ -1,4 +1,5 @@
-"""Interface en ligne de commande : journal, saisie, textes, sorties, absence de calcul (#155, #242).
+"""Interface en ligne de commande : journal, saisie, textes, sorties, absence de calcul (#155, #242,
+#223).
 
 Contrat : ADR 0022, point 7 et annotation du 31/12/2026, points 2 à 5 ; critères d'acceptation 1 et 5
 à 10 du contenu du rapport, écrits par `jeu` avant le code. Le graphe d'imports est jugé avec celui
@@ -9,6 +10,7 @@ import ast
 import dataclasses
 import functools
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -29,7 +31,7 @@ from nations.interface.journal import (
 from nations.interface.nombres import ecart, niveau, points
 from nations.leviers.catalogue import ECART_TAUX
 from nations.leviers.journal import Journal, Ordre
-from nations.leviers.saisie import annuler, saisir
+from nations.leviers.saisie import AlerteDeBaisse, annuler, saisir
 from nations.moteur.diagnostics import RefusDuMoteur
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -46,6 +48,7 @@ PROGRAMMES = {
     "taux négatif": "1 ; 4\n13 ; -2", "forte hausse": "1 ; 2\n7 ; 3\n19 ; 4\n100 ; 0,25",
     "quarts": "1 ; 1\n13 ; 0,75\n19 ; 0,5\n25 ; 0,25\n31 ; 0", "changement de signe": "1 ; 1\n13 ; -1", "inversion forte": "1 ; 4\n13 ; -2",
     "plein emploi": "1 ; 4\n13 ; -4", "plein emploi tardif": "1 ; 4\n61 ; 0",
+    "J2, −3": "1 ; −3", "J2, 4 puis 0": "1 ; 4\n13 ; 0", "J2, −10 au mois 2": "2 ; −10",
 }
 
 
@@ -142,12 +145,15 @@ def test_aide_et_commande_mal_ecrite(lancer):
 
 
 def test_limites_de_saisie_dites_avant_l_essai():
-    """L'aide et le README disent la hausse maximale du catalogue et la limite du mois 1."""
+    """L'aide et le README disent la hausse maximale du catalogue, la limite du mois 1, l'alerte et les
+    signaux du rapport, dans les mêmes mots."""
     lisez_moi = (RACINE / "README.md").read_text(encoding="utf-8")
     hausse = points(100.0 * ECART_TAUX.borne.hausse_max, signe=False).replace(",00", "")
     for texte in (commande.AIDE, lisez_moi):
         assert f"au plus {hausse} au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un " \
-               "taux négatif" in d_un_trait(texte)
+               "taux négatif ; plus tard, elle est acceptée, avec une alerte si la règle du mois 1, plus " \
+               "votre écart, donne un taux négatif. Le rapport signale les mois où le taux directeur ou le taux des dépôts est " \
+               "négatif." in d_un_trait(texte)
     assert max(map(len, commande.AIDE.split("\n"))) <= rapport.LARGEUR
     assert "rapport impossible à écrire" in lisez_moi
 
@@ -287,6 +293,9 @@ def test_journal_vide():
     ("votre décision n'abaisse plus le taux que de", "baisse maintenue", "B"),
     ("seuls les prix resteraient plus hauts,", "baisse maintenue", "B"),
     ("Alerte, mois 1 : votre écart passe de 0,00 à 4,00 points au-dessus de la règle.", "taux négatif", "A"),
+    ("Alerte, mois 2 : votre écart sera de −10,00 points. Si la règle restait à 3,02 %, le taux "
+     "directeur serait de −6,98 %.", "J2, −10 au mois 2", "J2, −3"),
+    ("Taux des dépôts négatif, mois 2 à 9 ; plus bas : −0,98 % au mois 2.", "J2, −3", "A"),
     ("Alerte, mois 7 : votre écart passe de 2,00 à 3,00 points au-dessus", "forte hausse", "taux négatif"),
     ("elle revient quand le taux redescend, ou peu à peu s'il reste haut.", "A", "baisse"),
     ("elle manque quand le taux remonte, ou peu à peu s'il reste bas.", "baisse", "A"),
@@ -317,17 +326,68 @@ def test_les_chiffres_des_parametres_sont_calcules():
     assert "Cible d'inflation : 10,00 %" in sortie("vide", pi_etoile=0.10)
 
 
-@pytest.mark.parametrize("fait, attendu", [
-    (ev.TauxNegatif(13, 18, -1.38, 15), "négatif, mois 13 à 18 ; plus bas : −1,38 % au mois 15. Il"),
-    (ev.TauxNegatif(15, 15, -0.2, 15), "négatif au mois 15 : −0,20 %. Il"),
-    (ev.TauxNegatif(15, 15, -0.004, 15), "négatif au mois 15 : moins de 0,01 point sous zéro. Il"),
-    (ev.TauxNegatif(3, 4, -0.004, 4),
-     "négatif, mois 3 à 4 ; plus bas : moins de 0,01 point sous zéro au mois 4. Il"),
+SUITES = [  # mois, dernier, plus bas, mois du plus bas ; période écrite
+    ((13, 18, -1.38, 15), "négatif, mois 13 à 18 ; plus bas : −1,38 % au mois 15."),
+    ((120, 120, -0.2, 120), "négatif au mois 120 : −0,20 %."),
+    ((15, 15, -0.004, 15), "négatif au mois 15 : moins de 0,01 point sous zéro."),
+    ((3, 4, -0.004, 4), "négatif, mois 3 à 4 ; plus bas : moins de 0,01 point sous zéro au mois 4."),
+]
+
+
+@pytest.mark.parametrize("suite, periode", SUITES)
+@pytest.mark.parametrize("genre, sujet, explication", [
+    (ev.TauxNegatif, "Taux directeur",
+     "Il s'applique tel quel : le modèle n'a pas de billets, personne n'y échappe."),
+    (ev.TauxDesDepotsNegatif, "Taux des dépôts",
+     "Les banques le fixent au-dessous du taux directeur : vos ménages et vos entreprises paient pour "
+     "garder leur argent. Dans la réalité, elles répercutent rarement un taux négatif sur les ménages ; le "
+     "modèle, lui, le répercute en entier."),
 ])
-def test_taux_negatif_d_un_mois_ou_presque_nul(fait, attendu):
-    assert messages.evenement(fait) == (
-        f"Taux directeur {attendu} s'applique tel quel : le modèle n'a pas de billets, personne n'y "
-        "échappe.")
+def test_taux_negatif_explique_a_sa_premiere_suite(genre, sujet, explication, suite, periode):
+    assert messages.evenement(genre(*suite, True)) == f"{sujet} {periode} {explication}"
+    assert messages.evenement(genre(*suite, False)) == f"{sujet} de nouveau {periode}"
+
+
+def test_chaque_taux_negatif_explique_une_fois():
+    """Quatre suites, deux par taux : chaque explication paraît une fois, à la première."""
+    texte = d_un_trait(sortie("J2, −10 au mois 2"))
+    for debut, explication, suivante in (
+            ("Taux directeur négatif, mois 2 à 12 ; plus bas : −6,98 % au mois 2. Il s'applique",
+             "Il s'applique tel quel", "Taux directeur de nouveau négatif, mois 24 à 116 ; plus bas : "
+             "−1,99 % au mois 29. Mois 25,"),
+            ("Taux des dépôts négatif, mois 3 à 14 ; plus bas : −7,98 % au mois 3. Les banques le fixent",
+             "Les banques le fixent", "Taux des dépôts de nouveau négatif, mois 23 à 120 ; plus bas : "
+             "−2,99 % au mois 30. Taux directeur")):
+        assert debut in texte and suivante in texte and texte.count(explication) == 1
+
+
+def test_taux_des_depots_defini():
+    """Dans tout rapport, témoin compris ; la définition nomme la partie des messages."""
+    for nom in ("vide", "A", "J2, −3"):
+        assert ("Taux des dépôts (partie 5) : taux que la banque verse sur les dépôts des ménages et des "
+                "entreprises, % par an ; c'est le taux directeur du mois précédent, moins la marge de la "
+                "banque. Il peut donc être négatif quand le taux directeur est positif."
+                ) in d_un_trait(sortie(nom).split("\nDÉFINITIONS\n")[1])
+
+
+@pytest.mark.parametrize("nom, directeur, depots", [
+    ("J2, −3", 0, 1), ("J2, 4 puis 0", 0, 1), ("J2, −10 au mois 2", 2, 2), ("vide", 0, 0)])
+def test_mois_et_plus_bas_annonces_egaux_aux_series(nom, directeur, depots):
+    """Critère J2 de la fiche T5 : mois couverts, plus bas et son mois, au centième, lus dans le texte et
+    dans les séries ; aucun message sur le témoin."""
+    pays = partie.depart()
+    serie = partie.derouler(pays, partie.saisir_les_ordres(lire_texte(PROGRAMMES[nom]), pays)[0])
+    for taux, series, nombre in (("directeur", [x.variables["i_CB"] for x in serie], directeur),
+                                 ("des dépôts", [x.ouverture.i_D for x in serie], depots)):
+        dits = re.findall(rf"Taux {taux}(?: de nouveau)? négatif, mois (\d+) à (\d+) ; plus bas : (\S+) % au mois (\d+)\.",
+                          d_un_trait(sortie(nom)))
+        assert len(dits) == len(re.findall(rf"Taux {taux}(?: de nouveau)? négatif", d_un_trait(sortie(nom))
+                                           )) == nombre
+        assert [m for debut, fin, *_ in dits for m in range(int(debut), int(fin) + 1)] == [
+            m for m, i in enumerate(series, 1) if i < 0.0]
+        for debut, fin, bas, mois in dits:
+            suite = series[int(debut) - 1:int(fin)]
+            assert niveau(100.0 * min(suite)) == bas and series[int(mois) - 1] == min(suite)
 
 
 def test_plein_emploi_d_un_seul_mois():
@@ -421,6 +481,32 @@ def test_alerte_depuis_une_baisse():
                               (0.01, "de 1,00 à 3,00 points au-dessus de la règle.")):
         _, (alerte,) = partie.saisir_les_ordres((OrdreLu(1, en_place), OrdreLu(13, 0.03)), pays)
         assert messages.alerte(alerte).startswith(f"Alerte, mois 13 : votre écart passe {attendu} Une ")
+
+
+@pytest.mark.parametrize("ordres, attendues", [
+    ("2 ; −10", ["Alerte, mois 2 : votre écart sera de −10,00 points. Si la règle restait à 3,02 %, le taux "
+                 "directeur serait de −6,98 %."]),
+    ("2 ; −3,02", []),  # règle du mois 1 : 3,02 % exactement, taux nul
+    ("2 ; −3,03", ["Alerte, mois 2 : votre écart sera de −3,03 points. Si la règle restait à 3,02 %, le "
+                   "taux directeur serait de −0,01 %."]),
+    ("1 ; 4\n13 ; −4\n25 ; 4", [
+        "Alerte, mois 1 : votre écart passe de 0,00 à 4,00 points au-dessus de la règle. Une hausse de "
+        "cette taille, suivie d'un autre choc, peut conduire à un taux négatif.",
+        "Alerte, mois 13 : votre écart sera de −4,00 points. Si la règle restait à 3,02 %, le taux "
+        "directeur serait de −0,98 %.",
+        "Alerte, mois 25 : votre écart passe de −4,00 à +4,00 points par rapport à la règle. Une hausse de "
+        "cette taille, suivie d'un autre choc, peut conduire à un taux négatif."]),
+])
+def test_alertes_de_baisse_et_de_hausse(ordres, attendues):
+    """P747 : les deux genres d'alerte, dans l'ordre des mois."""
+    _, alertes = partie.saisir_les_ordres(lire_texte(ordres), partie.depart())
+    assert [messages.alerte(a) for a in alertes] == attendues
+
+
+def test_alerte_de_baisse_presque_nulle():
+    assert messages.alerte(AlerteDeBaisse(6, -0.01, 0.00996, -0.00004)) == (
+        "Alerte, mois 7 : votre écart sera de −1,00 point. Si la règle restait à 1,00 %, le taux "
+        "directeur serait sous zéro de moins de 0,01 point.")
 
 
 @pytest.mark.parametrize("effet, dit", [(0.004, False), (0.006, True), (None, False)])

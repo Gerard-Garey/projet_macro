@@ -1,4 +1,4 @@
-"""Relevé des tours, comparaison appariée et événements du taux (#155, #242).
+"""Relevé des tours, comparaison appariée et événements du taux (#155, #242, #223).
 
 Contrat : ADR 0022, annotation du 31/12/2026, point 2 ; critères d'acceptation 1 à 5 et 8 du contenu
 du rapport, écrits par `jeu` avant le code : des propriétés, non des valeurs à reproduire. Les
@@ -420,7 +420,48 @@ def test_periodes_de_taux_negatif_separees():
 
     serie = [tour(i) for i in (0.01, -0.01, -0.02, 0.0, -1e-13, -0.005)]
     assert ev.periodes_de_taux_negatif(serie) == (
-        ev.TauxNegatif(2, 3, -2.0, 3), ev.TauxNegatif(6, 6, -0.5, 6))
+        ev.TauxNegatif(2, 3, -2.0, 3, True), ev.TauxNegatif(6, 6, -0.5, 6, False))
+
+
+def test_taux_des_depots_negatif():
+    """P747 : le taux appliqué, celui qui fixe le signe des intérêts exécutés au tour, non celui que le
+    tour décide pour le suivant."""
+    for programme, mois in ((((1, -3.0),), 2), (((1, 1.0), (13, -3.0)), 14)):
+        f, = faits(ev.TauxDesDepotsNegatif, programme)
+        serie = tours(programme)
+        assert f.mois == mois
+        assert [n for n, x in enumerate(serie, 1) if x.flux["iD_DH"] < 0.0] == [
+            *range(f.mois, f.dernier + 1)]
+        taux = [100.0 * x.ouverture.i_D for x in serie]
+        assert f.plus_bas == min(taux) == taux[f.mois_du_plus_bas - 1]
+    # Même mois : le taux directeur d'abord.
+    ensemble = [type(f) for f in comparaison(((1, -2.5), (2, -4.0))).evenements if f.mois == 2]
+    assert ensemble == [ev.PriseDEffet, ev.TauxNegatif, ev.TauxDesDepotsNegatif]
+    assert faits(ev.TauxDesDepotsNegatif, HAUSSE_D_UN_AN) == faits(ev.TauxDesDepotsNegatif, ()) == []
+
+
+def test_periodes_de_taux_des_depots_negatif_separees():
+    """Taux exactement nul, ou négatif par le seul arrondi, exclu ; plus bas répété, daté de son premier
+    mois ; suite qui touche le dernier mois."""
+    def tour(i):
+        return dataclasses.replace(tours()[0], variables={"i_CB": 0.01}, ouverture=dataclasses.replace(
+            tours()[0].ouverture, i_D=i))
+
+    serie = [tour(i) for i in (0.01, -0.01, -0.02, -0.02, 0.0, -1e-13, -0.005, 0.01, -0.03, -0.01)]
+    assert ev.periodes_de_taux_des_depots_negatif(serie) == (
+        ev.TauxDesDepotsNegatif(2, 4, -2.0, 3, True), ev.TauxDesDepotsNegatif(7, 7, -0.5, 7, False),
+        ev.TauxDesDepotsNegatif(9, 10, -3.0, 9, False))
+    assert ev.periodes_de_taux_des_depots_negatif([tour(0.0)] * 3) == ()
+    assert ev.periodes_de_taux_negatif(serie) == ()
+
+
+def test_premiere_suite_comptee_par_taux():
+    """Chaque taux a sa première suite, même si l'autre a déjà paru : dépôts aux mois 3 et 23, taux
+    directeur aux mois 2 et 24."""
+    lus = [(type(f), f.mois, f.premiere) for f in comparaison(((2, -10.0),)).evenements
+           if type(f) in (ev.TauxNegatif, ev.TauxDesDepotsNegatif)]
+    assert lus == [(ev.TauxNegatif, 2, True), (ev.TauxDesDepotsNegatif, 3, True),
+                   (ev.TauxDesDepotsNegatif, 23, False), (ev.TauxNegatif, 24, False)]
 
 
 def test_plein_emploi():
