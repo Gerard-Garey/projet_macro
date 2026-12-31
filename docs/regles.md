@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P722 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 31/12/2026, jusqu'à P744 et M56. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M56, P697, P699, P702, P708, P711 à P713, P715, P718 et P719. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M56, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737 et P744. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -60,6 +60,10 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand un critère du J3 est cité, l'écrire « critère S1 (J3) », « S2 (J3) », « F2 (J3) ». | P456 | `CONTEXT.md` |
 | Quand a_π et a_I sont instruits (#322), écrire avant l'essai un critère de marge de stabilité, en déclarant déjà connues la marge conjointe de 1,90 et la limite de 1,38 sur a_π (critère S1 (J3)). | P709 | Feuille de route § 2, rang 5 ; fiche `taux_et_anticipations.md`, § 8 |
 | Quand on veut réintroduire une variante écartée pour instabilité, il faut une mesure qui contredit le motif publié, une décision du mainteneur, et un test au critère écrit d'avance. | P606 | `docs/exigences.md` § 2.8 ; spécification |
+| Quand un rapport compare un scénario apparié à son contrôle, le lire sur 120 tours, aux tours 12, 24, 60 et 120, valeur du mois et cumul ; 120 tours est aussi la durée de partie par défaut, à confirmer au J7. | P723 | Registre seul |
+| Quand une partie ou un scénario finit avec un écart de taux encore en place, en avertir le joueur ; l'effet après la fin se calcule à partir de la branche 9 du cadrage et compte dans le score au J7. | P724 | Feuille de route § 2, « Après la fin de la partie » |
+| Quand la branche des leviers budgétaires s'ouvre, juger d'abord l'équilibre entre taux et budget (1/2 ≤ R ≤ 2) ; « manqué » ou « non lu », n'ouvrir aucun de ces leviers sans accord du mainteneur, et ne choisir aucun coefficient d'après R. | P733 | Fiche `taux_et_anticipations.md`, § 9.5 ; feuille de route § 2, rang 7 |
+| Quand un réglage qui touche l'effet du taux change, rejouer l'essai du critère 15 (`uv run python outils/critere_15.py`), au plus tard après le recalage de λ_e ; un échec revient au mainteneur, et les valeurs publiées sont mises à jour sous visa. | P740 | Fiche `banque_centrale.md`, § 9.6 ; feuille de route § 2, rang 2 |
 
 ### 1.3 Valeurs, sources et textes
 
@@ -71,6 +75,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand une valeur porte un verdict ou une phrase, la lier au texte par un test ; les autres vont au relevé, comparé après toute calibration. Le PDF est recommité une fois par branche, avec le dernier commit du texte. | M50 | `README.md` (relevé) ; `CONVENTIONS.md` § 7 (PDF) |
 | Quand l'état de référence change, faire suivre la colonne « valeur résolue » de `tab:criteres-j3` et verser l'ancienne, barrée, au journal des mesures ; définitions et demi-largeurs ne bougent pas. | P209, M50 | `CONVENTIONS.md` § 4.3 et § 4.5 |
 | Quand une fiche décidée, un verdict publié ou un message de commit poussé se révèle inexact ou périmé, le corriger par une annotation datée ou un renvoi, sans réécrire l'ancien texte ni l'historique poussé. | P269, D-570 | `docs/blocs/README.md` § 4 (fiches) ; `CLAUDE.md`, « Rigueur » (ancien verdict publié) |
+| Quand le rapport affiche une grandeur calculée sur les séries (écart, cumul, répartition), la définir dans un tableau de la spécification, sans label `eq:observation-…` ni balise. | P743 | `docs/specification/CONVENTIONS.md`, § 2.1 |
 | Quand un texte destiné au joueur contient un chiffre dérivé des paramètres, le calculer, jamais l'écrire en dur. | P439 | Registre seul |
 
 ### 1.4 Code et tests
@@ -136,7 +141,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | ADR 0016 | P297, P304 à P307, P309, P310 | — |
 | ADR 0017 | P413, P414, P615, P632 | — |
 | ADR 0019 | P502, P641 | — |
-| ADR 0022 | P708, P719 | — |
+| ADR 0022 | P708, P719, P727 à P729, P734 à P737, P744 | — |
 | Spécification, `sec:objet` | P83 | — |
 | Spécification, `sec:cadre` | P371, P422, P426, P431, P432 | — |
 | Spécification, `sec:production` | P57, P67 | — |
@@ -152,6 +157,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | Spécification, `sec:ecartees` | P268, P276, P464, P617, P636 | — |
 | Spécification, `sec:chantiers` | P576 | — |
 | `docs/blocs/banque_centrale.md` | P78, P108 | — |
+| `docs/blocs/banque_centrale.md`, § 9.6 | P730 à P732 | — |
 | `docs/blocs/calibration.md` | P148, P205, P213, P215, P216, P218 | — |
 | `docs/blocs/finances_publiques.md` | P2, P578, P579 | — |
 | `docs/blocs/production.md` | P73 | — |
@@ -198,6 +204,6 @@ Ils réglaient un point (visa, périmètre, création d'issue, branche close) et
 
 | Série | Numéros |
 |---|---|
-| P | P3 à P8, P10 à P22, P25 à P27, P29 à P31, P35 à P39, P41 à P43, P45 à P49, P55, P60, P61, P64, P74, P75, P79, P84 à P86, P89, P90, P98, P99, P103, P104, P109, P111 à P113, P115 à P118, P122, P132, P137, P143, P144, P146, P147, P151 à P155, P167, P171, P172, P174, P176 à P182, P190, P191, P195, P198 à P201, P203, P204, P207, P211, P212, P217, P219, P221, P223, P224, P227, P228, P230, P231, P237, P240, P243, P245, P246, P250, P253 à P255, P257, P264, P266, P267, P270 à P272, P274, P278 à P280, P284, P286 à P296, P298, P300, P302, P303, P308, P312, P315 à P318, P322, P323, P325 à P327, P332, P334, P335, P337, P339, P341 à P345, P347, P348, P351 à P357, P359, P361 à P363, P366, P367, P369, P374, P375, P378 à P390, P392 à P394, P397 à P402, P409, P411, P416 à P421, P424, P425, P434, P436, P438, P443, P450 à P454, P457, P459 à P461, P463, P465, P467, P468, P474 à P476, P479, P484 à P486, P488 à P491, P496, P497, P499, P503, P505 à P511, P513, P514, P516, P518 à P522, P527, P528, P530, P532, P535 à P541, P550, P557, P561, P564, P565, P567, P568, P570, P577, P580, P581, P583 à P586, P588, P590, P597 à P601, P604, P605, P607 à P611, P613, P614, P616, P620 à P624, P627 à P630, P633 à P635, P637, P642, P645, P647, P648, P650 à P654, P657, P658, P660 à P663, P670 à P673, P676 à P696, P698, P700, P701, P703, P705 à P707, P710, P714, P716, P717, P720 à P722 |
+| P | P3 à P8, P10 à P22, P25 à P27, P29 à P31, P35 à P39, P41 à P43, P45 à P49, P55, P60, P61, P64, P74, P75, P79, P84 à P86, P89, P90, P98, P99, P103, P104, P109, P111 à P113, P115 à P118, P122, P132, P137, P143, P144, P146, P147, P151 à P155, P167, P171, P172, P174, P176 à P182, P190, P191, P195, P198 à P201, P203, P204, P207, P211, P212, P217, P219, P221, P223, P224, P227, P228, P230, P231, P237, P240, P243, P245, P246, P250, P253 à P255, P257, P264, P266, P267, P270 à P272, P274, P278 à P280, P284, P286 à P296, P298, P300, P302, P303, P308, P312, P315 à P318, P322, P323, P325 à P327, P332, P334, P335, P337, P339, P341 à P345, P347, P348, P351 à P357, P359, P361 à P363, P366, P367, P369, P374, P375, P378 à P390, P392 à P394, P397 à P402, P409, P411, P416 à P421, P424, P425, P434, P436, P438, P443, P450 à P454, P457, P459 à P461, P463, P465, P467, P468, P474 à P476, P479, P484 à P486, P488 à P491, P496, P497, P499, P503, P505 à P511, P513, P514, P516, P518 à P522, P527, P528, P530, P532, P535 à P541, P550, P557, P561, P564, P565, P567, P568, P570, P577, P580, P581, P583 à P586, P588, P590, P597 à P601, P604, P605, P607 à P611, P613, P614, P616, P620 à P624, P627 à P630, P633 à P635, P637, P642, P645, P647, P648, P650 à P654, P657, P658, P660 à P663, P670 à P673, P676 à P696, P698, P700, P701, P703, P705 à P707, P710, P714, P716, P717, P720 à P722, P725, P726, P738, P739, P741, P742 |
 | M | M21, M40 à M44, M52 |
 | Sans numéro P ni M | A:R-5, 14/10-1, -2, -5, -6, -7, -9, Fable, Socle, Grille, Issues, D-32, D-211, D-300, D-351, D-353, D-374, D-408, D-549, D-615, D-621, D-690 |

@@ -84,7 +84,7 @@ Moteur v3 en couches. La justification et les options écartées sont dans l'ADR
 - **`src/nations/scenarios/`** : état initial **résolu comme équilibre des règles** (aucune préparation cachée) ; archétypes de pays.
 - **`src/nations/leviers/`** : commandes du joueur, typées, disponibles selon le régime de souveraineté.
 - **`src/nations/assemblage/`** : seule couche qui importe les blocs ; elle réunit les huit blocs réels, la déclaration des entrées du tour et la boucle des pas (ADR 0022) ; aucun argument n'y choisit une variante.
-- **Interface** (restitution en J4, web en J7) : saisie, appel du moteur, restitution ; **aucun calcul économique**.
+- **Interface**, `src/nations/interface/` (rapport en ligne de commande en J4, web en J7) : saisie, appel du moteur, restitution ; **aucun calcul économique**.
 
 Invariants transverses :
 1. **Concordance** : chaque `\label{eq:…}` de la spécification a exactement une balise `# eq:…` dans `src/`, et réciproquement. Le script `outils/concordance_spec_moteur.py` le vérifie en CI.

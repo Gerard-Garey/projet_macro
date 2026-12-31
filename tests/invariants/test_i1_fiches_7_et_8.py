@@ -36,7 +36,7 @@ from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES
 from nations.noyau.diagnostics import ArretNoyau
 from nations.noyau.grand_livre import ClotureDePhase
-from nations.observation.observateur import FinDePas
+from nations.observation.observateur import FinDePas, ObservateurNul
 
 N_A = PAS_PAR_AN.valeur
 PI_DU_BANC = 0.02  # π* du banc commun (T1)
@@ -96,10 +96,10 @@ def _choc_de_taux_e7(socle, phi, **variations):
     tables = (socle.parametres_du_sentier(sentier) if phi == 1.0
               else sc._sous_phi_nul(socle, sentier))
     assert tables.finances_publiques.phi == phi
-    c, s, delta, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
-                                                       () if phi == 1.0 else ("phi",))
+    c, s, arret = sc._hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                () if phi == 1.0 else ("phi",))
     if arret is None:
-        sc._verifier_l_injection(c, s, socle.etat_initial(sentier), delta,
+        sc._verifier_l_injection(c, s, socle.etat_initial(sentier),
                                  tables.banque_centrale.a_pi)
     return c, s, arret
 
@@ -131,8 +131,8 @@ def _ecarts_e7a(c, s, nombre=NB_PAS_PUBLIES_E7A):
 def test_e7a_date_et_signe_de_la_consommation(choc_de_taux_e7, choc_de_taux_e7_sans_substitution,
                                               clause, phi, publier):
     """E-7a (fiche 7, C43, date et signe de la consommation), texte prospectif (`macro` et
-    `monnaie`, #340 ; adopté par le mainteneur le 30/12/2026) : choc (A) de P275 (r̂* +
-    0,01/(1 + π*) à l'ouverture du pas 0, retiré au pas 12, `_hausse_de_taux_d_un_point`), sous
+    `monnaie`, #340 ; adopté par le mainteneur le 30/12/2026) : choc (A) de P275 (écart
+    de taux de +0,01 aux pas 0 à 11, nul dès le pas 12, `_hausse_de_taux_d_un_point`), sous
     φ = 1 et φ = 0 (`_sous_phi_nul`), contre le contrôle apparié. Grandeur ΔC^plan_t/C^plan_t,c,
     sans dimension, par pas (C^plan : variable du pas écrite en phase 2 par le bloc 5).
     « Inchangé » si ≤ 1e−12, « modifié » si > 1e−9, « non concluant » entre les deux.
@@ -531,9 +531,14 @@ def bloc_8_a_taux_tenu(taux_directeur, taux_neutre):
     `bloc_8_compose` de #131, jamais un drapeau dans `src/`, F1). Le corps est une copie de
     `BanqueCentrale.phase_1` où seuls i_CB = i^règle et l'appel de BC2 changent : sa fidélité
     est soumise à K2 (`test_e8b_k2_sous_classe_neutre_au_bit`). i^règle reste calculé (BC1) et
-    écrit ; BC3 et BC4 inchangées."""
+    écrit ; BC3 et BC4 inchangées. Le taux étant exogène, un écart de taux du joueur
+    (`ecart_taux`) non nul est refusé par `ValueError`, jamais ignoré en silence : une erreur
+    d'essai, ni `ArretMoteur` ni `ArretNoyau`, que les bancs rattrapent."""
 
     def phase_1(self, vue):
+        if (ecart := vue.lire("ecart_taux")) != 0.0:
+            raise ValueError(f"bloc 8 à taux tenu : écart de taux {ecart!r} au pas "
+                             f"{vue.ouverture.t}, sans effet sur un taux exogène ; refusé")
         table = vue.parametres.banque_centrale
         pi_prec = vue.glissement()
         pi_etoile = vue.ouverture.pi_etoile
@@ -605,6 +610,22 @@ def test_e8b_k2_sous_classe_neutre_au_bit(socle):
     assert len(reel) == len(compose_) == NB_PAS_K2_E8B
     for t, (a, b) in enumerate(zip(reel, compose_)):
         assert a == b, f"pas {t}"
+
+
+def test_bloc_8_a_taux_tenu_refuse_un_ecart_de_taux(socle):
+    """Taux exogène : un écart de taux du joueur non nul est refusé par `ValueError` au pas même, des
+    deux signes, et n'est ni un `ArretMoteur` ni un `ArretNoyau`, qu'un banc publierait comme un
+    arrêt du modèle ; l'écart nul s'exécute. Mutation : écart ignoré en silence."""
+    sentier = socle.sentier(PI_DU_BANC)
+    o = ordo.assembler(PHASES, _avec_bloc_8(socle, bloc_8_a_taux_tenu(
+        lambda i_regle: 0.02, _taux_neutre_inchange)), socle.parametres_du_sentier(sentier),
+        assemblage.ENTREES_DU_SOCLE)
+    etat = assemblage.derouler(socle.etat_initial(sentier), 2, o, ObservateurNul())
+    for ecart in (0.01, -0.01):
+        with pytest.raises(ValueError, match="écart de taux .* au pas 2.*taux exogène") as refus:
+            assemblage.derouler(etat, 1, o, ObservateurNul(),
+                                lambda t: assemblage.entrees_du_tour(ecart_taux=ecart))
+        assert not isinstance(refus.value, (ArretMoteur, ArretNoyau))
 
 
 class _ReleveDeE8b:

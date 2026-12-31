@@ -183,4 +183,105 @@ Par `architect`, sur constat de la revue finale de la PR #341 et décision du ma
 - **Motif** : aucun levier n'est déclaré en branche 1 (critère C7), et l'écart entre les deux voies est négligeable : 9,3·10⁻¹⁴ au pire en relatif (m5, à π\* = 0 ; 3,0·10⁻¹⁴ à 2 %). m5 porte sur une hausse d'un point pendant 12 tours, à π\* constante ; elle n'a pas été refaite sur les trois lieux, ce que fera D2.
 - **Reste ouvert** : la part « cible » de `_a_la_main` (aller-retour de π\*) n'est ni couverte par m5, ni portable en branche 2, le levier de cible ne s'ouvrant qu'en dernier, et sous conditions (point 16 ; P694). La réécrire en branche 2, ou prolonger la dérogation : au mainteneur, au cadrage de cette branche.
 
+## Annotation du 31/12/2026 : ouverture du levier de taux, précisions avant le code (P723 à P729)
+
+Par `architect`, avant tout code de la branche 2 (`claude/premiere-tranche`, PR #344), sur décisions du mainteneur du même jour (`docs/feuille-de-route.md`, § 4). Le texte ci-dessus n'est pas réécrit. Ce qui est dit « constaté » a été lu dans le code à `dc330be` ; le reste est à faire.
+
+**1. Nom du levier (points 14 et 18).** `ecart_taux`, lu par le bloc 8 ; unité « par an, taux de flux », déjà au vocabulaire fermé ; valeur neutre 0,0. Constaté : BC1 pose encore i_CB = i^règle (`blocs/banque_centrale.py`, `phase_1`), aucun levier n'est déclaré et `leviers/` ne contient aucun code.
+
+**2. Comparaison appariée (point 7).** Écarts au contrôle apparié, valeur du tour et cumul, aux tours 12, 24, 60 et 120 (P723) : **fonctions pures dans `observation/`**, qui reçoivent deux séries relevées et n'importent rien de plus que `etat` et `noyau`. L'interface met en forme, elle ne calcule pas. Chaque grandeur y porte définition, unité, dénominateur et fenêtre.
+
+**3. Imports de l'interface (complète le point 7).** À la liste du point 7 s'ajoutent deux modules du moteur :
+- `moteur.parametres.ensemble`, pour les tables que `scenarios.initial.etat_initial` demande en argument (constaté) ;
+- `moteur.diagnostics`, pour les arrêts (ci-dessous).
+
+`blocs`, `noyau` et `moteur.ordonnanceur` restent interdits : les `EntreesDuTour` viennent de `leviers/`, l'ordonnanceur d'`assemblage`. Constaté : `IMPORTS_ADMIS` (`tests/unitaires/test_observation.py`) n'a de ligne ni pour `leviers` ni pour l'interface, à ajouter dans les commits qui les créent ; cette table raisonne par couche, il faut donc un contrôle de plus pour l'interdiction de `moteur.ordonnanceur`.
+
+**4. Arrêts.** Constaté : un pas peut s'arrêter par `ArretMoteur` (`moteur/diagnostics.py`) ou par `ArretNoyau` (`noyau/diagnostics.py`), deux familles sans ancêtre commun autre qu'`Exception` ; les outils importent les deux. L'interface ne pouvant importer `noyau`, `moteur/diagnostics.py` **exposera le couple des deux types**, seul endroit où elle les lit. `moteur` importe déjà `noyau`, et `noyau` n'importe aucune autre couche : aucun cycle. Aucun arrêt n'est rattrapé pour continuer : l'interface le montre et s'arrête.
+
+**5. Saisie (complète le point 19).**
+
+| Décision | Règle |
+|---|---|
+| **P727**, « Cible de 2 % seulement » | la première tranche refuse toute autre cible, avec un message clair. C'est une limite d'usage, non un domaine du moteur : les tests du levier couvrent aussi 0 et 10 % |
+| **P728**, « Oui, dès 3 points » | alerte si l'écart saisi est d'au moins 3 points **et** dépasse l'écart en place ; aucune quand le joueur réduit un écart, de 4 à 3 par exemple |
+| **P729**, « Signaler et continuer » | « taux décidé ≥ 0 » se contrôle au moment de l'ordre. Si le taux devient négatif pendant le maintien, il est affiché tel quel, avec une mention, et la partie continue : ni refus, ni écrêtage. Rien n'est préjugé de #223 |
+
+La question posée pour P729 portait sur le maintien. Pour un ordre sur un tour futur, dont la prescription est inconnue à la saisie, le même traitement est proposé, **à confirmer** par le mainteneur.
+
+**Complément au point 5, 31/12/2026 (P734 à P736).** Trois réponses du mainteneur, postérieures au texte ci-dessus ; la deuxième lève son « à confirmer ».
+
+| Décision | Règle |
+|---|---|
+| **P734**, « Accepter et signaler », précise P702 et P729 | seule une baisse saisie (écart sous la valeur neutre) est refusée si elle mène à un taux négatif. Quand la prescription est elle-même négative, « suivre la règle » ou une hausse trop petite pour repasser au-dessus de zéro est accepté, avec une mention |
+| **P735**, « Signaler et continuer », complète P729 | ordre sur un tour futur : la cible et la hausse maximale sont contrôlées à la saisie, le signe du taux ne l'est pas. S'il s'avère négatif le moment venu, il est signalé et la partie continue |
+| **P736**, « Oui, au moment du geste », précise P728 | l'alerte se déclenche aussi quand saisir, modifier ou annuler un ordre transforme l'ordre suivant déjà programmé (même levier, même pays) en hausse d'au moins 3 points. Une hausse déjà signalée ne l'est pas deux fois ; au tour où elle prend effet, une simple ligne d'information |
+
+Pour P728 et P736, l'« écart en place » d'un ordre futur est celui qui vaut juste avant cet ordre dans le programme, non celui du tour en cours. Exemple de P736 : +4 points au tour 1, +3 au tour 7 ; un retour à la règle au tour 4 fait de l'ordre du tour 7 une hausse de 0 à +3, signalée au tour 4.
+
+Lecture retenue pour P728 et P736 (avis de `jeu`) : l'alerte vise le **niveau** de l'écart, non la taille de la marche ; passer de 2 à 3 points alerte, passer de 0 à 2,5 n'alerte pas. La ligne d'information du tour où l'ordre prend effet donne les deux valeurs, l'ancienne et la nouvelle, et s'affiche avant de jouer ce tour.
+
+*Annotation du 31/12/2026 (P744).* Lecture **confirmée par le mainteneur** à la démonstration du rang 6, « Oui, le niveau total » : l'alerte se déclenche quand l'écart atteint 3 points et dépasse l'écart en place (de 2,5 à 3, alerte ; de 0 à 2,9, aucune). Dans la ligne de P736, « hausse d'au moins 3 points » se lit de même : une hausse qui porte l'écart à 3 points ou plus.
+
+Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la durée affichée ni le rappel du 12e tour.
+
+**6. Lieux à porter (points 16 et 26 ; P725, P726).** L'annotation P721 en nommait trois. Le lot en compte **six** ; ce sont, constaté par `grep`, tous ceux qui changent r̂\* en cours de trajectoire :
+
+| Lieu | Fichier | Origine |
+|---|---|---|
+| `_a_la_main` (part « taux ») | `tests/unitaires/test_poids_du_taux.py` | P721 |
+| `_moteur` | `tests/unitaires/test_epargne_et_borne_du_taux.py` | P721 |
+| `plus_bas_taux`, par `derouler` | `outils/epargne_et_borne_du_taux.py` | P721 |
+| `derouler`, et ses appelants à hausse non nulle | `outils/fermeture_trajectoires.py` | fiche T2, déjà visé par le point 16 |
+| `derouler` (injections) | `outils/trajectoires_apres_choc.py` | version 1, déjà visé par le point 16 |
+| `_hausse_de_taux_d_un_point` | `tests/invariants/test_socle_complet.py` | version 1, déjà visé par le point 16 |
+
+- **Exception prolongée (P726, amendant P721)** : la seule part « cible » de `_a_la_main` continue de changer π\* en cours de trajectoire, jusqu'à l'ouverture du levier de cible, au plus tard à la clôture de la version 2. Sa part « taux » est portée.
+- **D5 et cette exception ne se contredisent pas** : D5 vise r̂\* seul, l'exception π\* seule. Après le portage, `_a_la_main` ne doit plus écrire `r_hat_etoile`. Le `grep` de D5 trouvera encore des retouches de r̂\* à t = 0, que le point 10 admet ; elles se trient à la lecture.
+- `sous_cibles` (`outils/lecture_inflation.py`), qui change aussi π\* en cours de trajectoire, relève du point 16 (« voie b, cible ») et non de P726 : son portage n'a pas d'échéance si le levier de cible ne s'ouvre pas.
+
+**Complément au point 6, 31/12/2026 : le critère D2 précisé (P737).** Décision du mainteneur, « **Échelle naturelle (Recommended)** ». Le point 26 n'est pas réécrit ; son seuil de 10⁻¹² ne bouge pas, seul le dénominateur est précisé pour les séries proches de zéro.
+
+- **Précision écrite en connaissant la mesure**, et déclarée comme telle. `monnaie` a comparé les deux voies sur 18 cas de 120 tours (sonde hors dépôt) : même économie hors r̂\*, i^règle et `ecart_taux` ; mais une série proche de zéro dépasse le seuil par arrondi. Exemple : i_D à π\* = 0, 2,3·10⁻⁸ en relatif pour 4,4·10⁻¹⁶ en absolu.
+- **Règle** : à chaque tour, |nouvelle − ancienne| ≤ 10⁻¹² × max(|ancienne|, échelle naturelle). Le maximum évite de fixer un seuil de « proche de zéro » : une série passe si elle tient en relatif strict ou à son échelle.
+
+| Série | Échelle naturelle | Origine |
+|---|---|---|
+| Taux, ratio (inflation et croissance comprises) | 1 | P737 |
+| Flux monétaire | PIB nominal du tour, même pays, ancienne voie | P737 |
+| Stock monétaire | la même | complété par `architect`, confirmé |
+| Volume | PIB réel du tour, même pays, ancienne voie | complété par `architect`, confirmé |
+| Indice de prix ou de salaire, toute autre série | aucune : relatif strict | complété par `architect`, confirmé |
+
+- **Compléments confirmés** par le mainteneur le même jour, « **Confirmer (Recommended)** » : la règle du maximum, et les échelles des stocks, des volumes et des indices.
+- **Publication** : l'écart relatif strict figure à côté de l'écart à l'échelle, pour chaque série ; tout dépassement du seuil strict reste donc visible.
+- r̂\*, i^règle et `ecart_taux` diffèrent par construction : ils relèvent de D3, non de D2.
+
+**Blocs 8 d'essai au portage** (choix technique de session, P666, sur avis de `monnaie`). Les variantes EM-R et à `a_pi` donné (`outils/blocs_des_options.py`) et `bloc_8_compose` (`tests/invariants/test_socle_complet.py`) reçoivent l'écart. `bloc_8_a_taux_tenu` (`tests/invariants/test_i1_fiches_7_et_8.py`), dont le taux est exogène, refuse un écart non nul par une exception ordinaire, ni `ArretMoteur` ni `ArretNoyau` : c'est une erreur d'essai, non un arrêt du modèle.
+
+**Complément au point 6, 31/12/2026 : suivi des critères D1 à D5 (P738, P739).** Les six lieux sont portés (`07fb25b`, `242c4ed`, `2b91f7d`, `9cc8488`).
+
+| Critère | Verdict | Constat |
+|---|---|---|
+| D1 | tenu | à écart nul, seule la variable `ecart_taux` s'ajoute (`4573c23`) ; fichier d'empreintes republié (`e63fc74`) |
+| D2 | **manqué sur EM-R**, tenu partout ailleurs | seuil de 10⁻¹² à l'échelle naturelle (P737) |
+| D3 | relu, visé | K-A, relecture de `monnaie` (31/12/2026), visa du mainteneur (P738) |
+| D4 | tenu | reprise pendant un maintien, avec et sans journal (`7b95a57`) |
+| D5 | tenu pour r̂\* | la part « cible » de `_a_la_main` change encore π\* (exception P726) |
+
+- **D2 sur EM-R.** Cause établie : le levier injecte exactement h, là où l'ancienne voie injectait h(1 + π^e)/(1 + π\*). L'outil déclarait cette convention, la fiche T3 non. EM-R est une variante écartée (M54). Décision P739, « **Garder et annoter (Recommended)** » : la fiche garde ses anciennes valeurs, annotées (P269) ; cinq grandeurs y bougent au dernier chiffre, sans changer aucun verdict ni motif de M54. Le critère n'est pas déplacé : son échec reste publié.
+- **D3 sur K-A.** Décision P738, « **Viser (Recommended)** », au vu du tableau porté par le message de `2b91f7d` :
+
+| Grandeur | Avant | Après | Explication |
+|---|---|---|---|
+| Prescription moins taux décidé, tours 1, 3 et 12 | 0 | −1 point | la hausse n'est plus logée dans la règle |
+| Taux neutre d'ouverture, tours 1 et 3 | 1,980 % | 1 % | décalage 0,01/1,02 retiré |
+| Taux neutre d'ouverture, tour 12 (φ = 1 ; φ = 0) | 1,914 % ; 1,928 % | 0,934 % ; 0,947 % | même cause |
+| Empreinte de `trajectoires_apres_choc.py` | `435eef66…` | `0db44c3d…` | séries ci-dessus |
+| Arrondi de #340, séries concernées | 37 sur 924 | 36 sur 931 | 924 → 931 : la variable `ecart_taux`, une série de plus par trajectoire, depuis `4573c23` ; 37 → 36 : arrondi du portage |
+
+L'économie simulée et le verdict de #88 sont inchangés.
+
+**7. Reste ouvert : le taux après la fin de la partie (point 17).** Le principe de regarder après la fin est retenu (P724) ; la première tranche avertit seulement qu'un écart est encore en place au dernier tour. Le point 17 prévoit « le même journal, sans ordre nouveau », donc un écart maintenu ; `jeu` conseille le retour à la règle. À trancher avec la branche qui construira le prolongement ; le point 17 vaut jusque-là.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).

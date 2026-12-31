@@ -6,7 +6,8 @@ ni modifié ni recopié, chaque sous-classe rappelle la méthode du bloc réel s
 lectures nommées. Partagé par `outils/fermeture_trajectoires.py` et par les tests de l'outil des arrivées.
 
 **Lectures de l'inflation** (#263 ; fiche `docs/blocs/taux_et_anticipations.md`, § 3.0.1) : `blocs_de_la_lecture` pose E, EM
-et EM-R sur des blocs déjà composés, options comprises. π^e est celle de l'ouverture ; l'État garde π* et son facteur Γ^e.
+et EM-R sur des blocs déjà composés, options comprises. π^e est celle de l'ouverture ; l'État garde π* et son facteur Γ^e. Un BC1
+remplacé garde l'écart du joueur (`ecart_taux`) : i_CB = i^règle + écart, et Π^CB au taux décidé.
 
 **Voies du taux** (#337 ; même fiche, § 3.0.2) : `blocs_de_la_voie` pose V5 (S3) avant la lecture de l'inflation. V3 (H4) est
 dans le moteur depuis #340 (M54) : c'est le bloc réel, à η_D de la table (`Configuration.table` d'`outils/poids_du_taux.py`),
@@ -31,7 +32,7 @@ import math
 from dataclasses import replace
 from types import SimpleNamespace
 
-from nations.blocs.banque_centrale import resultat
+from nations.blocs.banque_centrale import resultat, taux_directeur
 from nations.blocs.finances_publiques import FinancesPubliques, production_potentielle
 from nations.blocs.menages import Menages
 from nations.blocs.production import Production
@@ -199,10 +200,11 @@ def blocs_de_la_lecture(blocs, lecture: str, a_pi: float | None = None) -> tuple
             o, table = vue.ouverture, vue.parametres.banque_centrale
             if a_pi is not None:
                 table = varier(table, a_pi=a_pi)
-            i = taux_sous_l_inflation_attendue(o.r_hat_etoile, o.pi_e if lecture == "EM-R" else o.pi_etoile, o.pi_etoile,
-                                               vue.glissement(), table.a_pi)
-            i_pas = par_pas(TauxDeFlux(i))
-            lus = {"i_regle": i, "i_CB": i, "Pi_CB": resultat(i_pas, o.B_CB, i_pas, o.L_CB, i_pas, o.Res)}
+            i_regle = taux_sous_l_inflation_attendue(o.r_hat_etoile, o.pi_e if lecture == "EM-R" else o.pi_etoile,
+                                                     o.pi_etoile, vue.glissement(), table.a_pi)
+            i_CB = taux_directeur(i_regle, vue.lire("ecart_taux"))
+            i_pas = par_pas(TauxDeFlux(i_CB))
+            lus = {"i_regle": i_regle, "i_CB": i_CB, "Pi_CB": resultat(i_pas, o.B_CB, i_pas, o.L_CB, i_pas, o.Res)}
             super().phase_1(_Relais(vue, ecrire_pas=lambda nom, x: vue.ecrire_pas(nom, lus.get(nom, x))))
 
     sous_classes = ([EntreprisesDeLaLecture] if lecture != "S0" else []) + (

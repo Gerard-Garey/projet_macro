@@ -34,14 +34,14 @@ from nations.etat import schema
 from nations.etat.sauvegarde import charger, sauvegarder
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.conversions import par_pas
-from nations.moteur.diagnostics import DefautDeDeclaration, PlanHorsDomaine
+from nations.moteur.diagnostics import ArretMoteur, DefautDeDeclaration, PlanHorsDomaine
 from nations.moteur.parametres import TauxDeFlux, varier
 from nations.moteur.parametres.cadre import CADRE, PAS_PAR_AN
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import ETAPES, MOTEUR, NOYAU
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
-from nations.noyau.diagnostics import DefautComptable
+from nations.noyau.diagnostics import ArretNoyau, DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas, ObservateurNul
 from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
@@ -706,6 +706,17 @@ def test_plan_exogene_hors_domaine_refuse(socle, nom, radical, facteur):
         ordo.executer_pas(etat, assemblage.ENTREES_SANS_SCENARIO, o, ObservateurNul())
     assert (refus.value.t, refus.value.etape, refus.value.bloc, refus.value.nom) == (
         3, "2", radical, nom)
+
+
+def test_bloc_d_essai_8_refuse_un_ecart_de_taux(socle):
+    """Taux du sentier, exogène : un écart de taux du joueur non nul est refusé par `ValueError`, ni
+    `ArretMoteur` ni `ArretNoyau` ; sous le bloc 8 réel, il s'exécute. Mutation : écart ignoré."""
+    sentier = socle.sentier(0.02)
+    etat, entrees = socle.etat_initial(sentier), assemblage.entrees_du_tour(ecart_taux=0.01)
+    with pytest.raises(ValueError, match="bloc d'essai 8 : écart de taux 0.01 au pas 0") as refus:
+        ordo.executer_pas(etat, entrees, socle.ordonnanceur(sentier), ObservateurNul())
+    assert not isinstance(refus.value, (ArretMoteur, ArretNoyau))
+    ordo.executer_pas(etat, entrees, socle.ordonnanceur(sentier, reels=socle.blocs_reels()), ObservateurNul())
 
 
 def test_variante_du_bloc_8_a_pi_e_choque(socle, publier):

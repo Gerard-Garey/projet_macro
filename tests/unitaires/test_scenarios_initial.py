@@ -321,8 +321,8 @@ def _ecart_au_sentier(rendu, nb_pas):
     ordonnanceur = assembler(
         PHASES, (Production(), Travail(), Prix(), Menages(), Investissement(), Banque(),
                  BanqueCentrale(), FinancesPubliques()),
-        p, DeclarationDesEntrees(("varsigma_L", "varsigma_B"), ()))
-    entrees = EntreesDuTour((("varsigma_L", 0.0), ("varsigma_B", 0.0)), ())
+        p, DeclarationDesEntrees(("varsigma_L", "varsigma_B"), ("ecart_taux",)))
+    entrees = EntreesDuTour((("varsigma_L", 0.0), ("varsigma_B", 0.0)), (("ecart_taux", 0.0),))
     etat = depart
     for _ in range(nb_pas):
         etat = executer_pas(etat, entrees, ordonnanceur, ObservateurNul())

@@ -16,7 +16,9 @@ et garde son identifiant BC1 à BC9.
 
 **Formes exécutées** (ADR 0013, annotation du 14/11/2026, points 5, 8 et 9) :
 
-- BC1 : i_CB,t = i^règle_t au socle (levier de taux fermé jusqu'au J4) ;
+- BC1 : i_CB,t = i^règle_t + écart_t, l'écart étant le levier de taux du joueur (`ecart_taux`,
+  par an, taux de flux ; M56 ; ADR 0022, point 14), donné en entier à chaque pas. À écart nul,
+  i_CB,t = i^règle_t au bit. Ni i^règle ni BC2 à BC4 ne lisent l'écart ;
 - BC2 en **forme en log** (P415, #131), r̂*_{t+1} = r̂*_t + (a_I/n_a)[ln(1 + π_{t−1})
   − ln(1 + π*_t)], par `math.log1p`, a_I inchangé : aucun domaine nouveau, 1 + π_{t−1} > 0
   étant la précondition de BC3 ci-dessous et 1 + π*_t > 0 le domaine de `pi_etoile` ;
@@ -39,8 +41,9 @@ et garde son identifiant BC1 à BC9.
 **Phases** (`tab:banque_centrale-phases` ; annotation du 14/11/2026, point 5) :
 
 - phase 1, second groupe, avec le bloc 3 (aucune lecture mutuelle) : lit
-  l'ouverture (π*, r̂*, π^e, B_CB, L^CB, Res) et le glissement du registre ;
-  jamais W_t, p_t ni U_{t−1}. BC1, puis BC2 à BC5 (ouverture seule), puis BC6,
+  l'ouverture (π*, r̂*, π^e, B_CB, L^CB, Res), le glissement du registre et le
+  levier `ecart_taux`, publié par le moteur au premier groupe ; jamais W_t, p_t
+  ni U_{t−1}. BC1, puis BC2 à BC5 (ouverture seule), puis BC6,
   qui lit le taux du tour ; écrit les variables du pas `i_regle`, `i_CB`,
   `theta_CB`, `Pi_CB` et les états `r_hat_etoile`, `pi_e`, `pi_etoile` ;
 - phase 8 (a) : lit l'ouverture (Res, L^CB) et `i_CB` (phase 1) ; propose les
@@ -67,10 +70,17 @@ from nations.moteur.conversions import TauxDeFlux, par_pas
 
 def taux_indique_par_la_regle(r_hat: float, pi_etoile: float, pi_prec: float,
                               a_pi: float) -> float:
-    """BC1 : 1 + i^règle_t = (1 + r̂*_t)(1 + π*_t) + a_π(π_{t−1} − π*_t), par an, taux de flux ;
-    au socle, i_CB,t = i^règle_t. r̂*_t et π*_t lus à l'ouverture, π_{t−1} au registre."""
+    """BC1 : 1 + i^règle_t = (1 + r̂*_t)(1 + π*_t) + a_π(π_{t−1} − π*_t), par an, taux de flux.
+    r̂*_t et π*_t lus à l'ouverture, π_{t−1} au registre : la prescription est connue avant le pas
+    (`nations.assemblage.socle.prescription_du_tour`), et l'écart du joueur n'y entre pas."""
     # eq:banque_centrale-regle-taux
     return (1.0 + r_hat) * (1.0 + pi_etoile) + a_pi * (pi_prec - pi_etoile) - 1.0
+
+
+def taux_directeur(i_regle: float, ecart: float) -> float:
+    """BC1, suite (même équation, balise ci-dessus) : i_CB,t = i^règle_t + écart_t, par an, taux de
+    flux ; aucun plancher."""
+    return i_regle + ecart
 
 
 def taux_neutre_suivant(r_hat: float, pi_prec: float, pi_etoile: float,
@@ -145,7 +155,7 @@ class BanqueCentrale:
     declaration = DeclarationDeBloc("banque_centrale", (
         Siege("1", ("i_regle", "i_CB", "theta_CB", "Pi_CB"),
               _ouverture("pi_etoile", "r_hat_etoile", "pi_e", "B_CB", "L_CB", "Res")
-              + (Lecture(REGISTRE, "glissement"),),
+              + (Lecture(REGISTRE, "glissement"), Lecture("1", "ecart_taux")),
               (), (), ("pi_e", "r_hat_etoile", "pi_etoile")),
         Siege("8a", (), _ouverture("Res", "L_CB") + (Lecture("1", "i_CB"),), ("12", "13"), (), ()),
         Siege("8b", (), (Lecture("1", "Pi_CB"),), ("16",), (), ()),
@@ -158,8 +168,7 @@ class BanqueCentrale:
         pi_etoile = vue.ouverture.pi_etoile
         r_hat = vue.ouverture.r_hat_etoile
         i_regle = taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, table.a_pi)
-        # Au socle, le taux directeur du tour est la prescription (BC1 ; levier fermé).
-        i_CB = i_regle
+        i_CB = taux_directeur(i_regle, vue.lire("ecart_taux"))
         vue.ecrire_pas("i_regle", i_regle)
         vue.ecrire_pas("i_CB", i_CB)
         vue.ecrire_etat("r_hat_etoile",

@@ -210,10 +210,12 @@ def assembler(socle, sentier, bloc_9=None, parametres=None, bloc_6=None, desacco
 
 
 def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, parametres=None,
-             varsigma_B=None, varsigma_L=None, observateur=None, desaccord=(), base=None):
+             varsigma_B=None, varsigma_L=None, ecart_taux=None, observateur=None, desaccord=(),
+             base=None):
     """`nb_pas` pas du socle complet, `bloc_9` et `bloc_6` substitués s'ils sont donnés
     (`blocs`) ; `varsigma_B` : t → ς_{B,t} (placement raté), `varsigma_L` :
-    t → ς_{L,t} (refus de crédit, C31), t pas d'ouverture, nuls sinon. Sans `initial`, l'état est
+    t → ς_{L,t} (refus de crédit, C31), `ecart_taux` : t → écart du taux directeur à la
+    prescription (levier du joueur), t pas d'ouverture, nuls sinon. Sans `initial`, l'état est
     celui du sentier et une table désaccordée est refusée, sauf champs nommés par `desaccord`
     (`assembler`) ; avec `initial`, l'accord de l'état et des tables revient à l'appelant.
     `base` : comme `blocs`."""
@@ -224,7 +226,8 @@ def derouler(socle, sentier, nb_pas, *, bloc_9=None, bloc_6=None, initial=None, 
     def programme(t):
         return assemblage.entrees_du_tour(
             varsigma_L=0.0 if varsigma_L is None else varsigma_L(t),
-            varsigma_B=0.0 if varsigma_B is None else varsigma_B(t))
+            varsigma_B=0.0 if varsigma_B is None else varsigma_B(t),
+            ecart_taux=0.0 if ecart_taux is None else ecart_taux(t))
     return assemblage.derouler(etat, nb_pas, o, releve, programme), releve
 
 
@@ -1678,44 +1681,36 @@ PAS_DE_P36 = 35  # tour 36 = pas 35 (tour k = pas k − 1, `sec:cadre-calendrier
 
 def _hausse_de_taux_d_un_point(socle, sentier, tables, desaccord=()):
     """Contrôle et trajectoire choquée, mêmes tables, depuis `socle.etat_initial`, sur
-    `PAS_DE_P36` + 1 pas ; injection par composition sur l'état d'ouverture : r̂* += Δ à
-    l'ouverture du pas 0, retiré à l'ouverture du pas 12, Δ = 0,01/(1 + π*), d'où +0,01 exact
-    sur (1 + r̂*)(1 + π*) dans BC1. BC2 étant additive en r̂*, la composante Δ se conserve sous
-    l'action intégrale, qui n'est pas réinitialisée. `desaccord` : comme `derouler`. Rend (relevé du
-    contrôle, relevé du choc, Δ, arrêt du choc ou None)."""
-    initial = socle.etat_initial(sentier)
-    delta = HAUSSE_DE_TAUX / (1.0 + initial.pi_etoile)
+    `PAS_DE_P36` + 1 pas ; choc par le levier du joueur (`ecart_taux`, ADR 0022, point 14) :
+    i_CB = i^règle + 0,01 aux pas 0 à 11, écart nul dès le pas 12. L'action intégrale (BC2) ne lit
+    pas l'écart et n'est pas réinitialisée. `desaccord` : comme `derouler`. Rend (relevé du
+    contrôle, relevé du choc, arrêt du choc ou None)."""
     _, c = derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables, desaccord=desaccord)
-    o = assembler(socle, sentier, parametres=tables, desaccord=desaccord)
-    s = Releve()
-    etat, arret = initial, None
+    s, arret = Releve(), None
     try:
-        for t in range(PAS_DE_P36 + 1):
-            if t in (0, TOURS_DU_CHOC):
-                signe = 1.0 if t == 0 else -1.0
-                etat = dataclasses.replace(etat, r_hat_etoile=etat.r_hat_etoile + signe * delta)
-            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, s)
+        derouler(socle, sentier, PAS_DE_P36 + 1, parametres=tables, desaccord=desaccord,
+                 ecart_taux=lambda t: HAUSSE_DE_TAUX if t < TOURS_DU_CHOC else 0.0,
+                 observateur=s)
     except (RefusDuMoteur, DefautComptable) as refus:
         arret = f"non mesurable (arrêt au pas {len(s.pas)} : {refus})"
     assert [p["t"] for p in s.pas] == list(range(len(s.pas)))
-    return c, s, delta, arret
+    return c, s, arret
 
 
-def _verifier_l_injection(c, s, initial, delta, a_pi):
+def _verifier_l_injection(c, s, initial, a_pi):
     """Assertions du banc (critère de `monnaie`), à 1e−12 relatif : pas 0, i_CB choqué − contrôle
-    = 0,01 ; pas 1 à 11, i_CB = BC1 sur l'ouverture choquée avec r̂* − Δ, + 0,01 ; pas 12,
-    i_CB = BC1 sur l'ouverture (Δ retiré)."""
+    = 0,01 ; à chaque pas, i_CB = BC1 sur l'ouverture + écart décidé, 0,01 aux pas 0 à 11 et nul
+    ensuite ; i_CB = i^règle + écart au bit."""
     d0 = s.pas[0]["variables"]["i_CB"] - c.pas[0]["variables"]["i_CB"]
     assert abs(d0 / HAUSSE_DE_TAUX - 1.0) <= SEUIL_NUL, d0
     ouvertures = [initial] + [p["etat"] for p in s.pas[:-1]]
-    for t in range(1, TOURS_DU_CHOC + 1):
-        o, i_cb = ouvertures[t], s.pas[t]["variables"]["i_CB"]
-        # État de fin du pas t − 1 : il porte encore Δ aux pas 1 à 12 ; au pas 12, Δ est retiré
-        # à l'ouverture exécutée, et la prescription est lue sans hausse.
-        hausse = HAUSSE_DE_TAUX if t < TOURS_DU_CHOC else 0.0
-        attendu = taux_indique_par_la_regle(o.r_hat_etoile - delta, o.pi_etoile,
-                                            registre.glissement(o.registre_prix), a_pi) + hausse
-        assert abs(i_cb / attendu - 1.0) <= SEUIL_NUL, (t, i_cb, attendu)
+    ecarts = [HAUSSE_DE_TAUX] * 12 + [0.0] * (len(s.pas) - 12)
+    for t, (o, p, ecart) in enumerate(zip(ouvertures, s.pas, ecarts, strict=True)):
+        v = p["variables"]
+        attendu = taux_indique_par_la_regle(o.r_hat_etoile, o.pi_etoile,
+                                            registre.glissement(o.registre_prix), a_pi) + ecart
+        assert abs(v["i_CB"] / attendu - 1.0) <= SEUIL_NUL, (t, v["i_CB"], attendu)
+        assert v["i_CB"] == v["i_regle"] + ecart, (t, v["i_CB"], v["i_regle"])
 
 
 @pytest.mark.parametrize("pi", [0.02, 0.10])
@@ -1735,14 +1730,14 @@ def test_p36_d_une_hausse_de_taux_aux_deux_valeurs_de_phi(socle, pi, publier):
     for phi, tables in ((1.0, socle.parametres_du_sentier(sentier)),
                         (0.0, _sous_phi_nul(socle, sentier))):
         assert tables.finances_publiques.phi == phi
-        c, s, delta, arret = _hausse_de_taux_d_un_point(socle, sentier, tables,
-                                                        () if phi == 1.0 else ("phi",))
+        c, s, arret = _hausse_de_taux_d_un_point(socle, sentier, tables,
+                                                 () if phi == 1.0 else ("phi",))
         if arret is not None:
             assert phi == 0.0, arret  # sous φ = 1, un arrêt n'est pas une mesure admise
             mesures[phi] = None
             lignes.append(f"φ = {phi:g} : P_36 {arret}")
             continue
-        _verifier_l_injection(c, s, initial, delta, a_pi)
+        _verifier_l_injection(c, s, initial, a_pi)
         assert s.pas[PAS_DE_P36]["t"] == c.pas[PAS_DE_P36]["t"] == PAS_DE_P36
         p36 = 100.0 * (s.pas[PAS_DE_P36]["variables"]["p"]
                        / c.pas[PAS_DE_P36]["variables"]["p"] - 1.0)
@@ -2725,8 +2720,9 @@ def bloc_8_compose(taux_neutre):
     """Bloc 8 réel dont la phase 1 calcule le taux neutre par `taux_neutre` (signature de
     `bloc_8.taux_neutre_suivant`) ; sous-classe sans attribut d'instance, même déclaration
     (composition dans `tests/`, précédent `bloc_9_compose`, jamais un drapeau dans `src/`, F1).
-    Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change : sa
-    fidélité est soumise à K2 (`test_131_k2_copie_du_bloc_8_au_bit`)."""
+    Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change, l'écart de
+    taux du joueur (`ecart_taux`) compris : sa fidélité est soumise à K2
+    (`test_131_k2_copie_du_bloc_8_au_bit`, `test_131_k2_sous_un_ecart_de_taux`)."""
 
     def phase_1(self, vue):
         table = vue.parametres.banque_centrale
@@ -2734,7 +2730,7 @@ def bloc_8_compose(taux_neutre):
         pi_etoile = vue.ouverture.pi_etoile
         r_hat = vue.ouverture.r_hat_etoile
         i_regle = bloc_8.taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, table.a_pi)
-        i_CB = i_regle
+        i_CB = bloc_8.taux_directeur(i_regle, vue.lire("ecart_taux"))
         vue.ecrire_pas("i_regle", i_regle)
         vue.ecrire_pas("i_CB", i_CB)
         vue.ecrire_etat("r_hat_etoile",
@@ -2911,9 +2907,10 @@ def _au_bit(valeur):
     return valeur
 
 
-def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
+def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2, ecart_taux=lambda t: 0.0):
     """K2 : premier pas où `bloc_8_compose(bloc_8.taux_neutre_suivant)` s'écarte au bit du bloc 8
-    réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`)."""
+    réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`) ;
+    `ecart_taux` : t → écart de taux du joueur, le même des deux côtés."""
     sentier = socle.sentier(PI_131, lambda_e=0.2)
     tables = socle.parametres_du_sentier(sentier)
     rendus = assemblage.blocs_du_socle_complet()
@@ -2926,8 +2923,10 @@ def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
         o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = Releve()
-        for _ in range(nb_pas):
-            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, releve)
+        assemblage.derouler(etat, nb_pas, o, releve,
+                            lambda t: assemblage.entrees_du_tour(ecart_taux=ecart_taux(t)))
+        assert all(p["variables"]["i_CB"] == p["variables"]["i_regle"] + ecart_taux(p["t"])
+                   for p in releve.pas), "écart de taux non injecté"
         suites.append([_au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                 "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])
@@ -2943,6 +2942,14 @@ def test_131_k2_copie_du_bloc_8_au_bit(socle):
     leurs termes) du relevé, flottants comparés par `float.hex`. Garde de la forme (A) mesurée
     par `outils/forme_arithmetique_131.py` : elle ne diffère du moteur que par BC2."""
     ecart = _premier_ecart_k2(socle)
+    assert ecart is None, f"pas {ecart}"
+
+
+def test_131_k2_sous_un_ecart_de_taux(socle):
+    """K2 sous un écart de taux du joueur non nul, variable et des deux signes, 24 pas : la copie du
+    bloc 8 le lit comme le bloc réel, au bit, et l'écart a lieu à chaque pas (`_premier_ecart_k2`).
+    Mutations : écart ignoré par la copie ; Π^CB au taux de la règle."""
+    ecart = _premier_ecart_k2(socle, 24, lambda t: (0.01, -0.005, 0.02)[t % 3])
     assert ecart is None, f"pas {ecart}"
 
 
