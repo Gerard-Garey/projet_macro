@@ -9,7 +9,7 @@ endroit où un flux monétaire s'exécute**. Trois opérations d'écriture :
   et les cinq V^flux de l'état d'ouverture, évalue l'échelle S de chaque
   secteur **une fois** (P33 (a)) et le niveau e_{s,t} = V^stock − V^flux de
   l'identité cumulée, recalculé de l'état (ADR 0017, point 8), et contrôle les
-  domaines de l'état chargé (S finie et > 0 ; Res ≥ 0, IN ≥ 0 et K ≥ 0,
+  domaines de l'état chargé (S finie et > 0 ; Res, IN, K, L et L^CB ≥ 0,
   stricts ; D_H, D_F, M^G ≥ −ε × S) ;
 - `proposer(flux)` et `declarer_montant_couvert(ligne, montant, payeur)` :
   enregistrent, sans rien exécuter ;
