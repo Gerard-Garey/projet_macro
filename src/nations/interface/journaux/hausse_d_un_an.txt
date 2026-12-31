@@ -1,0 +1,4 @@
+# Exemple A : un point au-dessus de la règle pendant un an, puis retour à la règle.
+# mois ; écart en points
+1 ; 1
+13 ; 0

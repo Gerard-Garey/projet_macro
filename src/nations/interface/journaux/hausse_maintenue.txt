@@ -1,0 +1,3 @@
+# Exemple B : un point au-dessus de la règle, jamais retiré.
+# mois ; écart en points
+1 ; 1
