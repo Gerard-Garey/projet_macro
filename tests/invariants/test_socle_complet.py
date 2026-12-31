@@ -2725,8 +2725,9 @@ def bloc_8_compose(taux_neutre):
     """Bloc 8 réel dont la phase 1 calcule le taux neutre par `taux_neutre` (signature de
     `bloc_8.taux_neutre_suivant`) ; sous-classe sans attribut d'instance, même déclaration
     (composition dans `tests/`, précédent `bloc_9_compose`, jamais un drapeau dans `src/`, F1).
-    Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change : sa
-    fidélité est soumise à K2 (`test_131_k2_copie_du_bloc_8_au_bit`)."""
+    Le corps est une copie de `BanqueCentrale.phase_1` où seul l'appel de BC2 change, l'écart de
+    taux du joueur (`ecart_taux`) compris : sa fidélité est soumise à K2
+    (`test_131_k2_copie_du_bloc_8_au_bit`, `test_131_k2_sous_un_ecart_de_taux`)."""
 
     def phase_1(self, vue):
         table = vue.parametres.banque_centrale
@@ -2734,7 +2735,7 @@ def bloc_8_compose(taux_neutre):
         pi_etoile = vue.ouverture.pi_etoile
         r_hat = vue.ouverture.r_hat_etoile
         i_regle = bloc_8.taux_indique_par_la_regle(r_hat, pi_etoile, pi_prec, table.a_pi)
-        i_CB = i_regle
+        i_CB = bloc_8.taux_directeur(i_regle, vue.lire("ecart_taux"))
         vue.ecrire_pas("i_regle", i_regle)
         vue.ecrire_pas("i_CB", i_CB)
         vue.ecrire_etat("r_hat_etoile",
@@ -2911,9 +2912,10 @@ def _au_bit(valeur):
     return valeur
 
 
-def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
+def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2, ecart_taux=lambda t: 0.0):
     """K2 : premier pas où `bloc_8_compose(bloc_8.taux_neutre_suivant)` s'écarte au bit du bloc 8
-    réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`)."""
+    réel, `None` s'il n'y en a pas (grandeurs comparées : `test_131_k2_copie_du_bloc_8_au_bit`) ;
+    `ecart_taux` : t → écart de taux du joueur, le même des deux côtés."""
     sentier = socle.sentier(PI_131, lambda_e=0.2)
     tables = socle.parametres_du_sentier(sentier)
     rendus = assemblage.blocs_du_socle_complet()
@@ -2926,8 +2928,10 @@ def _premier_ecart_k2(socle, nb_pas=NB_PAS_K2):
         o = ordo.assembler(PHASES, blocs_du_banc, tables, assemblage.ENTREES_DU_SOCLE)
         etat = socle.etat_initial(sentier, choc_pi_e0=0.01)
         releve = Releve()
-        for _ in range(nb_pas):
-            etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), o, releve)
+        assemblage.derouler(etat, nb_pas, o, releve,
+                            lambda t: assemblage.entrees_du_tour(ecart_taux=ecart_taux(t)))
+        assert all(p["variables"]["i_CB"] == p["variables"]["i_regle"] + ecart_taux(p["t"])
+                   for p in releve.pas), "écart de taux non injecté"
         suites.append([_au_bit({**{k: v for k, v in p.items() if k != "etat"},
                                 "etat": [getattr(p["etat"], c) for c in schema.CHAMPS]})
                        for p in releve.pas])
@@ -2943,6 +2947,14 @@ def test_131_k2_copie_du_bloc_8_au_bit(socle):
     leurs termes) du relevé, flottants comparés par `float.hex`. Garde de la forme (A) mesurée
     par `outils/forme_arithmetique_131.py` : elle ne diffère du moteur que par BC2."""
     ecart = _premier_ecart_k2(socle)
+    assert ecart is None, f"pas {ecart}"
+
+
+def test_131_k2_sous_un_ecart_de_taux(socle):
+    """K2 sous un écart de taux du joueur non nul, variable et des deux signes, 24 pas : la copie du
+    bloc 8 le lit comme le bloc réel, au bit, et l'écart a lieu à chaque pas (`_premier_ecart_k2`).
+    Mutations : écart ignoré par la copie ; Π^CB au taux de la règle."""
+    ecart = _premier_ecart_k2(socle, 24, lambda t: (0.01, -0.005, 0.02)[t % 3])
     assert ecart is None, f"pas {ecart}"
 
 

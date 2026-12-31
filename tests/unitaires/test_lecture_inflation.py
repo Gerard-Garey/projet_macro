@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from nations.assemblage import socle as assemblage
+from nations.moteur.parametres import varier
 
 CHEMIN = Path(__file__).resolve().parents[2] / "outils" / "lecture_inflation.py"
 PI_E, CIBLE, MANQUE, TENU, MUET = 0.05, 0.01, False, True, None
@@ -28,15 +29,15 @@ def outil():
     return module
 
 
-def _pas(outil, essai, etat):
-    """(variables du pas, montants par terme, état de clôture) d'un pas du moteur."""
+def _pas(outil, essai, etat, ecart_taux=0.0):
+    """(variables du pas, montants par terme, état de clôture) d'un pas du moteur, sous un écart de taux du joueur."""
     vu, ft = SimpleNamespace(termes={}), outil.ft
     def relever(e):
         if type(e) is ft.FinDePas:
             vu.v, vu.etat = dict(e.variables_du_pas), e.etat
         else:
             vu.termes.update({(ligne, nom): x for ligne, termes in e.montants for nom, x in termes})
-    ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(), ft.assembler(
+    ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(ecart_taux=ecart_taux), ft.assembler(
         essai, 0.02, ft.branche(0.02).ordonnanceur.parametres), SimpleNamespace(relever=relever))
     return vu.v, vu.termes, vu.etat
 
@@ -75,6 +76,38 @@ def test_equations_a_la_main(outil, nom, entreprises, menages, taux, a_pi):
             }.items():
         assert (fin.pi_etoile, lus[quoi]) == (CIBLE, pytest.approx(x, rel=1e-11, abs=1e-15)), quoi
     assert a_pi or _pas(outil, essai, s := replace(s, pi_e=0.033, pi_etoile=0.033)) == _pas(outil, outil.S0, s)  # S0 au bit
+
+
+def test_ecart_de_taux_lu_par_les_blocs_8_composes(outil):
+    """Écart du joueur variable, non nul, sur 24 pas : S0 à a_π donné, celui de la table, est le bloc réel au bit ; sous EM-R et EM
+    à a_π = 1,45, i_CB = i^règle + écart et Π^CB est au taux décidé, la prescription du premier pas étant celle de l'écart nul.
+    θ_CB = 0,5 : sans titres à la banque centrale, Π^CB serait nul à tout taux. Mutations : écart ignoré ; écart ajouté à i^règle ;
+    Π^CB au taux de la règle."""
+    ft, S0 = outil.ft, outil.S0
+    b = ft.branche(0.02)
+    table = varier(b.ordonnanceur.parametres.banque_centrale, theta_CB=0.5)
+    tables = replace(b.ordonnanceur.parametres, banque_centrale=table)
+
+    def pas(essai, ecarts=(0.01, -0.005, 0.02)):
+        etat, rendus, o = b.etat, [], ft.assembler(essai, 0.02, tables)
+        for t in range(24):
+            ouverture, vu = etat, []
+            etat = ft.ordo.executer_pas(etat, assemblage.entrees_du_tour(ecart_taux=ecarts[t % 3]), o,
+                                        SimpleNamespace(relever=vu.append))
+            rendus.append((ouverture, dict(vu[-1].variables_du_pas), [e.montants for e in vu[:-1]], etat))
+        return rendus
+    compose = replace(S0, conf=replace(S0.conf, a_pi=table.a_pi))
+    blocs = ft.blocs_des_options.blocs_de_l_option(assemblage, compose.conf, outil.fb.cadre(compose.conf, 0.02, 0.02))
+    assert type(blocs[6]).__name__ == "BanqueCentraleDeLaLecture"
+    au_bit = repr(pas(compose)) == repr(pas(S0))  # `repr` d'un flottant le détermine au bit ; comparé hors de l'assertion, dont
+    assert au_bit  # le compte rendu d'écart serait interminable
+    for essai in (outil.EM_R, outil.TEMOIN):
+        rendus = pas(essai)
+        for t, (o, v, _, _) in enumerate(rendus):
+            assert v["i_CB"] == v["i_regle"] + (0.01, -0.005, 0.02)[t % 3], (essai.nom, t)
+            assert v["Pi_CB"] == pytest.approx(v["i_CB"] / 12 * (o.B_CB + o.L_CB - o.Res), rel=1e-12), (essai.nom, t)
+        assert abs(rendus[-1][0].B_CB + rendus[-1][0].L_CB - rendus[-1][0].Res) > 1e-3
+        assert rendus[0][1]["i_regle"] == pas(essai, (0.0, 0.0, 0.0))[0][1]["i_regle"]
 
 
 def test_statu_quo_retrouve(outil, monkeypatch):

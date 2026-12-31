@@ -105,6 +105,7 @@ from nations.blocs import finances_publiques as bloc_9
 from nations.blocs.banque import refinancement
 from nations.etat import schema
 from nations.etat.schema import EtatPays
+from nations.leviers.catalogue import ECART_TAUX
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.contrat_bloc import (
     GRAND_LIVRE,
@@ -207,7 +208,8 @@ VARIABLES_DU_PAS = {
     ("production", "5"): {"v": ("v", VOLUME), "C_vol": ("C_vol", VOLUME),
                           "I_vol": ("I_vol", VOLUME), "G_vol": ("G_vol", VOLUME)},
     ("prix", "5"): {"p": ("p", PRIX), INDICE_DES_PRIX: ("p", PRIX), "xi": ("xi", CONSTANTE)},
-    # Bloc 8 (ADR 0013, annotation du 14/11/2026, point 5) : i^règle = i_CB au socle.
+    # Bloc 8 (ADR 0013, annotation du 14/11/2026, point 5) : i^règle = i_CB au socle ; taux du
+    # sentier, donc exogène : un écart de taux du joueur non nul est refusé (`_agir`).
     ("banque_centrale", "1"): {"i_regle": ("i_CB", CONSTANTE), "i_CB": ("i_CB", CONSTANTE),
                                "theta_CB": ("theta_CB", CONSTANTE), "Pi_CB": ("Pi_CB", NOMINAL)},
     # Bloc 7 (ADR 0013, annotation du 14/11/2026, point 5) : Π^Bk, écrit en phase 6 (B5).
@@ -302,7 +304,7 @@ def _lectures(radical: str, etape: str) -> tuple[Lecture, ...]:
         # X1 : montant couvert de la ligne 16 sur Π^CB lu en phase 1.
         lectures += [Lecture(GRAND_LIVRE, "M_G"), Lecture("1", "Pi_CB")]
     if (radical, etape) == ("banque_centrale", "1"):
-        lectures.append(Lecture(OUVERTURE, "pi_etoile"))
+        lectures += [Lecture(OUVERTURE, "pi_etoile"), Lecture("1", ECART_TAUX.nom)]
     return tuple(lectures)
 
 
@@ -337,6 +339,9 @@ class _BlocDEssai:
         radical = self.declaration.radical
         siege = r["sieges"][etape]
         t = vue.ouverture.t
+        if (radical, etape) == ("banque_centrale", "1") and vue.lire(ECART_TAUX.nom) != 0.0:
+            raise ValueError(f"bloc d'essai 8 : écart de taux {vue.lire(ECART_TAUX.nom)!r} au pas {t}, "
+                             "sans effet sur le taux du sentier ; refusé, jamais ignoré en silence")
         # Variables d'état : valeur du pas suivant sur le sentier ; π^e éventuellement choquée.
         # Une règle d'essai (`regles`) remplace la valeur du sentier d'une variable.
         for nom in siege.etat:
