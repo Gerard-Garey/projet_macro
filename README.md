@@ -41,7 +41,7 @@ uv run python -m nations.interface
 uv run python -m nations.interface src/nations/interface/journaux/hausse_maintenue.txt
 ```
 
-Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Limites de saisie : au plus 4 points au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux négatif (plus tard, elle est acceptée et le rapport signale le taux négatif). Code de sortie 0 (rapport), 1 (refus, arrêt du modèle ou rapport impossible à écrire, dit sur la sortie d'erreur) ou 2 (commande mal écrite).
+Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Limites de saisie : au plus 4 points au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux négatif ; plus tard, elle est acceptée, avec une alerte si la règle du mois 1, plus votre écart, donne un taux négatif. Le rapport signale les mois où le taux directeur ou le taux des dépôts est négatif. Code de sortie 0 (rapport), 1 (refus, arrêt du modèle ou rapport impossible à écrire, dit sur la sortie d'erreur) ou 2 (commande mal écrite).
 
 Batteries de vérification (identiques, et dans le même ordre, dans `CLAUDE.md`, « Commandes », et dans la liste `BATTERIES` du workflow `circuit-technique` ; chacune est aussi une étape de la CI ; le test `tests/unitaires/test_batteries.py` le vérifie) :
 
