@@ -535,7 +535,7 @@ Les deux réponses vont ensemble : **sans V3, garder S0 laisse A3 manqué.** Si 
 
 1. **Source de ε relue** (`monnaie`, 30/12/2026) ; ε ne change pas sans source nouvelle, et jamais d'après R.
 2. **Norme ϱ̄_D figée**, rangée avec l'état comme ϱ̄_L (instabilité 13).
-3. **Borne de hausse : ouvrir à 4 points, à π\* = 2 %, avec une alerte au-delà de 3** (`monnaie`, § 6.4 ; `jeu`, § 7.6). La règle du § 2.5 rend 5, et ce résultat reste publié ; ouvrir à 4 est une prudence d'usage, que le mainteneur accepte ou refuse, non un critère déplacé. Motif : 5 peut céder avec le seul levier de taux, 4 non (§ 3.7), et 4 est ce que la règle rendra avec Dette-2 [SD]. Borne provisoire (P689), rejouée à chaque pièce ajoutée et à toute autre cible. #223 est tranchée avant d'ouvrir un second levier.
+3. **Borne de hausse : ouvrir à 4 points, à π\* = 2 %, avec une alerte au-delà de 3 *(31/12/2026 : dès 3 points, P728.)*** (`monnaie`, § 6.4 ; `jeu`, § 7.6). La règle du § 2.5 rend 5, et ce résultat reste publié ; ouvrir à 4 est une prudence d'usage, que le mainteneur accepte ou refuse, non un critère déplacé. Motif : 5 peut céder avec le seul levier de taux, 4 non (§ 3.7), et 4 est ce que la règle rendra avec Dette-2 [SD]. Borne provisoire (P689), rejouée à chaque pièce ajoutée et à toute autre cible. #223 est tranchée avant d'ouvrir un second levier.
 4. **Rebond annoncé au joueur** (P696), dès la première tranche, par les textes de `jeu` (§ 7.4) : un quart de la hausse tous les six mois, et le piège du retour à la règle.
 5. **Après Dette-2 et #322** : A3, A5, B4, B5, B7 et le coût de désinflation rejugés. Si la règle de M37 ne conclut pas au rang 6, même corrigée (condition 10), la borne est publiée « non tenue » et le mainteneur tranche.
 6. **E4, ou toute autre règle de l'État qui lit π\*, modifiée ou ajoutée** (dont b̄(π\*) de Dette-2) : A3 rejoué (§ 3.4).
@@ -555,7 +555,7 @@ Je conseille la **branche 1 du cadrage** (feuille de route, § 2), avec #323 : l
 
 | Point | Première version | Version retenue | Origine |
 |---|---|---|---|
-| Borne de hausse | 5 points, provisoire | 4 points à π\* = 2 %, alerte au-delà de 3 ; la règle rend toujours 5 | `monnaie`, § 6.4 ; `jeu`, § 7.6 |
+| Borne de hausse | 5 points, provisoire | 4 points à π\* = 2 %, alerte au-delà de 3 *(31/12/2026 : dès 3 points, P728.)* ; la règle rend toujours 5 | `monnaie`, § 6.4 ; `jeu`, § 7.6 |
 | Ajout à C14 | « une fois ce critère adopté comme exigence du J4 » | renvoi au critère B5 | `monnaie`, § 6.6 |
 | Source de ε | à relire avant de coder | relue ; calcul sur un modèle, non une mesure | `monnaie`, § 6.6 |
 | Recalage de λ_e | risque signalé | règle du creux à corriger avant le rang 6 | `monnaie`, § 6.3 |
@@ -701,7 +701,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 ### 7.6 Borne de 5 points et taux négatif
 
 - **5 points : accepté comme garde-fou, pas comme plage de jeu.** À +3 points, l'inflation descend déjà à −0,9 % et la production recule de 3,6 % ; à +5, −2,8 % et 5,8 % [SJ].
-- **Désaccord avec la condition 3 du § 5.5.** Trancher #223 « avant un second levier » laisse un trou : une hausse de 5 points **répétée un an plus tard** mène à −0,41 % avec le seul levier de taux (§ 3.7). Le cas est donc possible dès la première tranche. **Demande** : au-delà de 3 points, prévenir : « Une hausse de cette taille, suivie d'un autre choc, peut conduire à un taux négatif. » À 3 points, aucun des cas du § 3.7 ne passe sous zéro. Si le taux devient négatif, l'afficher tel quel et le signaler, sans le masquer.
+- **Désaccord avec la condition 3 du § 5.5.** Trancher #223 « avant un second levier » laisse un trou : une hausse de 5 points **répétée un an plus tard** mène à −0,41 % avec le seul levier de taux (§ 3.7). Le cas est donc possible dès la première tranche. **Demande** : au-delà de 3 points *(31/12/2026 : dès 3 points, P728.)*, prévenir : « Une hausse de cette taille, suivie d'un autre choc, peut conduire à un taux négatif. » À 3 points, aucun des cas du § 3.7 ne passe sous zéro. Si le taux devient négatif, l'afficher tel quel et le signaler, sans le masquer.
 
 ### 7.7 Équilibre entre leviers et stratégies
 
@@ -714,7 +714,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 ### 7.8 Conditions, pour les deux questions
 
 1. Phrases du § 7.5, et taux réels nommés par leur usage, dès la première tranche.
-2. Avertissement du § 7.4 à ses trois moments ; taux de départ, taux actuel et prescription affichés ensemble ; alerte au-delà de 3 points de hausse. Le tout dès la première tranche.
+2. Avertissement du § 7.4 à ses trois moments ; taux de départ, taux actuel et prescription affichés ensemble ; alerte au-delà de 3 points de hausse *(31/12/2026 : dès 3 points, P728.)*. Le tout dès la première tranche.
 3. Avant d'ouvrir le levier de cible : annoncer que baisser la cible fait d'abord **baisser** le taux de 0,51 point et monter l'impôt de 0,18 point de PIB. EM-R peut être réexaminée à ce moment si B7 est tenu avec elle.
 4. B7 rejugé après Dette-2 et #322, avec publication de l'inflation mensuelle et de la consommation. Si la décision doit citer le retour au taux de départ [SJ], le verser d'abord dans `outils/` (P566, P700).
 
@@ -753,7 +753,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 **Borne de saisie (P702).** Question : quelle hausse maximale du taux, au-dessus de la règle, le joueur peut-il saisir dans la première tranche, cible à 2 % ? Réponse : « **4 points, alerte dès 3 (Recommended)** ».
 - **La règle du § 2.5 rend 5 points, et ce résultat reste publié** (§ 3.7). Aucun critère n'est déplacé : 4 est une prudence d'usage.
 - Elle vaut pour la première tranche, à π\* = 2 % seulement ; elle est provisoire et se rejoue à chaque pièce ajoutée et à toute autre cible (condition 3). À la baisse, le § 2.5 est inchangé : taux décidé ≥ 0.
-- *Point de lecture, non tranché.* La réponse dit « dès 3 » ; les § 5.5 et § 7.6 disent « au-delà de 3 ». Seul le cas d'une hausse de 3 points exactement en dépend. La lettre de la réponse est retenue ici : l'alerte se déclenche à 3.
+- *Point de lecture, non tranché.* La réponse dit « dès 3 » ; les § 5.5 et § 7.6 disent « au-delà de 3 ». Seul le cas d'une hausse de 3 points exactement en dépend. La lettre de la réponse est retenue ici : l'alerte se déclenche à 3. *(Tranché le 31/12/2026, P728 : alerte dès 3 points, sauf si le joueur réduit un écart déjà en place.)*
 
 **Place du code (P703).** « **Branche suivante (Recommended)** » : première branche de la version 2, avec #323, avant la première tranche. La branche de cette fiche se termine par la décision et par une section « décidée, non codée » de la spécification. La création de l'issue de code a été acceptée avec cette option.
 
@@ -829,7 +829,7 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 ### 9.4 Reste à trancher par le mainteneur
 
 - La correction de la règle du creux, avant le rang 6 de P689 (condition 10) ; l'outil publiera alors lui-même « non probant » sur A7 (§ 4, note (c)), mention portée d'ici là par la seule fiche. Texte à écrire par `monnaie` avant toute mesure de λ_e aux réglages de #322 ; la courbe du § 6.3 y est déclarée déjà connue.
-- Le cas d'une hausse de 3 points exactement, pour l'alerte (P702), avant la première tranche.
+- Le cas d'une hausse de 3 points exactement, pour l'alerte (P702), avant la première tranche. *(Tranché le 31/12/2026, P728.)*
 - Les critères de l'issue de code, avant le code.
 
 ## 10. Historique de la fiche
