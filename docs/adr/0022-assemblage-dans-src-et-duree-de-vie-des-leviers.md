@@ -257,6 +257,29 @@ Choix de session (P666) : ressaisir la même valeur ne remet à zéro ni la dur�
 
 **Blocs 8 d'essai au portage** (choix technique de session, P666, sur avis de `monnaie`). Les variantes EM-R et à `a_pi` donné (`outils/blocs_des_options.py`) et `bloc_8_compose` (`tests/invariants/test_socle_complet.py`) reçoivent l'écart. `bloc_8_a_taux_tenu` (`tests/invariants/test_i1_fiches_7_et_8.py`), dont le taux est exogène, refuse un écart non nul par une exception ordinaire, ni `ArretMoteur` ni `ArretNoyau` : c'est une erreur d'essai, non un arrêt du modèle.
 
+**Complément au point 6, 31/12/2026 : suivi des critères D1 à D5 (P738, P739).** Les six lieux sont portés (`07fb25b`, `242c4ed`, `2b91f7d`, `9cc8488`).
+
+| Critère | Verdict | Constat |
+|---|---|---|
+| D1 | tenu | à écart nul, seule la variable `ecart_taux` s'ajoute (`4573c23`) ; fichier d'empreintes republié (`e63fc74`) |
+| D2 | **manqué sur EM-R**, tenu partout ailleurs | seuil de 10⁻¹² à l'échelle naturelle (P737) |
+| D3 | relu, visé | K-A, relecture de `monnaie` (31/12/2026), visa du mainteneur (P738) |
+| D4 | tenu | reprise pendant un maintien, avec et sans journal (`7b95a57`) |
+| D5 | tenu pour r̂\* | la part « cible » de `_a_la_main` change encore π\* (exception P726) |
+
+- **D2 sur EM-R.** Cause établie : le levier injecte exactement h, là où l'ancienne voie injectait h(1 + π^e)/(1 + π\*). L'outil déclarait cette convention, la fiche T3 non. EM-R est une variante écartée (M54). Décision P739, « **Garder et annoter (Recommended)** » : la fiche garde ses anciennes valeurs, annotées (P269) ; cinq grandeurs y bougent au dernier chiffre, sans changer aucun verdict ni motif de M54. Le critère n'est pas déplacé : son échec reste publié.
+- **D3 sur K-A.** Décision P738, « **Viser (Recommended)** », au vu du tableau porté par le message de `2b91f7d` :
+
+| Grandeur | Avant | Après | Explication |
+|---|---|---|---|
+| Prescription moins taux décidé, tours 1, 3 et 12 | 0 | −1 point | la hausse n'est plus logée dans la règle |
+| Taux neutre d'ouverture, tours 1 et 3 | 1,980 % | 1 % | décalage 0,01/1,02 retiré |
+| Taux neutre d'ouverture, tour 12 (φ = 1 ; φ = 0) | 1,914 % ; 1,928 % | 0,934 % ; 0,947 % | même cause |
+| Empreinte de `trajectoires_apres_choc.py` | `435eef66…` | `0db44c3d…` | séries ci-dessus |
+| Arrondi de #340, séries concernées | 37 sur 924 | 36 sur 931 | même portage |
+
+L'économie simulée et le verdict de #88 sont inchangés.
+
 **7. Reste ouvert : le taux après la fin de la partie (point 17).** Le principe de regarder après la fin est retenu (P724) ; la première tranche avertit seulement qu'un écart est encore en place au dernier tour. Le point 17 prévoit « le même journal, sans ordre nouveau », donc un écart maintenu ; `jeu` conseille le retour à la règle. À trancher avec la branche qui construira le prolongement ; le point 17 vaut jusque-là.
 
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
