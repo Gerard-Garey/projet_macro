@@ -104,7 +104,9 @@ CAISSE = Regle("eq:noyau-caisse-nette", Domaine.POSITIF_OU_NUL_A_EPSILON_S)
 # annotation du 14/11/2026 (rang 1b de J3-d1), point 3) : seules les lignes 3 (+I, phase 5)
 # et 8 (−c K_t, phase 6, c = δ/n_a < 1, sur K d'ouverture) touchent K, d'où
 # K_{t+1} = fl(fl(K_t + I_t) − fl(c K_t)) ≥ 0 par monotonie de l'arrondi si I_t ≥ 0.
-STOCKS_OUVERTURE = Regle("domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0",
+# Étendue au crédit L et au refinancement L^CB, stricts (P749 ; ADR 0014, annotation du
+# 31/12/2026, points 1 et 2) : positifs ou nuls par la forme de leurs règles.
+STOCKS_OUVERTURE = Regle("domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0, L ≥ 0, L^CB ≥ 0",
                          Domaine.POSITIF_OU_NUL)
 # Domaines d'interface : échelle à l'ouverture (ADR 0012, point 11 ; finie,
 # en plus, par l'annotation du 07/10/2026, point 5), tolérances reçues, sens

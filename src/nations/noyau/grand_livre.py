@@ -81,6 +81,10 @@ DERNIERE_EXECUTION = "8c"
 # Postes des deux identités de la monnaie, dont la variation sur le pas est
 # contrôlée en phase 9.
 _POSTES_DES_PORTES = POSTES_MONNAIE + POSTES_MONNAIE_CENTRALE
+# Créances refusées négatives à l'ouverture : poste, détenteur du catalogue, libellé.
+_CREANCES_CONTROLEES = tuple(
+    (p.nom, p.detenteur, libelle) for nom, libelle in (("L", "crédit"), ("L_CB", "refinancement"))
+    for p in POSTES if p.nom == nom)
 # Rapport d'une famille sans instance, ou dont toutes les instances sont nulles.
 _RAPPORT_NUL = ("", 0.0)
 
@@ -286,6 +290,15 @@ def ouvrir_pas(etat_ouverture: EtatOuverture, parametres_cadre: ParametresCadre)
                               regle=idt.STOCKS_OUVERTURE.nom, secteur="entreprises",
                               terme="K", residu=ouverture["K"],
                               echelle=echelles["entreprises"])
+    # L ≥ 0 et L^CB ≥ 0, stricts, même règle (P749 ; ADR 0014, annotation du 31/12/2026,
+    # points 1 et 2) ; `secteur` est le détenteur du poste.
+    for poste, detenteur, libelle in _CREANCES_CONTROLEES:
+        if not idt.controle_de_signe(ouverture[poste], idt.STOCKS_OUVERTURE, epsilon,
+                                     echelles[detenteur]):
+            raise DefautComptable(f"{libelle} d'ouverture négatif", t=t, phase="0",
+                                  regle=idt.STOCKS_OUVERTURE.nom, secteur=detenteur,
+                                  terme=poste, residu=ouverture[poste],
+                                  echelle=echelles[detenteur])
     idt.verifier_caisse(ouverture, echelles, epsilon, t=t, phase="0", positions_debut=ouverture,
                         mouvements_par_ligne={})
     # Niveau de l'identité cumulée à l'ouverture, e_{s,t} = V^stock − V^flux, recalculé de
