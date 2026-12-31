@@ -285,7 +285,7 @@ def test_niveau_de_l_identite_cumulee_recalcule_a_la_reprise_egal_au_bit(monkeyp
 
 
 # --------------------------------------------------------------------------
-# Graphe d'imports : observation/ n'est importée que par le moteur
+# Graphe d'imports : observation/ n'est importée que par le moteur et l'interface
 # --------------------------------------------------------------------------
 
 
@@ -325,9 +325,17 @@ IMPORTS_ADMIS = {
     # ADR 0012, Conséquences : un bloc lit un levier par la vue, sans importer `leviers`.
     "blocs": {"moteur", "etat", "noyau"},
     "moteur": {"etat", "noyau", "observation"},
+    # ADR 0022, point 7 ; `MODULES_ADMIS_DE_L_INTERFACE` restreint `etat` et `moteur` à des modules.
+    "interface": {"assemblage", "scenarios", "leviers", "observation", "etat", "moteur"},
 }
 # Couches que seules celles-ci importent, hors d'elles-mêmes (ADR 0022, point 2 ; C4).
-IMPORTATEURS_ADMIS = {"blocs": {"assemblage"}, "assemblage": set()}
+IMPORTATEURS_ADMIS = {"blocs": {"assemblage"}, "assemblage": {"interface"}, "interface": set()}
+# Dans une couche admise, seuls modules que l'interface importe (ADR 0022, point 7 et annotation du
+# 31/12/2026, points 3 et 4) : ni `moteur.ordonnanceur`, ni le schéma d'état.
+MODULES_ADMIS_DE_L_INTERFACE = {
+    "etat": ("nations.etat.sauvegarde",),
+    "moteur": ("nations.moteur.parametres.ensemble", "nations.moteur.diagnostics"),
+}
 
 
 def modules_de_nations():
@@ -350,7 +358,10 @@ def ecarts_du_graphe(modules):
                                  and cible not in IMPORTS_ADMIS[source] | {source, ""})
             ferme_a_la_source = (cible in IMPORTATEURS_ADMIS
                                  and source not in IMPORTATEURS_ADMIS[cible] | {cible})
-            if hors_de_la_source or ferme_a_la_source:
+            admis = MODULES_ADMIS_DE_L_INTERFACE.get(cible) if source == "interface" else None
+            module_ferme = admis is not None and not any(
+                importe == m or importe.startswith(f"{m}.") for m in admis)
+            if hors_de_la_source or ferme_a_la_source or module_ferme:
                 ecarts.append(f"{module} importe {importe}")
     return ecarts
 
@@ -358,11 +369,11 @@ def ecarts_du_graphe(modules):
 def test_graphe_d_imports_des_couches():
     """noyau n'importe rien de nations ; etat, noyau seul ; observation, etat et noyau seuls ;
     scenarios, etat, moteur et noyau seuls (ADR 0015, point 9.7) ; assemblage, blocs, moteur et
-    leviers seuls, et elle seule importe blocs ; aucune couche ne l'importe (ADR 0022, C4) ;
-    leviers, moteur seul (ADR 0022, point 2) ; blocs, moteur, etat et noyau seuls ; moteur, etat,
-    noyau et observation seuls (ADR 0012)."""
+    leviers seuls, et elle seule importe blocs ; seule l'interface l'importe (ADR 0022, C4 et
+    point 7), et aucune couche n'importe l'interface ; leviers, moteur seul (ADR 0022, point 2) ;
+    blocs, moteur, etat et noyau seuls ; moteur, etat, noyau et observation seuls (ADR 0012)."""
     modules = list(modules_de_nations())
-    assert "nations.assemblage.socle" in dict(modules)
+    assert {"nations.assemblage.socle", "nations.interface.partie"} <= set(dict(modules))
     assert ecarts_du_graphe(modules) == []
 
 
@@ -384,6 +395,19 @@ def test_graphe_d_imports_des_couches():
     ("nations.moteur.diagnostics", "import nations.leviers", ["nations.leviers"]),
     ("nations.moteur.diagnostics", "import nations.noyau.diagnostics", []),
     ("nations.blocs.prix", "import nations.assemblage.socle", ["nations.assemblage.socle"]),
+    ("nations.assemblage.socle", "import nations.interface.partie", ["nations.interface.partie"]),
+    ("nations.interface.partie", "import nations.blocs.prix", ["nations.blocs.prix"]),
+    ("nations.interface.partie", "from nations.noyau.diagnostics import ArretNoyau",
+     ["nations.noyau.diagnostics", "nations.noyau.diagnostics.ArretNoyau"]),
+    ("nations.interface.partie", "import nations.moteur.ordonnanceur",
+     ["nations.moteur.ordonnanceur"]),
+    ("nations.interface.partie", "from nations.moteur import ordonnanceur",
+     ["nations.moteur", "nations.moteur.ordonnanceur"]),
+    ("nations.interface.partie", "import nations.etat.schema", ["nations.etat.schema"]),
+    ("nations.interface.partie", "from nations.moteur.diagnostics import ARRETS", []),
+    ("nations.interface.partie", "import nations.moteur.parametres.ensemble, nations.etat.sauvegarde, "
+     "nations.assemblage.socle, nations.scenarios.initial, nations.leviers.saisie, "
+     "nations.observation.releve_des_tours", []),
     ("nations.assemblage.socle", "import nations.blocs.prix, nations.moteur, nations.leviers", []),
 ])
 def test_le_graphe_d_imports_sait_echouer(tmp_path, module, ligne, attendu):
@@ -394,11 +418,12 @@ def test_le_graphe_d_imports_sait_echouer(tmp_path, module, ligne, attendu):
     assert ecarts_du_graphe([(module, fichier)]) == [f"{module} importe {i}" for i in attendu]
 
 
-def test_observation_importee_par_le_moteur_seul_et_par_son_protocole():
-    """E1 : hors d'elle-même, seule la couche moteur importe observation/, et seulement son protocole."""
+def test_observation_importee_par_le_moteur_par_son_protocole_et_par_l_interface():
+    """E1 : hors d'elle-même, seuls le moteur, par son protocole, et l'interface (ADR 0022, point 7)
+    importent observation/."""
     ecarts = []
     for module, chemin in modules_de_nations():
-        if couche(module) == "observation":
+        if couche(module) in ("observation", "interface"):
             continue
         for importe in imports_de_nations(chemin):
             if couche(importe) != "observation":
