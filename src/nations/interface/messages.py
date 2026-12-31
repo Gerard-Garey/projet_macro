@@ -73,8 +73,8 @@ def _taux_negatif(f: ev.TauxNegatif) -> str:
 
 def _plein_emploi(f: ev.PleinEmploi) -> str:
     quand = f"au mois {f.mois}" if f.mois == f.dernier else f"du mois {f.mois} au mois {f.dernier}"
-    return (f"Plein emploi {quand} : toute la main-d'œuvre est employée, la production ne peut pas monter "
-            "davantage.")
+    return (f"Plein emploi {quand} : toute la main-d'œuvre est employée, la production ne peut plus monter "
+            "qu'au rythme de cette main-d'œuvre et de la productivité.")
 
 
 def _fin(f: ev.FinAvecEcart) -> str:
