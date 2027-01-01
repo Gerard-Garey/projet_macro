@@ -344,6 +344,7 @@ Inconnues d'arrivée, l'offre étant donnée par U = U^eq :
 | b̄(π\*) (Dette-2, Dette-3) | valeur de l'état résolu à r̄ = 1 %, τ_H = 25 %, θ_Tr = 0 | aucune | fonction déclarée de π\* seul |
 
 - **b̄(π\*)** aux sept cibles du critère 4 (0 ; 1 ; 2 ; 3 ; 4 ; 6 ; 10 %) : 0,20426249 ; 0,28858504 ; 0,35369638 ; 0,40552561 ; 0,44779565 ; 0,51270940 ; 0,59712175 année de production potentielle. Statu quo, à retrouver par l'outil. En années de PIB à 2 % : 0,3535, valeur publiée.
+  *[Annotation du 01/01/2027 (`architect`) : à 1 %, la valeur exacte est 0,28858503479, soit 0,28858503 et non 0,28858504 ; les six autres sont justes à la dernière décimale. Coquille sans effet : l'écart, 5e−9, est sous la tolérance de l'outil (1e−8), qui recalcule la valeur et ne reprend celle-ci que pour la comparer.]*
 - **Dette-1 aux critères 1, 2, 3 et 7** : b̄ est la valeur de l'état initial résolu **à la cible examinée**, puisque la cible n'y change pas. Au critère 4 seulement, b̄ garde sa valeur de 2 %.
 - **Grille** : un coefficient à la fois, les autres au centre. Dans les combinaisons, de même. Le verdict se rend au centre ; le critère 5 porte sur toute la grille.
 - Ces coefficients ne dépendent d'aucune mesure d'option : ils viennent des sources et du statu quo.
@@ -703,6 +704,8 @@ Chiffres et commandes : § 3, option et rubrique nommées dans la dernière colo
 | D10 | Transferts : le plafond de E6 lit l'impôt avant le rappel dans la maquette | À corriger dans le moteur, avant tout essai par les transferts |
 | **D11** | **Coût de désinflation : 3,08 pour 2,92 au plus** à λ_e = 2,5 (c, 1) | λ_e à recaler, une fois ; borne publiée « non tenue » d'ici là ; M37 et M38 à citer (§ 5.7) |
 | D12 | Changer la cible change l'impôt le tour même (0,33 point de 2 à 1 %) | À annoncer au joueur avant d'ouvrir le levier de cible |
+
+*[Annotation du 01/01/2027 (`architect` ; P755, #347). **D7, condition levée : Dette-2 se code à ζ = 8, valeur « contestée ».** Relecture des sources par `macro-approfondi` : ζ = 8 n'est pas infirmée, mais les sources vont de σ = 0,25 à 0,70 et plus, soit ζ de 3 à 9 et au-delà. Critère 1 (a), comptes prospectifs (annotation en tête de fiche), cas tenus sur 9 par Dette-2 + Taux : 3 à ζ = 4, 9 à ζ = 8 et à ζ = 16 ; par Dette-2 seule, aucun à ζ = 4. Décision du mainteneur : « Coder, rejuger ζ ensuite (Recommended) ». M53 n'est pas remise en cause. ζ sera rejugé par #347, avant #322 et sans lire les résultats de Dette-2 ; s'il change, les mesures de Dette-2 seront republiées. Le texte de la ligne D7 reste tel quel.]*
 
 **Dette-2 + Taux** : D1 (à π\* = 0 seulement ; 9 cas sur 9 sur la forme fermée prolongée, sans ce motif (c, 4) : même réserve que D1, le compte reste de 7), D2, D3, D6, D7 (3 cas sur 9 au lieu de 0), D10, D12, et :
 
@@ -1154,6 +1157,7 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 - **Équations** : E3 modifiée ; une équation nouvelle, T^rap, label proposé `eq:finances_publiques-rappel-dette`, posé avec le code. E12, l'assiette, est inchangée (F1).
 - **Paramètres** : φ_b = 0,05 par an, taux de flux, « choix de conception » (P208). b̄(π\*) n'est pas un paramètre : fonction déclarée de la cible, aux leviers de **référence**, jamais relue après un choc.
 - **Demanderaient une nouvelle décision du mainteneur** : une autre valeur de φ_b (motif indépendant et nouvel essai, § 5.5), une autre fonction b̄, un rappel qui remplace la couverture. Pas de levier de suspension à la première version (§ 7.6).
+- *[Annotation du 01/01/2027 (`architect` ; P756, P757).]* Leviers de référence complétés : τ_F = 0, avec τ_H = 25 % et θ_Tr = 0. « Point de forme à régler », ci-dessous, réglé : b̄ est calculée à l'ouverture de chaque tour, par une formule unique dans un module commun au moteur et à l'état initial (ADR 0014 et 0015, annotations du 01/01/2027). De la restitution, seule une phrase du rapport est faite avec le code ; le reste va en branche 7 (P758).
 - **Interfaces** : lectures d'ouverture en phase 2, ligne 7 en phase 6 ; aucune ligne de flux, aucun état, aucune phase de plus. Le rappel est placé **avant** le plafond de E6 (D10).
 - **Point de forme à régler avant le code** (`architect`) : où calculer b̄(π\*). Sa forme fermée est dans `src/nations/scenarios/stationnaire.py`, qu'un bloc n'importe pas (ADR 0002) ; il faut éviter une seconde écriture de la même formule.
 - **Tests** : critères 1 à 10 de #338, à valider par le mainteneur avant le code.
@@ -1185,3 +1189,4 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 | 29/12/2026 | Relecture d'`audit` : les comptes du critère 1 (a) sans le motif B < 0 portent sur la forme fermée prolongée, non sur des cas tenus (§ 5.3, § 5.5, note sous le § 6) ; surcoût d'une désinflation séparé de son calendrier (§ 5.7). Aucun verdict changé | `audit` ; `macro` |
 | 29/12/2026 | **Décision M53** : Dette-2, par dérogation (exigence 1 (a) manquée, 6 cas sur 9), citant M33, M37 et M38 ; λ_e recalé une seule fois après #322 (P688) ; taux directeur ouvert d'abord (P689) ; lecture « non mesurable » de « Capital » maintenue (P690). § 8 et § 9 rédigés | mainteneur ; `architect` |
 | 01/01/2027 | Annotation en tête de fiche : comptes du critère 1 (a) relus après M57 et P748 (#148), à titre prospectif ; M53 et textes d'origine inchangés | mainteneur (visa) ; `macro` ; `docwriter` |
+| 01/01/2027 | ζ relue, D7 levée : Dette-2 codée à ζ = 8 « contestée », #347 ensuite (P755) ; forme de b̄ et leviers de référence arrêtés (P756, P757) ; coquille de b̄(1 %) annotée. Critères et décision M53 inchangés | `macro-approfondi` ; mainteneur ; `architect` |
