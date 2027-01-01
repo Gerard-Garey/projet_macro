@@ -168,6 +168,7 @@ def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, i
 
 
 AUTOUR_DE_LA_BORNE = {2.3: 3.281011, 2.4: 3.216424, 2.5: 3.180941}  # SR_Y^Ball avec le rappel de dette (#338), %
+PASSAGE_DE_LA_BORNE = {3.2: 2.938227, 3.3: 2.916405}  # idem, de part et d'autre de la borne de 2,92 %
 
 
 @rep.marque("#338", "`COURBE_PUBLIEE`, à remesurer par `--grille` (critère 8)")
@@ -183,10 +184,11 @@ def test_courbe_de_la_regle_de_choix_remesuree_autour_de_la_borne(outil, mesures
 
 @pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason="#322 : borne de M37 non tenue avec le rappel de dette ; λ_e recalé une "
                    "seule fois, après #322 (P688 ; critère 8 de #338)")
-def test_la_borne_passe_entre_2_3_et_2_4(outil, mesures_par_lambda):
-    """La borne de 2,92 % passe entre λ_e = 2,3 et 2,4 : la règle désigne 2,4, et 2,5 la tient aussi."""
-    mesures = {lam: mesures_par_lambda(lam).ball.valeur for lam in (2.3, 2.4, 2.5)}
-    if min(mesures.values()) > outil.BORNE_BALL:
-        assert {lam: round(float(x), 6) for lam, x in mesures.items()} == AUTOUR_DE_LA_BORNE
-        raise rep.EnAttente(f"borne {outil.BORNE_BALL} dépassée aux trois points : {mesures}")
-    assert mesures[2.3] > outil.BORNE_BALL >= mesures[2.4] > mesures[2.5]
+def test_la_borne_passe_au_plus_a_lambda_e_de_la_table(outil, mesures_par_lambda):
+    """Clause de M37 : la borne de 2,92 % passe à λ_e = 2,5 au plus. Seul écart admis, celui mesuré : elle passe entre 3,2 et 3,3, courbe
+    strictement décroissante de 2,3 à 3,3 aux points lus. Ce passage est publié, non retenu : il ne désigne aucune valeur de λ_e (P688)."""
+    mesures = {lam: mesures_par_lambda(lam).ball.valeur for lam in (*AUTOUR_DE_LA_BORNE, *PASSAGE_DE_LA_BORNE)}
+    if mesures[2.5] > outil.BORNE_BALL:
+        assert {lam: round(float(x), 6) for lam, x in mesures.items()} == AUTOUR_DE_LA_BORNE | PASSAGE_DE_LA_BORNE
+        assert mesures[3.2] > outil.BORNE_BALL >= mesures[3.3] and list(mesures.values()) == sorted(mesures.values(), reverse=True)
+        raise rep.EnAttente(f"borne {outil.BORNE_BALL} dépassée à λ_e de la table : {mesures}")

@@ -24,6 +24,7 @@ moteur : fonctions de jugement sur des trajectoires artificielles courtes.
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
+import dataclasses
 import importlib.util
 import math
 import sys
@@ -494,7 +495,8 @@ def test_double_lecture(ml):
     """P767, point 3 : sous le seuil aux deux lectures, « tenu » ; à H − 1 seulement, « non concluant (horizon) » ; au-dessus à H − 1, la
     règle en vigueur, quelle que soit la première lecture. Le comparateur est lu au même rang, à ses propres horizons ; sans
     allongement, une seule lecture. Mutations tuées : seconde lecture omise ; comparateur lu à H − 1 aux deux ; « ou » pour « et » ; seuil
-    large pour (Gp) ; valeur non finie à H₀ − 1 admise."""
+    large pour (Gp) ; valeur non finie à H₀ − 1 admise ; comparateur seul allongé lu une fois ; dénominateur pris à H − 1 ; seuil
+    absolu oublié à la seconde lecture."""
     t_demi, racine = 50.0, ml.Racine(50.0, 1500.0, "complexe")
     h = ml.lire_horizon(1000, 1824, racine)
     assert h == ml.Horizon(1000, 1824)
@@ -516,6 +518,16 @@ def test_double_lecture(ml):
     assert ml.juger(b, c, S).lecture_H0[:2] == (b.x_H0, c.x_H0) and ml.juger(b, c, S).statut == "tenu"
     court = ml.Horizon(1000, 1000)
     assert ml.arrivee_a_l_horizon(_serie(ml, 1000, [(A0, t_demi, None, 0.0)]), court, racine).x_H0 is None
+    # Comparateur seul allongé : la branche, lue une fois à H₀ − 1, est confrontée aux deux lectures du comparateur.
+    seule = ml.Arrivee(0.5, 0.5, 0.0, 0.0, math.inf, 99, 49, (None, None))
+    for x, attendu in ((0.5 + 2.0 ** -12, "tenu"), (0.5 + 2.0 ** -9, "non concluant (horizon)")):
+        j = ml.juger(seule, dataclasses.replace(seule, x_H0=x), 2.0 ** -10)
+        assert j.statut == attendu and j.d == 0.0 and j.lecture_H0 == (0.5, x, abs(x - 0.5) / x)
+    # Dénominateur de la seconde lecture : le comparateur à H₀ − 1 (0,25), non à H − 1 (0,5) ; seuil absolu : dénominateur 1.
+    b, c = (dataclasses.replace(seule, x_H0=x) for x in (0.25 + 2.0 ** -12, 0.25))
+    for absolu, attendu in ((False, 2.0 ** -10), (True, 2.0 ** -12)):
+        j = ml.juger(b, c, 1.5 * 2.0 ** -11, absolu=absolu)
+        assert j.lecture_H0[2] == attendu and j.statut == ("tenu" if absolu else "non concluant (horizon)")
     un, sans = ml.Arrivee(0.5, 0.5, 0.0, 0.0, math.inf, 99, 49, (None, None)), None
     assert ml.juger(un, sans, S, ferme=0.5).lecture_H0 is None
     for x, strict, attendu in ((0.5 + 2.0 ** -11, True, "non concluant (horizon)"), (0.5 + 2.0 ** -11, False, "tenu"),

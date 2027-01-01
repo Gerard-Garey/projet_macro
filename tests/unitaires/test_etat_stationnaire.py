@@ -2139,6 +2139,9 @@ ANCIENNES_M34_62 = {
     ("sec:menages-stationnaire", "épargne visée à 2 %, n_a = 52, %"): "1,9814",
 }
 ANCIENNES_M34 = ANCIENNES_M34_55 | ANCIENNES_M34_92 | ANCIENNES_M34_130 | ANCIENNES_M34_62
+# Valeurs publiées avant le rappel de dette (#338, M53), remplacées par sa republication : à φ_b = 0, comme sous `ENTREES_D_ORIGINE`.
+# Vide jusqu'à cette republication, qui y écrit les valeurs qu'elle remplace.
+ANCIENNES_338: dict[tuple[str, str], str] = {}
 # Valeurs publiées avant l'épargne des ménages sensible au taux (#340, M54), remplacées par sa republication : à η_D = 0,
 # comme sous `ENTREES_D_ORIGINE`.
 ANCIENNES_340: dict[tuple[str, str], str] = {
@@ -2219,7 +2222,7 @@ def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(statio
         == (12, 176, 101, 24)
     assert len(ANCIENNES_M34) == 313 and set(ANCIENNES_M34) <= set(en_vigueur)
     assert [k for k, ancienne in ANCIENNES_M34.items() if ancienne == en_vigueur[k]] == []
-    anciennes = tuple((section, grandeur, (ANCIENNES_340 | ANCIENNES_M34).get((section, grandeur), publie), fonction, categorie)
+    anciennes = tuple((section, grandeur, (ANCIENNES_338 | ANCIENNES_340 | ANCIENNES_M34).get((section, grandeur), publie), fonction, categorie)
                       for section, grandeur, publie, fonction, categorie in stationnaire.VALEURS_PUBLIEES)
 
     def ecarts(liste, **entrees):
@@ -2232,12 +2235,12 @@ def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(statio
     assert ecarts(anciennes, **origine) == set()
     assert ecarts(anciennes, **{**origine, "zeta": base.zeta}) == set(ANCIENNES_M34_55)
     assert ecarts(anciennes, **{**origine, "lambda_w": base.lambda_w}) == set()
-    assert ecarts(stationnaire.VALEURS_PUBLIEES, **origine) == set(ANCIENNES_M34) | set(ANCIENNES_340)
-    avant_340 = tuple((section, grandeur, ANCIENNES_340.get((section, grandeur), publie), fonction, categorie)
+    assert ecarts(stationnaire.VALEURS_PUBLIEES, **origine) == set(ANCIENNES_M34) | set(ANCIENNES_340) | set(ANCIENNES_338)
+    avant_340 = tuple((section, grandeur, (ANCIENNES_338 | ANCIENNES_340).get((section, grandeur), publie), fonction, categorie)
                       for section, grandeur, publie, fonction, categorie in stationnaire.VALEURS_PUBLIEES)
-    assert ecarts(stationnaire.VALEURS_PUBLIEES, phi_b=0.0) == set()
+    assert ecarts(stationnaire.VALEURS_PUBLIEES, phi_b=0.0) == set(ANCIENNES_338)
     a_eta_D_nul = ecarts(avant_340, eta_D=0.0, phi_b=0.0)
-    assert a_eta_D_nul == set() and ecarts(stationnaire.VALEURS_PUBLIEES, eta_D=0.0, phi_b=0.0) == set(ANCIENNES_340)
+    assert a_eta_D_nul == set() and ecarts(stationnaire.VALEURS_PUBLIEES, eta_D=0.0, phi_b=0.0) == set(ANCIENNES_340) | set(ANCIENNES_338)
 
 
 def test_valeurs_republiees_toutes_egales(stationnaire, resultat):

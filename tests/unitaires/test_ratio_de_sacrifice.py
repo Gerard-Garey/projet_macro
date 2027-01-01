@@ -46,6 +46,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import republication as rep
 
 from nations.moteur.diagnostics import ArretMoteur
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -121,7 +122,20 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
 
 # Clauses de la courbe publiée, une par test (#338, critère 8) : celles que la courbe avec rappel de dette ne tiendra plus (borne,
 # remontée, λ retenu) passent en échec attendu, renvoi à #322, quand `COURBE_PUBLIEE` est republiée ; les autres restent
-# ordinaires. La courbe est remesurée autour de la borne par `tests/invariants/test_ratio_de_sacrifice.py`.
+# ordinaires. La courbe est remesurée autour de la borne par `tests/invariants/test_ratio_de_sacrifice.py`. Chaque clause nomme
+# d'avance le seul écart admis, celui de la courbe mesurée le 01/01/2027 : sous `C3_EN_ATTENTE`, tout autre échoue hors de la marque.
+# Ces valeurs reconnaissent la cause de l'échec : aucune n'est un candidat pour λ_e, la règle C3 étant alors non concluante (P688).
+C3_EN_ATTENTE = pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason=(
+    "#322 : borne ou règle C3 de M37 non tenue ; recalage unique de λ_e (P688). Ni 3,3 ni 0,2 n'est un candidat pour λ_e"))
+SR_Y_BALL_ADMIS, RETENU_ET_PREMIER_ADMIS, REMONTEES_ADMISES = 3.180941, (3.3, 0.2), [0.3, 0.4]
+RETENU_ADMIS = 2.4  # clause déjà en attente : λ retenu sur la courbe publiée, à republier avec elle
+
+
+def _clause(tenue, obtenu, admis):
+    """Passe si la clause est `tenue` ; sinon `EnAttente` au seul écart admis, échec ordinaire à tout autre."""
+    if not tenue:
+        assert obtenu == admis, f"clause de C3 non tenue, et l'écart {obtenu!r} n'est pas celui admis, {admis!r}"
+        raise rep.EnAttente(f"clause de C3 non tenue : {obtenu!r}")
 
 
 def test_courbe_publiee_complete_et_finie(outil):
@@ -141,36 +155,52 @@ def test_lambda_e_de_la_table_egal_a_celui_du_script_et_dans_la_grille(outil):
 def test_lambda_e_de_la_table_tient_la_borne_sur_la_courbe_publiee(outil):
     """Borne (C2), séparée de la règle de choix : SR_Y^Ball de la courbe, à λ_e de la table, est sous la borne."""
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
-    assert dict(outil.COURBE_PUBLIEE)[lam] <= outil.BORNE_BALL
+    valeur = dict(outil.COURBE_PUBLIEE)[lam]
+    _clause(valeur <= outil.BORNE_BALL, valeur, SR_Y_BALL_ADMIS)
 
 
 def test_lambda_e_de_la_table_au_moins_egal_au_premier_point_qui_tient_la_borne(outil):
     """λ retenu par la règle C3 = premier point qui tient la borne, au plus λ_e de la table."""
     retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
-    assert retenu == premier <= PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    _clause(premier is not None and retenu == premier <= lam, (retenu, premier), RETENU_ET_PREMIER_ADMIS)
 
 
 def test_courbe_publiee_sans_remontee(outil):
     """Aucune remontée : pas d'arrêt de C3 (M1)."""
-    assert outil.remontees(outil.COURBE_PUBLIEE) == []
+    remontees = outil.remontees(outil.COURBE_PUBLIEE)
+    _clause(remontees == [], remontees, REMONTEES_ADMISES)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "#322 : règle C3 de M37, désigne 2,4 sous M54 ; recalage unique (P688)"))
+@C3_EN_ATTENTE
 def test_lambda_e_de_la_table_retenu_par_la_regle_de_choix(outil):
-    """Règle de choix (C3) : λ_e de la table = λ retenu. Tout autre λ retenu que 2,4 échoue hors de la marque."""
+    """Règle de choix (C3) : λ_e de la table = λ retenu."""
     retenu, _ = outil.regle(outil.COURBE_PUBLIEE)
     lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
-    if retenu not in (lam, 2.4):
-        pytest.fail(f"λ retenu {retenu!r} : ni celui de la table, ni 2,4")
-    assert retenu == lam
+    _clause(retenu == lam, retenu, RETENU_ADMIS)
 
 
-def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(outil):
-    """Indépendamment de la table : le λ retenu par la règle C3 est le premier point qui tient la borne, dans G′ et au plus
-    `LAMBDA_MAXIMAL` ; grille et remontée : tests précédents."""
+def test_courbe_publiee_point_retenu_dans_g_prime(outil):
+    """Indépendamment de la table : le λ retenu par la règle C3 est dans G′ et au plus `LAMBDA_MAXIMAL`. Sous une courbe qui remonte,
+    ce point n'est pas un candidat pour λ_e (P688) : la règle est alors non concluante (M1)."""
+    retenu, _ = outil.regle(outil.COURBE_PUBLIEE)
+    assert retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
+
+
+def test_courbe_publiee_point_retenu_premier_sous_la_borne(outil):
+    """Clause de C3 : le λ retenu est le premier point sous la borne ; une courbe qui passe sous elle, remonte puis repasse, échoue."""
     retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
-    assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
+    _clause(premier is not None and retenu == premier, (retenu, premier), RETENU_ET_PREMIER_ADMIS)
+
+
+@pytest.mark.parametrize("tenue, obtenu, leve", [(True, 1, None), (False, 2, rep.EnAttente), (False, 3, AssertionError)])
+def test_clause_de_c3_n_admet_que_l_ecart_nomme(tenue, obtenu, leve):
+    """`_clause` : tenue, elle passe ; à l'écart admis, `EnAttente`, seule exception que couvre `C3_EN_ATTENTE` ; sinon échec ordinaire."""
+    if leve is None:
+        return _clause(tenue, obtenu, 2)
+    with pytest.raises(AssertionError) as erreur:
+        _clause(tenue, obtenu, 2)
+    assert type(erreur.value) is leve
 
 
 def test_litteral_sans_valeur_de_la_lecture_d(outil):
@@ -508,9 +538,14 @@ def test_main_refus_du_plateau_non_concluant_code_2(outil, monkeypatch, capsys):
 
 
 def _defaut_substitue(outil, monkeypatch, refus_a=None, choix=True):
-    """`executer_defaut` sur des mesures artificielles (aucune trajectoire, aucune lecture de S1) : λ_e de la
+    """`executer_defaut` sur des mesures artificielles, égales aux valeurs publiées (aucune trajectoire, aucune lecture de S1), sous une
+    borne posée juste au-dessus d'elles sauf si l'appelant en a déjà posé une : λ_e de la
     table 2,5, contrôles tenus, aucune branche de sensibilité ni point de D5 ; la mesure à λ_e = `refus_a`
     lève `refus_a[1]`. Rend la sortie de `executer_defaut(strict=True)` et son code."""
+    sr_u, sr_y, sr_ball = (float(publie.replace(",", ".")) for *_, publie, _, categorie, _ in outil.VALEURS_PUBLIEES if categorie == "T")
+    if outil.BORNE_BALL == 2.92:
+        monkeypatch.setattr(outil, "BORNE_BALL", sr_ball + 0.06)
+
     def ball(valeur):
         return outil.Ball(100, "creux local", -9, 2.0, 1.0, 1.0, 1.0, 0.1, valeur)
 
@@ -519,7 +554,7 @@ def _defaut_substitue(outil, monkeypatch, refus_a=None, choix=True):
         if refus_a is not None and lam == refus_a[0]:
             raise refus_a[1]
         return types.SimpleNamespace(
-            pi=pi, parametres={"lambda_e": lam}, sr_u=2.58, sr_y=2.87, ball=ball(2.86), ball_d=ball(2.9),
+            pi=pi, parametres={"lambda_e": lam}, sr_u=sr_u, sr_y=sr_y, ball=ball(sr_ball), ball_d=ball(2.9),
             lineaire={outil.REGIME_DU_CRITERE: types.SimpleNamespace(infini=2.58)})
     monkeypatch.setattr(outil, "tete_git", lambda: "essai")
     monkeypatch.setattr(outil, "valeur_de_la_table", lambda nom: {"lambda_e": 2.5}[nom])
@@ -757,11 +792,14 @@ def test_verdict_tenu_qualifie_par_c4_bis(outil):
         "a_π", "a_π", "a_I", "a_I"]
 
 
-def test_verdict_de_la_courbe_publiee_au_seul_lambda_retenu(outil):
-    """Le verdict de la règle de choix de `executer_defaut` est tenu au λ retenu par la courbe, et à lui seul parmi
-    les points de G′."""
-    retenu, _ = outil.regle(outil.COURBE_PUBLIEE)
-    assert [lam for lam in outil.GRILLE if outil.retenu_par_la_courbe_publiee(lam)] == [retenu]
+def test_verdict_de_la_courbe_publiee_au_seul_lambda_retenu(outil, monkeypatch):
+    """Le verdict de la règle de choix de `executer_defaut` est tenu au λ retenu par la courbe, et à lui seul parmi les points de G′ ;
+    à aucun si la courbe remonte. Courbes artificielles : la propriété est celle de la fonction."""
+    assert outil.BORNE_BALL == 2.92
+    decroissante = tuple((x, 2.92 + 0.1 * (2.45 - x)) for x in outil.GRILLE + outil.GRILLE_MONOTONIE)
+    for courbe, attendu in ((decroissante, [2.5]), (((0.1, 1.0), *decroissante), [])):
+        monkeypatch.setattr(outil, "COURBE_PUBLIEE", courbe)
+        assert [lam for lam in outil.GRILLE if outil.retenu_par_la_courbe_publiee(lam)] == attendu
 
 
 @pytest.mark.parametrize(("borne_tenue", "choix_tenu"), [(True, True), (True, False), (False, False)])

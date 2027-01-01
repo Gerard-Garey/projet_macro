@@ -117,12 +117,23 @@ RECHERCHE_338 = {
 }
 
 
+# Bornes d'avant le rappel de dette (φ_b = 0), figées : `BORNES` les porte jusqu'à sa republication, et non après.
+BORNES_SANS_RAPPEL = {
+    (0.0, "tau_H"): (22.26, 28.416, 22.26, 25.431), (0.0, "theta_G"): (0.8791, 1.1161, 0.9834, 1.1161),
+    (0.0, "theta_Tr"): (0.0, 2.594, 0.0, 2.594), (0.02, "tau_H"): (22.34, 28.323, 22.34, 26.374),
+    (0.02, "theta_G"): (0.8832, 1.1121, 0.9488, 1.1121), (0.02, "theta_Tr"): (0.0, 2.517, 0.0, 2.517),
+    (0.10, "tau_H"): (22.633, 28.032, 22.633, 28.032), (0.10, "theta_G"): (0.8933, 1.101, 0.8933, 1.101),
+    (0.10, "theta_Tr"): (0.0, 2.251, 0.0, 2.251),
+}
+
+
 def test_plages_d_usage_elargies_par_le_rappel():
-    """Critère 9 de #338, prédiction : aucune plage budgétaire ne se resserre."""
-    for cle, (basse, haute, basse_taux, haute_taux) in BORNES_338.items():
-        avant = BORNES[cle]
-        assert all(x[0] <= y[0] for x, y in ((basse, avant[0]), (basse_taux, avant[2]))), cle
-        assert all(x[0] >= y[0] for x, y in ((haute, avant[1]), (haute_taux, avant[3]))), cle
+    """Critère 9 de #338, prédiction : aucune plage budgétaire ne se resserre ; bornes hautes strictement plus hautes."""
+    assert set(BORNES_338) == set(BORNES_SANS_RAPPEL)
+    for cle, bornes in BORNES_338.items():
+        basse, haute, basse_taux, haute_taux = (valeur for valeur, _ in bornes)
+        avant = BORNES_SANS_RAPPEL[cle]
+        assert basse <= avant[0] and haute > avant[1] and basse_taux <= avant[2] and haute_taux > avant[3], cle
 
 
 @PERIMEE
