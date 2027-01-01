@@ -78,7 +78,7 @@ pas, état t + 1) et C^vol (écart relatif 100 (x^choc/x^c − 1), en %), T^cou/
 points de PIB). Une trajectoire arrêtée avant un tour rend « non mesurable » pour ce tour.
 **Contrôles de composition** (inventaire, § 6.5) : (i) K-Gp(1,01) identique au bit au choc (Gp)
 de `mesures_longues` sur 600 pas ; (ii) K-T(−0,01 ; ∞ ; hors) et son contrôle identiques au bit à
-`trajectoires_e8b` sur 2 400 pas, et g_119 − π* égal à la valeur publiée de E-8b (0,4028 point) ;
+`trajectoires_e8b` sur 2 400 pas, et g_119 − π* égal à la valeur publiée de E-8b (`VALEUR_E8B_TOUR_120`) ;
 (iii) P_36 de K-A(1) et K-A(0) égal au bit à celui du banc de P_36 ; (iv) et (v) hors de l'outil
 (sortie de `mesures_longues.py --strict` inchangée ; deux exécutions à empreinte normalisée
 identique, lecture du mainteneur du 19/12/2026, précédent de P531).

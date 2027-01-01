@@ -217,11 +217,11 @@ SEUIL_PARTIE_IMAGINAIRE = 1e-12
 MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 
 # Courbe SR_Y^Ball(λ) publiée par la dernière exécution de `--grille` (λ, % d'une année de production par
-# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244) et l'épargne des ménages
-# sensible au taux (#340, M54), tête de la mesure : `TETE_DE_LA_COURBE` (exécution du 30/12/2026 ; λ_e passé
-# explicitement à chaque point, la table n'entre pas dans la courbe). Aucune remontée de la courbe, aucun
-# contrôle R en échec. `tests/invariants/test_ratio_de_sacrifice.py` la remesure à λ_e = 2,3, 2,4 et 2,5, autour
-# de la borne : une courbe périmée y échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
+# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244), tête de la mesure :
+# `TETE_DE_LA_COURBE` (λ_e passé explicitement à chaque point, la table n'entre pas dans la courbe). Aucun
+# contrôle R en échec ; remontées : `remontees`, jugées par `tests/unitaires/test_ratio_de_sacrifice.py`.
+# `tests/invariants/test_ratio_de_sacrifice.py` remesure la courbe à λ_e = 2,3, 2,4 et 2,5 : une courbe périmée y
+# échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
 # `outils/fermeture_complements.py` (`COURBE_DU_STATU_QUO`).
 TETE_DE_LA_COURBE = "24ac60e"  # commit dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
