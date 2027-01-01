@@ -83,8 +83,7 @@ def test_valeurs_du_statu_quo(outil):
     for pi, levier in outil.CAS:
         assert outil.a_l_effort(sq, pi, levier.nom, 5.0).motifs == (outil.pdl.AUCUNE_RACINE,)
         if levier.nom != "theta_Tr":
-            attendu = outil.pdl.MOTIF_C51 if pi == 0.10 else outil.pdl.MOTIFS_DU_RESOLVEUR["B"]
-            assert attendu in outil.a_l_effort(sq, pi, levier.nom, -3.0).motifs
+            assert outil.a_l_effort(sq, pi, levier.nom, -3.0).motifs == (outil.pdl.MOTIF_C51,)
     assert round(outil.etendue(sq), 3) == 0.379
     p = outil.profil(sq)
     assert round(100 * (p[0.03].solution.r - p[0.02].solution.r), 3) == -0.068
@@ -662,6 +661,9 @@ def test_sortie_stable(fautif):
         m.CONFIGURATIONS = tuple(configuration(m, nom) for nom in noms)
     sortie = fautif.rendre()
     assert sortie == autre.rendre() and sortie.count("\n## ") == 8
+    sections = sortie.split("\n## ")[1:]  # les comptes prospectifs le disent, au critère 1 et au tri (M53 reste publiée)
+    assert [k for k, x in enumerate(sections, 1) if fautif.COMPTES_PROSPECTIFS in x] == [1, 8]
+    assert "« non tenue » de la décision M53 restent publiés" in fautif.COMPTES_PROSPECTIFS
     assert not re.search(r"\b(nan|inf)\b", sortie)
     cellules = [c.strip() for ligne in sortie.splitlines() if ligne.startswith("|") for c in ligne.split("|")]
     assert not {c for c in cellules if c.startswith("−") and not c.strip("−0, %")}

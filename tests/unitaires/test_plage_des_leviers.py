@@ -2,7 +2,7 @@
 
 Bornes et motifs de la plage d'usage des leviers budgétaires (domaine garanti, #340) et de la recherche élargie, taux
 directeur nul, sensibilités de long terme : valeurs mesurées par l'outil, tenues à la précision affichée. Le texte
-(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes depuis la republication de #340 ; le lien au texte (valeurs lues
+(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes, hors des valeurs en échec attendu ; le lien au texte (valeurs lues
 hors de `\\barre{…}`) reste à écrire. Les propriétés (signes, ordre, croissance de la
 fermeture en r̂*, linéarité à η_D = 0) et la seconde route (balayage d'`outils/etat_stationnaire.py`) ne dépendent pas de ces valeurs.
 """
@@ -15,13 +15,19 @@ from pathlib import Path
 import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
-B_NEGATIVE = "dette publique brute négative (B < 0)"
+B_NEGATIVE = "dette publique brute négative (B < 0)"  # motif publié avant P748, que l'outil ne rend plus
+ETEINTE = "dette publique éteinte (B = 0)"
+FIN_DES_ARRIVEES = "fin des arrivées (condition existence_dividende_banque du résolveur)"
 AUCUNE = "aucune racine"
 C51 = "condition C51 (r̂* ≤ −5 %)"
 DOMAINE = "domaine du levier"
 TAUX = "taux directeur négatif"
 FIN = "r̂* > 100 % (fin de la recherche)"
 GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
+
+
+# #148, P748 : valeur encore publiée par `tab:plage-leviers`, que l'État sans dette déplace ; marque retirée par la republication.
+PERIMEE = pytest.mark.xfail(strict=True, reason="#148 : valeur d'avant P748, à republier", raises=AssertionError)
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +94,7 @@ RECHERCHE = {
 }
 
 
-@pytest.mark.parametrize("cle", BORNES)
+@pytest.mark.parametrize("cle", [pytest.param(cle, marks=PERIMEE) if B_NEGATIVE in str(BORNES[cle]) else cle for cle in BORNES])
 def test_bornes_et_motifs(plages, cle):
     p = plages[cle]
     echelle, decimales = (1, 4) if cle[1] == "theta_G" else (100, 3)
@@ -120,7 +126,7 @@ def test_motifs_et_ordre_des_bornes(outil, plages, references_sans_substitution)
         for ici, alors in ((relance, avant.basse if nom == "tau_H" else avant.haute),
                            (usage, avant.usage[0] if nom == "tau_H" else avant.usage[1])):
             assert sens * (ici.valeur - alors.valeur) > 1e-3, (pi, nom)
-        assert resserrement.motif in ((DOMAINE,) if nom == "theta_Tr" else (B_NEGATIVE, C51)), (pi, nom)
+        assert resserrement.motif == (DOMAINE if nom == "theta_Tr" else C51), (pi, nom)
         nuls = [a.r for libelle, _, a in p.seuils if libelle == "coefficient de richesse des ménages nul"]
         assert len(nuls) == (pi == 0.10) and all(0.5 < r < 1.0 for r in nuls), (pi, nom)
 
@@ -177,9 +183,9 @@ def test_signes_et_bouclage(outil, references):
     for ref in references.values():
         for libelle, levier, valeur in outil.pas_unitaires(ref):
             a, d = outil.sensibilite(ref, levier, valeur)
-            # À π* = 0 seulement, un point de dépense en moins rend la dette brute négative à l'arrivée (#340).
-            assert a.motifs == ((B_NEGATIVE,) if (ref.par.pi_cible, libelle) == (0.0, "θ_G − 1 point") else ()), libelle
-            assert outil.garantie(a), libelle
+            # À π* = 0 seulement, un point de dépense en moins éteint la dette brute à l'arrivée (#340 ; admise par P748).
+            assert (a.etat.B == 0.0) == ((ref.par.pi_cible, libelle) == (0.0, "θ_G − 1 point")), libelle
+            assert a.motifs == () and outil.garantie(a), libelle
             relance = valeur < ref.par.tau_H if levier == "tau_H" else valeur > (levier == "theta_G")
             sens = 1 if relance else -1
             assert all(sens * d[k] > 0 for k in ("r", "i_CB", "dette", "C", "deficit")), libelle
@@ -243,21 +249,38 @@ def test_reference_retrouvee(outil, references):
 
 @pytest.mark.parametrize(("levier", "valeur", "motif"), [
     ("tau_H", 0.07, FIN), ("theta_G", 1.75, FIN), ("theta_Tr", 0.20, FIN),
-    ("tau_H", 0.275, B_NEGATIVE), ("theta_G", 0.90, B_NEGATIVE),
+    ("tau_H", 0.40, "condition existence_dividende_banque du résolveur"),
+    ("theta_G", 0.60, "condition existence_dividende_banque du résolveur"),
 ])
 def test_contre_epreuve_hors_plage(outil, references, levier, valeur, motif):
     """Hors de la plage de recherche, la route d'`outils/etat_stationnaire.py` refuse aussi : balayage sans racine, ou
-    `HorsDomaine` sur B à la racine trouvée."""
+    `HorsDomaine` sur la même condition à la racine trouvée, où C51 refuse aussi."""
     ref = references[0.02]
-    assert outil.arrivee(ref, levier, valeur).motifs == (motif,)
+    assert outil.arrivee(ref, levier, valeur).motifs == ((motif,) if motif == FIN else (motif, C51))
     par, theta = outil.parametres(ref, levier, valeur)
     racines = outil.es.resoudre_alpha(par, theta, outil.es.normes_de(ref.etat))["racines"]
     if motif == FIN:
         assert racines == []
     else:
         assert len(racines) == 1
-        with pytest.raises(outil.es.HorsDomaine, match="^B = "):
+        with pytest.raises(outil.es.HorsDomaine, match="^condition d'existence du dividende de la banque"):
             outil.es.etat_stationnaire(par, r_neutre=racines[0]["r"], **outil.es.normes_de(ref.etat))
+
+
+@pytest.mark.parametrize(("levier", "valeur"), [("tau_H", 0.275), ("theta_G", 0.90)])
+def test_arrivee_sans_dette(outil, references, levier, valeur):
+    """P748 (#148) : là où la dette d'arrivée s'éteint, l'État garde une épargne et l'arrivée est admise ; l'autre route, balayage
+    puis règles rejouées une fois, rend le même état."""
+    ref = references[0.02]
+    a = outil.arrivee(ref, levier, valeur)
+    assert outil.mention(a) == "admis" and a.etat.B == 0.0 and a.etat.M_G == -a.etat.D_c > a.etat.G
+    par, theta = outil.parametres(ref, levier, valeur)
+    [racine] = outil.es.resoudre_alpha(par, theta, outil.es.normes_de(ref.etat))["racines"]
+    e = outil.es.etat_stationnaire(par, r_neutre=racine["r"], **outil.es.normes_de(ref.etat))
+    assert e["B"] == 0.0 and abs(e["M_G"] / a.etat.M_G - 1) <= 1e-8
+    residus = outil.es.residus_des_regles(e, outil.es.un_pas(outil.es.ouverture(e, par), par), par)
+    del residus["H3 V* = V_H"]  # hors de la norme, V* = e^{−η_D(ϱ_D − ϱ̄_D)} V_H (#340), avec ou sans dette
+    assert max(residus.values()) <= 1e-12
 
 
 @pytest.mark.parametrize(("pi", "levier", "valeur"), [
@@ -309,20 +332,40 @@ def test_seuils_du_taux_directeur_et_de_la_dette(plages):
         for libelle, _, a in p.seuils:
             if libelle == "taux directeur nul":
                 assert abs(a.etat.i_CB) <= 1e-8
-            elif libelle == B_NEGATIVE:
-                assert abs(a.etat.B / (12 * a.etat.PIB)) <= 1e-8
+            elif libelle == ETEINTE:
+                assert abs(a.etat.B / (12 * a.etat.PIB)) <= 1e-8 and a.etat.D_c < 0
+            elif libelle == FIN_DES_ARRIVEES:
+                assert abs(a.etat.existence_Bk) <= 1e-8 and a.etat.B == 0.0
             elif libelle == C51:
                 assert abs(a.r + 0.05) <= 1e-8
 
 
+def test_dette_eteinte_et_fin_des_arrivees(plages):
+    """P748 : la dette s'éteint avant la fin des arrivées, dans chaque plage d'impôt ou de dépense, et aucune autre condition du
+    résolveur ne cède avant l'existence du dividende de la banque ; valeurs à π* = 10 %, où C51 ferme la plage avant."""
+    for (pi, nom), p in plages.items():
+        seuils = {libelle: valeur for libelle, valeur, _ in p.seuils if libelle.startswith(("dette", "fin des arrivées"))}
+        assert set(seuils) == (set() if nom == "theta_Tr" else {ETEINTE, FIN_DES_ARRIVEES}), (pi, nom)
+        if nom == "theta_Tr":
+            continue
+        sens = 1 if nom == "tau_H" else -1
+        assert sens * seuils[FIN_DES_ARRIVEES] > sens * seuils[ETEINTE], (pi, nom)
+        if pi == 0.10:
+            assert sens * seuils[ETEINTE] > sens * (p.haute if nom == "tau_H" else p.basse).valeur
+            lus = (seuils[ETEINTE], seuils[FIN_DES_ARRIVEES])
+            assert lus == pytest.approx((0.31091, 0.38993) if nom == "tau_H" else (0.7927, 0.6292), abs=5e-5)
+
+
 def test_statu_quo_sans_substitution(outil, references_sans_substitution):
-    """ADR 0022, point 23 : à η_D = 0, l'outil rend les valeurs d'avant #340, « aucune racine » comprise."""
+    """ADR 0022, point 23 : à η_D = 0, l'outil rend les valeurs d'avant #340, « aucune racine » comprise ; la dette s'éteint à
+    l'ancienne borne basse, × 0,8946, qui n'en est plus une depuis P748 : C51 ferme la plage, à × 0,8882."""
     ref = references_sans_substitution[0.02]
     a = outil.arrivee(ref, "theta_G", 1.01)
     assert round(100 * (a.r - 0.01), 7) == 0.7086610
     assert outil.arrivee(ref, "tau_H", 0.205).motifs == (AUCUNE,)
     p = outil.plage(ref, outil.LEVIERS[1])
-    assert (round(p.basse.valeur, 4), round(p.haute.valeur, 4), p.haute.motif) == (0.8946, 1.1814, AUCUNE)
+    assert [round(valeur, 4) for libelle, valeur, _ in p.seuils if libelle == ETEINTE] == [0.8946]
+    assert (round(p.basse.valeur, 4), p.basse.motif, round(p.haute.valeur, 4), p.haute.motif) == (0.8882, C51, 1.1814, AUCUNE)
     assert (round(p.usage[1].valeur, 4), p.usage[1].motif) == (1.0999, GARANTI)
 
 
@@ -377,9 +420,9 @@ LIGNES = (
 )
 
 
-def test_lignes_de_la_sortie(outil, sortie):
-    lignes = sortie.splitlines()
-    assert [ligne for ligne in LIGNES if lignes.count(ligne) != 1] == []
+@pytest.mark.parametrize("ligne", [pytest.param(x, marks=PERIMEE) if B_NEGATIVE in x else x for x in LIGNES])
+def test_lignes_de_la_sortie(sortie, ligne):
+    assert sortie.splitlines().count(ligne) == 1
 
 
 def test_deficit_et_dette_de_la_reference(outil, references):

@@ -1,8 +1,8 @@
 """Titres publics sous un excédent durable : rachat borné, reste gardé au compte du Trésor (#148 ; M57).
 
 **Critères**, écrits et fermés avant l'essai (`docs/blocs/titres_et_taux_negatifs.md`, § 2 ; P751), non déplacés : CT-1
-(positivité), CT-4 (complémentarité), CT-5 (banque centrale), CT-6 (aucun arrêt nouveau), CT-9 (dépense rendue) et CT-10
-(coexistence sous adjudication ratée). CT-2 et J1 se jugent contre un relevé du moteur d'avant (`outils/releve_titres.py`),
+(positivité), CT-4 (complémentarité), CT-5 (banque centrale), CT-6 (aucun arrêt nouveau), CT-7 (État sans dette résolu ; P748),
+CT-9 (dépense rendue) et CT-10 (coexistence sous adjudication ratée). CT-2 et J1 se jugent contre un relevé du moteur d'avant (`outils/releve_titres.py`),
 CT-3 par les empreintes et les références, CT-8 par `test_budget.py` ; les fonctions seules, dans `tests/unitaires`.
 
 **Banc** : socle complet, table T1, φ = 1, état initial résolu à la cible de l'essai. Trajectoires TR1 à TR8 du § 2.1 ; chocs
@@ -12,6 +12,9 @@ comptabilité, non parties.
 
 **Conventions.** Tour n = pas n − 1. Em° : besoin avant la borne, recalculé des montants exécutés, non publié par le moteur ;
 S = B_Bk + B_CB d'ouverture. S^G et S^CB : échelles des bilans d'ouverture, celles du noyau. Épargne de l'État : max(0 ; M^G − M^G*).
+
+**CT-7** : états initiaux résolus sans dette, à lv* = 0,6 et π* = 0, r̄ = 1 % (i_CB > 0) et −1 % (i_CB < 0), θ_CB = 0 et 0,5. Seuil
+« test zéro » de M^G/(12 PIB) : bande B19, 2 % en relatif, lue ici à chaque pas ; le PIB est celui du pas.
 
 **Contrôle des chocs** (M48) : à chaque tour, θ_G, τ_H, θ_CB et ς_B relus sur le moteur sont ceux de l'essai ; le rachat doit buter
 sur l'encours, sinon la propriété n'est pas éprouvée. Témoin sans choc : `test_temoin_sans_choc`.
@@ -280,3 +283,43 @@ def test_temoin_sans_choc(nom):
     for p in derouler(TEMOINS[nom]):
         assert p.besoin > 0.0 and p.v["Em"] == p.besoin and p.dette > 0.0
         assert abs(p.epargne) <= SEUIL * _echelle(p.ouverture, "etat") and math.isclose(p.lignes["19a-BC"], p.v["theta_CB"] * p.v["Em"])
+
+
+SANS_DETTE = {f"r̄ = {100 * r_bar:+.0f} %, θ_CB = {theta_CB}": (r_bar, theta_CB) for r_bar in (0.01, -0.01) for theta_CB in (0.0, DEMI)}
+SEUIL_CT7, BANDE_B19 = 1e-10, 0.02
+
+
+@functools.lru_cache(maxsize=None)
+def etat_sans_dette(r_bar, theta_CB):
+    return rt.c15.resoudre(rt.c15.Configuration("sans dette", 0.0, (
+        ("investissement", "lv_etoile", 0.6), ("banque_centrale", "r_bar", r_bar), ("banque_centrale", "theta_CB", theta_CB))), 1.0)
+
+
+@pytest.mark.parametrize("nom", SANS_DETTE)
+def test_ct7_l_etat_resolu_sans_dette_est_stationnaire(nom, publier):
+    """CT-7 : depuis l'état résolu à B = 0, un pas sans choc fait croître chaque position de Γ̄, à 1e−10 près en relatif, aux deux
+    signes du taux ; sur 720 pas, la dette reste nulle au bit et M^G/(12 PIB) dans la bande B19."""
+    r_bar, theta_CB = SANS_DETTE[nom]
+    resolu = etat_sans_dette(r_bar, theta_CB)
+    depart, tables = resolu.etat, resolu.parametres
+    assert (depart.B_H, depart.B_Bk, depart.B_CB) == (0.0, 0.0, 0.0) and depart.L_CB == depart.M_G > 0.0 == depart.Res
+    releve, etat = Releve(depart, tables.finances_publiques.tau_H), depart
+    ordonnanceur = assemblage.assembler(tables)
+    for _ in range(720):
+        etat = ordo.executer_pas(etat, assemblage.entrees_du_tour(), ordonnanceur, releve)
+    premier = releve.pas[0]
+    assert (premier.v["i_CB"] > 0.0) == (r_bar > 0.0)
+    epargne = premier.epargne / premier.v["M_G_etoile"]
+    assert epargne > 0.1, "l'encaisse visée suffit : la branche sans dette n'est pas éprouvée"
+    Gamma = (1 + tables.production.g_pr.valeur) ** (1 / 12) * (1 + tables.travail.g_N.valeur) ** (1 / 12)  # π* = 0
+    ecarts = {q: abs(getattr(premier.cloture, q) / (Gamma * getattr(depart, q)) - 1) for q in cat.NOMS_POSTES if getattr(depart, q)}
+    assert set(cat.NOMS_POSTES) - set(ecarts) == {"B_H", "B_Bk", "B_CB", "Res"}
+    pire = max(ecarts, key=ecarts.get)
+    assert ecarts[pire] <= SEUIL_CT7, pire
+    assert all(p.dette == 0.0 and p.v["Em"] == 0.0 for p in releve.pas)
+    ratios = [p.ouverture.M_G / (12 * sum(p.lignes[x] for x in ("1", "2", "3", "4"))) for p in releve.pas]
+    derive = max(abs(x / ratios[0] - 1) for x in ratios)
+    assert derive <= BANDE_B19
+    publier(f"CT-7, {nom}", [
+        f"un pas : plus grand écart à Γ̄ {ecarts[pire]:.1e} ({pire}) ; 720 pas : dette nulle, M^G/(12 PIB) = {ratios[0]:.5f}, dérive au "
+        f"plus {derive:.1e} ; épargne/encaisse visée : {epargne:.2f}"])

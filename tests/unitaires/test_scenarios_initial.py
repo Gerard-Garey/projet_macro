@@ -225,13 +225,21 @@ def test_identite_traversee_sans_effet_sur_les_valeurs():
 
 @pytest.mark.parametrize("variations, attendu", [
     ({"finances_publiques": {"theta_Tr": 0.5}}, ("theta_G",)),
-    ({"finances_publiques": {"tau_H": 0.9}}, ("B", "B_Bk")),
     ({"banque": {"varpi_L": 0.0, "varpi_D": 0.0}}, ("existence_dividende_banque",)),
 ])
 def test_condition_d_existence_violee_refusee(variations, attendu):
     with pytest.raises(resolveur.EtatStationnaireInexistant) as refus:
         resoudre(tables(**variations))
     assert tuple(c.identifiant for c in refus.value.conditions) == attendu
+
+
+def test_etat_sans_dette_admis():
+    """P748 (#148) : τ_H = 0,9 à θ_G résolu, refusé sur B ≥ 0 et B_Bk ≥ 0 avant la décision M57, donne un État sans titres, dont
+    l'épargne est au compte du Trésor ; il reste sur son sentier à 1e−8 près après 6 pas."""
+    rendu = resoudre(tables(finances_publiques={"tau_H": 0.9}))
+    etat = rendu.etat
+    assert (etat.B_H, etat.B_Bk, etat.B_CB) == (0.0, 0.0, 0.0) and etat.M_G > 1.0
+    assert _ecart_au_sentier(rendu, 6) <= 1e-8
 
 
 # Frontière de chaque condition de #226, trouvée par bissection sur un paramètre des tables :
@@ -337,10 +345,10 @@ def _ecart_au_sentier(rendu, nb_pas):
 def test_tout_etat_accepte_reste_sur_son_sentier():
     """#226, critère 2 : sur 3 000 tables tirées à graine fixe dans leur domaine, bords compris, tout
     état accepté reste sur son sentier à 1e−8 près après 6 pas, sans arrêt du moteur ni du noyau ;
-    aucun refus n'est d'un autre type. Le lot n'est pas vide : états acceptés, et refus où chacune
-    des conditions de #226 est relevée, comptés."""
+    aucun refus n'est d'un autre type. Le lot n'est pas vide : états acceptés, dont des États sans
+    dette (P748), et refus où chacune des conditions de #226 est relevée, comptés."""
     rng = random.Random(226)
-    acceptes, relevees = 0, dict.fromkeys(FRONTIERES, 0)
+    acceptes, sans_dette, relevees = 0, 0, dict.fromkeys(FRONTIERES, 0)
     for i in range(3000):
         parametres = _tables_tirees(rng)
         if parametres is None:
@@ -353,8 +361,9 @@ def test_tout_etat_accepte_reste_sur_son_sentier():
                     relevees[condition.identifiant] += 1
             continue
         acceptes += 1
+        sans_dette += rendu.etat.B_Bk + rendu.etat.B_CB == 0.0
         assert _ecart_au_sentier(rendu, 6) <= 1e-8, i
-    assert acceptes >= 300
+    assert acceptes >= 300 and sans_dette >= 50, (acceptes, sans_dette)
     assert all(n >= 5 for n in relevees.values()), relevees
 
 

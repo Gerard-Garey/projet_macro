@@ -423,9 +423,9 @@ def test_demi_vie_et_horizon():
 def test_premiers_tours_hors_du_domaine(outil):
     seuil = _trajectoire(outil, i_CB=_marche(720, 9, 9, -1e-6), d_rho=_marche(720, 9, 9, 0.0999))
     assert [outil.premier_tour(seuil, nom, viole) for _, nom, viole in outil.SORTIES] == [9, None, None]
-    choc = _trajectoire(outil, d_rho=_marche(720, 137, 720, -0.101), B=_marche(720, 200, 200, -1.5))
+    choc = _trajectoire(outil, d_rho=_marche(720, 137, 720, -0.101), B=_marche(720, 200, 200, -1.0))
     tours = [outil.premier_tour(choc, nom, viole) for _, nom, viole in outil.SORTIES]
-    assert tours == [None, 137, 200] and outil._tour(None, choc) == "aucun jusqu'au tour 720"
+    assert tours == [None, 137, 200] and outil.SORTIES[2][0] == "dette éteinte, B = 0" and outil._tour(None, choc) == "aucun jusqu'au tour 720"
 
 
 # --- Étapes 2 et 4 --------------------------------------------------------------------
@@ -649,6 +649,7 @@ def test_sortie_du_statu_quo(outil, monkeypatch):
     monkeypatch.setattr(outil, "branches_de_la_grille", lambda: (g[:2], ajoutees[:1]))
     sortie = "\n\n".join((outil._entete(), *(section() for section in outil.SECTIONS)))
     assert sortie.count("\n## ") == 10 and not re.search(r"\b(nan|inf)\b", sortie)
+    assert [k for k, x in enumerate(sortie.split("\n## ")[1:], 1) if outil.fb.COMPTES_PROSPECTIFS in x] == [7, 9]
     for bloc in sortie.split("\n\n"):
         assert len({ligne.count("|") for ligne in bloc.splitlines() if ligne.startswith("|")}) <= 1
     cellules = [c.strip() for ligne in sortie.splitlines() if ligne.startswith("|") for c in ligne.split("|")]

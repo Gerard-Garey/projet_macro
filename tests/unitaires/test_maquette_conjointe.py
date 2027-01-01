@@ -1737,8 +1737,9 @@ def test_instabilite_18_chacune_des_deux_fuites_suffit(a_eta_D_nul):
 
 def test_instabilite_18_hors_domaine_refuse(maquette):
     """`parametres_18` refuse un paramètre hors domaine (`controler_domaine`). P636 : à ν_H = 0,6 an, chaque paramètre
-    est admis, mais l'état stationnaire du levier a une dette publique brute négative ; il est refusé à sa résolution.
-    Chiffres de l'annotation de la fiche (`EXCLUS`) : la dette change de signe sous 0,754 an (refus à 0,753), et le
+    est admis, mais l'état stationnaire du levier n'a plus de dette (B < 0 avant P748, B = 0 depuis) ; la maquette, sans borne du
+    rachat, le refuse (`etat_endette`). Chiffres de l'annotation de la fiche (`EXCLUS`) : la dette s'éteint sous 0,754 an (refus à
+    0,753), et le
     rayon reste au plus 0,99887 aux 11 points de [0,754 ; 1,1], λ_ti de base et ×2, trois taux, deux régimes."""
     for nom in maquette.INTERVALLES_18:
         with pytest.raises(maquette.es.HorsDomaine, match=nom):
