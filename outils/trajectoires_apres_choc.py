@@ -8,8 +8,8 @@ commentaire 7870695194) : précisions de #88 de `macro` (§ 1 à 13 ; k = 25, θ
 D-a lecture (b), D-b voisins inclus, D-c, D-f mémoire de r̂* remesurée ; D-d et D-e renvoyés au
 J4). Le moteur est inchangé : les chocs sont composés hors de `src/` (F1), comme dans
 `outils/mesures_longues.py`, dont l'outil importe les fonctions de jugement (`enveloppe`,
-`taux_kappa`, `arrivee`, `juger`, `statut`, `agreger`, `identite_c46`, `controle_b19`,
-`controler_horizon`, `racine_de_la_branche`, `MARGE`, `KAPPA_MIN`) sans les recopier ni les
+`taux_kappa`, `arrivee_a_l_horizon`, `juger`, `statut`, `agreger`, `identite_c46`, `controle_b19`,
+`controler_horizon`, `lire_horizon`, `racine_de_la_branche`, `MARGE`, `KAPPA_MIN`) sans les recopier ni les
 modifier ; la forme fermée est celle d'`outils/etat_stationnaire.py`, par appel direct.
 
 **Banc** : socle complet (blocs 2 à 9 réels), table T1, ν_G = 1,15, n_a = 12, π̄ = 2 %, φ = 1 sauf
@@ -42,7 +42,8 @@ racine unique r de θ_G(r̂ ; π* = 2 %, n_a = 12, ϱ̄_L0 et ϱ̄_D0, lecture A
 de cet état, allocations `allocations_alpha`. Écart d = |x_b(T) − x_c|/max(|x_c| ; 0,01), E_c = 0,
 κ_c = +∞ (`juger(b, None, 1e−6, ferme = x_c)`), seuil 1e−6 au sens large. Horizon :
 H = max(720 ; ⌈25 t½⌉), t½ lue par `racine_de_la_branche` au départ (pire des deux régimes, max
-des lectures à 2 et 3 %), H déclaré (`H_DECLARES_88`) et contrôlé (`controler_horizon`) ;
+des lectures à 2 et 3 %), H déclaré (`H_DECLARES_88`) et contrôlé (`controler_horizon`), allongé et lu deux fois selon P767 si la
+fenêtre l'exige (`lire_horizon` ; aucun allongement déclaré aujourd'hui) ;
 T = H − 1, T′ = T − ⌈5 t½⌉. Règle de validité de P553 réemployée sans changement. Identités hors
 de la règle : C46 à H et à H′ sous chaque K-Gp, B19 à chaque pas. Contrôle sans choc par ζ, même
 branche, même H : contrôle de définition au pas 0 (cinq grandeurs contre la forme fermée en
@@ -134,6 +135,8 @@ NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
 # Règle des précisions de #88, § 6, t½ relue sous le rappel de dette (#338) : 25 t½ = 5 544,18 et 6 279,17 (6 881,75 et 6 894,06 avant).
 H_DECLARES_88 = {8.0: 5545, 4.0: 6280}
+# Horizons exécutés H > H₀ (P767) : aucun, D + W + ℓ + 24 = 3 313 et 4 649 pas ; `lire_horizon` refuse un allongement non déclaré.
+H_EXECUTES_88: dict[float, int] = {}
 # H − 1 de S2 (§ 1) à la publication de `PUBLIES_S2` : pas et valeurs se republient ensemble.
 PAS_NON_REGRESSION = 5505
 PUBLIES_S2 = {"r̂* − r̄ (point)": "0,66035769", "T^cou/PIB (%)": "0,2684922"}  # spécification, verdict de S2
@@ -604,10 +607,13 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
     if court:
         racine, pi_lu = M.Racine(M.T_DEMI_COURT, None, "déclarée (mode court)"), None
         H = M.horizon(racine, K_DEMI_VIES, 0)
+        h = M.Horizon(H, H)
     else:
         racine, pi_lu = M.racine_de_la_branche(FACTEURS_DE_BRANCHE[zeta], PI, nom)
-        H = H_DECLARES_88[zeta]
-        M.controler_horizon(H, racine, K_DEMI_VIES)
+        h0 = H_DECLARES_88[zeta]
+        M.controler_horizon(h0, racine, K_DEMI_VIES)
+        h = M.lire_horizon(h0, H_EXECUTES_88.get(zeta), racine)
+        H = h.H
     T, Tp = H - 1, H - 1 - racine.D
     sortie.append(f"  racine : {M.ligne_de_racine(racine, H, pi_lu)} ; T = {T} ; T′ = {Tp} ; "
                   f"T′ − W − ℓ = {Tp - racine.W - racine.ell}")
@@ -630,7 +636,7 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
     ctrl = derouler(sans_choc(branche), branche.etat, H, r_bar)
     nb_pas_total.append(("sans choc", zeta, ctrl.executes))
     sortie.append(f"--- ζ = {zeta:g}, contrôle sans choc, {H} pas")
-    r_ctrl = M.resumer(ctrl.en_ml(), racine, H, m)
+    r_ctrl = M.resumer(ctrl.en_ml(), racine, h, m)
     sortie.extend(M.lignes_de_trajectoire(r_ctrl, pi_lu, m))
     if r_ctrl.arret is not None or r_ctrl.c1:
         condition_4(f"contrôle sans choc, ζ = {zeta:g} : arrêt ou événement de C1")
@@ -665,7 +671,7 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
         nb_pas_total.append((traj.nom, zeta, traj.executes))
         trajs[a] = traj
         sortie.append(f"--- ζ = {zeta:g}, {traj.nom}, {H} pas")
-        r = M.resumer(traj.en_ml(), racine, H, m)
+        r = M.resumer(traj.en_ml(), racine, h, m)
         sortie.extend(M.lignes_de_trajectoire(r, pi_lu, m))
         if r.arret is not None or r.c1:
             condition_4(f"{traj.nom}, ζ = {zeta:g} : arrêt ou événement de C1")
@@ -675,7 +681,7 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
         sers = series_88(traj) if traj.arret is None else {}
         for g in GRANDEURS_88:
             s = sers.get(g)
-            b = (M.arrivee(s, T, racine) if s is not None
+            b = (M.arrivee_a_l_horizon(s, h, racine) if s is not None
                  else M.Arrivee(*([math.nan] * 5), T, Tp, (None, None), "arrêt du moteur"))
             j = M.juger(b, None, SEUIL_88, ferme=f[g])
             statuts.append(j.statut)
@@ -685,7 +691,7 @@ def executer_branche(zeta: float, court: bool, sortie: list[str], nb_pas_total: 
             # les conditions d'arrêt ; « non concluant (racine) » n'est pas un arrêt pour `agreger`.
             if j.statut == "non concluant (racine)":
                 condition_4(f"{traj.nom}, ζ = {zeta:g}, {g} : {j.statut}")
-            elif j.statut.startswith("arrêt") and traj.arret is None:
+            elif M.est_un_arret(j.statut) and traj.arret is None:
                 # Domaine d'enveloppe vide ou valeur non finie sans arrêt du moteur : ligne du § 13,
                 # condition 4, publiée sans entrer dans `arrets` (décompte de S2 par `agreger`).
                 texte = f"condition d'arrêt 4 : {traj.nom}, ζ = {zeta:g}, {g} : {j.statut}"
