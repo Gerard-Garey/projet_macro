@@ -637,8 +637,10 @@ def R_est_lu(essai: Essai) -> bool:
     return all(c is not None and c.P1 and c.P2 for c in (critere_15(essai, tenue) for tenue in (False, True)))
 
 
+# B = 0 : dette éteinte. Le critère 1 (b) demande le premier tour où B < 0 ; depuis la décision M57 (#148), l'encours s'arrête à
+# zéro à ce tour et l'excédent reste au compte du Trésor.
 SORTIES = (("i_CB < 0", "i_CB", lambda x: x < 0), ("|Δϱ_L| > 10 points", "d_rho", lambda x: abs(x) > fb.DOMAINE_GARANTI),
-           ("B < 0", "B", lambda x: x < 0))
+           ("dette éteinte, B = 0", "B", lambda x: x <= 0))
 GRANDS_EFFORTS = (3.0, -3.0, 5.0, -5.0)
 
 
@@ -974,7 +976,8 @@ def _critere_1b() -> str:
                                                                for _, nom, viole in SORTIES), choc.refus or "aucun"))
     return _section(
         "2. Critère 1 (b) sur trajectoire (mesure)",
-        "Premier tour, sur 720, où chaque condition est violée ; Δϱ_L au tour où il se forme (phase 2), B à la clôture.",
+        "Premier tour, sur 720, où chaque condition est vraie ; Δϱ_L au tour où il se forme (phase 2), B à la clôture. Dette "
+        "éteinte : l'encours s'arrête à zéro, et l'excédent reste au compte du Trésor (M57, #148) ; ce n'est pas une sortie de domaine.",
         _tableau(("configuration", "levier", "E", *(libelle.replace("|", "∣") for libelle, *_ in SORTIES),
                   "arrêt du moteur"), lignes))
 
@@ -1137,6 +1140,7 @@ def _robustesse() -> str:
         "Un paramètre × 0,5 ou × 2, état de référence, normes et b̄ résolus à nouveau. Δr̂* en points, E = +1, π* = 2 %. "
         "« Non robuste » : le verdict de 1 (a) bascule. « Verdict inchangé : manquée » n'est pas un bon résultat ; lire le "
         "nombre de cas tenus.",
+        fb.COMPTES_PROSPECTIFS,
         _tableau(("configuration", "paramètre", "1 (a) (cas tenus)", "Δr̂*, θ_G", "Δr̂*, τ_H", "pire cas du critère 2",
                   "verdict de 1 (a)"), lignes),
         "a_I ne change que l'écart durable du niveau des prix, Δr̂*/a_I, en points de logarithme (θ_G, E = +1).",
@@ -1229,7 +1233,7 @@ def _remesures() -> str:
         "double arrondi, 0,1949 puis 0,195, et la mention du critère 7 en dépend.",
         _tableau(("grandeur", "valeur de la sonde [R]", "remesuré, même précision", "remesuré, deux décimales de plus",
                   "lecture"), lignes),
-        "Critère 1 (a) au statu quo : Δr̂* à l'arrivée, en points, et première condition manquée.",
+        "Critère 1 (a) au statu quo : Δr̂* à l'arrivée, en points, et première condition manquée. " + fb.COMPTES_PROSPECTIFS,
         _tableau(("π*", "levier", *(f"E = {E}" for E in ("+1", "−1", "+2", "−2", "+3", "−3", "+5"))),
                  motifs_du_critere_1()))
 

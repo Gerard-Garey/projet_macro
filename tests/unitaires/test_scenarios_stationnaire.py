@@ -354,6 +354,71 @@ def test_encaisse_sous_la_forme_rd_de_e8_aux_deux_signes_de_i_cb(stationnaire, r
     assert resolveur.relever_conditions(etat) == ()
 
 
+# État sans dette (M57, P748, #148) : lv* = 0,6 à π* = 0 donne D_c + M^G° < 0 ; frontière en lv* trouvée par bissection.
+SANS_DETTE = {"pi_cible": 0.0, "lv": 0.6}
+
+
+def encaisse_avec_dette(e, etat):
+    """M^G° = ν_G X/(Γ̄ D2), encaisse de la forme avec dette ; u.m. d'ouverture."""
+    return e.nu_G * etat.X / (etat.Gam * etat.D2)
+
+
+@pytest.mark.parametrize("theta_CB", [0.0, 0.5])
+@pytest.mark.parametrize("rbar", [0.01, -0.01])
+def test_etat_sans_dette(stationnaire, rbar, theta_CB):
+    """P748, aux deux signes de i_CB : B = B_Bk = B_CB = 0 et Em = 0 exactement ; M^G = −D_c, au-dessus de l'encaisse de la
+    forme avec dette et Γ̄ M^G au-dessus de l'encaisse visée ; PB sans intérêts sur titres, perte de la banque centrale comprise ;
+    refinancement égal au compte du Trésor ; marge de E1 Γ̄ (M^G − G) ; aucune condition violée. Mutations : M^G = M^G° ; PB au
+    taux de la dette d'avant la borne ; marge de E1 sur ν_G PB."""
+    e = entrees(stationnaire, rbar=rbar, theta_CB=theta_CB, **SANS_DETTE)
+    etat, n = etat_initial(e), e.pas_par_an
+    assert (etat.B, etat.B_Bk, etat.B_CB, etat.B_H, etat.interets, etat.Em, etat.Res) == (0.0,) * 7
+    assert etat.M_G == -etat.D_c == etat.L_CB > encaisse_avec_dette(e, etat) > 0.0
+    assert etat.PB == etat.G + etat.Tr + max(0.0, -etat.Pi_CB) and etat.Pi_CB == etat.i_CB * etat.M_G / n
+    assert etat.M_G_star == e.nu_G * etat.PB < etat.Gam * etat.M_G
+    assert etat.marge_E1_montant == etat.Gam * (etat.M_G - etat.G) > e.nu_G * etat.PB - etat.Gam * etat.G > 0.0
+    assert resolveur.relever_conditions(etat) == ()
+    # Le compte du Trésor croît de Γ̄ : déficit du pas = γ̄ D_c (solde de Domar).
+    deficit = etat.G + etat.Tr - etat.T_H - etat.T_F - etat.Pi_CB
+    assert abs(deficit - etat.gam * etat.D_c) <= 1e-12 * etat.M_G
+
+
+@pytest.mark.parametrize("rbar", [0.01, -0.01])
+def test_raccord_des_deux_formes(stationnaire, rbar):
+    """À la frontière D_c + M^G° = 0, trouvée par bissection sur lv* jusqu'à deux flottants voisins : la dette tombe à zéro, et M^G,
+    M^G*, L^CB, PB, Em, Π^CB et la marge de E1 sont continus, à 1e−12 du PIB annuel près. Mutation : toute autre encaisse."""
+    def etat(lv):
+        return etat_initial(entrees(stationnaire, pi_cible=0.0, rbar=rbar, lv=lv))
+    avec, sans = 0.4, 0.6
+    while avec < (milieu := (avec + sans) / 2) < sans:
+        if etat(milieu).B > 0:
+            avec = milieu
+        else:
+            sans = milieu
+    a, b = etat(avec), etat(sans)
+    assert a.B > 0.0 == b.B
+    for champ in ("B", "M_G", "M_G_star", "L_CB", "PB", "Em", "Pi_CB", "interets", "marge_E1_montant"):
+        assert abs(getattr(a, champ) - getattr(b, champ)) <= 1e-12 * 12 * a.PIB, champ
+
+
+def test_forme_avec_dette_inchangee_au_bit(stationnaire):
+    """CT-7, à B > 0 : sur une grille de lv*, π*, r̄ et θ_CB, l'état garde, au bit, les expressions d'avant P748 : encaisse, dette,
+    émission et marge de E1. La grille porte les deux cas. Mutation : besoin d'émission écrit γ̄ B, ou marge écrite Γ̄ (M^G − G)."""
+    vus = {True: 0, False: 0}
+    for lv in (0.2, 0.4, 0.5, 0.55, 0.6, 0.7):
+        for pi in POINTS_PI:
+            for rbar in (0.01, -0.01, -0.04):
+                for theta_CB in (0.0, 0.5):
+                    e = entrees(stationnaire, lv=lv, pi_cible=pi, rbar=rbar, theta_CB=theta_CB)
+                    s = etat_initial(e)
+                    vus[s.B > 0] += 1
+                    if s.B > 0:
+                        assert s.M_G == encaisse_avec_dette(e, s) and s.B == s.D_c + s.M_G
+                        assert s.Em == s.G + s.Tr + s.interets - s.T_H - s.T_F - s.Pi_CB + e.nu_G * s.PB - s.M_G
+                        assert s.marge_E1_montant == e.nu_G * s.PB - s.Gam * s.G
+    assert min(vus.values()) >= 10, vus
+
+
 def test_releve_dans_l_ordre_de_la_liste_sans_ecart(stationnaire):
     etat = etat_initial(entrees(stationnaire))
     toutes = etat._replace(D1=-1.0, D2=0.0, existence_Bk_montant=-1.0, Div_F=-5e-324, theta_G=0.0,

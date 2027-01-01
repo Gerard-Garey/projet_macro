@@ -75,6 +75,9 @@ _DEFINITIONS = (
     "Règle : taux que la banque centrale fixerait ce mois-ci, d'après le taux neutre et l'inflation "
     "sur 12 mois du mois précédent.",
     "Taux neutre : part de la règle qui garde la mémoire des écarts passés de l'inflation à la cible.",
+    "Taux des dépôts (partie 5) : taux que la banque verse sur les dépôts des ménages et des entreprises, "
+    "% par an ; c'est le taux directeur du mois précédent, moins la marge de la banque. Il peut donc être "
+    "négatif quand le taux directeur est positif.",
     "Taux réel qui guide les dépenses : taux directeur moins cible d'inflation, % par an, valeur du mois.",
     "Taux réel constaté : taux directeur moins inflation sur 12 mois, % par an, valeur du mois.",
     "Inflation sur 12 mois : indice des prix du mois rapporté à celui du même mois un an plus tôt, moins "

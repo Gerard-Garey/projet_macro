@@ -821,9 +821,9 @@ def test_lecture_de_pi_cb_en_phase_1(socle, pi):
             v = p["variables"]
             assert p["16"] == v["Pi_CB"]
             interets = p["11a"] + p["11b"] + p["11c"]
+            o = initial if p["t"] == 0 else r.pas[p["t"] - 1]["etat"]
             Em = bloc_9.besoin_d_emission(p["2"], p["6"], interets, p["7"], v["Pi_CB"],
-                                          v["M_G_etoile"], (initial if p["t"] == 0 else
-                                                            r.pas[p["t"] - 1]["etat"]).M_G)
+                                          v["M_G_etoile"], o.M_G, o.B_Bk, o.B_CB)
             assert Em == v["Em"]
 
 
@@ -1597,14 +1597,11 @@ def test_tresor_vide_sans_arret_echelle_de_repli(socle, pi, theta_Tr, monkeypatc
 # Positivité des titres de la banque sous un excédent public durable (#148)
 # --------------------------------------------------------------------------
 
-NB_PAS_148 = 48  # quatre ans : un an de marge après le passage sous zéro (tour 37, 24/12/2026)
+# Quatre ans : avant M57, l'encours passait sous zéro au tour 32 (au tour 37 avant #340).
+NB_PAS_148 = 48
 FACTEUR_148 = 0.5  # θ_G × 0,5 à tous les pas
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError,
-    reason="#148 : B_Bk ≥ 0 déclarée sans contrôle (sec:finances_publiques-conditions) ; arrêt typé "
-           "ou mécanisme à trancher avant l'ouverture des leviers du J4 (CV-15, 24/12/2026)")
 def test_titres_de_la_banque_jamais_negatifs_sous_un_excedent_public_durable(socle):
     """Propriété attendue (#148 ; `sec:finances_publiques-conditions`) : quand un excédent durable
     fait racheter la dette, aucun état rendu par le moteur ne porte un encours de titres de la
@@ -1612,8 +1609,9 @@ def test_titres_de_la_banque_jamais_negatifs_sous_un_excedent_public_durable(soc
     refuse le pas. Scénario : π* = 0, dépense visée divisée par deux à tous les pas. Zéro lu
     relativement à l'échelle du bilan de la banque, −ε S^Bk.
 
-    Seule la violation de la propriété vaut échec attendu (`AssertionError`) : un scénario sans
-    rachat net, ou un arrêt d'une autre cause, est un échec franc (`pytest.fail`)."""
+    En échec attendu strict jusqu'à M57 (31/12/2026), qui borne le rachat (E9 à E11) ; la positivité
+    stricte, sur toutes les trajectoires de la fiche, est dans `test_titres_publics.py`. Un scénario
+    sans rachat net, ou un arrêt d'une autre cause, est un échec (`pytest.fail`)."""
     sentier, releve, arret = socle.sentier(0.0), Releve(), None
     try:
         derouler(socle, sentier, NB_PAS_148, observateur=releve,

@@ -1,5 +1,5 @@
-"""Événements de l'écart de taux au fil des tours, et plein emploi sous la décision : ce que le joueur
-doit lire, et quand (#242).
+"""Événements de l'écart de taux au fil des tours, taux négatifs et plein emploi sous la décision : ce
+que le joueur doit lire, et quand (#242, #223).
 
 Fonctions pures de deux trajectoires appariées (`releve_des_tours.Tour`), avec et sans la décision.
 Elles rendent des faits typés et datés, sans texte : la mise en phrases est à l'interface. Le tour n
@@ -81,12 +81,27 @@ class Rappel:
 
 @dataclass(frozen=True, slots=True)
 class TauxNegatif:
-    """Suite de tours à taux directeur négatif, de `mois` à `dernier`, datée de son premier tour."""
+    """Suite de tours à taux directeur négatif, de `mois` à `dernier`, datée de son premier tour ;
+    `premiere` : première suite de ce taux dans la trajectoire."""
 
     mois: int
     dernier: int
     plus_bas: float
     mois_du_plus_bas: int
+    premiere: bool
+
+
+@dataclass(frozen=True, slots=True)
+class TauxDesDepotsNegatif:
+    """Suite de tours à taux des dépôts appliqué négatif, de `mois` à `dernier`, datée de son premier
+    tour. Le taux appliqué est celui de l'ouverture du tour, i_D (B2, B4) : il suit d'un tour le taux
+    directeur (P747). `premiere` : première suite de ce taux dans la trajectoire."""
+
+    mois: int
+    dernier: int
+    plus_bas: float
+    mois_du_plus_bas: int
+    premiere: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,11 +135,11 @@ class Effacement:
     prix_par_point: float
 
 
-EvenementDuTaux = (PriseDEffet | DebutDEpisode | RetraitRapide | Rappel | TauxNegatif | PleinEmploi
-                   | FinAvecEcart | Effacement)
+EvenementDuTaux = (PriseDEffet | DebutDEpisode | RetraitRapide | Rappel | TauxNegatif
+                   | TauxDesDepotsNegatif | PleinEmploi | FinAvecEcart | Effacement)
 # Ordre des événements d'un même tour.
-_ORDRE = (PriseDEffet, RetraitRapide, DebutDEpisode, Rappel, TauxNegatif, PleinEmploi, FinAvecEcart,
-          Effacement)
+_ORDRE = (PriseDEffet, RetraitRapide, DebutDEpisode, Rappel, TauxNegatif, TauxDesDepotsNegatif,
+          PleinEmploi, FinAvecEcart, Effacement)
 
 
 def signe(ecart: float) -> int:
@@ -212,11 +227,23 @@ def _suites(avec: Sequence[Tour], condition: Callable[[Tour], bool]) -> list[lis
     return suites
 
 
+def _suites_negatives(avec: Sequence[Tour],
+                      taux: Callable[[Tour], float]) -> list[tuple[int, int, float, int, bool]]:
+    """Suites de mois où `taux` (par an, en fraction) est négatif : premier mois, dernier mois, plus bas
+    en %, premier mois du plus bas, vrai pour la première suite."""
+    return [(s[0], s[-1], *min((100.0 * taux(avec[mois - 1]), mois) for mois in s), not rang)
+            for rang, s in enumerate(_suites(avec, lambda tour: taux(tour) < -TOLERANCE))]
+
+
 def periodes_de_taux_negatif(avec: Sequence[Tour]) -> tuple[TauxNegatif, ...]:
     """Suites de tours consécutifs dont le taux directeur est négatif."""
-    return tuple(
-        TauxNegatif(s[0], s[-1], *min((_taux(avec[mois - 1], "i_CB"), mois) for mois in s))
-        for s in _suites(avec, lambda tour: tour.variables["i_CB"] < -TOLERANCE))
+    return tuple(TauxNegatif(*s) for s in _suites_negatives(avec, lambda tour: tour.variables["i_CB"]))
+
+
+def periodes_de_taux_des_depots_negatif(avec: Sequence[Tour]) -> tuple[TauxDesDepotsNegatif, ...]:
+    """Suites de tours consécutifs dont le taux des dépôts appliqué est négatif."""
+    return tuple(TauxDesDepotsNegatif(*s)
+                 for s in _suites_negatives(avec, lambda tour: tour.ouverture.i_D))
 
 
 def periodes_de_plein_emploi(avec: Sequence[Tour]) -> tuple[PleinEmploi, ...]:
@@ -252,5 +279,6 @@ def evenements_du_taux(avec: Sequence[Tour], sans: Sequence[Tour], en_place_depu
     - `a_I` : vitesse du taux neutre de la règle, par an.
     """
     faits = [*_changements(avec), *_rappels(avec, sans, en_place_depuis),
-             *periodes_de_taux_negatif(avec), *periodes_de_plein_emploi(avec), *_fin(avec, sans, phi, a_I)]
+             *periodes_de_taux_negatif(avec), *periodes_de_taux_des_depots_negatif(avec),
+             *periodes_de_plein_emploi(avec), *_fin(avec, sans, phi, a_I)]
     return tuple(sorted(faits, key=lambda f: (f.mois, _ORDRE.index(type(f)))))

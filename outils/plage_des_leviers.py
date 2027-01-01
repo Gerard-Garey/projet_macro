@@ -43,11 +43,15 @@ linéarité est contrôlée par les tests sur le résolveur, et chaque racine pa
 racine », r̂* croît sans limite ; le refus D2 du résolveur (i_CB ≥ n_a Γ̄/ν_G, plus de 1 000 % par an, soit u < 1e−30)
 la précède en toute rigueur, d'un écart très inférieur à `LARGEUR_BORNE`.
 
-**Motifs.** « r̂* > 100 % » et, à η_D = 0, « aucune racine » (ci-dessus) ; première condition violée du résolveur, dans son ordre (ici, dette brute
-B < 0) ; « condition C51 », r̂* ≤ −5 %, domaine déclaré (`sec:finances_publiques-conditions`) et non fin des états d'arrivée :
-sous φ = 1 la racine est unique et, là où C51 ferme la plage, l'arrivée existe au-delà jusqu'au seuil B = 0, publié à
-part ;
+**Motifs.** « r̂* > 100 % » et, à η_D = 0, « aucune racine » (ci-dessus) ; première condition violée du résolveur, dans son
+ordre, sous son identifiant ; « condition C51 », r̂* ≤ −5 %, domaine déclaré (`sec:finances_publiques-conditions`) et non fin
+des états d'arrivée : sous φ = 1 la racine est unique et, là où C51 ferme la plage, l'arrivée existe au-delà jusqu'au seuil
+« fin des arrivées », publié à part avec la condition du résolveur qui y cède ;
 « domaine du levier », borne de définition (0 ≤ τ_H < 1, θ_G ≥ 0, θ_Tr ≥ 0).
+
+**Dette éteinte** (décisions M57 et P748, #148). Là où la dette consolidée tombe sous l'opposé de l'encaisse visée, l'État
+n'a plus de titres et garde l'excédent au compte du Trésor : B = 0, l'arrivée existe et la dette consolidée dit l'épargne.
+Ce n'est ni un refus ni une borne ; le seuil « dette publique éteinte » est publié.
 
 **Recherche.** Chaque seuil est encadré depuis la référence sur la grille du levier (`LEVIERS`), puis réduit par
 bissection à `LARGEUR_BORNE` (en unité du levier) ; la valeur publiée est arrondie au plus proche. L'absence d'une
@@ -82,7 +86,8 @@ MOTIF_FIN = "r̂* > 100 % (fin de la recherche)"
 MOTIF_C51 = "condition C51 (r̂* ≤ −5 %)"
 MOTIF_GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
 MOTIF_DOMAINE = "domaine du levier"
-MOTIFS_DU_RESOLVEUR = {"B": "dette publique brute négative (B < 0)"}  # autres conditions : leur identifiant
+DETTE_ETEINTE = "dette publique éteinte (B = 0)"  # seuil, non un refus (M57, P748)
+FIN_DES_ARRIVEES = "fin des arrivées"  # la condition du résolveur qui cède est ajoutée au libellé
 
 
 class ControleNonTenu(RuntimeError):
@@ -210,6 +215,11 @@ def racine(par, theta: float, normes: dict[str, float]) -> float | None:
     return haut
 
 
+def motif_du_resolveur(identifiant: str) -> str:
+    """Motif publié d'une condition d'existence violée, sous son identifiant."""
+    return f"condition {identifiant} du résolveur"
+
+
 def arrivee(ref: Reference, levier: str, valeur: float) -> Arrivee:
     par, theta = parametres(ref, levier, valeur)
     normes = es.normes_de(ref.etat)
@@ -230,7 +240,7 @@ def arrivee(ref: Reference, levier: str, valeur: float) -> Arrivee:
     if not abs(etat.theta_G - theta) <= es.TOL_F:
         raise ControleNonTenu(f"{levier} = {valeur!r} : résidu de la fermeture {etat.theta_G - theta!r}")
     violees = [c.identifiant for c in resolveur.relever_conditions(etat)]
-    motifs = tuple(MOTIFS_DU_RESOLVEUR.get(nom, f"condition {nom} du résolveur") for nom in violees[:1])
+    motifs = tuple(motif_du_resolveur(nom) for nom in violees[:1])
     if not r > BORNE_C51:
         motifs += (MOTIF_C51,)
     return Arrivee(u, r, etat, motifs)
@@ -288,8 +298,9 @@ SEUILS = (  # (libellé, propriété tenue avant le seuil)
     ("r̂* = 100 % (fin du balayage)", lambda a: a.etat is not None and a.r <= FIN_DU_BALAYAGE),
     ("bord du domaine garanti (Δϱ_L = ±10 points)", garantie),
     ("taux directeur nul", lambda a: a.etat is None or a.etat.i_CB >= 0),
-    (MOTIFS_DU_RESOLVEUR["B"], lambda a: a.etat is None or a.etat.B >= 0),
+    (DETTE_ETEINTE, lambda a: a.etat is None or a.etat.B > 0),
     (MOTIF_C51, lambda a: a.etat is None or a.r > BORNE_C51),
+    (FIN_DES_ARRIVEES, lambda a: a.etat is None or not resolveur.relever_conditions(a.etat)),
 )
 
 
@@ -348,6 +359,9 @@ def plage(ref: Reference, levier: Levier) -> Plage:
                 a = arrivee(ref, levier.nom, valeur)
                 if a.motifs == (MOTIF_FIN,):  # milieu de la bissection juste au-delà de 100 % : état du côté admis
                     a = arrivee(ref, levier.nom, valeur - sens * LARGEUR_BORNE)
+                if libelle == FIN_DES_ARRIVEES:
+                    au_dela = arrivee(ref, levier.nom, valeur + sens * LARGEUR_BORNE)
+                    libelle = f"{libelle} ({au_dela.motifs[0]})"
                 releves.append((libelle, valeur, a))
     releves.sort(key=lambda s: s[1])
     return Plage(ref.par.pi_cible, levier, basse, haute, basse_taux, haute_taux, usage, usage_taux, tuple(releves))

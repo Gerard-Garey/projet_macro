@@ -1,9 +1,10 @@
 """Saisie des ordres et trajectoires appariées : le même pays, avec et sans la décision.
 
 Les ordres entrent tous au journal avant le mois 1, dans l'ordre des mois, par
-`nations.leviers.saisie.saisir` : la prescription du mois 1 est lue avant de jouer, un ordre d'un mois
-futur est contrôlé sans elle (P735). Un refus (`RefusDeSaisie`) précède toute simulation. Un arrêt du
-moteur ou du noyau (`ARRETS`) remonte à l'appelant : rien n'est rattrapé pour continuer.
+`nations.leviers.saisie.saisir`, avec la prescription du mois 1, lue avant de jouer : elle décide d'un
+refus au mois 1, d'une alerte au plus à un mois futur (P735, P747). Un refus (`RefusDeSaisie`) précède
+toute simulation. Un arrêt du moteur ou du noyau (`ARRETS`) remonte à l'appelant : rien n'est rattrapé
+pour continuer.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from nations.assemblage import socle
 from nations.interface.journal import OrdreLu, pas_du_mois
 from nations.leviers.catalogue import ECART_TAUX
 from nations.leviers.journal import Journal, Ordre, en_place_depuis, entrees_du_pas
-from nations.leviers.saisie import AlerteDeHausse, saisir
+from nations.leviers.saisie import Alerte, saisir
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE, EnsembleDesParametres
 from nations.observation.comparaison_appariee import DUREE, Comparaison, comparer
 from nations.observation.releve_des_tours import ReleveDesTours, Tour
@@ -32,7 +33,7 @@ def depart(tables: EnsembleDesParametres = PARAMETRES_DE_REFERENCE) -> initial.E
 
 
 def saisir_les_ordres(ordres: tuple[OrdreLu, ...], pays: initial.EtatInitial,
-                      ) -> tuple[Journal, tuple[AlerteDeHausse, ...]]:
+                      ) -> tuple[Journal, tuple[Alerte, ...]]:
     """Journal des ordres et alertes de saisie, dans l'ordre des mois."""
     prescription = socle.prescription_du_tour(pays.etat, pays.parametres)
     journal, alertes = Journal(), []
@@ -57,7 +58,7 @@ class Resultat:
     """Décision saisie et sa comparaison au même pays sans décision."""
 
     ordres: tuple[OrdreLu, ...]
-    alertes: tuple[AlerteDeHausse, ...]
+    alertes: tuple[Alerte, ...]
     comparaison: Comparaison
 
 

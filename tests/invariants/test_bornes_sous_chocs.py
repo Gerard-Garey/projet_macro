@@ -1795,6 +1795,86 @@ def _paiements_d_avant_m36(p):
     return p["2"] + p["6"] + (p["11a"] + p["11b"] + p["11c"])
 
 
+def juger_cs2(initial, pas, nu_G):
+    """Critère CS-2 (#248, P750 ; fiche `titres_et_taux_negatifs.md`, § 2.4) sur des pas relevés :
+    M^{G*} = ν_G (G + Tr + i_CB B/n_a) **au bit** à chaque pas où i_CB·B ≥ 0 (B d'ouverture,
+    `initial` au premier pas), Π^CB ≥ 0, G^plan = G^visé et Tr = Tr^lev ; rupture exigée ailleurs,
+    sauf terme ajouté par M36 inférieur à l'arrondi de M^{G*} (lecture déclarée : ν_G fois la somme
+    des quatre termes, sous l'écart entre M^{G*} et son flottant voisin, `math.ulp` ; plusieurs termes
+    perdus un à un à l'arrondi peuvent donner une fausse alarme, jamais masquer une rupture).
+    Rend {"ecarts" : pas où l'identité est rompue ; "exigible" : pas où elle doit tenir ; "gardes" :
+    pas → conditions manquantes ; "ecarts_indus" ; "ruptures_absentes"} ; le critère est tenu si
+    les deux dernières listes sont vides."""
+    juge = {"ecarts": [], "exigible": [], "gardes": {}, "ecarts_indus": [], "ruptures_absentes": []}
+    ouvertures = [initial] + [p["etat"] for p in pas[:-1]]
+    for o, p in zip(ouvertures, pas, strict=True):
+        t, v = p["t"], p["variables"]
+        manquantes = [nom for nom, tenue in (
+            ("i_CB·B", v["i_CB"] * (o.B_H + o.B_Bk + o.B_CB) >= 0.0),
+            ("Π^CB", v["Pi_CB"] >= 0.0),
+            ("E1", v["G_plan"] == v["G_vise"]),
+            ("E6", v["Tr"] == v["Tr_lev"])) if not tenue]
+        rompue = v["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)
+        if rompue:
+            juge["ecarts"].append(t)
+        if not manquantes:
+            juge["exigible"].append(t)
+            if rompue:
+                juge["ecarts_indus"].append(t)
+            continue
+        juge["gardes"][t] = manquantes
+        ajout = nu_G * (max(-(p["11a"] + p["11b"] + p["11c"]), 0.0) + max(-v["Pi_CB"], 0.0)
+                        + (v["G_vise"] - v["G_plan"]) + (v["Tr_lev"] - v["Tr"]))
+        if not rompue and not ajout < math.ulp(v["M_G_etoile"]):
+            juge["ruptures_absentes"].append(t)
+    return juge
+
+
+def _cs2_publie(juge):
+    """Ligne publiée du critère CS-2 : pas où l'identité est exigible, défauts, verdict."""
+    tenu = not juge["ecarts_indus"] and not juge["ruptures_absentes"]
+    return (f"CS-2 (P750) : {'tenu' if tenu else 'NON TENU'} ; identité exigible : "
+            f"{pas_publies(juge['exigible'])} ; rompue à tort : "
+            f"{pas_publies(juge['ecarts_indus'])} ; rupture absente : "
+            f"{pas_publies(juge['ruptures_absentes'])}")
+
+
+def test_juger_cs2_sur_des_pas_fabriques():
+    """Jugement de CS-2 sur des pas écrits à la main (ν_G = 1, paiements 1, titres 1 ou 0) : chaque
+    condition, seule, lève l'exigence ; un écart d'un ulp où l'identité est exigible est un défaut ;
+    une rupture absente en est un, sauf terme ajouté sous l'arrondi ; i_CB < 0 sans titres laisse
+    l'identité exigible."""
+    def juge(M_G_etoile, B=1.0, interets=0.0, **variables):
+        v = {"i_CB": 0.01, "Pi_CB": 0.0, "G_vise": 1.0, "G_plan": 1.0, "Tr": 0.0, "Tr_lev": 0.0,
+             "M_G_etoile": M_G_etoile, **variables}
+        pas = {"t": 0, "2": 1.0 - interets, "6": 0.0, "11a": 0.0, "11b": interets, "11c": 0.0,
+               "variables": v}
+        rendu = juger_cs2(SimpleNamespace(B_H=0.0, B_Bk=B, B_CB=0.0), [pas], 1.0)
+        return rendu["gardes"].get(0, []), rendu["ecarts_indus"], rendu["ruptures_absentes"]
+
+    un_ulp = 1.0 + math.ulp(1.0)
+    assert juge(1.0) == ([], [], [])
+    assert juge(un_ulp) == ([], [0], [])
+    assert juge(1.0, B=0.0, i_CB=-0.01) == ([], [], [])
+    assert juge(un_ulp, B=0.0, i_CB=-0.01) == ([], [0], [])
+    for nom, options in (("i_CB·B", {"i_CB": -0.01, "interets": -0.25}), ("Π^CB", {"Pi_CB": -0.25}),
+                         ("E1", {"G_plan": 0.75}), ("E6", {"Tr_lev": 0.25})):
+        assert juge(1.25, **options) == ([nom], [], [])
+        assert juge(1.0, **options) == ([nom], [], [0])
+    assert juge(1.0, Pi_CB=-1e-17) == (["Π^CB"], [], [])
+
+    # Deux pas sous i_CB < 0, titres 1 puis 0 puis 1 : c'est B d'ouverture qui compte.
+    titres = [SimpleNamespace(B_H=0.0, B_Bk=b, B_CB=0.0) for b in (1.0, 0.0, 1.0)]
+    pas = [{"t": t, "2": 1.0 - interets, "6": 0.0, "11a": 0.0, "11b": interets, "11c": 0.0,
+            "etat": titres[t + 1],
+            "variables": {"i_CB": -0.01, "Pi_CB": 0.0, "G_vise": 1.0, "G_plan": 1.0, "Tr": 0.0,
+                          "Tr_lev": 0.0, "M_G_etoile": 1.0 - interets}}
+           for t, interets in enumerate((-0.25, 0.0))]
+    rendu = juger_cs2(titres[0], pas, 1.0)
+    assert (rendu["gardes"], rendu["exigible"]) == ({0: ["i_CB·B"]}, [1])
+    assert not rendu["ecarts_indus"] and not rendu["ruptures_absentes"]
+
+
 # Cas de C219 (v) : (nom, choc de θ_G, facteur déclaré de θ_G au pas t, nombre de pas).
 CAS_219_V = (
     ("sans choc", lambda t, table: table, lambda t: 1.0, NB_PAS_LONG_219),
@@ -1807,15 +1887,18 @@ CAS_219_V = (
 @pytest.mark.parametrize("pi, cas", [
     pytest.param(pi, cas, id=f"{100 * pi:g}-{cas[0]}") for pi in POINTS_PI for cas in CAS_219_V])
 def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, cas, publier):
-    """C219 (v), partie testée : sans choc, 720 pas, et sous les deux chocs de la propriété de
-    `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,
+    """C219 (v), partie testée, **restreinte par P750 au critère CS-2** (#248) : l'identité est
+    exigée aux pas où elle doit tenir, sa rupture ailleurs (`juger_cs2`) ; l'ancien verdict,
+    identité à chaque pas, reste publié sans assertion, sauf sans choc, où l'identité doit rester
+    exigible à tous les pas. Critère d'origine : sans choc, 720 pas, et sous les deux chocs de la
+    propriété de `jeu` (θ_G × 1,10 au tour 2 seul ; θ_G × 0,95 aux tours 1 à 12 ; 120 pas,
     `test_caisse_sur_le_moteur`), M^{G*}_t de la forme RD égale **au bit**, à chaque pas, à
     ν_G (G + Tr + i_CB B/n_a) sur les montants exécutés : les quatre termes ajoutés par M36 sont
     nuls (i_CB B/n_a ≥ 0, Π^CB ≥ 0, plafonds de E1 et de E6 inactifs), si bien que E8, E9 et
     toute la trajectoire sont identiques au bit à celles d'avant M36, par récurrence sur les pas.
-    Un test par couple (π*, cas). Hors de ces cas, l'identité est rompue aux seuls pas où i_CB < 0
-    ou Π^CB < 0 (témoin `test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif`,
-    #248).
+    Un test par couple (π*, cas). Ruptures attendues, sous des chocs plus forts : témoins
+    `test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif` et
+    `test_cs2_rupture_sous_une_seule_garde_de_E8` (#248).
     Le reste de (v), sortie d'`outils/etat_stationnaire.py` identique et empreintes des bancs sans
     choc (test zéro compris) inchangées, se mesure par script (`outils/empreintes_des_bancs.py
     --comparer`, principe 7 des workflows), hors de ce test."""
@@ -1826,17 +1909,24 @@ def test_219_identite_au_bit_sans_choc_et_sous_la_propriete_de_jeu(socle, pi, ca
                                        bloc_9=sc.bloc_9_compose(modifier))
     if arret is not None or len(releve.pas) != nb_pas:
         pytest.fail(f"{nom} : arrêt {arret!r}, {len(releve.pas)} pas sur {nb_pas}")
-    sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), releve.pas, declare)
-    ecarts = [p["t"] for p in releve.pas
-              if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
+    initial = socle.etat_initial(sentier)
+    sc.controler_theta_G(socle, sentier, initial, releve.pas, declare)
+    juge = juger_cs2(initial, releve.pas, nu_G)
+    ecarts = juge["ecarts"]
     min_interets = min(p["11a"] + p["11b"] + p["11c"] for p in releve.pas)
     min_pi_cb = min(p["variables"]["Pi_CB"] for p in releve.pas)
     publier(f"#219, C219 (v), identité au bit de la forme RD, π* = {100 * pi:g} %, {nom} "
             f"({sc.ETIQUETTE} ; {SOURCE_219})", [
                 f"{nom}, {nb_pas} pas : pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : "
                 f"{pas_publies(ecarts)} ; min i_CB B/n_a {min_interets:.6e} ; min Π^CB "
-                f"{min_pi_cb:.6e} u.m."])
-    assert not ecarts, (nom, ecarts[:5])
+                f"{min_pi_cb:.6e} u.m.",
+                f"ancien verdict de (v), identité à chaque pas : "
+                f"{'NON TENU' if ecarts else 'tenu'}",
+                _cs2_publie(juge)])
+    assert not juge["ecarts_indus"] and not juge["ruptures_absentes"], (nom, juge)
+    assert juge["exigible"], f"{nom} : identité exigible à aucun pas, essai vide"
+    if nom == "sans choc":
+        assert len(juge["exigible"]) == nb_pas, (nom, juge["gardes"])
 
 
 # Témoin hors critère C219 (#248, décision du mainteneur du 11/12/2026, option (c) de `monnaie`) :
@@ -1860,7 +1950,8 @@ def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle
     l'ensemble des pas où M^{G*} de la forme RD diffère au bit de ν_G (G + Tr + i_CB B/n_a)
     (`_paiements_d_avant_m36`) est exactement l'ensemble des pas où i_CB < 0 ou Π^CB < 0 :
     l'identité de M36 ne se rompt que par les gardes max(0 ; ·) de E8. Non vide sous les chocs
-    forts (sinon le test serait vacueux), vide sous le témoin négatif."""
+    forts (sinon le test serait vacueux), vide sous le témoin négatif. Le critère CS-2 (P750) y
+    est jugé aussi, le choc × 0,95 à λ_e = 2,7, défaut d'origine de C219 (v), compris."""
     # Le cas à λ_e = 2,7 rejoue la publication d'alors, table entière : η_D = 0, avant #340 (M54) ; sous
     # l'épargne sensible au taux, i_CB n'y passe plus sous zéro et le cas ne serait plus fort.
     sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e, eta_D=0.0)
@@ -1868,19 +1959,69 @@ def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle
     releve, arret = derouler_par_phase(socle, sentier, NB_PAS_219,
                                        bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(facteur)))
     assert arret is None and len(releve.pas) == NB_PAS_219, repr(arret)
-    sc.controler_theta_G(socle, sentier, socle.etat_initial(sentier), releve.pas,
+    initial = socle.etat_initial(sentier)
+    sc.controler_theta_G(socle, sentier, initial, releve.pas,
                          lambda t: facteur if t in PAS_DU_CHOC else 1.0)
-    ecarts = [p["t"] for p in releve.pas
-              if p["variables"]["M_G_etoile"] != nu_G * _paiements_d_avant_m36(p)]
+    juge = juger_cs2(initial, releve.pas, nu_G)
+    ecarts = juge["ecarts"]
     negatifs = [p["t"] for p in releve.pas
                 if p["variables"]["i_CB"] < 0.0 or p["variables"]["Pi_CB"] < 0.0]
     publier(f"#248, témoin hors C219 : identité au bit de la forme RD et gardes de E8, π* = "
             f"{100 * pi:g} %, λ_e = {lambda_e or 'table'}, θ_G × {facteur:g} aux tours 1 à 12, "
             f"{NB_PAS_219} pas ({sc.ETIQUETTE})", [
                 f"pas où M^G* ≠ ν_G (G + Tr + i_CB B/n_a) au bit : {pas_publies(ecarts)} ; pas où "
-                f"i_CB < 0 ou Π^CB < 0 : {pas_publies(negatifs)}"])
+                f"i_CB < 0 ou Π^CB < 0 : {pas_publies(negatifs)}",
+                _cs2_publie(juge)])
     assert ecarts == negatifs
     assert bool(ecarts) == fort, ecarts
+    assert not juge["ecarts_indus"] and not juge["ruptures_absentes"], juge
+
+
+# Témoins de CS-2 (#248, P750), une garde seule : (π*, scénario de #219 ou None, garde qui
+# doit rompre seule l'identité à un pas au moins). Sans scénario : θ_G × 0,5 tenue 240 pas, où les
+# titres s'annulent sous i_CB < 0 (intérêts nuls, seule la perte de la banque centrale compte).
+NB_PAS_SANS_TITRES_248 = 240
+CAS_GARDES_248 = (
+    (0.10, "T2 (θ_G × 0,5)", "E1"),
+    (0.10, "T1 (θ_Tr = 0,3, ς_B = 0,95)", "E6"),
+    (0.0, None, "Π^CB"))
+
+
+@pytest.mark.parametrize("pi, scenario, garde", [
+    pytest.param(*cas, id=f"{100 * cas[0]:g}-{cas[2]}") for cas in CAS_GARDES_248])
+def test_cs2_rupture_sous_une_seule_garde_de_E8(socle, pi, scenario, garde, publier):
+    """Critère CS-2 (#248, P750) là où une seule condition manque : plafond de E1 (π* = 10 %, taux
+    positif), plafond de E6 (premier pas d'un placement raté), Π^CB < 0 sans titres. `garde` est
+    seule manquante à un pas au moins, où l'identité est rompue ; elle tient aux autres pas
+    exigibles. Le choc est contrôlé. Aucun essai n'isole i_CB·B < 0 : Π^CB < 0 l'accompagne. Des
+    intérêts signés dans E8 ne se voient donc pas ici, mais dans
+    `test_encaisse_visee_nulle_sous_interets_negatifs_sans_paiement` (tests unitaires)."""
+    sentier = socle.sentier(pi)
+    initial = socle.etat_initial(sentier)
+    if scenario is None:
+        nb_pas = NB_PAS_SANS_TITRES_248
+        releve, arret = derouler_par_phase(
+            socle, sentier, nb_pas,
+            bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(0.5, duree=nb_pas)))
+    else:
+        nb_pas = NB_PAS_219
+        releve, arret = derouler_219(socle, sentier, scenario, nb_pas)
+    assert arret is None and len(releve.pas) == nb_pas, repr(arret)
+    if scenario is None:
+        sc.controler_theta_G(socle, sentier, initial, releve.pas, lambda t: 0.5)
+    else:
+        injecte, defaut = controle_d_injection_219(socle, sentier, scenario, initial, releve.pas)
+        assert injecte, defaut
+    juge = juger_cs2(initial, releve.pas,
+                     socle.parametres_du_sentier(sentier).finances_publiques.nu_G)
+    seule = [t for t, manquantes in juge["gardes"].items() if manquantes == [garde]]
+    publier(f"#248, CS-2, garde {garde} seule, π* = {100 * pi:g} %, "
+            f"{scenario or 'θ_G × 0,5 permanent'}, {nb_pas} pas ({sc.ETIQUETTE})", [
+                f"identité rompue : {pas_publies(juge['ecarts'])} ; garde {garde} seule : "
+                f"{pas_publies(seule)}",
+                _cs2_publie(juge)])
+    assert not juge["ecarts_indus"] and not juge["ruptures_absentes"], juge
+    assert juge["exigible"] and seule and set(seule) <= set(juge["ecarts"]), (garde, juge)
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)

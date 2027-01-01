@@ -107,7 +107,8 @@ def cible_suivante(pi_etoile: float) -> float:
 
 
 def part_a_l_emission(theta_CB: float) -> float:
-    """BC5 : θ_CB,t = θ_CB, fraction du besoin d'émission, lue par le bloc 9 en phase 7."""
+    """BC5 : θ_CB,t = θ_CB, fraction du besoin d'émission, lue par le bloc 9 en phase 7 ; sans
+    effet sous un rachat, réparti selon les titres détenus (E10, M57)."""
     # eq:banque_centrale-part-souscription
     return theta_CB
 

@@ -107,4 +107,22 @@ Qualifiés par `architect-approfondi` (Opus) le 04/10/2026, sur délégation du 
 
 Rédigée par `architect`. § Décision, « Date de π\* dans l'assiette » : « soit au socle et au J4 (levier de cible fermé, M32) » se lit « tant que le levier de cible est fermé : au socle, et au J4 jusqu'à son ouverture éventuelle, en dernier et sous les conditions de M32 (P694, ADR 0010, annotation du 30/12/2026) ». La date retenue, π\*^pas_t, est inchangée ; elle aura un effet si le levier s'ouvre.
 
+## Annotation du 31/12/2026 (M57, amendant M33 et, sous rachat, M32 ; #148)
+
+Rédigée par `architect` avant le code, sur décision du mainteneur : « **Garder au Trésor** ». Elle entre en vigueur au commit `code:` du mécanisme (`docs/feuille-de-route.md`, § 1, rang 5). Le texte d'origine n'est pas réécrit. Forme exacte et motifs : `docs/blocs/titres_et_taux_negatifs.md`, § 3.1.
+
+- **Point 1, rachat net.** « En cas de rachat net, les signes s'inversent » ne vaut plus. Le besoin d'émission, membre de droite de l'équation, est noté Em° ; S = B_Bk + B_CB, encours d'ouverture. L'État émet Em = max(Em° ; −S) : il rachète au plus ce que détiennent la banque et la banque centrale. Le reste demeure au compte du Trésor.
+- **Point 1, répartition.** À l'émission (Em° ≥ 0), 19a-BC = θ_CB × besoin et 19a-banque = (1 − ς_B) × (besoin − 19a-BC), inchangées. Sous un rachat, la part de chacun suit les **titres détenus**, non θ_CB, et ne dépasse jamais sa position ; ς_B s'applique sous la même forme (P159). Cela ferme les trois voies vers un encours négatif, dont le rachat après un placement raté.
+- **Point 2.** θ_CB reste écrite par le bloc 8 et lue par le bloc 9 à chaque pas ; elle est sans effet sous un rachat.
+- **Point 4.** L'État reste le seul écrivain de la phase 7. Il y lit en plus deux postes d'ouverture, B_Bk et B_CB ; la colonne « ouverture » figure déjà parmi ses lectures.
+- **Conséquence.** Le compte du Trésor peut dépasser l'encaisse visée : c'est l'« épargne de l'État » (`CONTEXT.md`). La règle de M^G\* est inchangée (ADR 0005, point 13, annoté le même jour).
+- **À revoir au J6** : ligne 19b, qui modifie B_Bk dans la même phase, S étant lue à l'ouverture ; prime sur i_B ou corridor, qui rendent le partage entre titres et compte du Trésor non neutre.
+
+## Annotation du 01/01/2027 (relecture au code ; M57)
+
+Par `architect`. L'annotation du 31/12/2026 est **en vigueur depuis `91c70ed`** et exacte : bornes dans `besoin_d_emission`, `souscriptions_banque_centrale_et_menages` et `souscription_banque` (`blocs/finances_publiques.py`), encours S dans `encours_rachetable`.
+
+- **Précision.** Em est le rachat décidé. Sous ς_B > 0, la banque n'en exécute que la part 1 − ς_B : l'État garde alors une dette et un excédent à la fois.
+- **À revoir au J6, en plus** (`monnaie`, `macro`) : sous une épargne de l'État, la banque remplace par du refinancement les réserves que le Trésor retient, sans garantie ni limite. La neutralité du mécanisme en dépend, en plus de l'égalité des taux. À l'arrivée, L^CB vaut 31 % de l'actif de la banque (L + B_Bk + Res) à π\* = 0 et τ_H = 28,416 %, borne C51 ; mesure du 01/01/2027 par `arrivee` d'`outils/plage_des_leviers.py`.
+
 Issues : #73 (décision M33), #72 (M32, points tranchés avec M33), #71 (lecture (f) de M31) ; #26 (points 1 et 3 : perte de la banque centrale, M^G\*) ; #17 (ADR 0005 annoté) ; #61 (ADR 0010 annoté) ; #78 (limite de détention et coût de la dette) ; issue « noyau » et « ordonnanceur » de la branche n° 5 (tests de J2, à créer).

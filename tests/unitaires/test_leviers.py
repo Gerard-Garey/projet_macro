@@ -1,7 +1,7 @@
 """Couche `nations.leviers` : catalogue, journal des entrées, contrôle de saisie (#56, #135, #242).
 
 Contrat : ADR 0022, points 11 à 19, et annotation du 31/12/2026, point 5 (P702, P727 à P729),
-écrits avant le code ; P734 à P736 ; reprise d'une partie pendant un maintien (point 26, D4).
+écrits avant le code ; P734 à P736 ; P747 ; reprise d'une partie pendant un maintien (point 26, D4).
 L'effet du levier sur le pas est jugé dans `test_assemblage.py`.
 """
 
@@ -53,6 +53,11 @@ def saisir(journal, o, *, pas_courant=0, cible=0.02, prescription=0.03):
 
 def alerte(pas, avant, apres):
     return saisie.AlerteDeHausse(seuil=0.03, pas=pas, valeur_en_place=avant, valeur=apres)
+
+
+def alerte_de_baisse(pas, valeur, prescription=0.03):
+    return saisie.AlerteDeBaisse(pas=pas, valeur=valeur, prescription=prescription,
+                                 taux=prescription + valeur)
 
 
 def ecarts(journal, nb, pays="A"):
@@ -278,28 +283,34 @@ def test_taux_decide_nul_admis_negatif_refuse_au_tour_en_cours(valeur, admise):
 
 
 def test_signe_du_taux_non_controle_pour_un_tour_futur():
-    """P735 : la baisse refusée au tour en cours est
-    acceptée pour un tour futur, prescription fournie ou non ; le taux rendu est `None`, non une
-    valeur fausse. Cible et hausse maximale y restent contrôlées (tests ci-dessus, pas 7)."""
+    """P735 : la baisse refusée au tour en cours est acceptée pour un tour futur ; le taux rendu est
+    `None`, non une valeur fausse. Cible et hausse maximale y restent contrôlées (tests ci-dessus,
+    pas 7)."""
     baisse = ordre(3, -0.05)
     with pytest.raises(TauxDecideNegatif):
         saisir(Journal(), baisse, pas_courant=3)
-    for prescription in (0.03, None):
-        s = saisir(Journal(), baisse, pas_courant=2, prescription=prescription)
-        assert (s.taux_decide, s.journal) == (None, Journal((baisse,)))
+    s = saisir(Journal(), baisse, pas_courant=2)
+    assert (s.taux_decide, s.journal) == (None, Journal((baisse,)))
 
 
-@pytest.mark.parametrize("valeur", [-0.05, 0.0, 0.01])
-def test_prescription_absente_au_tour_en_cours_refusee(valeur):
-    """Sans elle, le contrôle du signe disparaîtrait en silence. L'omettre revient à la donner
-    absente."""
+@pytest.mark.parametrize("valeur, admise_au_futur", [
+    (-0.05, False), (-0.001, False), (0.0, True), (-0.0, True), (0.01, True)])
+def test_prescription_absente_refusee(valeur, admise_au_futur):
+    """Au tour en cours, et pour toute baisse sur un tour futur (P747) : sans elle, le contrôle du
+    signe, ou l'alerte, disparaîtrait en silence. Une hausse ou un retour à la règle sur un tour futur
+    s'en passe. L'omettre revient à la donner absente."""
     o = ordre(3, valeur)
     for contexte in ({}, {"prescription": None}):
         with pytest.raises(OrdreInvalide, match="prescription") as refus:
             saisie.saisir(Journal(), o, pas_courant=3, cible=0.02, **contexte)
         assert (refus.value.nom, refus.value.tour, refus.value.pays) == (E, 4, "A")
-        assert saisie.saisir(Journal(), o, pas_courant=2, cible=0.02,
-                             **contexte).taux_decide is None
+        if admise_au_futur:
+            s = saisie.saisir(Journal(), o, pas_courant=2, cible=0.02, **contexte)
+            assert (s.taux_decide, s.alertes) == (None, ())
+            continue
+        with pytest.raises(OrdreInvalide, match="prescription") as refus:
+            saisie.saisir(Journal(), o, pas_courant=2, cible=0.02, **contexte)
+        assert (refus.value.nom, refus.value.tour, refus.value.pays) == (E, 4, "A")
 
 
 @pytest.mark.parametrize("valeur", [0.0, -0.0, 0.001])
@@ -371,6 +382,8 @@ def test_bornes_comptees_depuis_un_neutre_non_nul(monkeypatch):
         assert saisir(Journal(), ordre(pas, 0.05)).valeur_en_place == 0.01
         assert saisir(Journal(), ordre(pas, 0.04)).alertes == (alerte(pas, 0.01, 0.04),)
         assert saisir(Journal(), ordre(pas, 0.035)).alertes == ()
+    assert saisir(Journal(), ordre(5, 0.005), prescription=-0.02).alertes == (
+        alerte_de_baisse(5, 0.005, -0.02),)
     limite = 0.01 + 0.04
     with pytest.raises(HausseExcessive) as refus:
         saisir(Journal(), ordre(0, 0.06))
@@ -459,6 +472,44 @@ def test_une_hausse_deja_signalee_ne_l_est_pas_de_nouveau():
     assert saisie.annuler(j, 3, "A", E, pas_courant=2).alertes == ()
     assert saisir(j, ordre(6, 0.03), pas_courant=2).alertes == ()
     assert saisir(j, ordre(6, 0.035), pas_courant=2).alertes == (alerte(6, 0.02, 0.035),)
+
+
+@pytest.mark.parametrize("valeur, prescription, attendue", [
+    (-0.02, 0.03, False), (-0.03, 0.03, False), (-0.03 - 1e-15, 0.03, False),
+    (-0.03 - 1e-9, 0.03, True), (-0.1, 0.03, True), (-0.001, -0.0022, True),
+    (0.0, -0.0022, False), (-0.0, -0.0022, False), (0.001, -0.0022, False)])
+def test_alerte_d_une_baisse_programmee_sous_zero(valeur, prescription, attendue):
+    """P747 : ordre accepté, avec le tour, l'écart, la prescription lue et le taux qui en résulterait ;
+    rien à un taux exactement nul, ni pour la règle ou une hausse, même sous une règle négative."""
+    s = saisir(Journal(), ordre(7, valeur), pas_courant=2, prescription=prescription)
+    assert s.journal == Journal((ordre(7, valeur),)) and s.taux_decide is None
+    assert s.alertes == ((alerte_de_baisse(7, valeur, prescription),) if attendue else ())
+    assert all((a.tour, type(a)) == (8, saisie.AlerteDeBaisse) for a in s.alertes)
+
+
+def test_alerte_de_baisse_non_repetee_par_le_meme_ordre():
+    """P747 : ressaisir le même ordre, même sous une autre prescription, ne la répète pas ; une autre
+    valeur, moins forte comprise, un autre tour ou un autre pays la rend. Toute baisse sous zéro
+    alerte, même égale à l'écart en place."""
+    j = saisir(Journal((ordre(0, 0.01),)), ordre(7, -0.05), pas_courant=2).journal
+    for prescription in (0.03, 0.02):
+        s = saisir(j, ordre(7, -0.05), pas_courant=2, prescription=prescription)
+        assert (s.journal, s.alertes) == (j, ())
+    for o in (ordre(7, -0.06), ordre(7, -0.04), ordre(8, -0.05), ordre(7, -0.05, "B")):
+        assert saisir(j, o, pas_courant=2).alertes == (alerte_de_baisse(o.pas, o.valeur),)
+    assert saisir(j, ordre(7, -0.02), pas_courant=2).alertes == ()
+    # Un ordre voisin, saisi ou annulé, ne change pas cet écart : rien de nouveau à dire.
+    assert saisir(j, ordre(4, 0.02), pas_courant=2).alertes == ()
+    assert saisie.annuler(j, 0, "A", E, pas_courant=0).alertes == ()
+
+
+def test_une_baisse_et_la_hausse_qu_elle_cree_alertent_dans_l_ordre_des_tours():
+    """P747 et P736 : −5 au pas 3 passe sous zéro, et l'ordre du pas 6, réduction de 4 à 3 points,
+    devient une hausse."""
+    j = Journal((ordre(0, 0.04), ordre(6, 0.03)))
+    s = saisir(j, ordre(3, -0.05), pas_courant=2)
+    assert s.alertes == (alerte_de_baisse(3, -0.05), alerte(6, -0.05, 0.03))
+    assert [a.tour for a in s.alertes] == [4, 7]
 
 
 def test_entrees_de_scenario_sans_effet_sur_la_saisie_ni_les_alertes():

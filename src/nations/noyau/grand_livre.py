@@ -9,8 +9,8 @@ endroit où un flux monétaire s'exécute**. Trois opérations d'écriture :
   et les cinq V^flux de l'état d'ouverture, évalue l'échelle S de chaque
   secteur **une fois** (P33 (a)) et le niveau e_{s,t} = V^stock − V^flux de
   l'identité cumulée, recalculé de l'état (ADR 0017, point 8), et contrôle les
-  domaines de l'état chargé (S finie et > 0 ; Res ≥ 0, IN ≥ 0 et K ≥ 0,
-  stricts ; D_H, D_F, M^G ≥ −ε × S) ;
+  domaines de l'état chargé (S finie et > 0 ; Res, IN, K, L, L^CB, B_H, B_Bk
+  et B_CB ≥ 0, stricts ; D_H, D_F, M^G ≥ −ε × S) ;
 - `proposer(flux)` et `declarer_montant_couvert(ligne, montant, payeur)` :
   enregistrent, sans rien exécuter ;
 - `clore_phase(phase) → ClotureDePhase` : exécute les propositions de la phase
@@ -81,6 +81,12 @@ DERNIERE_EXECUTION = "8c"
 # Postes des deux identités de la monnaie, dont la variation sur le pas est
 # contrôlée en phase 9.
 _POSTES_DES_PORTES = POSTES_MONNAIE + POSTES_MONNAIE_CENTRALE
+# Créances refusées négatives à l'ouverture : poste, détenteur du catalogue, message du refus.
+_CREANCES_CONTROLEES = tuple((p.nom, p.detenteur, message) for nom, message in (
+    ("L", "crédit d'ouverture négatif"), ("L_CB", "refinancement d'ouverture négatif"),
+    ("B_H", "titres des ménages négatifs à l'ouverture"),
+    ("B_Bk", "titres de la banque négatifs à l'ouverture"),
+    ("B_CB", "titres de la banque centrale négatifs à l'ouverture")) for p in POSTES if p.nom == nom)
 # Rapport d'une famille sans instance, ou dont toutes les instances sont nulles.
 _RAPPORT_NUL = ("", 0.0)
 
@@ -286,6 +292,15 @@ def ouvrir_pas(etat_ouverture: EtatOuverture, parametres_cadre: ParametresCadre)
                               regle=idt.STOCKS_OUVERTURE.nom, secteur="entreprises",
                               terme="K", residu=ouverture["K"],
                               echelle=echelles["entreprises"])
+    # L, L^CB, B_H, B_Bk et B_CB ≥ 0, stricts, même règle (P749 ; ADR 0014, annotation du
+    # 31/12/2026, points 1 et 2) ; `secteur` est le détenteur du poste.
+    for poste, detenteur, message in _CREANCES_CONTROLEES:
+        if not idt.controle_de_signe(ouverture[poste], idt.STOCKS_OUVERTURE, epsilon,
+                                     echelles[detenteur]):
+            raise DefautComptable(message, t=t, phase="0",
+                                  regle=idt.STOCKS_OUVERTURE.nom, secteur=detenteur,
+                                  terme=poste, residu=ouverture[poste],
+                                  echelle=echelles[detenteur])
     idt.verifier_caisse(ouverture, echelles, epsilon, t=t, phase="0", positions_debut=ouverture,
                         mouvements_par_ligne={})
     # Niveau de l'identité cumulée à l'ouverture, e_{s,t} = V^stock − V^flux, recalculé de

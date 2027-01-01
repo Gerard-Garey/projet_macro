@@ -167,41 +167,27 @@ def test_regle_C3(outil):
 
 
 def test_hypotheses_du_critere_1(outil):
-    """La lettre redonne l'exigence 1 (a) ; retirer une condition n'enlève aucun cas, un plancher n'en ajoute aucun, et le plus
-    haut plancher est le plus sévère."""
+    """La lettre redonne l'exigence 1 (a) ; un plancher n'ajoute aucun cas, et le plus haut plancher est le plus sévère."""
     fb = outil.fb
     for nom in ("Statu quo", "Dette-2"):
         conf = outil.configuration(nom)
-        lettre, sans, zero, bas = (set(outil.cas_tenus(conf, admise)) for _, admise in outil.HYPOTHESES)
+        lettre, zero, bas = (set(outil.cas_tenus(conf, admise)) for _, admise in outil.HYPOTHESES)
         assert lettre == {cas for cas, tenu in fb.tenu_1a(conf).items() if tenu}
-        assert lettre <= sans and zero <= bas <= lettre
+        assert zero <= bas <= lettre
 
 
-@pytest.mark.parametrize(("violees", "poles", "r", "d_rho", "admise"), [
-    (("B", "B_Bk"), (), 0.0, 0.0, True), (("B", "autre"), (), 0.0, 0.0, False), ((), (0.5,), 0.0, 0.0, False),
-    (("B",), (), -0.06, 0.0, False), (("B",), (), 0.0, 0.11, False)])
-def test_sans_les_conditions_des_titres(outil, monkeypatch, violees, poles, r, d_rho, admise):
-    """Seules B ≥ 0 et B_Bk ≥ 0 sont levées : une autre condition violée derrière elles refuse encore."""
-    monkeypatch.setattr(outil.fb.resolveur, "relever_conditions", lambda etat: [
-        SimpleNamespace(identifiant=x) for x in violees])
-    a = SimpleNamespace(solution=SimpleNamespace(r=r, etat=SimpleNamespace(d_rho=d_rho)), poles=poles)
-    assert outil.admise_sans_titres(a) is admise
-    assert not outil.admise_sans_titres(SimpleNamespace(solution=None, poles=()))
-
-
-def test_titres_negatifs_hors_de_l_etat_stationnaire(outil):
-    """Appui du texte publié : à B < 0, les règles du socle rejouées une fois ne redonnent pas la forme fermée ; à B > 0, si.
-    La sortie le dit, et ne réserve « l'arrivée ne change pas » qu'au plancher."""
+def test_etat_sans_dette_est_une_arrivee(outil):
+    """P748 (#148) : à π* = 0 et E = −3 par la dépense, la dette d'arrivée s'éteint ; les règles du socle rejouées une fois redonnent
+    l'état, comme à dette positive, et le critère l'admet. La sortie le dit, et garde publiés les comptes de la décision M53."""
     fb = outil.fb
     for nom in ("Dette-2", "Dette-2 + Taux"):
-        negatif, positif = (fb.a_l_effort(outil.configuration(nom), 0.0, "theta_G", E).solution for E in (-3.0, -1.0))
-        assert negatif.etat.B < 0 < positif.etat.B
-        assert fb._residu_du_socle(negatif.etat, negatif.par) > 1e-4
-        assert fb._residu_du_socle(positif.etat, positif.par) <= fb.TOL
+        sans, avec = (fb.a_l_effort(outil.configuration(nom), 0.0, "theta_G", E) for E in (-3.0, -1.0))
+        assert sans.solution.etat.B == 0.0 < avec.solution.etat.B and sans.manque is None is avec.manque
+        for a in (sans, avec):
+            assert fb._residu_du_socle(a.solution.etat, a.solution.par) <= fb.TOL
     paragraphes = outil._critere_1_autrement().split("\n\n")
-    titres, = (p for p in paragraphes if p.startswith("Sans B < 0"))
-    assert "pas exactement un état stationnaire des règles" in titres and "ces cas restent manqués" in titres
-    assert "#148" in titres and "ne change pas" not in titres
+    lettre, = (p for p in paragraphes if p.startswith("Lettre du critère"))
+    assert "est une arrivée à B = 0" in lettre and "M53 restent publiés" in lettre and "ne change pas" not in lettre
     plancher, = (p for p in paragraphes if "l'arrivée ne change pas" in p)
     assert plancher.startswith("Plancher de i_CB")
 

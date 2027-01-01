@@ -21,8 +21,9 @@ du rang 1a, P156 à P164 ; `sec:finances_publiques-conditions`), non déplacés 
   celui de #156 ; éprouvé sur des sources fautives du bloc 7 ;
 - **couverture** (F6) : E4(i + 0,01) − E4(i) = φ par_pas(0,01) A à 1e−12 relatif ; φ = 0 ⇒
   T^cou = 0 exactement ;
-- **bornes** (critère 16) : B_CB + θ_CB Em ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0 sous rachat (Em < 0),
-  ς_B sous la même forme (P159) ;
+- **bornes** (critère 16, amendé par M57, #148) : B_CB + ΔB^prim_CB ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0,
+  strict, sous rachat (Em < 0), ς_B sous la même forme (P159) ; trois cas du rachat et leurs bords,
+  positivité par tirages adverses à graine fixe, identité au bit à la forme d'avant hors de la borne ;
 - **câblage de E5** (#287 ; critères de `macro` écrits avant l'essai) : `phase_6` appelée sur une
   vue d'essai à τ_F > 0, comparée à un littéral calculé à la main, à 1e−12 relatif ;
 - **phases et empreinte** (critères 2 et 19) : déclaration conforme à
@@ -36,6 +37,7 @@ import ast
 import dataclasses
 import inspect
 import math
+import random
 import sys
 import types
 from pathlib import Path
@@ -100,9 +102,10 @@ def regles_du_pas_0(par, e, o):
                                      o["D_F"])
     M_G_etoile = bloc.encaisse_visee(par.nu_G, G, Tr, interets, e["Pi_CB"], G_vise, G_plan,
                                      Tr_lev, Tr)
-    Em = bloc.besoin_d_emission(G, Tr, interets, T_H + T_F, e["Pi_CB"], M_G_etoile, o["M_G"])
-    dB_CB, dB_H = bloc.souscriptions_banque_centrale_et_menages(par.theta_CB, Em)
-    dB_Bk = bloc.souscription_banque(par.varsigma_B, Em, dB_CB)
+    titres = (o["B_Bk"], o["B_CB"])
+    Em = bloc.besoin_d_emission(G, Tr, interets, T_H + T_F, e["Pi_CB"], M_G_etoile, o["M_G"], *titres)
+    dB_CB, dB_H = bloc.souscriptions_banque_centrale_et_menages(par.theta_CB, Em, *titres)
+    dB_Bk = bloc.souscription_banque(par.varsigma_B, Em, dB_CB, *titres)
     Y_HS = bloc.assiette_de_l_impot(e["WB"], o["i_D"] / n * o["D_H"], e["Div_F"], e["Div_Bk"],
                                     pis, o["D_H"], T_cou)
     _, tr_nv = bloc.part_non_payee(Tr_lev, Tr)
@@ -254,8 +257,8 @@ def test_lectures_brutes_de_e4_e6_e9(poussiere):
     assiette inchangée à quelques ε S (M^G s'annule algébriquement)."""
     tr = bloc.transferts(5.0, poussiere, 0.0, 0.0, 0.0)
     assert tr >= 0.0
-    base = bloc.besoin_d_emission(100.0, 0.0, 1.0, 90.0, 0.2, 115.0, 0.0)
-    absorbe = bloc.besoin_d_emission(100.0, 0.0, 1.0, 90.0, 0.2, 115.0, poussiere)
+    base = bloc.besoin_d_emission(100.0, 0.0, 1.0, 90.0, 0.2, 115.0, 0.0, 900.0, 50.0)
+    absorbe = bloc.besoin_d_emission(100.0, 0.0, 1.0, 90.0, 0.2, 115.0, poussiere, 900.0, 50.0)
     assert absorbe >= base and abs(absorbe - base + poussiere) <= 4 * math.ulp(base)
     positions = dict(B_H=0.0, B_Bk=900.0, B_CB=50.0, L_CB=40.0, Res=0.0)
     a = bloc.couverture_des_interets(1.0, 1.0, M_G=poussiere, **positions)
@@ -493,18 +496,177 @@ def test_couverture_d_un_point_de_taux(stationnaire, pi):
 @pytest.mark.parametrize("theta_CB", (0.0, 0.05, 0.5, 1.0))
 @pytest.mark.parametrize("varsigma_B", (0.0, 0.5, 1.0))
 def test_bornes_sous_rachat(theta_CB, varsigma_B):
-    """Critère 16 (P159) : sous un rachat Em ∈ [−B ; 0[, sur une composition de la dette
-    B_CB = θ_CB B et B_Bk = (1 − θ_CB) B (forme du sentier), E10 et E11 tiennent B_CB + θ_CB Em
-    ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0 ; ς_B s'applique sous la même forme qu'à l'émission."""
+    """Critère 16 (P159), **amendé par M57** (#148 ; ADR 0011, annotation du 31/12/2026) : sous un
+    besoin Em° ∈ [−2B ; 0[, sur une composition de la dette B_CB = θ_CB B et B_Bk = (1 − θ_CB) B
+    (forme du sentier), E9 à E11 tiennent B_CB + ΔB^prim_CB ≥ 0 et B_Bk + ΔB^prim_Bk ≥ 0, **strict**.
+    Sur cette composition, un rachat partiel se répartit comme à l'émission, à 1e−12 B ; ς_B
+    s'applique sous la même forme qu'à l'émission.
+
+    **Ancien verdict, gardé** : écrit pour Em ∈ [−B ; 0] seulement, à −1e−12 B près, sur la forme
+    ΔB^prim_CB = θ_CB Em et ΔB^prim_Bk = (1 − ς_B)(Em − ΔB^prim_CB) à tout signe de Em, ce critère a
+    été tenu jusqu'au 31/12/2026. Il ne disait rien au-delà de −B, où cette forme rendait les
+    encours négatifs (#148), ni d'une composition différente de θ_CB."""
     B = 1000.0
-    for k in range(101):
-        Em = -B * k / 100.0
-        dB_CB, dB_H = bloc.souscriptions_banque_centrale_et_menages(theta_CB, Em)
-        dB_Bk = bloc.souscription_banque(varsigma_B, Em, dB_CB)
-        assert dB_H == 0.0
-        assert theta_CB * B + dB_CB >= -1e-12 * B
-        assert (1.0 - theta_CB) * B + dB_Bk >= -1e-12 * B
-        assert dB_Bk == (1.0 - varsigma_B) * (Em - theta_CB * Em)
+    B_CB, B_Bk = theta_CB * B, (1.0 - theta_CB) * B
+    for k in range(1, 201):
+        besoin = -B * k / 100.0
+        Em, dB_CB, dB_H, dB_Bk = _emission(besoin, theta_CB, varsigma_B, B_Bk, B_CB)
+        assert Em == max(besoin, -B) and dB_H == 0.0
+        assert B_CB + dB_CB >= 0.0 and B_Bk + dB_Bk >= 0.0
+        assert abs(dB_CB - theta_CB * Em) <= 1e-12 * B
+        assert abs(dB_Bk - (1.0 - varsigma_B) * (Em - theta_CB * Em)) <= 1e-12 * B
+
+
+# --------------------------------------------------------------------------
+# E9 à E11, rachat borné par les titres détenus (M57, #148)
+# --------------------------------------------------------------------------
+
+
+def _emission(besoin, theta_CB, varsigma_B, B_Bk, B_CB):
+    """(Em, ΔB^prim_CB, ΔB^prim_H, ΔB^prim_Bk) sous un besoin avant la borne Em° = `besoin`."""
+    Em = bloc.besoin_d_emission(besoin, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, B_Bk, B_CB)
+    dB_CB, dB_H = bloc.souscriptions_banque_centrale_et_menages(theta_CB, Em, B_Bk, B_CB)
+    return Em, dB_CB, dB_H, bloc.souscription_banque(varsigma_B, Em, dB_CB, B_Bk, B_CB)
+
+
+def _forme_d_avant(besoin, theta_CB, varsigma_B):
+    """E9 à E11 jusqu'au 31/12/2026, au bit : aucune borne, θ_CB sous un rachat aussi."""
+    dB_CB = theta_CB * besoin
+    return besoin, dB_CB, 0.0, (1.0 - varsigma_B) * (besoin - dB_CB)
+
+
+def _hex(valeurs):
+    return tuple(x.hex() for x in valeurs)
+
+
+@pytest.mark.parametrize("nom, besoin, theta_CB, varsigma_B, B_Bk, B_CB, attendu", [
+    # Valeurs posées à la main, exactes en base 2.
+    ("(a) émission", 100.0, 0.25, 0.0, 300.0, 100.0, (100.0, 25.0, 0.0, 75.0)),
+    ("(a) émission, ς_B = 0,5", 100.0, 0.25, 0.5, 300.0, 100.0, (100.0, 25.0, 0.0, 37.5)),
+    ("(a) émission sans dette", 100.0, 0.25, 0.0, 0.0, 0.0, (100.0, 25.0, 0.0, 75.0)),
+    ("(b) excédent au-delà de la dette", -500.0, 0.5, 0.0, 300.0, 100.0, (-400.0, -100.0, 0.0, -300.0)),
+    ("(b) à la borne exacte", -400.0, 0.5, 0.0, 300.0, 100.0, (-400.0, -100.0, 0.0, -300.0)),
+    ("(b) ς_B = 0,5", -500.0, 0.5, 0.5, 300.0, 100.0, (-400.0, -100.0, 0.0, -150.0)),
+    ("(b) ς_B = 1", -500.0, 0.5, 1.0, 300.0, 100.0, (-400.0, -100.0, 0.0, 0.0)),
+    ("(b) sans titres de la banque", -500.0, 0.0, 0.0, 0.0, 100.0, (-100.0, -100.0, 0.0, 0.0)),
+    ("(b) sans titres de la banque centrale", -500.0, 1.0, 0.0, 300.0, 0.0, (-300.0, 0.0, 0.0, -300.0)),
+    ("(b) sans dette", -500.0, 0.5, 0.0, 0.0, 0.0, (0.0, 0.0, 0.0, 0.0)),
+    # Un quart des titres à la banque centrale, un quart du rachat : θ_CB n'est pas lue.
+    ("(c) prorata, θ_CB = 0", -200.0, 0.0, 0.0, 300.0, 100.0, (-200.0, -50.0, 0.0, -150.0)),
+    ("(c) prorata, θ_CB = 1", -200.0, 1.0, 0.0, 300.0, 100.0, (-200.0, -50.0, 0.0, -150.0)),
+    ("(c) ς_B = 0,5", -200.0, 0.5, 0.5, 300.0, 100.0, (-200.0, -50.0, 0.0, -75.0)),
+    ("(c) sans titres de la banque", -50.0, 0.0, 0.0, 0.0, 100.0, (-50.0, -50.0, 0.0, 0.0)),
+    ("(c) sans titres de la banque centrale", -50.0, 1.0, 0.0, 300.0, 0.0, (-50.0, 0.0, 0.0, -50.0)),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_emission_et_rachat_dans_les_trois_cas(nom, besoin, theta_CB, varsigma_B, B_Bk, B_CB, attendu):
+    """Forme de la fiche `titres_et_taux_negatifs.md`, § 3.1 : (a) Em° ≥ 0, (b) Em° ≤ −S, (c) entre
+    les deux, S = B_Bk + B_CB ; bords S = 0, B_CB = 0, B_Bk = 0 et Em° = −S."""
+    assert _emission(besoin, theta_CB, varsigma_B, B_Bk, B_CB) == attendu
+
+
+def test_rachat_de_part_et_d_autre_de_la_borne():
+    """À un ulp de −S : au-delà et sur la borne, les deux positions sont soldées au bit ; en deçà,
+    la dette rachetée ne dépasse pas l'encours. Au besoin nul ou au plus petit rachat, rien n'est
+    émis."""
+    B_Bk, B_CB = 700.1, 299.9
+    S = B_Bk + B_CB
+    for besoin in (-S, math.nextafter(-S, -math.inf)):
+        assert _emission(besoin, 0.5, 0.0, B_Bk, B_CB) == (-S, -B_CB, 0.0, -B_Bk)
+    Em, dB_CB, _, dB_Bk = _emission(math.nextafter(-S, 0.0), 0.5, 0.0, B_Bk, B_CB)
+    assert Em == math.nextafter(-S, 0.0) and B_CB + dB_CB >= 0.0 and B_Bk + dB_Bk >= 0.0
+    for besoin in (0.0, -0.0, -math.ulp(0.0)):
+        Em, dB_CB, _, dB_Bk = _emission(besoin, 0.5, 0.0, B_Bk, B_CB)
+        assert Em == besoin and -math.ulp(0.0) <= dB_CB <= 0.0 and -math.ulp(0.0) <= dB_Bk <= 0.0
+
+
+def _tirages_adverses(nombre, graine=20261231):
+    """(besoin < 0, ς_B, B_Bk, B_CB) : ordres de grandeur éloignés, sous-normaux, positions nulles,
+    parts voisines de 0 et de 1, besoins à quelques ulps de −S ou de la part d'un détenteur."""
+    alea = random.Random(graine)
+    petit = math.ulp(0.0)
+
+    def position():
+        return alea.choice((0.0, petit, 3 * petit, 2.0**-1022, alea.random(), 1e3 * alea.random(),
+                            1e15 * alea.random(), 10.0 ** alea.uniform(-320, 300)))
+    for _ in range(nombre):
+        B_Bk, B_CB = position(), position()
+        if alea.random() < 0.5:  # composition au prorata d'une part θ
+            B, theta = 1e3 * alea.random(), alea.random()
+            B_Bk, B_CB = (1.0 - theta) * B, theta * B
+        S = B_Bk + B_CB
+        besoin = alea.choice((-S, -S * alea.random(), -S * alea.uniform(1.0, 3.0), -B_CB, -B_Bk, -petit,
+                              -10.0 ** alea.uniform(-320, 300)))
+        for _ in range(alea.randrange(4)):
+            besoin = math.nextafter(besoin, alea.choice((0.0, -math.inf)))
+        if besoin < 0.0:
+            yield besoin, alea.choice((0.0, petit, 2.0**-53, 0.3, alea.random(), 1.0 - 2.0**-53, 1.0)), B_Bk, B_CB
+
+
+def test_positivite_exacte_des_titres_sous_tout_rachat():
+    """CT-1, fonctions seules : sur 200 000 tirages adverses à graine fixe, aucun encours négatif,
+    aucune émission pendant un rachat, rien de racheté au-delà du besoin, à l'arrondi près, et, dès
+    Em° = −S, la position de chacun soldée au bit, à ς_B près. Témoin : la même répartition sans les
+    min, produit évalué avant le rapport, manque la positivité sur les mêmes tirages."""
+    cas, fautes = {"b": 0, "c": 0}, 0
+    for besoin, varsigma_B, B_Bk, B_CB in _tirages_adverses(200_000):
+        S = B_Bk + B_CB
+        Em, dB_CB, dB_H, dB_Bk = _emission(besoin, 0.5, varsigma_B, B_Bk, B_CB)
+        cas["b" if besoin <= -S else "c"] += 1
+        contexte = (besoin, varsigma_B, B_Bk, B_CB)
+        assert B_CB + dB_CB >= 0.0 and B_Bk + dB_Bk >= 0.0, contexte
+        assert dB_CB <= 0.0 and dB_Bk <= 0.0 and dB_H == 0.0, contexte
+        assert -S <= Em <= 0.0 and -(dB_CB + dB_Bk) <= abs(Em) * (1.0 + 2.0**-51), contexte
+        if besoin <= -S:
+            assert dB_CB == -B_CB and dB_Bk == -(1.0 - varsigma_B) * B_Bk, contexte
+        elif math.isfinite(besoin * B_CB):
+            part = besoin * B_CB / S
+            fautes += B_CB + part < 0.0 or B_Bk + (besoin - part) < 0.0 or besoin - part > 0.0
+    assert min(cas.values()) > 20_000 and fautes > 100, (cas, fautes)
+
+
+def test_forme_d_avant_au_bit_hors_de_la_borne():
+    """CT-3, fonctions seules : à Em° ≥ 0, quelles que soient les positions, et sous un rachat partiel
+    quand la banque centrale ne détient rien (θ_CB = 0), E9 à E11 rendent au bit, signe des zéros
+    compris, la forme d'avant M57."""
+    partiels = 0
+    for besoin, varsigma_B, B_Bk, B_CB in _tirages_adverses(50_000):
+        for theta_CB in (0.0, 0.3, 1.0):
+            for em in (-besoin, 0.0):
+                assert _hex(_emission(em, theta_CB, varsigma_B, B_Bk, B_CB)) == _hex(
+                    _forme_d_avant(em, theta_CB, varsigma_B)), (em, theta_CB, varsigma_B)
+        if besoin > -B_Bk:
+            partiels += 1
+            assert _hex(_emission(besoin, 0.0, varsigma_B, B_Bk, 0.0)) == _hex(
+                _forme_d_avant(besoin, 0.0, varsigma_B)), (besoin, varsigma_B, B_Bk)
+    assert partiels > 5_000
+
+
+def test_un_besoin_non_defini_se_propage_a_l_emission():
+    """Garde NaN de E9 : un besoin avant la borne non défini rend Em non défini, que le moteur
+    refuse à l'écriture ; il n'est pas remplacé par −S."""
+    assert math.isnan(bloc.besoin_d_emission(1.0, 0.0, math.nan, 0.0, 0.0, 0.0, 0.0, 300.0, 100.0))
+
+
+def test_emission_non_definie_refusee_avant_la_division_de_e10():
+    """Ordre de la phase 7 : `Em` est écrite, donc contrôlée, avant E10. Sans titres d'ouverture
+    (S = 0) et sous une recette non définie, l'ordre inverse diviserait par zéro au lieu de rendre le
+    refus typé de l'écriture, rejoué ici par la vue d'essai."""
+    class Refus(Exception):
+        pass
+
+    class Vue(_VueDEssai):
+        def ecrire_pas(self, nom, valeur):
+            if not math.isfinite(valeur):
+                raise Refus(nom)
+            super().ecrire_pas(nom, valeur)
+
+    vue = Vue(table={"nu_G": NU_G}, ouverture={"M_G": 3.0, "B_Bk": 0.0, "B_CB": 0.0},
+              lues={"Pi_CB": 0.0, "G_vise": 2.0, "G_plan": 2.0, "Tr_lev": 0.0, "Tr": 0.0,
+                    "theta_CB": 0.0, "varsigma_B": 0.0},
+              montants={"2": 2.0, "6": 0.0, "7": math.nan, "11a": 0.0, "11b": 0.0, "11c": 0.0})
+    with pytest.raises(Refus, match="^Em$"):
+        bloc.FinancesPubliques().phase_7(vue)
+    assert set(vue.pas) == {"M_G_etoile"} and not vue.lignes
 
 
 def test_part_non_payee_contrainte_de_conservation():
@@ -531,7 +693,7 @@ def test_encaisse_visee_nulle_sous_interets_negatifs_sans_paiement():
     signés : sur les mêmes montants, le besoin d'émission compte −3."""
     for Pi_CB in (2.0, 0.0):
         assert bloc.encaisse_visee(NU_G, 0.0, 0.0, -3.0, Pi_CB, 0.0, 0.0, 0.0, 0.0) == 0.0
-    assert bloc.besoin_d_emission(0.0, 0.0, -3.0, 0.0, 0.0, 0.0, 0.0) == -3.0
+    assert bloc.besoin_d_emission(0.0, 0.0, -3.0, 0.0, 0.0, 0.0, 0.0, 10.0, 0.0) == -3.0
     # M^{G*} ≥ 0 quels que soient les signes de i_CB B/n_a et de Π^CB (montants exécutés ≥ 0,
     # parts non payées ≥ 0).
     for interets in (-50.0, -0.5, 0.0, 0.5):
@@ -609,7 +771,7 @@ TABLEAU_DES_PHASES = {
              Lecture("0", "delta_pas"), Lecture("0", "i_L_pas"), Lecture("0", "i_D_pas")}
           | _lignes_executees("1", "2", "3", "4", "5"),
           {"T_F", "Tr_non_verses"}),
-    "7": (_ouvertures("M_G", "D_H")
+    "7": (_ouvertures("M_G", "D_H", "B_Bk", "B_CB")
           | {Lecture("0", "varsigma_B"), Lecture("0", "pi_etoile_pas"), Lecture("1", "theta_CB"),
              Lecture("1", "Pi_CB"), Lecture("2", "T_cou"), Lecture("2", "G_vise"),
              Lecture("2", "G_plan"), Lecture("2", "Tr_lev"), Lecture("2", "Tr")}

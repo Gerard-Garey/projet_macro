@@ -509,8 +509,8 @@ MESSAGES_DES_CONDITIONS = {
     "Div_F": lambda v: f"Div_F = {v!r} < 0 : dividende stationnaire ≥ 0 attendu (plancher de F3 non contraignant)",
     "theta_G": lambda v: (f"θ_G = {v!r} : θ_G > 0 attendu (demande autonome A = θ_G > 0, part de `macro`, § 6 ; "
                           "sec:finances_publiques-conditions)"),
-    "marge_plafond_E1": lambda v: (f"plafond de E1 : ν_G PB − Γ̄ G = {v!r} ≤ 0 attendu > 0 (marge 1 − Γ̄ (G/PB)/ν_G "
-                                   "≤ 0, sec:finances_publiques-conditions)"),
+    "marge_plafond_E1": lambda v: (f"plafond de E1 : Γ̄ (M^G − G) = {v!r} ≤ 0 attendu > 0 (avec une dette, marge "
+                                   "1 − Γ̄ (G/PB)/ν_G ≤ 0 ; sec:finances_publiques-conditions)"),
     "B": lambda v: f"B = {v!r} : dette brute ≥ 0 attendue (sec:finances_publiques-conditions)",
     "B_Bk": lambda v: f"B_Bk = {v!r} : titres de la banque ≥ 0 attendus (sec:finances_publiques-conditions)",
     "B_CB": lambda v: f"B_CB = {v!r} : titres de la banque centrale ≥ 0 attendus (sec:finances_publiques-conditions)",
@@ -627,7 +627,8 @@ def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L:
     l'ancien code refusait D1 avant ce calcul. Les deux cas sont hors du domaine
     de `controler_domaine` (p_0, pr_0 > 0, U^eq < 1 ; aucun pôle sur la grille).
     Em ≤ 0 n'est pas un refus : Em = γ̄ B a le signe de γ̄ (rachat
-    net si γ̄ < 0).
+    net si γ̄ < 0). Une dette éteinte n'en est pas un non plus : B = 0,
+    et l'excédent reste au compte du Trésor (M57, P748, #148).
     """
     entrees = entrees_stationnaires(par)
     r = par.rbar if r_neutre is None else r_neutre
@@ -802,10 +803,18 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     PB = (G + Tr + max(i_CB * B / n, 0.0) + max(0.0 - Pi_CB, 0.0)
           + (P[0] * (1 + pis) * o["theta_G"] * y_pot - G_plan) + (Tr_lev - Tr))  # E8
     M_G_star = par.nu_G * PB
-    Em = G + Tr + i_CB * B / n - T_H - T_F - Pi_CB + M_G_star - o["M_G"]  # E9
-    dB_CB = theta_CB * Em  # E10
+    # E9 à E11 (M57, #148) : rachat borné par les titres de la banque et de la banque centrale, réparti selon eux.
+    titres = o["B_Bk"] + o["B_CB"]
+    Em = max(G + Tr + i_CB * B / n - T_H - T_F - Pi_CB + M_G_star - o["M_G"], -titres)  # E9
     dB_H = 0.0
-    dB_Bk = (1 - par.varsigma_B) * (Em - dB_CB)  # E11
+    if Em >= 0:  # émission
+        dB_CB = theta_CB * Em  # E10
+        dB_Bk = (1 - par.varsigma_B) * (Em - dB_CB)  # E11
+    elif Em <= -titres:  # rachat entier
+        dB_CB, dB_Bk = -o["B_CB"], -(1 - par.varsigma_B) * o["B_Bk"]
+    else:  # rachat partiel
+        dB_CB = -min(o["B_CB"], -Em * (o["B_CB"] / titres))
+        dB_Bk = -(1 - par.varsigma_B) * min(o["B_Bk"], -Em + dB_CB)
     Y_HS = WB + o["i_D"] * o["D_H"] / n + Div_F + Div_Bk - pis * o["D_H"] - T_cou  # E12
     s.update(PB=PB, M_G_star=M_G_star, Em=Em, dB_CB=dB_CB, dB_H=dB_H, dB_Bk=dB_Bk, Y_HS=Y_HS)
     # Phase 8 : (a) lignes 12 et 13 ; (b) ligne 16, E13 ; (c) B7, B1, B2.
@@ -863,6 +872,7 @@ def residus_des_regles(e: dict[str, float], s: dict[str, float], par: Parametres
     n = par.n_a
     Gam, Gr = e["Gam"], e["Gr"]
     flux, stock = e["PIB"], n * e["PIB"]
+    avec_dette = e["B"] > 0  # sinon M^G dépasse l'encaisse visée (M57)
     paires = {
         # (obtenu, attendu, échelle)
         "N1 v^e_{t+1} = G_r v^e": (s["ve_1"], Gr * e["ve"], 0.0),
@@ -919,7 +929,7 @@ def residus_des_regles(e: dict[str, float], s: dict[str, float], par: Parametres
         "E4 T^cou": (s["T_cou"], e["T_cou"], flux),
         "E5 T_F": (s["T_F"], e["T_F"], flux),
         "E6 Tr": (s["Tr"], e["Tr"], flux),
-        "E8 M^G* = Γ̄ M^G": (s["M_G_star"], Gam * e["M_G"], stock),
+        "E8 M^G* = Γ̄ M^G": (s["M_G_star"], Gam * e["M_G"] if avec_dette else e["M_G_star"], stock),
         "E9 Em = γ̄ B": (s["Em"], e["gam"] * e["B"], flux),
         "E11 ΔB_Bk": (s["dB_Bk"], e["gam"] * e["B_Bk"], flux),
         "E12 Y^HS": (s["Y_HS"], e["Y_HS"], flux),
@@ -1045,8 +1055,9 @@ def routes_doubles(e: dict[str, float], s: dict[str, float], par: Parametres) ->
         # 1. Route de l'État : (Γ̄ − 1) B = Em (E9 à E11), contre B_Bk par C42.
         "C42 : (Γ̄ − 1) B_Bk (C42) contre Em (E9, E11)": abs(s["dB_Bk"] - gam * e["B_Bk"]) / S_Bk,
         "C42 : déficit par les flux contre γ̄ (B − M^G − E^CB)": abs(deficit_flux - gam * e["D_c"]) / S_Bk,
-        # 2. B7 sur la position du grand livre.
-        "B7 : Res^8b − L^CB = −M^G*": abs(s["Res_8b"] - e["L_CB"] + s["M_G_star"]) / S_CB,
+        # 2. B7 sur la position du grand livre : compte du Trésor de clôture, M^G* avec une dette, Γ̄ M^G sinon (M57).
+        "B7 : Res^8b − L^CB = −M^G*": abs(
+            s["Res_8b"] - e["L_CB"] + (s["M_G_star"] if e["B"] > 0 else e["Gam"] * e["M_G"])) / S_CB,
         "B7 : L^CB_{t+1} = Γ̄ L^CB": abs(s["L_CB_1"] - e["Gam"] * e["L_CB"]) / S_CB,
         "B7 : Res_{t+1} = 0": abs(s["Res_1"]) / S_CB,
         # 3. Π^Bk par B5 (cinq encours) contre la forme réduite.
@@ -1082,6 +1093,12 @@ class Grandeur:
 OUV, PAS, AN = "ouverture du pas", "pas (= rapport sur 12 tours)", "annuelle"
 
 
+def paiements_couverts(e: dict[str, float], par: Parametres) -> float:
+    """Paiements que le compte du Trésor couvre ν_G fois, Γ̄ M^G/ν_G, u.m. par pas : PB de E8 avec une dette ; plus que
+    PB quand l'État n'a plus de dette et garde une épargne (M57, P748)."""
+    return e["PB"] if e["B"] > 0 else e["Gam"] * e["M_G"] / par.nu_G
+
+
 def _caisse(e, par):
     """Marges de la lecture nette du contrôle de caisse (`sec:cadre-caisse`), flux d'un pas stationnaire."""
     n = par.n_a
@@ -1092,10 +1109,11 @@ def _caisse(e, par):
     DF4 = DF3 - e["WB"]
     MG5 = e["M_G"] - e["G"]
     MG6 = MG5 + e["T_H"] + e["T_F"] - e["Tr"] - e["interets"]
-    MG7 = e["M_G_star"] - e["Pi_CB"]
+    cloture = e["M_G_star"] if e["B"] > 0 else e["Gam"] * e["M_G"]  # sans dette, l'excédent reste en M^G (M57)
+    MG7 = cloture - e["Pi_CB"]
     return {"DH4": DH4 / e["D_H"], "DH5": DH5 / e["D_H"], "DH6": DH6 / e["D_H"],
             "DF4": DF4 / e["D_F"], "MG5": MG5 / e["M_G"], "MG6": MG6 / e["M_G"], "MG7": MG7 / e["M_G"],
-            "MG8b": e["M_G_star"] / e["M_G"],
+            "MG8b": cloture / e["M_G"],
             "nu_F_min": (e["WB"] - e["dL"]) / (n * e["p"] * e["v"])}
 
 
@@ -1123,8 +1141,14 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
     v_H, l, d_F, e_Bk = e["V_H"] / A, e["L"] / A, e["D_F"] / A, e["E_Bk"] / A
     YD_an = e["YD"] / P  # revenu disponible annuel rapporté au PIB annuel
     PiBk = e["Pi_Bk"] / P
+    couverts = paiements_couverts(e, par)
     nu_min = HAUSSE_J_NU * e["Gam"] * e["G"] / (e["X"] + HAUSSE_J_NU * e["Gam"] * e["G"] * e["a"])
     nu_J = HAUSSE_J_NU * e["Gam"] * e["G"] / ((1 - MARGE_J_NU) * e["X"] + HAUSSE_J_NU * e["Gam"] * e["G"] * e["a"])
+    borne_nu = HAUSSE_J_NU * e["Gam"] * e["G"] / e["PB"]
+    retour = e["Gam"] * (e["G"] / e["PB"]) / (1 - 0.05 * e["G"] / e["PB"])
+    multiplicateur = par.nu_G * (1 - e["a"]) / (1 - par.nu_G * e["a"])
+    if e["B"] == 0:  # sans dette, l'encaisse ne dépend plus de ν_G : formes sans objet (M57, P748)
+        nu_min = nu_J = borne_nu = retour = multiplicateur = math.nan
     x_stock = (1 + e["g"]) * (1 + pi) - 1
     v = {
         "Gamma": e["Gam"], "gamma_pas": 100 * e["gam"], "pi_pas": 100 * e["pis"],
@@ -1184,13 +1208,12 @@ def valeurs(e: dict[str, float], par: Parametres) -> dict[str, float]:
         "primaire_stabilisant": 100 * (e["i_CB"] * e["D_c"] / n - e["gam"] * e["D_c"]) / P,
         "interets_bruts": 100 * e["interets"] / P, "interets_nets": 100 * (e["interets"] - e["Pi_CB"]) / P,
         "Em": 100 * e["Em"] / P, "dette_brute_affichee": 100 * e["B"] / A * facteur_restitue(n, x_stock),
-        "marge_E1": 1 - e["Gam"] * (e["G"] / e["PB"]) / par.nu_G,
-        "hausse_admissible": 100 * (par.nu_G / (e["Gam"] * e["G"] / e["PB"]) - 1),
-        "borne_nu_G": HAUSSE_J_NU * e["Gam"] * e["G"] / e["PB"],
-        "retour_approche": e["Gam"] * (e["G"] / e["PB"]) / (1 - 0.05 * e["G"] / e["PB"]),
-        "nu_G_min": nu_min, "nu_G_J": nu_J, "marge_J_nu": 1 - HAUSSE_J_NU * e["Gam"] * (e["G"] / e["PB"]) / par.nu_G,
+        "marge_E1": 1 - e["Gam"] * (e["G"] / couverts) / par.nu_G,
+        "hausse_admissible": 100 * (par.nu_G / (e["Gam"] * e["G"] / couverts) - 1),
+        "borne_nu_G": borne_nu, "retour_approche": retour,
+        "nu_G_min": nu_min, "nu_G_J": nu_J, "marge_J_nu": 1 - HAUSSE_J_NU * e["Gam"] * (e["G"] / couverts) / par.nu_G,
         "a": e["a"], "x": (e["G"] + e["Tr"]) / P, "nu_G_max_D2": 1 / e["a"] if e["a"] > 0 else math.inf,
-        "multiplicateur_nu": par.nu_G * (1 - e["a"]) / (1 - par.nu_G * e["a"]),
+        "multiplicateur_nu": multiplicateur,
         "D_H_sur_T_H": _rapport(e["D_H"], e["T_H"]),
         "plafond_E6": (e["M_G"] + e["T_H"] - e["interets"] - e["G"]) / e["PB"],
         "caisse_DH4": caisse["DH4"], "caisse_DH5": caisse["DH5"], "caisse_DH6": caisse["DH6"],
@@ -1421,7 +1444,8 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "sec:finances_publiques-caisse"),
     Grandeur("plafond_E6", "marge du plafond de E6 (M^G + T_H − i_CB B/n_a − G^plan)/PB", "sans dimension", "PB",
              "phase 2", "sec:finances_publiques-transferts"),
-    # ν_G : forme fermée et propriété J-ν
+    # ν_G : forme fermée et propriété J-ν. Libellés écrits pour B > 0 ; à B = 0, Γ̄ M^G/ν_G remplace PB dans `marge_E1`,
+    # `hausse_admissible` et `marge_J_nu`, Γ̄ M^G remplace M^G* dans `caisse_MG7`, et le constat de domaine le dit.
     Grandeur("marge_E1", "marge du plafond de E1 : 1 − Γ̄ (G/PB)/ν_G", "fraction de l'encaisse d'ouverture", "M^G",
              "phase 2", "sec:finances_publiques-depense"),
     Grandeur("hausse_admissible", "hausse de dépense admissible en un tour ν_G/(Γ̄ G/PB) − 1", "%", "G du pas",
@@ -3242,9 +3266,10 @@ def afficher(r: dict[str, object], sortie=None) -> None:
         vals = [r["propositions"][(nu, pi, na)] for pi, na in entetes]
         p(f"- ν_G = {_f(nu)} : m_ν " + " | ".join(_f(v, 6) for v in vals) + f" ; pire point {_f(min(vals), 6)}")
     nus_min = {(pi, na): r["grille"][(1.0, pi, na)]["nu_G_J"] for pi, na in entetes if (1.0, pi, na) in r["grille"]}
+    avec_dette = [x for x in nus_min.values() if not math.isnan(x)]  # NaN : État sans dette, sans objet
     p("- ν_G minimal pour m_ν ≥ 0,03 : " + " | ".join(
         _f(nus_min[k], 7) if k in nus_min else "non publié" for k in entetes)
-      + f" ; maximum {_f(max(nus_min.values()), 7) if nus_min else 'non publié'}")
+      + f" ; maximum {_f(max(avec_dette), 7) if avec_dette else 'non publié'}")
     grille(1.0)
     p()
     p("## Niveaux bancaires (#83), republication (B-2) à v_H résolu et m par E8")
@@ -3281,7 +3306,10 @@ def afficher(r: dict[str, object], sortie=None) -> None:
                             f"ν_F,min = {_f(v['nu_F_min'], 6)} an > ν_F = {_f(base.nu_F, 6)}")
         if not 0.2 <= v["distribution"] <= 0.9:
             constats.append(f"distribution {_f(v['distribution'], 6)} hors de [0,2 ; 0,9] (#55)")
-        if v["Em"] <= 0:
+        if v["dette_brute"] == 0:
+            constats.append("État sans dette (B = 0), épargne au compte du Trésor ; formes en ν_G sans objet ; marges de "
+                            "E1, J-ν et caisse du Trésor lues sur M^G (Γ̄ M^G au lieu de M^G* = ν_G PB)")
+        elif v["Em"] <= 0:
             constats.append("rachat net (Em ≤ 0)")
         if constats:
             p(f"- ν_G = {_f(nu)}, π̄ = {_f(100 * pi)} %, n_a = {na} : " + " ; ".join(constats))

@@ -284,4 +284,26 @@ L'économie simulée et le verdict de #88 sont inchangés.
 
 **7. Reste ouvert : le taux après la fin de la partie (point 17).** Le principe de regarder après la fin est retenu (P724) ; la première tranche avertit seulement qu'un écart est encore en place au dernier tour. Le point 17 prévoit « le même journal, sans ordre nouveau », donc un écart maintenu ; `jeu` conseille le retour à la règle. À trancher avec la branche qui construira le prolongement ; le point 17 vaut jusque-là.
 
+## Annotation du 31/12/2026 : taux négatif sans plancher, deux messages au joueur (M58, P747)
+
+Par `architect`, avant le code (`docs/feuille-de-route.md`, § 1, rang 8). Le texte ci-dessus n'est pas réécrit.
+
+**1. #223 est tranchée (M58).** « Le taux directeur peut-il descendre sous zéro sans limite ? » : « **Aucun plancher** ». « Rien n'est préjugé de #223 » (P729), le point 19 et « Ce que l'ADR ne règle pas » se lisent avec cette réponse. L'égalité « prescription + écart = taux » (M56) reste donc toujours vraie. À rouvrir quand les billets existeront.
+
+**2. Taux des dépôts négatif (P747).** Le rapport dit les suites de mois où le taux des dépôts **appliqué**, celui de l'ouverture du tour, est négatif : premier mois, dernier mois, plus bas. C'est un fait typé d'`observation/`, sur le modèle du taux directeur négatif ; l'interface le met en phrase, sans calcul. Le mécanisme du taux des dépôts ne change pas (#167).
+
+**3. Alerte sur une baisse programmée (P747, complète P728 et P735).**
+- *Quand* : ordre sur un tour futur, écart sous la valeur neutre, et prescription **du tour en cours** + écart négative.
+- *Effet* : l'ordre est accepté, avec une alerte qui donne le tour, l'écart, la prescription lue et le taux qui en résulterait. **Aucun refus nouveau** ; au tour en cours, le refus de P702 et P729 est inchangé.
+- *Ce n'est pas une prévision* : la phrase dit « si la règle restait à… ». Le signal au passage sous zéro (P729) reste nécessaire.
+- *Une fois* : ressaisir le même ordre ne la répète pas, comme pour P736.
+- *Contrat de `saisir`* : la prescription du tour en cours devient obligatoire pour toute **baisse**, tour futur compris. Sans elle, l'alerte serait sautée en silence ; son absence est une erreur d'appel (`OrdreInvalide`), non un refus au joueur, l'interface la donnant toujours. Pour une hausse ou un retour à la règle sur un tour futur, `None` reste admis.
+- *Type* : distinct de l'alerte de hausse ; `Saisie.alertes` porte les deux, dans l'ordre des tours.
+
+**4. Renvoyé à la branche 7** : alerte de rigueur, déclenchée à un taux de zéro et sans interdiction (avis commun des experts), critère J3 (P751).
+
+## Annotation du 01/01/2027 (relecture au code ; M58, P747)
+
+Par `architect`. L'annotation du 31/12/2026 « taux négatif sans plancher » est exacte et **en vigueur depuis `bbc3752`**. **Limite constatée**, sans effet tant que tous les ordres sont saisis avant le mois 1 : le journal ne garde pas la prescription lue à la saisie. Un ordre futur saisi sans alerte, puis ressaisi à l'identique après une baisse de la règle, reste muet. À reprendre avec la saisie tour par tour.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).

@@ -16,7 +16,7 @@ import pytest
 
 from nations.assemblage import socle
 from nations.blocs.banque_centrale import BanqueCentrale, resultat, taux_neutre_suivant
-from nations.etat.sauvegarde import sauvegarder
+from nations.etat.sauvegarde import charger, sauvegarder
 from nations.leviers.catalogue import CATALOGUE
 from nations.leviers.journal import Journal, Ordre, entrees_du_pas
 from nations.moteur import diagnostics as diagnostics_du_moteur
@@ -29,6 +29,7 @@ from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.moteur.phases import PHASES, RADICAUX_DES_BLOCS
 from nations.noyau import diagnostics as diagnostics_du_noyau
+from nations.noyau import identites
 from nations.observation.observateur import FinDePas, ObservateurNul
 from nations.scenarios import initial
 
@@ -302,3 +303,35 @@ def test_aucun_arret_rattrape(resolu):
         socle.derouler(resolu.etat, NB_PAS, o, ObservateurNul(),
                        lambda t: 0.5 if t == 2 else socle.ENTREES_SANS_SCENARIO)
     assert refus.value.t == 2
+
+
+# --------------------------------------------------------------------------
+# Crédit, refinancement et titres négatifs refusés à l'ouverture (#148, P749 ; CT-6)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("poste", "detenteur"), (
+    ("L", "banque"), ("L_CB", "banque_centrale"), ("B_H", "menages"), ("B_Bk", "banque"), ("B_CB", "banque_centrale")))
+@pytest.mark.parametrize("moment", ("t = 0", "reprise", "en cours"))
+def test_creance_negative_refusee_a_l_ouverture(resolu, poste, detenteur, moment):
+    """L, L^CB, B_H, B_Bk et B_CB à −1 et au plus petit négatif : refus typé de phase 0, au pas qui s'ouvre, poste et détenteur nommés, à t = 0,
+    à la reprise d'une sauvegarde et entre deux pas ; +0 et −0 sont admis, et le pas s'exécute. La construction et la relecture de l'état
+    ne changent pas."""
+    ordonnanceur, t = socle.assembler(resolu.parametres), 0 if moment == "t = 0" else 3
+    etat = socle.derouler(resolu.etat, t, ordonnanceur, ObservateurNul())
+
+    def ouvrir(valeur):
+        porte = dataclasses.replace(etat, **{poste: valeur})
+        if moment == "reprise":
+            porte, = charger(sauvegarder([porte]))
+            assert math.copysign(1.0, getattr(porte, poste)) == math.copysign(1.0, valeur)
+        socle.derouler(porte, 1, ordonnanceur, ObservateurNul())
+
+    for valeur in (-1.0, -math.ulp(0.0)):
+        with pytest.raises(diagnostics_du_noyau.DefautComptable) as refus:
+            ouvrir(valeur)
+        e = refus.value
+        assert (e.phase, e.t, e.regle, e.terme, e.secteur, e.residu) == (
+            "0", t, identites.STOCKS_OUVERTURE.nom, poste, detenteur, valeur)
+    for valeur in (0.0, -0.0):
+        ouvrir(valeur)

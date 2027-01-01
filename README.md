@@ -41,7 +41,7 @@ uv run python -m nations.interface
 uv run python -m nations.interface src/nations/interface/journaux/hausse_maintenue.txt
 ```
 
-Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Limites de saisie : au plus 4 points au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux négatif (plus tard, elle est acceptée et le rapport signale le taux négatif). Code de sortie 0 (rapport), 1 (refus, arrêt du modèle ou rapport impossible à écrire, dit sur la sortie d'erreur) ou 2 (commande mal écrite).
+Un journal est un fichier texte UTF-8, un ordre par ligne, « mois ; écart en points » ; 0 rend le taux à la règle. Limites de saisie : au plus 4 points au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux négatif ; plus tard, elle est acceptée, avec une alerte si la règle du mois 1, plus votre écart, donne un taux négatif. Le rapport signale les mois où le taux directeur ou le taux des dépôts est négatif. Code de sortie 0 (rapport), 1 (refus, arrêt du modèle ou rapport impossible à écrire, dit sur la sortie d'erreur) ou 2 (commande mal écrite).
 
 Batteries de vérification (identiques, et dans le même ordre, dans `CLAUDE.md`, « Commandes », et dans la liste `BATTERIES` du workflow `circuit-technique` ; chacune est aussi une étape de la CI ; le test `tests/unitaires/test_batteries.py` le vérifie) :
 
@@ -68,7 +68,7 @@ Sans `--strict`, elle rend compte sans échouer, sauf si le fichier est absent, 
 uv run python outils/etat_stationnaire.py [--nu-g-retenu X] [--json fichier]
 ```
 
-Codes de sortie : 0 si tout se résout et que le plus grand résidu des contrôles est au plus 1e−12 ; 1 sur un refus de domaine (paramètre hors domaine ou borne supposée inactive par les formes fermées, par exemple plafond de E1 ou dette brute négative) ; 2 si un résidu dépasse 1e−12 (la sortie est alors publiée en entier). Les tests de propriétés sont dans `tests/unitaires/test_etat_stationnaire.py`.
+Codes de sortie : 0 si tout se résout et que le plus grand résidu des contrôles est au plus 1e−12 ; 1 sur un refus de domaine (paramètre hors domaine ou borne supposée inactive par les formes fermées, par exemple plafond de E1 ou dividende de la banque) ; 2 si un résidu dépasse 1e−12 (la sortie est alors publiée en entier). Les tests de propriétés sont dans `tests/unitaires/test_etat_stationnaire.py`.
 
 Maquette linéarisée de la boucle conjointe des blocs 2 à 9, écrite depuis les équations de la spécification, sans import de `src/` ni d'`archive/` (seul `outils/etat_stationnaire.py` est chargé) : rayons spectraux hors de la racine nominale, dans les deux régimes de l'emploi, lecture (c) du socle, grilles de vitesses et de gains, marge conjointe, couverture des intérêts, variantes écartées du financement des entreprises ; relevé des chiffres de stabilité cités par la spécification et les fiches, comparés à leur valeur publiée ; issue #65) :
 
@@ -183,6 +183,23 @@ uv run python outils/ecart_de_taux_maintenu.py
 
 Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, ou 1 si un choc n'a pas lieu. Les tests sont dans `tests/unitaires/test_ecart_de_taux_maintenu.py`.
 
+Rigueur budgétaire et taux directeur négatif (#223, M58), critères CS-1 et CS-3 de la fiche `docs/blocs/titres_et_taux_negatifs.md`, mesures sans verdict : plus forte rigueur sans taux négatif, par cible et par levier, sur 120 et 720 tours ; profondeur et durée du taux négatif, capital et investissement ; environ 2 min ; hors des batteries :
+
+```bash
+uv run python outils/rigueur_et_taux_negatif.py
+```
+
+Aucun argument ; la sortie ne porte ni date ni durée. À rejouer après #338, #322 et tout nouveau λ_e. Les tests sont dans `tests/unitaires/test_rigueur_et_taux_negatif.py`.
+
+Relevé des trajectoires d'avant l'excédent gardé au Trésor (#148, M57) et comparaison du moteur à ce relevé : critères CT-2, CT-9 et J1 de la fiche `docs/blocs/titres_et_taux_negatifs.md` ; quelques secondes ; hors des batteries. Le relevé est sorti du dépôt une fois le visa donné ; git le rend :
+
+```bash
+git show 29bf83d:outils/releve_titres_1464010.json > /tmp/releve_titres_1464010.json
+uv run python outils/releve_titres.py --comparer /tmp/releve_titres_1464010.json
+```
+
+`--ecrire` en écrirait un nouveau, du moteur commité. Codes de sortie : 0 si CT-2 et J1 sont tenus, 1 sinon ou si une trajectoire s'arrête, 2 si le relevé est illisible ou d'une autre forme ; CT-9 se lit dans la dernière ligne, sans effet sur le code. Les tests sont dans `tests/unitaires/test_releve_titres.py`.
+
 Fermeture après un choc budgétaire permanent : mesures des options de la fiche `docs/blocs/fermeture_budgetaire.md`, composées en mémoire, sans effet sur `src/` ; issue #317, hors des batteries : arrivées en forme fermée (étape 1, environ 1 min 40 s) ; stabilité et trajectoires (étapes 2 à 4, environ 7 min 30 s) ; mesures complémentaires hors critères, sans verdict (environ 11 min) :
 
 ```bash
@@ -236,11 +253,11 @@ uv run python outils/regenerer_references.py --controler-script
 
 Codes de sortie : 0 identique, 1 différente (processeur, image, empreintes et premières lignes différentes publiés), 2 référence absente ou illisible. Un échec sans changement d'`outils/etat_stationnaire.py`, de `src/`, d'`uv.lock` ni de `.python-version` est un fait de plateforme (ADR 0003, point 4) : compte rendu au mainteneur, pas de régénération.
 
-Empreintes SHA-256 des trajectoires de huit bancs (socle complet, avec et sans choc ; P87 ; J3-d1 ; essai pur), aux trois π\*, sur 720 pas : un événement par clôture de phase et par fin de pas, encodage documenté dans le script ; `--racine` exécute un autre arbre (version « avant » extraite avec `src/`, `tests/` et `outils/` : `git archive <sha> src tests outils | tar -x -C DOSSIER`) ; `--exclure-variables` retire des variables du pas ajoutées et déclarées de la sous-empreinte `variables`, pour juger le critère de P187 contre une référence mesurée sans exclusion, où ces variables doivent être absentes ; `--eta-D` construit les bancs avec une autre sensibilité de l'épargne au taux, et `--comparer` ne juge alors que les montants des flux : à 0, le moteur redonne au bit les flux d'avant l'issue #340 ; un fichier écrit avec cette option porte son η_D (clé `eta_D`) et ne se compare qu'avec elle ; code de sortie 0 identique, 1 écart de trajectoire, arrêt du moteur ou absence non établie d'une variable exclue, 2 refus (module ou bloc manquant, bloc non conforme ; variable exclue inconnue ou présente dans la référence, référence mesurée avec exclusion, référence écrite avec `--eta-D` et comparée sans), 3 trajectoires identiques mais grandeurs d'ouverture différentes (écart à déclarer, P186, P189) ; avec `--exclure-variables`, les codes 0 et 3 valent critère de P187 tenu ; référence à jour : `outils/empreintes_des_bancs_4573c23.json` (#56, levier de taux branché) ; `outils/empreintes_des_bancs_24ac60e.json` (#340) est celle d'avant le levier, à comparer avec `--exclure-variables ecart_taux` ; `outils/empreintes_des_bancs_48181f4.json` (#293) est celle d'avant l'épargne sensible au taux, à comparer avec `--eta-D 0`, à comparer sur une même machine seulement, les empreintes dépendant du jeu d'instructions du processeur ; les autres fichiers `outils/empreintes_des_bancs_*.json` sont historiques, dont `outils/empreintes_des_bancs_59e1c1b.json`, référence de la branche « forme du code » (#144, P173, P184), comparée depuis #150 (point 1) avec `--exclure-variables iB_BH iB_BBk iB_BCB` (P187) et dont les trajectoires actuelles s'écartent (code 1) :
+Empreintes SHA-256 des trajectoires de huit bancs (socle complet, avec et sans choc ; P87 ; J3-d1 ; essai pur), aux trois π\*, sur 720 pas : un événement par clôture de phase et par fin de pas, encodage documenté dans le script ; `--racine` exécute un autre arbre (version « avant » extraite avec `src/`, `tests/` et `outils/` : `git archive <sha> src tests outils | tar -x -C DOSSIER`) ; `--exclure-variables` retire des variables du pas ajoutées et déclarées de la sous-empreinte `variables`, pour juger le critère de P187 contre une référence mesurée sans exclusion, où ces variables doivent être absentes ; `--eta-D` construit les bancs avec une autre sensibilité de l'épargne au taux, et `--comparer` ne juge alors que les montants des flux : à 0, le moteur redonne au bit les flux d'avant l'issue #340 ; un fichier écrit avec cette option porte son η_D (clé `eta_D`) et ne se compare qu'avec elle ; code de sortie 0 identique, 1 écart de trajectoire, arrêt du moteur ou absence non établie d'une variable exclue, 2 refus (module ou bloc manquant, bloc non conforme ; variable exclue inconnue ou présente dans la référence, référence mesurée avec exclusion, référence écrite avec `--eta-D` et comparée sans), 3 trajectoires identiques mais grandeurs d'ouverture différentes (écart à déclarer, P186, P189) ; avec `--exclure-variables`, les codes 0 et 3 valent critère de P187 tenu ; référence à jour : `outils/empreintes_des_bancs_91c70ed.json` (#148, rachat borné par les titres détenus) ; `outils/empreintes_des_bancs_4573c23.json` (#56, levier de taux branché) est celle d'avant ce mécanisme, dont seul le banc « socle complet BF » s'écarte (code 1) ; `outils/empreintes_des_bancs_24ac60e.json` (#340) est celle d'avant le levier, à comparer avec `--exclure-variables ecart_taux` : le banc « socle complet BF » s'en écarte aussi depuis #148, seul des huit (code 1) ; `outils/empreintes_des_bancs_48181f4.json` (#293) est celle d'avant l'épargne sensible au taux, à comparer avec `--eta-D 0` : même écart du seul banc « socle complet BF » (code 1, #148) ; toutes sont à comparer sur une même machine seulement, les empreintes dépendant du jeu d'instructions du processeur ; les autres fichiers `outils/empreintes_des_bancs_*.json` sont historiques, dont `outils/empreintes_des_bancs_59e1c1b.json`, référence de la branche « forme du code » (#144, P173, P184), comparée depuis #150 (point 1) avec `--exclure-variables iB_BH iB_BBk iB_BCB` (P187) et dont les trajectoires actuelles s'écartent (code 1) :
 
 ```bash
 uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--bancs NOMS] [--pas N] [--ecrire FICHIER] [--comparer FICHIER] [--exclure-variables NOMS] [--eta-D X]
-uv run python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_4573c23.json
+uv run python outils/empreintes_des_bancs.py --comparer outils/empreintes_des_bancs_91c70ed.json
 uv run python outils/empreintes_des_bancs.py --exclure-variables ecart_taux --comparer outils/empreintes_des_bancs_24ac60e.json
 uv run python outils/empreintes_des_bancs.py --eta-D 0 --comparer outils/empreintes_des_bancs_48181f4.json
 ```

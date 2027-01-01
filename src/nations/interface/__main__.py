@@ -38,7 +38,9 @@ FICHIER : texte UTF-8, un ordre par ligne, « mois ; écart en points au-dessus 
 L'écart tient jusqu'à l'ordre suivant ; 0 rend le taux à la règle ; « # » ouvre un commentaire.
 Mois : de 1 à {DUREE}. Écart : deux décimales au plus.
 Limites : au plus {_HAUSSE_MAX} au-dessus de la règle ; au mois 1, une baisse ne peut pas mener à un taux
-négatif. Plus tard, une telle baisse est acceptée, et le rapport signale le taux négatif.
+négatif ; plus tard, elle est acceptée, avec une alerte si la règle du mois 1, plus votre écart,
+donne un taux négatif. Le rapport signale les mois où le taux directeur ou le taux des dépôts est
+négatif.
 Exemple :
   1 ; 1
   13 ; 0

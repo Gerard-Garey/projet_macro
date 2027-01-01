@@ -25,6 +25,7 @@ import journal_des_mesures as jm
 import numpy as np
 import pytest
 
+from nations.blocs import finances_publiques as bloc_9
 from nations.moteur.parametres.cadre import PAS_PAR_AN
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -115,7 +116,7 @@ def resultat_sans_substitution(stationnaire, base_sans_substitution, resultat):
 
 def aux_entrees_des_cas_adverses(stationnaire, base):
     """Cas adverses du domaine (lv* = 0,6 et 0,45) construits à ϑ = 0,10 et ν_H = 1, avant M34 (#130, #62) : refus
-    et constats décidés par `macro` sous ces valeurs. À ϑ = 0,15 puis ν_H = 1,1, la dette consolidée plus haute
+    (levés à lv* = 0,6 par P748, sauf le plafond de E1) et constats décidés par `macro` sous ces valeurs. À ϑ = 0,15 puis ν_H = 1,1, la dette consolidée plus haute
     (C42 : +ΔE^Bk, puis +ΔD_H) relève B et la marge de E1, et ces cas sortent de leur région ; ϑ et ν_H sont donc
     rétablis seuls (μ̄ = 0,60 et ζ = 8 gardés)."""
     return replace(base, vartheta=stationnaire.ENTREES_D_ORIGINE["vartheta"],
@@ -581,27 +582,66 @@ def test_refus_de_la_condition_d_existence_a_ecarts_nuls(stationnaire, base):
     assert e["existence_Bk"] < 0
 
 
-def test_refus_a_lv_0_6(stationnaire, base):
-    """lv* = 0,6, ν_G = 1 : dette brute négative sur une partie de la grille, refusée ; le plafond de E1 seul n'est
-    pas un refus au point de référence (décision de `macro`, option (b)), mais il l'est à ν_G > 1. Cas construit à
+def aux_sans_dette(stationnaire, p):
+    """Vrai si l'état de `p` n'a plus de dette (P748, #148) : il est admis, avec B = 0, l'épargne M^G = −D_c et chaque
+    contrôle du script tenu (règles rejouées une fois, matrices, routes doubles, identités)."""
+    e = stationnaire.etat_stationnaire(p, controler=False)
+    if e["B"] > 0:
+        return False
+    assert stationnaire.etat_stationnaire(p) == e
+    assert (e["B"], e["B_Bk"], e["B_CB"], e["Em"]) == (0.0, 0.0, 0.0, 0.0) and e["M_G"] == -e["D_c"] > e["G"]
+    c = stationnaire.max_controles(stationnaire.controles(e, p))
+    assert stationnaire.plus_grand_residu({"controles": {0: c}}) <= TOL
+    return True
+
+
+@pytest.mark.parametrize("varsigma_B", [0.0, 0.5])
+@pytest.mark.parametrize("caisse, cas", [(0.0, "émission"), (0.5, "rachat partiel"), (10.0, "rachat entier")])
+def test_rachat_du_script_egal_a_celui_du_bloc(stationnaire, base, caisse, cas, varsigma_B):
+    """E9 à E11 : `un_pas` rend l'émission (à 1e−12 près) et les souscriptions (au bit) du bloc 9 (M57, #148), hors du sentier :
+    compte du Trésor relevé de `caisse` fois la dette, titres partagés à 30 % pour la banque centrale et θ_CB = 0,6. Mutations :
+    rachat partagé selon θ_CB ; rachat sans borne ; ς_B oubliée sous le rachat entier."""
+    p = replace(base, nu_G=1.15, theta_CB=0.6, varsigma_B=varsigma_B)
+    o = stationnaire.ouverture(stationnaire.etat_stationnaire(p), p)
+    dette = o["B_Bk"] + o["B_CB"]
+    o.update(M_G=o["M_G"] + caisse * dette, B_CB=0.3 * dette, B_Bk=0.7 * dette)
+    s = stationnaire.un_pas(o, p)
+    B = o["B_H"] + o["B_Bk"] + o["B_CB"]
+    Em = bloc_9.besoin_d_emission(s["G"], s["Tr"], s["i_CB"] * B / p.n_a, s["T_H"] + s["T_F"], s["Pi_CB"], s["M_G_star"],
+                                  o["M_G"], o["B_Bk"], o["B_CB"])
+    assert {"émission": Em > 0.0, "rachat partiel": -dette < Em < 0.0, "rachat entier": Em == -dette}[cas]
+    assert s["Em"] == pytest.approx(Em, rel=1e-12)
+    dB_CB, dB_H = bloc_9.souscriptions_banque_centrale_et_menages(0.6, s["Em"], o["B_Bk"], o["B_CB"])
+    assert (s["dB_CB"], s["dB_H"]) == (dB_CB, dB_H)
+    assert s["dB_Bk"] == bloc_9.souscription_banque(varsigma_B, s["Em"], dB_CB, o["B_Bk"], o["B_CB"])
+
+
+def test_lv_0_6_dette_eteinte_admise(stationnaire, base):
+    """lv* = 0,6, ν_G = 1 : aux cinq points refusés sur B < 0 avant P748, l'État n'a plus de dette et l'état est admis ; le plafond
+    de E1, seul violé en un point, n'est pas un refus au point de référence (décision de `macro`, option (b)). Cas construit à
     ϑ = 0,10 et ν_H = 1 (`aux_entrees_des_cas_adverses`)."""
     base = aux_entrees_des_cas_adverses(stationnaire, base)
-    refus = e1_seul = 0
+    sans_dette = e1_seul = 0
     for p in points(stationnaire, replace(base, lv=0.6)):
-        e = stationnaire.etat_stationnaire(p, controler=False)
-        if e["B"] < 0 or e["B_Bk"] < 0:
-            refus += 1
-            with pytest.raises(stationnaire.HorsDomaine, match="B ="):
-                stationnaire.etat_stationnaire(p)
+        if aux_sans_dette(stationnaire, p):
+            sans_dette += 1
         else:
-            e1_seul += e["marge_E1_montant"] <= 0
-            assert stationnaire.etat_stationnaire(p)["marge_E1_montant"] == e["marge_E1_montant"]
-    assert (refus, e1_seul) == (5, 1)
-    with pytest.raises(stationnaire.HorsDomaine):
-        stationnaire.calculer(replace(base, lv=0.6))
-    # Les deux conditions sont violées séparément sur la grille (π̄ = 0, n_a = 12 : les deux à la fois).
-    e = stationnaire.etat_stationnaire(replace(base, lv=0.6, pi_cible=0.0), controler=False)
-    assert e["marge_E1_montant"] < 0 and e["B"] < 0 and e["B_Bk"] < 0
+            e1_seul += stationnaire.etat_stationnaire(p)["marge_E1_montant"] <= 0
+    assert (sans_dette, e1_seul) == (5, 1)
+
+
+def test_controles_sans_dette_fautifs(stationnaire, base):
+    """Garde de `aux_sans_dette` : une encaisse, une émission ou un rachat fautif est vu par les contrôles du script."""
+    p = replace(base, lv=0.6, pi_cible=0.0, nu_G=1.15)
+    e = stationnaire.etat_stationnaire(p)
+    assert e["B"] == 0.0
+
+    def pire(etat):
+        return max(stationnaire.max_controles(stationnaire.controles(etat, p)).values())
+    assert pire(e) <= TOL
+    for faute in ({"M_G": 1.01 * e["M_G"], "L_CB": 1.01 * e["L_CB"]}, {"Em": 1e-3}, {"M_G_star": 1.01 * e["M_G_star"]},
+                  {"B": 1e-3, "B_Bk": 1e-3}):
+        assert pire(e | faute) > 1e-6, faute
 
 
 def test_dividende_nul_admis_a_la_borne(stationnaire, base):
@@ -761,29 +801,51 @@ def test_libelle_de_zeta_fixe_par_la_valeur_et_non_par_la_variante(stationnaire,
 # --- Colonne de référence ν_G = 1 hors domaine (décision de `macro`, option (b)) ---------
 
 
-@pytest.mark.parametrize("pi, n_a, admis", [
+@pytest.mark.parametrize("pi, n_a, endette", [
     (0.0, 4, False), (0.0, 12, False), (0.0, 52, False), (0.02, 4, True), (0.02, 12, False), (0.02, 52, False),
 ])
-def test_lv_0_6_a_nu_G_1_15_refus_sur_la_dette_brute(stationnaire, base, pi, n_a, admis):
-    """`macro` : lv* = 0,6, ν_G = 1,15 : refus sur B < 0 là où la marge de E1 est positive (le refus ne vient pas
-    de E1) ; témoin admis à π̄ = 2 %, n_a = 4 (B/(n_a PIB) ≈ +0,042). Cas construit à ϑ = 0,10 et ν_H = 1
+def test_lv_0_6_a_nu_G_1_15_dette_eteinte(stationnaire, base, pi, n_a, endette):
+    """`macro` : lv* = 0,6, ν_G = 1,15, marge de E1 positive : État sans dette, admis depuis P748 (refus sur B < 0 avant) ;
+    témoin endetté à π̄ = 2 %, n_a = 4 (B/(n_a PIB) ≈ +0,042). Cas construit à ϑ = 0,10 et ν_H = 1
     (`aux_entrees_des_cas_adverses`)."""
     p = replace(aux_entrees_des_cas_adverses(stationnaire, base), lv=0.6, nu_G=1.15, pi_cible=pi, n_a=n_a)
     e = stationnaire.etat_stationnaire(p, controler=False)
     assert 1 - e["Gam"] * (e["G"] / e["PB"]) / p.nu_G > 0 and e["marge_E1_montant"] > 0
-    if admis:
+    assert aux_sans_dette(stationnaire, p) is not endette
+    if endette:
         assert 0.04 < stationnaire.etat_stationnaire(p)["B"] / (n_a * e["PIB"]) < 0.045
-    else:
-        assert e["B"] < 0
-        with pytest.raises(stationnaire.HorsDomaine, match="B = .*dette brute"):
-            stationnaire.etat_stationnaire(p)
 
 
-def test_lv_0_6_calculer_refuse_sur_une_colonne_nu_G_1_15(stationnaire, base):
-    """`macro` : la grille complète à lv* = 0,6 est refusée, motif B < 0, sur la colonne retenue ν_G = 1,15
-    (calculée avant la colonne de référence)."""
-    with pytest.raises(stationnaire.HorsDomaine, match=r"colonne ν_G = 1\.15, .* : B = .*dette brute"):
-        stationnaire.calculer(replace(base, lv=0.6), nu_g_retenu=1.15)
+SANS_OBJET_SANS_DETTE = {"nu_G_min", "nu_G_J", "borne_nu_G", "retour_approche", "multiplicateur_nu"}
+
+
+def test_lv_0_6_calculer_publie_l_etat_sans_dette(stationnaire, base):
+    """P748 : la grille complète à lv* = 0,6, refusée sur B < 0 avant, est calculée et publiée ; chaque point sans dette porte
+    son constat, et les marges du Trésor y lisent l'encaisse, non l'encaisse visée."""
+    r = stationnaire.calculer(replace(base, lv=0.6), nu_g_retenu=1.15)
+    assert stationnaire.plus_grand_residu(r) <= TOL
+    eteintes = {cle for cle, v in r["grille"].items() if v["dette_brute"] == 0}
+    assert len(eteintes) == 6 and {pi for _, pi, _ in eteintes} == {0.0}
+    for cle in eteintes:
+        v, n = r["grille"][cle], r["niveaux"][cle]
+        assert abs(v["caisse_MG8b"] / v["Gamma"] - 1) <= TOL and abs(v["marge_E1"] - v["caisse_MG5"]) <= TOL
+        assert n["B_0"] == 0.0 < n["M_G"] == n["L_CB"]
+        # M^G et G relus sur les ratios publiés : encaisse en années de PIB, G et Π^CB en % du PIB du pas.
+        M_G, G, Pi_CB = cle[2] * v["encaisse"], v["G_sur_PIB"] / 100, v["Pi_CB"] / 100
+        assert abs(v["hausse_admissible"] / 100 - (M_G / G - 1)) <= TOL * M_G / G
+        assert abs(v["marge_J_nu"] - (1 - stationnaire.HAUSSE_J_NU * G / M_G)) <= TOL
+        assert abs(v["caisse_MG7"] - (v["Gamma"] * M_G - Pi_CB) / M_G) <= TOL
+        assert {nom for nom, x in v.items() if math.isnan(x)} == SANS_OBJET_SANS_DETTE
+    avec_dette = {cle: v for cle, v in r["grille"].items() if cle not in eteintes}
+    assert avec_dette and not any(math.isnan(v[nom]) for v in avec_dette.values() for nom in SANS_OBJET_SANS_DETTE)
+    tampon = io.StringIO()
+    stationnaire.afficher(r, tampon)
+    constats = [ligne for ligne in tampon.getvalue().splitlines() if "État sans dette (B = 0)" in ligne]
+    assert all("lues sur M^G" in ligne for ligne in constats)
+    [minimal] = [x for x in tampon.getvalue().splitlines() if x.startswith("- ν_G minimal pour m_ν")]
+    maximum = max(v["nu_G_J"] for cle, v in avec_dette.items() if cle[0] == 1.0)
+    assert minimal.count("sans objet") == 3 and minimal.endswith(f"maximum {stationnaire._f(maximum, 7)}")
+    assert len(constats) == 6 and "rachat net" not in tampon.getvalue().partition("## Constats de domaine")[2]
 
 
 def test_plafond_de_E1_refuse_a_nu_G_superieur_a_un(stationnaire, base):
@@ -864,23 +926,19 @@ def test_reference_hors_domaine_publiee_comme_constat(stationnaire, base, monkey
 
 @pytest.mark.parametrize("nu_H, lv, temoin", [(1.0, 0.65, 0.0224), (1.1, 0.70, 0.0228)],
                          ids=["E2, lv 0,65", "E3, lv 0,70"])
-def test_refus_a_lv_equivalent_a_la_table_calibree(stationnaire, base, nu_H, lv, temoin):
+def test_dette_eteinte_a_lv_equivalent_a_la_table_calibree(stationnaire, base, nu_H, lv, temoin):
     """lv* = 0,65 à ϑ = 0,15, ν_H = 1 (E2), et lv* = 0,70 à la table calibrée (E3, ν_H = 1,1), ν_G = 1 : cinq points
-    refusés sur B < 0 et un plafond de E1 seul en (2 %, 4), comme lv* = 0,6 à ϑ = 0,10 ; à ν_G = 1,15, refus sur
-    B < 0 là où la marge de E1 est positive, témoin admis en (2 %, 4) (B/(n_a PIB) ≈ +0,022 et +0,023) ; la grille
-    complète est refusée."""
+    sans dette, admis depuis P748 (refusés sur B < 0 avant), et un plafond de E1 seul en (2 %, 4), comme lv* = 0,6 à ϑ = 0,10 ;
+    à ν_G = 1,15, les mêmes, témoin endetté en (2 %, 4) (B/(n_a PIB) ≈ +0,022 et +0,023) ; la grille complète est calculée."""
     assert base.nu_H == 1.1
     variante = replace(base, lv=lv, nu_H=nu_H)
-    refus, e1_seul = [], []
+    sans_dette, e1_seul = [], []
     for p in points(stationnaire, variante):
-        e = stationnaire.etat_stationnaire(p, controler=False)
-        if e["B"] < 0 or e["B_Bk"] < 0:
-            refus.append((p.pi_cible, p.n_a))
-            with pytest.raises(stationnaire.HorsDomaine, match="B ="):
-                stationnaire.etat_stationnaire(p)
-        elif e["marge_E1_montant"] <= 0:
+        if aux_sans_dette(stationnaire, p):
+            sans_dette.append((p.pi_cible, p.n_a))
+        elif stationnaire.etat_stationnaire(p)["marge_E1_montant"] <= 0:
             e1_seul.append((p.pi_cible, p.n_a))
-    assert refus == [(0.0, 4), (0.0, 12), (0.0, 52), (0.02, 12), (0.02, 52)]
+    assert sans_dette == [(0.0, 4), (0.0, 12), (0.0, 52), (0.02, 12), (0.02, 52)]
     assert e1_seul == [(0.02, 4)]
     for pi, n_a in ((0.0, 4), (0.0, 12), (0.0, 52), (0.02, 4), (0.02, 12), (0.02, 52)):
         p = replace(variante, nu_G=1.15, pi_cible=pi, n_a=n_a)
@@ -889,11 +947,8 @@ def test_refus_a_lv_equivalent_a_la_table_calibree(stationnaire, base, nu_H, lv,
         if (pi, n_a) == (0.02, 4):
             assert round(stationnaire.etat_stationnaire(p)["B"] / (n_a * e["PIB"]), 4) == temoin
         else:
-            assert e["B"] < 0
-            with pytest.raises(stationnaire.HorsDomaine, match="B = .*dette brute"):
-                stationnaire.etat_stationnaire(p)
-    with pytest.raises(stationnaire.HorsDomaine):
-        stationnaire.calculer(variante)
+            assert aux_sans_dette(stationnaire, p)
+    assert stationnaire.plus_grand_residu(stationnaire.calculer(variante)) <= TOL
 
 
 # Recherche de l'équivalent du cas lv* = 0,45 à la table T1 (#170), critère écrit par `macro` avant l'essai (feuille de
@@ -904,7 +959,7 @@ def test_refus_a_lv_equivalent_a_la_table_calibree(stationnaire, base, nu_H, lv,
 # (P277, 26/11/2026) : « à au moins un π̄ » ; le verdict publié sous l'ancienne formulation, aucun cas sur
 # [0,30 ; 0,47], est inchangé, et la nouvelle lecture le reproduit (mesuré par ce test). « Admis » à ν_G > 1 se lit
 # comme l'admission complète (`etat_stationnaire(..., controler=True)` sans `HorsDomaine`). Sinon, les deux
-# frontières mesurées (E1 à ν_G = 1, B < 0) et l'absence sont publiées. La frontière de E1, hors de l'intervalle, est
+# frontières mesurées (E1 à ν_G = 1, B < 0, lue B = 0 depuis P748) et l'absence sont publiées. La frontière de E1, hors de l'intervalle, est
 # cherchée au-delà au même pas, jusqu'à `LV_170_EXTENSION` (borne déclarée de cette seule mesure, sans effet sur le
 # verdict) ; aucune recherche de cas au-delà de 0,47 (P278) : la frontière de E1 à ν_G = 1,001 (π̄ = 0) n'y est
 # imprimée qu'en constat. La contre-épreuve reste aux entrées d'origine, sur la table de référence seule (`publier`) :
@@ -978,19 +1033,19 @@ def _cas_ancienne_lecture_170(stationnaire, b, lv):  # « aux trois π̄ » (for
 def test_cas_en_170_conjoints_gardes(stationnaire, base):
     """N1 de l'audit de #170 : gardes mesurées du critère (n_a = 12), que la grille de T1, sans aucun cas, ne donne
     pas. Aux entrées des cas adverses (ϑ = 0,10, ν_H = 1) : lv* = 0,45, π̄ = 0, cas vrai (seul π̄ où E1 est refusé à
-    ν_G = 1 : vrai « à au moins un π̄ », faux « aux trois π̄ ») ; lv* = 0,515, π̄ = 0, faux, B < 0 et refus aux deux
-    ν_G > 1 ensemble. À T1, lv* = 0,53, π̄ = 0 : faux par le refus à ν_G = 1,001 seul. Les gardes à T1 en lv* = 0,515
-    ou 0,52 sont écartées : elles tombent dans la fenêtre de #186. Aucun point mesuré ne rend B < 0 seul décisif
-    (balayage d'`audit` au pas 0,001 sur [0,30 ; 0,70], deux tables, π̄ ∈ {0 ; 2 ; 10 %} : le refus à ν_G = 1,001
-    accompagne toujours B < 0) ; ce conjoint est gardé par `test_cas_en_170_table_de_verite`."""
+    ν_G = 1 : vrai « à au moins un π̄ », faux « aux trois π̄ ») ; lv* = 0,515, π̄ = 0, faux, l'État n'ayant plus
+    de dette : E1 n'y est plus refusé à ν_G = 1 (avant P748 : B < 0 et refus aux deux ν_G > 1 ensemble). À T1, lv* = 0,53, π̄ = 0 : faux par le refus à ν_G = 1,001 seul. Les gardes à T1 en lv* = 0,515
+    ou 0,52 sont écartées : elles tombent dans la fenêtre de #186. Avant P748, aucun point mesuré ne rendait B < 0 seul
+    décisif ; depuis, B ≥ 0 est toujours vrai (balayage d'`audit` au pas 0,001 sur [0,30 ; 0,70], deux tables, π̄ ∈ {0 ; 2 ; 10 %} : le refus à ν_G = 1,001
+    accompagnait toujours B < 0) ; ce conjoint est gardé par `test_cas_en_170_table_de_verite`."""
     adverse = aux_entrees_des_cas_adverses(stationnaire, base)
     assert _cas_en_170(stationnaire, adverse, 0.45, 0.0)
     assert _cas_170(stationnaire, adverse, 0.45) and not _cas_ancienne_lecture_170(stationnaire, adverse, 0.45)
 
-    # lv* = 0,515 : E1 refusé à ν_G = 1 et B < 0, refusé aussi à ν_G = 1,001 (plafond de E1) et 1,15 (dette brute).
-    assert _e1_refuse_170(stationnaire, adverse, 0.515, 0.0)
-    assert _etat_170(stationnaire, adverse, 0.515, 0.0, 1.0)["B"] < 0
-    assert not any(_admis_170(stationnaire, adverse, 0.515, 0.0, nu) for nu in LV_170_NU[1:])
+    # lv* = 0,515 : dette éteinte aux trois ν_G ; l'épargne couvre la dépense, E1 est inactif et les trois états sont admis.
+    assert not _e1_refuse_170(stationnaire, adverse, 0.515, 0.0)
+    assert [_etat_170(stationnaire, adverse, 0.515, 0.0, nu)["B"] for nu in LV_170_NU] == [0.0] * 3
+    assert all(_admis_170(stationnaire, adverse, 0.515, 0.0, nu) for nu in LV_170_NU)
     assert not _cas_en_170(stationnaire, adverse, 0.515, 0.0)
 
     # T1, lv* = 0,53 : E1 refusé à ν_G = 1, B ≥ 0, admis à ν_G = 1,15, refusé à ν_G = 1,001.
@@ -1035,10 +1090,9 @@ def test_cas_lv_0_45_a_la_table_t1_critere_de_macro(stationnaire, base):
     à faire) et ne vaut jamais vrai : aucun cas « à au moins un π̄ » (P277), donc aucun sous l'ancienne lecture
     « aux trois π̄ » ; (ii) la frontière de E1 à ν_G = 1 (π̄ = 0) est au-delà de 0,47, et elle recule quand π̄ monte
     (celle de π̄ = 0 est sous celle de 2 %, aucune à 10 % jusqu'à `LV_170_EXTENSION`) : sens de variation mesuré,
-    qui contrôle l'indicateur aux trois π̄ ; (iii) la frontière B < 0 de `calculer` est celle des seuls points T1 de
-    la grille, au-delà de l'intervalle, encadrée à 1e−4 : `calculer` admet la borne gauche et refuse la borne droite
-    (« dette brute ») ; la contre-épreuve n'est plus appliquée aux variantes de lv* (#185, option (a) de P313) :
-    `calculer` admet, sans relevé, les deux bornes de l'ancienne frontière, dans l'intervalle, où B < 0 venait de
+    qui contrôle l'indicateur aux trois π̄ ; (iii) la dette des seuls points T1 de la grille s'éteint au-delà de l'intervalle,
+    encadrée à 1e−4 : `calculer` admet les deux bornes depuis P748 (il refusait la droite, « dette brute », avant) ; la contre-épreuve n'est plus appliquée aux variantes de lv* (#185, option (a) de P313) :
+    `calculer` admet, sans relevé, les deux bornes de l'ancienne frontière, dans l'intervalle, où B = 0 (B < 0 avant P748) vient de
     la seule contre-épreuve (`ENTREES_D_ORIGINE` sur le lv* de la variante, n_a = 12, ν_G = 1). L'indicateur est
     validé sur le cas d'origine (lv* = 0,45, ϑ = 0,10, ν_H = 1 : E1 refusé à ν_G = 1 en π̄ = 0, n_a = 12).
     Constats imprimés sans verdict : frontière de E1 à ν_G = 1,001 (π̄ = 0, P278) et intervalle de lv* hors duquel
@@ -1098,7 +1152,7 @@ def test_cas_lv_0_45_a_la_table_t1_critere_de_macro(stationnaire, base):
     assert frontieres_e1[0.02] is not None and frontieres_e1[0.0][1] < frontieres_e1[0.02][0]
     assert frontieres_e1[0.10] is None
 
-    # (iii) Frontière B < 0 de `calculer` : B minimal sur les points que `calculer` résout (grille T1 aux colonnes
+    # (iii) Extinction de la dette (B < 0 et refus de `calculer` avant P748, B = 0 depuis) : B minimal sur les points que `calculer` résout (grille T1 aux colonnes
     # ν_G), encadrée à 1e−4, puis confirmée par `calculer`. Ancienne frontière (avant #185) : B minimal de la grille
     # T1 et de la contre-épreuve aux entrées d'origine (n_a = 12, ν_G = 1), que `calculer` n'applique plus.
     origine = replace(base, **stationnaire.ENTREES_D_ORIGINE)
@@ -1111,24 +1165,25 @@ def test_cas_lv_0_45_a_la_table_t1_critere_de_macro(stationnaire, base):
     def b_origine(lv):
         return min(etat(origine, lv, pi, 1.0)["B"] for pi in stationnaire.POINTS_PI)
 
-    signe_b = [min(b_t1(lv), b_origine(lv)) < 0 for lv in grille]
+    signe_b = [min(b_t1(lv), b_origine(lv)) == 0 for lv in grille]
     assert not signe_b[0] and signe_b[-1]
     k = signe_b.index(True)
-    a, b = _bissection_lv(lambda x: min(b_t1(x), b_origine(x)) < 0, grille[k - 1], grille[k])
-    assert b_t1(b) >= 0 and b_origine(b) < 0  # B < 0 de la seule contre-épreuve, points T1 admis
+    a, b = _bissection_lv(lambda x: min(b_t1(x), b_origine(x)) == 0, grille[k - 1], grille[k])
+    assert b_t1(b) > 0 and b_origine(b) == 0  # dette éteinte de la seule contre-épreuve, points T1 endettés
     for lv in (a, b):  # admis, sans relevé : ni contre-épreuve ni ligne de #173 sur la variante (#185)
         assert "publiees" not in stationnaire.calculer(replace(base, lv=lv))
-    signe_t1 = [b_t1(lv) < 0 for lv in extension]
+    signe_t1 = [b_t1(lv) == 0 for lv in extension]
     assert not signe_t1[0] and signe_t1[-1]
     j = signe_t1.index(True)
-    a1, b1 = _bissection_lv(lambda x: b_t1(x) < 0, extension[j - 1], extension[j])
-    stationnaire.calculer(replace(base, lv=a1))  # admis
-    with pytest.raises(stationnaire.HorsDomaine, match="dette brute"):
-        stationnaire.calculer(replace(base, lv=b1))
+    a1, b1 = _bissection_lv(lambda x: b_t1(x) == 0, extension[j - 1], extension[j])
+    for lv, eteinte in ((a1, False), (b1, True)):  # admis des deux côtés (P748)
+        r = stationnaire.calculer(replace(base, lv=lv))
+        assert any(v["dette_brute"] == 0 for v in r["grille"].values()) is eteinte
+        assert stationnaire.plus_grand_residu(r) <= TOL
     print(f"#170, ancienne frontière B < 0 de `calculer` (contre-épreuve, ENTREES_D_ORIGINE, n_a = 12, ν_G = 1 ; "
-          f"points T1 : B ≥ 0), admise depuis #185 : [{a:.6f} ; {b:.6f}]")
-    print(f"#170, frontière B < 0 de `calculer`, celle des seuls points T1 (grille, colonnes {colonnes} ; #185) : "
-          f"[{a1:.6f} ; {b1:.6f}] ; absence publiée")
+          f"points T1 : B > 0), admise depuis #185 : [{a:.6f} ; {b:.6f}]")
+    print(f"#170, extinction de la dette aux seuls points T1 (grille, colonnes {colonnes} ; #185), admise par `calculer` depuis "
+          f"P748 : [{a1:.6f} ; {b1:.6f}] ; absence publiée")
     assert LV_170_INTERVALLE[0] < a < b <= LV_170_INTERVALLE[1] < a1
 
     # Constat sans verdict (#185) : intervalle de lv* hors duquel la ligne de #173 est refusée, encadrement mesuré à
