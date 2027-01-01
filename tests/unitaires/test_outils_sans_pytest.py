@@ -19,7 +19,7 @@ RACINE = Path(__file__).resolve().parents[2]
 # `rigueur_et_taux_negatif`, `ecart_de_taux_maintenu`, `fermeture_trajectoires`, `trajectoires_apres_choc`, `releve_titres`…).
 CHARGEMENTS = {"mesures_longues": "modules()", "mesures_publiees_241_252": "modules()", "lecture_inflation": "banc_247()",
                "sondes_publiees": "modules()", "forme_arithmetique_131": "modules()", "rattrapage_du_niveau_des_prix": "modules()",
-               "empreintes_des_bancs": "Racine(Path.cwd())"}
+               "empreintes_des_bancs": "Racine(Path.cwd())", "rappel_de_dette": "ft.modules()"}
 PROGRAMME = """
 import importlib.util, sys
 from pathlib import Path

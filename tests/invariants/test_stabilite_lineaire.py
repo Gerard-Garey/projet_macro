@@ -392,6 +392,41 @@ def test_verdict_s1_aux_bouts_de_la_plage_de_eta_D(socle, linearisation, facteur
     publier(f"S1 (J3) à η_D = {2.5 * facteur:g} (#340, critère 3)", lignes)
 
 
+# Grille croisée du critère 3 de #338 (fiche T2, § 11.2), écrite avant l'essai : facteurs de φ_b (0,05 par an) et de η_D (2,5).
+GRILLE_CROISEE = tuple((phi_b, eta_D) for phi_b in (0.5, 1.0, 2.0) for eta_D in (0.5, 1.0, 2.0))
+PAS_DU_GAIN = 1e-4  # par an, différence centrée
+
+
+def gain_statique(es, par):
+    """−dθ_G/dr̂* à la référence, normes et dette visée tenues : demande (part de la production potentielle) par unité de taux réel
+    annuel. Négatif : une hausse du taux réel réduit la demande à long terme."""
+    normes = es.normes_de(es.etat_stationnaire(par))
+    bas, haut = (es.etat_stationnaire(par, r_neutre=par.rbar + h, controler=False, **normes)["theta_G"]
+                 for h in (-PAS_DU_GAIN, PAS_DU_GAIN))
+    return -(haut - bas) / (2 * PAS_DU_GAIN)
+
+
+@pytest.mark.parametrize("phi_b, eta_D", GRILLE_CROISEE)
+def test_verdict_s1_sur_la_grille_croisee_du_rappel_et_de_l_epargne(socle, linearisation, phi_b, eta_D, publier):
+    """Critère 3 de #338 (§ 11.2) : aux neuf points φ_b × η_D, autres réglages au centre et aux trois π̄, rayon < 1, pire des deux
+    régimes, et gain statique de la demande au taux réel strictement négatif. Une racine non attribuable (`RacineNonAttribuable`)
+    remonte : la lecture est « non mesurable », jamais comptée tenue. Hors du centre, le rayon diffère de celui de la calibration.
+    Mutation : signe du rappel au pas ; gain lu avec le signe contraire."""
+    facteurs = tuple((nom, f) for nom, f in (("phi_b", phi_b), ("eta_D", eta_D)) if f != 1.0)
+    base, lignes = socle.script().Parametres(), []
+    for pi in POINTS_PI:
+        reference = lire_branche(socle, linearisation, pi, ())[0].rayon
+        lecture, _, tables = lire_branche(socle, linearisation, pi, facteurs)
+        assert (tables.finances_publiques.phi_b.valeur, tables.menages.eta_D) == (phi_b * base.phi_b, eta_D * base.eta_D)
+        assert linearisation.verdict_s1(lecture.rayon) == "< 1", (pi, lecture.rayon)
+        assert not facteurs or abs(lecture.rayon - reference) > 1e-6, (pi, lecture.rayon, reference)
+        gain = gain_statique(socle.script(), socle.sentier(pi, phi_b=phi_b * base.phi_b, eta_D=eta_D * base.eta_D).par)
+        assert gain < 0.0, (pi, gain)
+        lignes.append(f"π̄ = {100 * pi:g} % : ρ_c = {lecture.rayon:.8f} ; demi-vie "
+                      f"{linearisation.demi_vie(lecture.rayon):.0f} tours ; gain statique {gain:.3f}")
+    publier(f"S1 (J3) à φ_b = {phi_b * base.phi_b:g} et η_D = {eta_D * base.eta_D:g} (#338, critère 3)", lignes)
+
+
 # Encadrements de la frontière de stabilité sur le moteur (#340 ; `monnaie`, accord de `macro`), fixés d'avance d'après
 # la maquette : régime de l'emploi → (point bas, rayon < 1 ; point haut, rayon ≥ 1), facteur commun de β, a_π et η_r.
 # Points refixés d'avance, par la même méthode, sur la maquette avec rappel de dette (#338, critère 3) : marge 1,9055 et 2,0379,

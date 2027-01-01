@@ -709,7 +709,7 @@ def test_e8b_persistance_lecture_i(persistance, publier):
     - V1 : premier pas où |e_t| > 1e−12 au plus le pas 2 (tour 3), signe + ;
     - V2 : g_119 − π* ≥ 0,001 (tour 120) ; e_119 publié ;
     - classement publié sans verdict, sur 2 400 pas (`_classer_e8b`), libellé « ancien critère
-      (2 400 pas), sans verdict » (P547 ; classement en vigueur à H = 7 943 :
+      (2 400 pas), sans verdict » (P547 ; classement en vigueur à H = 7 954 :
       `outils/mesures_longues.py`, #211) ; e publié aux tours 3, 12, 60, 120 et 2 400.
     Réserve de portée de `monnaie` (publiée sans verdict, à côté du classement) : moyennes de e
     par fenêtres de 60 pas de 1 800 à 2 400 et rapports des accroissements successifs

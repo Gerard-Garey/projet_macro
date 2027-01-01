@@ -12,7 +12,7 @@ moteur : fonctions de jugement sur des trajectoires artificielles courtes.
 - Table des horizons déclarés (P546, 7852923628) : 27 branches à chaque π̄, sommes de la colonne
   à 2 %, contrôle de concordance d'un H avec k t½ (cas à moins de 0,003 pas d'un entier compris).
 - Période déclarée P (paire complexe de plus grand module, la plus longue des lectures).
-- E-8b (P545, P547 ; ordre de la règle, point 8) : horizons dérivés de t½ = 397,115 pas, classement
+- E-8b (P545, P547 ; ordre de la règle, point 8) : horizons dérivés de t½ = 397,678 pas, classement
   à une fin donnée, statut dans l'ordre de la règle, contrôle d'arrivée.
 - Identité de C46 : exacte sur une trajectoire artificielle qui suit BC2 (forme en log).
 - Empreinte normalisée (règle R271 étendue, P603 ; R277-6 et R277-7, #277) : enveloppes et Δ_min à 2
@@ -339,13 +339,13 @@ def test_empreinte_normalisee_hors_des_lignes_visees(ml):
 # Lignes réelles de E-8b (`uv run python outils/mesures_longues.py --strict`) : racine déclarée sans
 # lecture (`pi_lu = None`), enveloppe et statut.
 LIGNES_E8B = (
-    "=== E-8b (#211), banc à taux tenu (i_CB,0 − 1 point), 7943 pas",
-    "  racine : t½ = 397.1150 pas ; P = — ; ℓ = 398 ; D = 1986 ; W = 1986 ; H = 7943 ; H′ = 5957 ; nature : "
+    "=== E-8b (#211), banc à taux tenu (i_CB,0 − 1 point), 7954 pas",
+    "  racine : t½ = 397.6780 pas ; P = — ; ℓ = 398 ; D = 1989 ; W = 1989 ; H = 7954 ; H′ = 5965 ; nature : "
     "réelle positive",
-    "  à H : m1 = +7.401098123e-03, m2 = ē = +7.401098712e-03, |m1 − m2| = 5.883e-10 ; |e_(H−1)| = 7.401099e-03 ; "
+    "  à H : m1 = +1.061765876e-02, m2 = ē = +1.061765954e-02, |m1 − m2| = 7.847e-10 ; |e_(H−1)| = 1.061766e-02 ; "
     "classe : nouveau palier",
-    "  enveloppe : E(T) = 5.093735e-09, E(T′) = 1.641577e-07, κ = 1.0018, t½/κ = 396.39 pas",
-    "  statut (sans verdict) : nouveau palier ; ē(H) = +0.740110 point (palier pour C46 si le statut est "
+    "  enveloppe : E(T) = 6.755991e-09, E(T′) = 2.155489e-07, κ = 0.9988, t½/κ = 398.14 pas",
+    "  statut (sans verdict) : nouveau palier ; ē(H) = +1.061766 point (palier pour C46 si le statut est "
     "« nouveau palier », sous C-HS, φ = 1)",
 )
 
@@ -359,9 +359,9 @@ def test_lignes_de_e8b_brutes(ml):
     assert "  racine : " + racine == LIGNES_E8B[1]
     for ligne in LIGNES_E8B:
         assert ml.normaliser_lapack(ligne) == ligne
-    for ligne, avant, apres in ((LIGNES_E8B[1], "397.1150", "397.1151"), (LIGNES_E8B[3], "κ = 1.0018", "κ = 1.0019"),
-                                (LIGNES_E8B[3], "5.093735e-09", "5.093736e-09"),
-                                (LIGNES_E8B[3], "396.39 pas", "396.38 pas")):
+    for ligne, avant, apres in ((LIGNES_E8B[1], "397.6780", "397.6781"), (LIGNES_E8B[3], "κ = 0.9988", "κ = 0.9989"),
+                                (LIGNES_E8B[3], "6.755991e-09", "6.755992e-09"),
+                                (LIGNES_E8B[3], "398.14 pas", "398.13 pas")):
         assert ml.empreinte_normalisee([ligne.replace(avant, apres)]) != ml.empreinte_normalisee([ligne]), apres
 
 
@@ -413,8 +413,8 @@ def test_agregation_de_s2(ml):
 
 def test_table_des_horizons_declares(ml):
     """27 branches à chaque π̄, celles de la grille G sans η_r ; à 2 %, colonne à 24 t½ au-dessus de
-    celle à 20 t½ ; sommes sous l'épargne sensible au taux (#340) : 153 241 et 183 888 pas (128 927 et
-    154 710 à la session 7852923628). Mutation tuée :
+    celle à 20 t½ ; sommes sous le rappel de dette (#338) : 119 676 et 143 606 pas (153 241 et 183 888 depuis
+    #340, 128 927 et 154 710 à la session 7852923628). Mutation tuée :
     une valeur de la table mal recopiée."""
     noms = [n for n, _ in ml.branches_de_s2()]
     assert len(noms) == 27 and ml.REFERENCE in noms
@@ -422,11 +422,11 @@ def test_table_des_horizons_declares(ml):
     for pi in ml.POINTS_PI:
         assert list(ml.H_DECLARES[pi]) == noms, pi
     col = ml.H_DECLARES[0.02].values()
-    assert sum(h for h, _ in col) == 153_241 and sum(h for _, h in col) == 183_888
+    assert sum(h for h, _ in col) == 119_676 and sum(h for _, h in col) == 143_606
     assert all(h24 > h20 for h20, h24 in col)
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 6607
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 5506
-    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 10_239
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 5323
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 4436
+    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 5468
 
 
 def test_controle_d_un_horizon_declare(ml):
@@ -482,13 +482,13 @@ def test_selection_et_grandeurs(ml):
 
 
 def test_horizons_de_e8b(ml):
-    """t½ = 397,115 pas (racine réelle) : D = 1 986, ℓ = 398, W = D, H = ⌈20 t½⌉ = 7 943,
-    H′ = 5 957 (P545). Mutation tuée : D = ⌊5 t½⌋ et ℓ = ⌊t½⌋ (partie entière inférieure au lieu
+    """t½ = 397,678 pas (racine réelle, relue sous #338) : D = 1 989, ℓ = 398, W = D, H = ⌈20 t½⌉ = 7 954,
+    H′ = 5 965 (397,115, 7 943 et 5 957 à P545). Mutation tuée : D = ⌊5 t½⌋ et ℓ = ⌊t½⌋ (partie entière inférieure au lieu
     de supérieure)."""
     r = ml.Racine(ml.T_DEMI_E8B, None, "réelle positive")
-    assert (r.D, r.ell, r.W) == (1986, 398, 1986)
-    assert ml.horizon(r, 20) == ml.H_E8B == 7943
-    assert ml.H_E8B - r.D == ml.H_PRIME_E8B == 5957
+    assert (r.D, r.ell, r.W) == (1989, 398, 1989)
+    assert ml.horizon(r, 20) == ml.H_E8B == 7954
+    assert ml.H_E8B - r.D == ml.H_PRIME_E8B == 5965
 
 
 def test_classement_de_e8b_a_une_fin_donnee(ml):

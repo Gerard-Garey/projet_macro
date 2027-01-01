@@ -33,6 +33,8 @@ from nations.leviers.catalogue import ECART_TAUX
 from nations.leviers.journal import Journal, Ordre
 from nations.leviers.saisie import AlerteDeBaisse, annuler, saisir
 from nations.moteur.diagnostics import RefusDuMoteur
+from nations.moteur import formes_stationnaires as formes
+from nations.moteur.entrees_des_formes import entrees_des_tables, leviers_de_reference
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
 from nations.noyau.diagnostics import DefautComptable
@@ -52,10 +54,10 @@ PROGRAMMES = {
 }
 
 
-def tables(phi=1.0, a_I=0.25, pi_etoile=0.02):
+def tables(phi=1.0, a_I=0.25, pi_etoile=0.02, phi_b=PARAMETRES_DE_REFERENCE.finances_publiques.phi_b.valeur):
     t = PARAMETRES_DE_REFERENCE
     return dataclasses.replace(
-        t, finances_publiques=varier(t.finances_publiques, phi=phi),
+        t, finances_publiques=varier(t.finances_publiques, phi=phi, phi_b=phi_b),
         banque_centrale=varier(t.banque_centrale, a_I=a_I, pi_etoile=pi_etoile))
 
 
@@ -274,11 +276,11 @@ def test_journal_vide():
     ("Vos ménages vont épargner moins et dépenser plus.", "baisse", "A"),
     ("Cette dépense manquera quand vous relèverez le taux", "baisse", "A"),
     ("Attention : la règle est passée sous votre taux de départ. Tout relâcher d'un coup fait rebondir "
-     "l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si la hausse "
+     "l'inflation. Un an après, un quart ou plus du plus grand effet sur les prix est effacé. Si la hausse "
      "est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond.",
      "A", "quarts"),
     ("Attention : la règle est passée au-dessus de votre taux de départ. Tout relâcher d'un coup fait "
-     "retomber l'inflation. Un an après, un tiers ou plus du plus grand effet sur les prix est effacé. Si "
+     "retomber l'inflation. Un an après, un quart ou plus du plus grand effet sur les prix est effacé. Si "
      "la baisse est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois "
      "affaiblit cette chute.", "baisse", "A"),
     ("Taux de départ : 3,02 %.", "inversion forte", "vide"),
@@ -324,6 +326,45 @@ def test_les_chiffres_des_parametres_sont_calcules():
     """Critère 7 (P439) : k suit a_I ; la cible affichée suit la table."""
     assert "d'environ 2 % par point d'écart" in d_un_trait(sortie("B", a_I=0.5))
     assert "Cible d'inflation : 10,00 %" in sortie("vide", pi_etoile=0.10)
+
+
+IMPOT_ET_DETTE = (
+    "L'impôt des ménages comprend un supplément quand la dette publique, caisse de l'État déduite, dépasse un niveau calculé par "
+    "le modèle, ou une réduction quand elle est au-dessous : {} % de l'écart par an.")
+
+
+@pytest.mark.parametrize("phi_b, ecrit", [(0.05, "5"), (0.1, "10"), (0.025, "2,5")])
+def test_phrase_de_l_impot_et_de_la_dette(phi_b, ecrit):
+    """§ 11.5 de `docs/blocs/fermeture_budgetaire.md` : texte et place exacts, taux lu sur φ_b, absent à φ_b = 0. Mutations : « 5 % »
+    en dur ; phrase gardée à φ_b = 0 ; phrase avant « Ce rapport montre… » ou dans les définitions."""
+    avant = "Les impôts et les dépenses publiques suivent ici leur règle : il ne dit pas si le taux pèse plus ou moins qu'eux."
+    texte = sortie("A", phi_b=phi_b)
+    assert f"{avant} {IMPOT_ET_DETTE.format(ecrit)} DÉFINITIONS" in d_un_trait(texte)
+    assert "\nL'impôt des ménages comprend" in texte and d_un_trait(texte).count("caisse de l'État déduite") == 1
+    sans = d_un_trait(sortie("A", phi_b=0.0))
+    assert "caisse de l'État" not in sans and f"{avant} DÉFINITIONS" in sans
+
+
+@pytest.mark.parametrize("nom", ["B", "baisse", "baisse maintenue"])
+def test_la_phrase_de_l_impot_et_de_la_dette_est_vraie(nom):
+    """Mêmes contrôles sur les trajectoires d'un rapport : le rappel est positif quand la dette consolidée, recalculée sur
+    l'ouverture, dépasse la dette visée, négatif quand elle est au-dessous ; les fonds propres de la banque centrale sont nuls, sans
+    quoi « caisse de l'État déduite » serait inexact. Mutation : signe du rappel."""
+    pays = partie.depart()
+    tours = partie.derouler(pays, partie.saisir_les_ordres(lire_texte(PROGRAMMES[nom]), pays)[0])
+    p = pays.parametres
+    b_bar = formes.dette_visee(entrees_des_tables(p, pi_etoile=0.02, p_0=1.0, pr_0=1.0, N_pa_0=1.0), leviers_de_reference(p))
+    signes = set()
+    for x in tours:
+        o = x.ouverture
+        brute = o.B_H + o.B_Bk + o.B_CB
+        assert abs(o.B_CB + o.L_CB - o.Res - o.M_G) <= 1e-12 * brute
+        visee = b_bar * 12 * o.registre_prix[0] * 1.02 ** (1 / 12) * o.pr * (1 - p.travail.U_eq) * o.N_pa
+        ecart_de_dette = brute - o.M_G - visee
+        if abs(ecart_de_dette) > 1e-9 * brute:  # au-dessous, arrondi du départ
+            signes.add(ecart_de_dette > 0)
+            assert (x.variables["T_rap"] > 0) is (ecart_de_dette > 0), x
+    assert signes == {"B": {True}, "baisse": {True, False}, "baisse maintenue": {False}}[nom]
 
 
 SUITES = [  # mois, dernier, plus bas, mois du plus bas ; période écrite

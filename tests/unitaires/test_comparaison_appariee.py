@@ -10,11 +10,10 @@ import functools
 import math
 
 import pytest
-import republication as rep
 
 from nations.assemblage import socle
 from nations.etat.sauvegarde import charger, sauvegarder
-from nations.interface import partie
+from nations.interface import messages, partie
 from nations.interface.journal import OrdreLu
 from nations.leviers.journal import Journal, entrees_du_pas
 from nations.moteur.parametres import varier
@@ -518,29 +517,45 @@ def test_prix_par_point_suit_les_tables():
     assert -100.0 * math.log(avec / sans) == pytest.approx(un.prix_par_point, rel=0.1)
 
 
-TIERS_PERDU = rep.marque("#338", "« un tiers ou plus » du message de retrait, faux à un retrait tardif depuis le rappel de dette")
+ECARTS_DU_RETRAIT = (4.0, 1.0, 0.25, -0.25, -1.0, -3.0)
+PARTS_DU_TEXTE = {"un tiers ou plus": 1.0 / 3.0, "un quart ou plus": 1.0 / 4.0}
 
 
-@pytest.mark.parametrize("points", [1.0, *(pytest.param(x, marks=TIERS_PERDU) for x in (4.0, -1.0, -3.0))])
-def test_un_retrait_d_un_coup_rend_un_tiers_de_l_effet_sur_les_prix(points):
-    """« Un an après, un tiers ou plus du plus grand effet sur les prix est effacé » : part effacée douze
-    mois après un retrait total, aux mois 2 à 120. Dénominateur : le plus grand écart de prix atteint
-    jusque-là, souvent après le retrait, et non l'écart au mois du retrait (P740 : à rejouer après tout
-    réglage qui change l'effet du taux).
-
-    #338 : avec le rappel de dette, la plus petite part tombe entre un quart et un tiers à +4, −1 et −3 points, au retrait du mois
-    120. Le texte suit la règle arrêtée d'avance (`docs/blocs/fermeture_budgetaire.md`, § 11.3) : « un quart ou plus »."""
+@functools.lru_cache(maxsize=None)
+def plus_petite_part_effacee(points):
+    """(part, mois du retrait) : part du plus grand écart de prix effacée douze mois après un retrait total, la plus petite aux mois
+    2 à 120 essayés. Dénominateur : le plus grand écart atteint jusque-là, souvent après le retrait, non l'écart au mois du retrait."""
     pays = partie.depart()
     sans = partie.derouler(pays, Journal(), 132)
-    parts = {}
+    parts = []
     for retrait in (2, 7, 13, 25, 61, 120):
         journal, _ = partie.saisir_les_ordres(ordres(((1, points), (retrait, 0.0))), pays)
         x = ca.ecarts(partie.derouler(pays, journal, retrait + 12), sans[:retrait + 12], "prix")
-        parts[retrait] = 1.0 - x[-1] / max(x, key=abs)
-    plus_petite = min(parts, key=parts.get)
-    if plus_petite == 120 and 1.0 / 4.0 <= parts[120] < 1.0 / 3.0:
-        raise rep.EnAttente(f"part effacée {parts[120]:.3f} au retrait du mois 120")
-    assert parts[plus_petite] >= 1.0 / 3.0, parts
+        parts.append((1.0 - x[-1] / max(x, key=abs), retrait))
+    return min(parts)
+
+
+def part_dite(texte):
+    """(mention, seuil) lus dans le message ; une seule mention attendue."""
+    mention, = (x for x in PARTS_DU_TEXTE if f"Un an après, {x} du plus grand effet sur les prix est effacé." in texte)
+    return mention, PARTS_DU_TEXTE[mention]
+
+
+@pytest.mark.parametrize("points", ECARTS_DU_RETRAIT)
+def test_un_retrait_d_un_coup_rend_la_part_dite_de_l_effet_sur_les_prix(points):
+    """« Un an après, un quart ou plus du plus grand effet sur les prix est effacé », à rejouer après tout réglage qui change l'effet du
+    taux (P740) ; le seuil est lu dans le message. Mutation : « un tiers ou plus » remis dans le message, faux à +4, −0,25, −1 et −3
+    points depuis le rappel de dette (#338)."""
+    _, seuil = part_dite(messages.evenement(ev.RetraitRapide(13, points > 0, False)))
+    assert plus_petite_part_effacee(points)[0] >= seuil, plus_petite_part_effacee(points)
+
+
+def test_le_message_de_retrait_suit_la_regle_de_p762():
+    """Règle arrêtée avant l'essai (`docs/blocs/fermeture_budgetaire.md`, § 11.3), dans les deux sens : m ≥ 1/3, « un tiers ou plus » ;
+    1/4 ≤ m < 1/3, « un quart ou plus » ; au-dessous, une autre phrase. Même mention pour une hausse et pour une baisse."""
+    m = min(plus_petite_part_effacee(x)[0] for x in ECARTS_DU_RETRAIT)
+    attendue = next(mention for mention, seuil in PARTS_DU_TEXTE.items() if m >= seuil)
+    assert {part_dite(messages.evenement(ev.RetraitRapide(13, hausse, False)))[0] for hausse in (True, False)} == {attendue}, m
 
 
 def test_les_mots_fixes_des_messages_restent_vrais():

@@ -226,25 +226,27 @@ def test_comparaison_au_bit(tac):
 
 
 def test_horizons_declares_contre_les_racines_lues_avant_l_essai(tac):
-    """H = ⌈25 t½⌉ pour les t½ lues par l'outil sous l'épargne sensible au taux (#340 : 275,2699 et 275,7622 pas,
-    lectures à 3 % ; 232,7708 et 225,8215 aux précisions de #88, § 6) ; H′ = H − ⌈5 t½⌉ = 5 505 et 5 516.
-    T′ − W − ℓ > 0 à ζ = 8 (verdict) ; à ζ = 4 (sensibilité, hors verdict), la période de 5 253 pas dépasse l'horizon :
-    « arrêt sans verdict » (15 pas de trop) pour les quatre facteurs, exécutés de même (P716). Mutations : k = 24 ; H′ calculé sur T ; table des H permutée."""
+    """H = ⌈25 t½⌉ pour les t½ lues par l'outil sous le rappel de dette (#338 : 221,7674 pas, lue à 2 %, et 251,1668, lue à
+    3 % ; 275,2699 et 275,7622 depuis #340 ; 232,7708 et 225,8215 aux précisions de #88, § 6) ; H′ = H − ⌈5 t½⌉ = 4 436 et 5 024.
+    T′ − W − ℓ > 0 à ζ = 8 (verdict) et à ζ = 4 (sensibilité, hors verdict), où la période de 5 253 pas dépassait l'horizon avant
+    #338 (P716). Mutations : k = 24 ; H′ calculé sur T ; table des H permutée."""
     ml = tac.ml()
-    lus = {8.0: (275.26993, 2338.486), 4.0: (275.76222, 5253.289)}
-    attendu_hp = {8.0: 5505, 4.0: 5516}
+    lus = {8.0: (221.76738, 1957.608), 4.0: (251.16677, 3117.493)}
+    attendu_hp = {8.0: 4436, 4.0: 5024}
     for zeta, (t_demi, periode) in lus.items():
         racine = ml.Racine(t_demi, periode, "déclarée")
         H = tac.H_DECLARES_88[zeta]
         ml.controler_horizon(H, racine, tac.K_DEMI_VIES)
         assert H == ml.horizon(racine, tac.K_DEMI_VIES)
         assert H - racine.D == attendu_hp[zeta]
-        assert (H - 1 - racine.D - racine.W - racine.ell > 0) == (zeta == tac.ZETA_VERDICT)
+        assert H - 1 - racine.D - racine.W - racine.ell > 0, zeta
 
 
+@rep.marque("#338", "`PAS_NON_REGRESSION` et `PUBLIES_S2` d'`outils/trajectoires_apres_choc.py`, et le verdict de S2 dans le texte")
 def test_pas_de_non_regression_de_s2(tac):
-    """Non-régression au pas H − 1 de S2."""
-    assert tac.PAS_NON_REGRESSION == tac.ml().H_DECLARES[0.02]["calibration"][0] - 1 == 5505
+    """Non-régression au pas H − 1 de S2 ; le pas et les deux valeurs publiées se republient ensemble."""
+    assert tac.PAS_NON_REGRESSION == 5505
+    rep.comparer(tac.ml().H_DECLARES[0.02]["calibration"][0] - 1, publie=tac.PAS_NON_REGRESSION, mesure=4435)
 
 
 def _valeurs(lignes, motif):
