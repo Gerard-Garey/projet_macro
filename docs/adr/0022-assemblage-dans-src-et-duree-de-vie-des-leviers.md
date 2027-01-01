@@ -306,4 +306,14 @@ Par `architect`, avant le code (`docs/feuille-de-route.md`, § 1, rang 8). Le te
 
 Par `architect`. L'annotation du 31/12/2026 « taux négatif sans plancher » est exacte et **en vigueur depuis `bbc3752`**. **Limite constatée**, sans effet tant que tous les ordres sont saisis avant le mois 1 : le journal ne garde pas la prescription lue à la saisie. Un ordre futur saisi sans alerte, puis ressaisi à l'identique après une baisse de la règle, reste muet. À reprendre avec la saisie tour par tour.
 
-Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
+## Annotation du 01/01/2027 : Dette-2, les leviers de référence ne sont pas des leviers (M53, P756 à P758 ; #338)
+
+Par `architect`, avant le code ; en vigueur au commit `code:` du rang 5 de la ligne 26. Contrat : ADR 0014 et 0015, annotations du même jour (Dette-2).
+
+1. **Rien ne change dans `assemblage`** : ni entrée, ni levier, ni argument. La dette visée est une grandeur d'ouverture, calculée en phase 0.
+2. **Une décision du joueur ne déplace pas la dette visée** (P757). Elle se calcule aux leviers de référence, champs de la table `finances_publiques` déclarés à part. Quand τ_H, θ_Tr ou θ_G deviendront des entrées du tour (branche 7), publiées en phase 1, la phase 0 ne les lira pas : la propriété est tenue par l'ordre des phases, non par une précaution du code. Les champs de référence n'entrent jamais au catalogue des leviers ; ils reçoivent une valeur par archétype au J5.
+3. **Levier de cible**, s'il s'ouvre (#54) : la dette visée suit la cible en vigueur, donc l'impôt change au tour où la cible change (réserve D12 de la fiche T2), à annoncer au joueur avant d'ouvrir le levier.
+4. **Pas de levier de suspension du rappel** (fiche T2, § 7.6).
+5. **Rapport** (P758). Cette branche ajoute **une phrase** ; `observation/` en tire les faits de `T_rap` et des tables, l'interface la met en mots, sans calcul ni chiffre écrit en dur (P439). En branche 7 : ligne d'impôt détaillée, montant du tour suivant, bornes des leviers.
+
+Issues : #323 (objet) ; #135, #338, #340, #324, #56, #155, #223, #242, #247 (liées).
