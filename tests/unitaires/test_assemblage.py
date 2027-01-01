@@ -306,14 +306,15 @@ def test_aucun_arret_rattrape(resolu):
 
 
 # --------------------------------------------------------------------------
-# Crédit et refinancement négatifs refusés à l'ouverture (#148, P749 ; CT-6)
+# Crédit, refinancement et titres négatifs refusés à l'ouverture (#148, P749 ; CT-6)
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("poste", "detenteur"), (("L", "banque"), ("L_CB", "banque_centrale")))
+@pytest.mark.parametrize(("poste", "detenteur"), (
+    ("L", "banque"), ("L_CB", "banque_centrale"), ("B_H", "menages"), ("B_Bk", "banque"), ("B_CB", "banque_centrale")))
 @pytest.mark.parametrize("moment", ("t = 0", "reprise", "en cours"))
-def test_credit_et_refinancement_negatifs_refuses_a_l_ouverture(resolu, poste, detenteur, moment):
-    """L et L^CB à −1 et au plus petit négatif : refus typé de phase 0, au pas qui s'ouvre, poste et détenteur nommés, à t = 0,
+def test_creance_negative_refusee_a_l_ouverture(resolu, poste, detenteur, moment):
+    """L, L^CB, B_H, B_Bk et B_CB à −1 et au plus petit négatif : refus typé de phase 0, au pas qui s'ouvre, poste et détenteur nommés, à t = 0,
     à la reprise d'une sauvegarde et entre deux pas ; +0 et −0 sont admis, et le pas s'exécute. La construction et la relecture de l'état
     ne changent pas."""
     ordonnanceur, t = socle.assembler(resolu.parametres), 0 if moment == "t = 0" else 3

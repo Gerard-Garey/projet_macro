@@ -1207,7 +1207,7 @@ def _souscription_des_menages_nulle(tables) -> bool:
     """E10 évaluée par la fonction du bloc 9 (`souscriptions_banque_centrale_et_menages`) sur un
     besoin d'émission non nul : ΔB^prim_H = 0 au bit (M27)."""
     return bloc_9.souscriptions_banque_centrale_et_menages(
-        _valeur_de_champ(tables.banque_centrale.theta_CB), 1.0)[1] == 0.0
+        _valeur_de_champ(tables.banque_centrale.theta_CB), 1.0, 0.0, 0.0)[1] == 0.0
 
 
 def _resultat_cb_positif(tables, o: EtatPays) -> bool:

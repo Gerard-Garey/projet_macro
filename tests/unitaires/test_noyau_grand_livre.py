@@ -1279,7 +1279,8 @@ def echelle_a_zero(poste, secteur):
 
 
 # Nom publié par les diagnostics : il énumère les postes contrôlés.
-STOCKS_NOMMES = "domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0, L ≥ 0, L^CB ≥ 0"
+STOCKS_NOMMES = ("domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0, L ≥ 0, L^CB ≥ 0, B_H ≥ 0, "
+                 "B_Bk ≥ 0, B_CB ≥ 0")
 
 
 @pytest.mark.parametrize("poste, secteur, facteur, regle", [
@@ -1292,11 +1293,18 @@ STOCKS_NOMMES = "domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0, L ≥ 0, 
     ("IN", "entreprises", -0.5, STOCKS_NOMMES),
     ("K", "entreprises", None, STOCKS_NOMMES),
     ("K", "entreprises", -0.5, STOCKS_NOMMES),
-    # L ≥ 0 et L^CB ≥ 0 stricts, même règle (P749 ; ADR 0014, annotation du 31/12/2026).
+    # L, L^CB, B_H, B_Bk et B_CB ≥ 0 stricts, même règle (P749 ; ADR 0014, annotation du
+    # 31/12/2026).
     ("L", "banque", None, STOCKS_NOMMES),
     ("L", "banque", -0.5, STOCKS_NOMMES),
     ("L_CB", "banque_centrale", None, STOCKS_NOMMES),
     ("L_CB", "banque_centrale", -0.5, STOCKS_NOMMES),
+    ("B_H", "menages", None, STOCKS_NOMMES),
+    ("B_H", "menages", -0.5, STOCKS_NOMMES),
+    ("B_Bk", "banque", None, STOCKS_NOMMES),
+    ("B_Bk", "banque", -0.5, STOCKS_NOMMES),
+    ("B_CB", "banque_centrale", None, STOCKS_NOMMES),
+    ("B_CB", "banque_centrale", -0.5, STOCKS_NOMMES),
     ("D_H", "menages", -2.0, "eq:noyau-caisse-nette"),
     ("D_F", "entreprises", -2.0, "eq:noyau-caisse-nette"),
     ("M_G", "etat", -2.0, "eq:noyau-caisse-nette"),
@@ -1304,14 +1312,15 @@ STOCKS_NOMMES = "domaine des stocks à l'ouverture, IN ≥ 0, K ≥ 0, L ≥ 0, 
 def test_etat_charge_controle_avant_la_phase_1(poste, secteur, facteur, regle):
     """Critère 17 : mêmes domaines à t = 0 et à la reprise, contrôlés à l'ouverture.
 
-    Res, IN, K, L et L^CB : −1 ulp et −0,5 ε S sont des défauts (stricts) ; caisse : −2 ε S_payeur.
+    Res, IN, K, L, L^CB, B_H, B_Bk et B_CB : −1 ulp et −0,5 ε S sont des défauts (stricts) ; caisse :
+    −2 ε S_payeur.
     """
     x = -math.ulp(0.0) if facteur is None else facteur * EPS * echelle_a_zero(poste, secteur)
     with pytest.raises(DefautComptable) as erreur:
         ouvrir_pas(etat(t=7, **{poste: x}), CADRE)
     assert erreur.value.regle == regle and erreur.value.phase == "0" and erreur.value.t == 7
     assert erreur.value.secteur == secteur
-    if poste in ("IN", "K", "L", "L_CB"):
+    if regle == STOCKS_NOMMES:
         # Le diagnostic nomme le stock refusé.
         assert erreur.value.terme == poste
 

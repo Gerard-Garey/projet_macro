@@ -58,10 +58,12 @@ def _pas(outil, essai, etat, facteurs=()):
 
 
 def _etat_ecarte(outil):
-    """État résolu à 2 %, dont π^e, π* et les taux servis sont déplacés (x et ϱ_L − ϱ̄_L non nuls), et des titres aux ménages."""
+    """État résolu à 2 %, dont π^e, π* et les taux servis sont déplacés (x et ϱ_L − ϱ̄_L non nuls), et des titres nouveaux aux
+    ménages, payés sur leurs dépôts : l'État en garde le produit, que la banque refinance. Les bilans se bouclent, aucun encours
+    n'est négatif (#148) et les dépôts sont assez bas pour que le plafond de caisse de la consommation agisse."""
     s, titres = outil.ft.branche(0.02).etat, 7.8
     return replace(s, pi_e=PI_E, pi_etoile=CIBLE, i_D=s.i_D + 0.013, i_L=s.i_L + 0.021, D_H=s.D_H - titres,
-                   B_H=s.B_H + titres, B_Bk=s.B_Bk - titres)
+                   B_H=s.B_H + titres, M_G=s.M_G + titres, L_CB=s.L_CB + titres)
 
 
 @pytest.mark.parametrize(("lecture", "lue"), [("S0", CIBLE), ("EM-R", PI_E)])
@@ -84,6 +86,7 @@ def test_equations_des_voies_a_la_main(outil, lecture, lue):
                               + s.varrho_bar_L, "I_vol_plan": s.ti * g * s.y_m1 * math.exp(-(eta_r or 2.0) * ecart),
                               "tu_etoile": p.investissement.tu_bar * math.exp(p.investissement.zeta * ecart)}.items():
             assert v[quoi] == pytest.approx(attendu, rel=1e-11), (eps, eta_r, quoi)
+        assert v["C_plan"] == s.D_H < C  # plafond de caisse actif
     assert outil.S0_V3.conf.eps == 2.5 and outil.EMR_V5.conf.eta_r == 7.0  # centres du § 3.0.3
 
 
