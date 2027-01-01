@@ -9,7 +9,9 @@ enregistrées), ADR 0011 (phase 7, points P1 à P4) et M29 ; spécification,
 `sec:finances_publiques`, `tab:finances_publiques-equations` et `tab:finances_publiques-phases`,
 qui fait foi (E12 en phase 7, E13 à deux parts ; la fiche 9, § 9.1, 9.4 et 9.6, est en retard) ;
 fiche `docs/blocs/finances_publiques.md` ; ADR 0013, annotation du 15/11/2026 (rang 1b de J3-d2),
-points 1 à 5 ; issue #132 et ses six engagements.
+points 1 à 5 ; issue #132 et ses six engagements. Rachat borné, excédent gardé au compte du
+Trésor : décision M57 (#148), qui amende M33 et, sous rachat, M32 ; ADR 0011, annotation du
+31/12/2026 ; fiche `docs/blocs/titres_et_taux_negatifs.md`, § 3.1.
 
 **Équations.** E1 à E13 de la spécification sont des fonctions pures du module, appelables
 directement, qui reçoivent des scalaires (taux déjà convertis au pas) ; les méthodes de phase
@@ -32,7 +34,14 @@ algébriquement). Toute autre lecture brute de D_H, D_F ou M^G est un défaut (t
 
 **Un seul calcul du besoin d'émission par pas** (point 5) : la méthode de la phase 7 calcule E8
 et E9 une fois et propose les trois lignes 19a sur le même Em_t, sans attribut d'instance ni
-variable d'état.
+variable d'état. Em_t est la valeur bornée, seule publiée (ADR 0014, annotation du 31/12/2026,
+point 4).
+
+**Rachat borné** (M57) : S_t = B_Bk,t + B_CB,t étant l'encours d'ouverture, l'État émet Em_t =
+max(Em°_t ; −S_t) et ce qu'il ne rachète pas reste en M^G. Sous Em_t < 0, chaque rachat suit les
+titres détenus, non θ_CB, et retire au plus la position : B_Bk ≥ 0 et B_CB ≥ 0 exactement, par
+monotonie de l'arrondi. B_H n'entre pas dans S_t : rien n'est racheté aux ménages (M27). Sous
+ς_B > 0, une part de B_Bk n'est pas rachetée : dette et excédent coexistent (P159).
 
 **Un seul calcul des intérêts sur titres par pas** (ADR 0013, annotation du 16/11/2026, point 4 ;
 #150, point 1) : la méthode de la phase 2 calcule E7 une fois et écrit ses trois termes en
@@ -57,20 +66,22 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
   lignes 6, 7 (T_H + T_F) et 11a à 11c (termes de E7 de la phase 2) ; ne lit rien de ce qu'un
   autre bloc écrit dans la phase ;
 - phase 7, seul écrivain : lit les montants exécutés des lignes 2, 6, 7, 11a à 11c, puis 5, 10,
-  14 et 15 (colonne des ménages), M^G et D_H d'ouverture, ς_{B,t} (phase 0), π^{∗,pas}, θ_CB et
-  Π^CB (phase 1), T^cou, G^visé, G^plan, Tr^lev et Tr (phase 2 ; les quatre derniers pour les
-  parts non payées de E8, forme RD, M36) et ν_G ; E8 à E11, puis E12 ; écrit `M_G_etoile` et `Em`,
-  propose les lignes 19a-BC, 19a-ménages et 19a-banque, écrit l'état `Y_HS_m1` ;
+  14 et 15 (colonne des ménages), M^G, D_H, B_Bk et B_CB d'ouverture, ς_{B,t} (phase 0),
+  π^{∗,pas}, θ_CB et Π^CB (phase 1), T^cou, G^visé, G^plan, Tr^lev et Tr (phase 2 ; les quatre
+  derniers pour les parts non payées de E8, forme RD, M36) et ν_G ; E8 à E11, puis E12 ; écrit
+  `M_G_etoile` et `Em`, propose les lignes 19a-BC, 19a-ménages et 19a-banque, écrit l'état
+  `Y_HS_m1` ;
 - phase 8 (b), sans ordre avec le bloc 8 : lit Π^CB (phase 1) et M^{G,8a} au grand livre ; E13
   (seconde part) ; déclare le montant couvert de la ligne 16 si Π^CB < 0 ; écrit
   `perte_non_couverte`.
 
 Aucune écriture en phases 0, 1, 3, 4 et 9. **Bornes** (`sec:finances_publiques-conditions`) : une
 borne à seuil libre dont le seuil est une base, le plafond de E1 ; contraintes sans paramètre :
-le plafond de E6 et le max(0 ; ·) de E13, de conservation ; le max(0 ; ·) de M^G dans E1, borne
-de domaine du contrat de poussière. Les max(0 ; i_CB B/n_a) et max(0 ; −Π^CB) de E8 (forme RD,
-décision M36) ne sont pas des bornes : lectures de signe déclarées des paiements bruts, propres à
-E8 (E9 garde les intérêts signés).
+le plafond de E6 et le max(0 ; ·) de E13, de conservation ; le max(· ; −S_t) de E9 et les min sur
+la position de E10 et E11 (on ne rachète que des titres qui existent) ; le max(0 ; ·) de M^G dans
+E1, borne de domaine du contrat de poussière. Les max(0 ; i_CB B/n_a) et max(0 ; −Π^CB) de E8
+(forme RD, décision M36) ne sont pas des bornes : lectures de signe déclarées des paiements bruts,
+propres à E8 (E9 garde les intérêts signés).
 """
 
 from __future__ import annotations
@@ -101,6 +112,13 @@ def taux_de_reference(r_bar: float, pi_cible: float) -> float:
     `eq:finances_publiques-couverture-interets`, non une balise) ; r̄, taux réel de Fisher sur la
     cible, n'est jamais converti par pas."""
     return (1.0 + r_bar) * (1.0 + pi_cible) - 1.0
+
+
+def encours_rachetable(B_Bk: float, B_CB: float) -> float:
+    """S_t = B_Bk,t + B_CB,t, encours d'ouverture, u.m. ; définition de E9, reprise au bit par E10
+    et E11 (renvoi `eq:finances_publiques-besoin-emission`, non une balise). B_H n'y entre pas :
+    rien n'est racheté aux ménages (M27)."""
+    return B_Bk + B_CB
 
 
 # --------------------------------------------------------------------------
@@ -212,27 +230,50 @@ def encaisse_visee(nu_G: float, G: float, Tr: float, interets: float, Pi_CB: flo
 
 
 def besoin_d_emission(G: float, Tr: float, interets: float, T: float, Pi_CB: float,
-                      M_G_etoile: float, M_G: float) -> float:
-    """E9 : Em_t = G_t + Tr_t + i_CB B_t/n_a − T_{H,t} − T_{F,t} − Π^CB_t + M^{G*}_t − M^G_t,
-    u.m. par pas ; `T` = ligne 7 exécutée (T_H + T_F), Π^CB_t de la phase 1.
+                      M_G_etoile: float, M_G: float, B_Bk: float, B_CB: float) -> float:
+    """E9 : Em_t = max(Em°_t ; −S_t), Em°_t = G_t + Tr_t + i_CB B_t/n_a − T_{H,t} − T_{F,t}
+    − Π^CB_t + M^{G*}_t − M^G_t, u.m. par pas ; `T` = ligne 7 exécutée (T_H + T_F), Π^CB_t de la
+    phase 1 ; S_t (`encours_rachetable`) sur les encours d'ouverture. L'État rachète au plus les
+    titres de la banque et de la banque centrale ; le reste, Em_t − Em°_t, demeure en M^G (M57).
     **Lecture brute de M^G** (exception d'identité, ADR 0013, annotation du 15/11/2026, point 4) :
-    la poussière est absorbée à l'émission du pas. Appelée une fois par pas (point 5)."""
+    la poussière est absorbée à l'émission du pas. Appelée une fois par pas (point 5). Un NaN de
+    Em°_t se propage (premier argument du max), et le moteur le refuse à l'écriture."""
     # eq:finances_publiques-besoin-emission
-    return G + Tr + interets - T - Pi_CB + M_G_etoile - M_G
+    return max(G + Tr + interets - T - Pi_CB + M_G_etoile - M_G, -encours_rachetable(B_Bk, B_CB))
 
 
-def souscriptions_banque_centrale_et_menages(theta_CB: float, Em: float) -> tuple[float, float]:
-    """E10 : (ΔB^prim_CB, ΔB^prim_H) = (θ_CB,t Em_t ; 0), lignes 19a-BC et 19a-ménages, u.m. par
-    pas ; θ_CB,t écrit par le bloc 8 en phase 1 ; ligne 19a-ménages à montant nul (M27)."""
+def souscriptions_banque_centrale_et_menages(theta_CB: float, Em: float, B_Bk: float,
+                                             B_CB: float) -> tuple[float, float]:
+    """E10 : (ΔB^prim_CB, ΔB^prim_H), lignes 19a-BC et 19a-ménages, u.m. par pas ; ΔB^prim_H = 0
+    (M27). Émission, Em_t ≥ 0 : ΔB^prim_CB = θ_CB,t Em_t, θ_CB,t écrit par le bloc 8 en phase 1.
+    Rachat entier, Em_t = −S_t : −B_CB. Rachat partiel : −min(B_CB ; |Em_t| (B_CB/S_t)), au prorata
+    des titres détenus (M57) ; le rapport d'abord, ≤ 1 après arrondi, donc |Em_t| + ΔB^prim_CB ≥ 0
+    exactement en E11 ; S_t > 0 dans ce seul cas où l'on divise."""
     # eq:finances_publiques-souscription-banque-centrale
-    return theta_CB * Em, 0.0
+    encours = encours_rachetable(B_Bk, B_CB)
+    if Em >= 0.0:
+        Delta_B_CB = theta_CB * Em
+    elif Em <= -encours:
+        Delta_B_CB = -B_CB
+    else:
+        Delta_B_CB = -min(B_CB, -Em * (B_CB / encours))
+    return Delta_B_CB, 0.0
 
 
-def souscription_banque(varsigma_B: float, Em: float, Delta_B_CB: float) -> float:
-    """E11 : ΔB^prim_Bk = (1 − ς_{B,t})(Em_t − ΔB^prim_CB), ligne 19a-banque, u.m. par pas ;
-    reliquat déclaré (C19) ; même forme sous Em < 0 (rachat, P159)."""
+def souscription_banque(varsigma_B: float, Em: float, Delta_B_CB: float, B_Bk: float,
+                        B_CB: float) -> float:
+    """E11 : ΔB^prim_Bk, ligne 19a-banque, u.m. par pas. Émission, Em_t ≥ 0 :
+    (1 − ς_{B,t})(Em_t − ΔB^prim_CB), reliquat déclaré (C19). Rachat entier, Em_t = −S_t :
+    −(1 − ς_{B,t}) B_Bk. Rachat partiel : −(1 − ς_{B,t}) min(B_Bk ; |Em_t| + ΔB^prim_CB). ς_B
+    s'applique sous la même forme dans les trois cas (P159)."""
     # eq:finances_publiques-souscription-banque
-    return (1.0 - varsigma_B) * (Em - Delta_B_CB)
+    if Em >= 0.0:
+        return (1.0 - varsigma_B) * (Em - Delta_B_CB)
+    if Em <= -encours_rachetable(B_Bk, B_CB):
+        rachat = B_Bk
+    else:
+        rachat = min(B_Bk, -Em + Delta_B_CB)
+    return -(1.0 - varsigma_B) * rachat
 
 
 def assiette_de_l_impot(WB: float, interets_D_H: float, Div_F: float, Div_Bk: float,
@@ -289,7 +330,7 @@ class FinancesPubliques:
               + _grand_livre("1", "2", "3", "4", "5"),
               ("6", "7", "11a", "11b", "11c"), (), ()),
         Siege("7", ("M_G_etoile", "Em"),
-              _ouverture("M_G", "D_H")
+              _ouverture("M_G", "D_H", "B_Bk", "B_CB")
               + (Lecture("0", "varsigma_B"), Lecture("0", "pi_etoile_pas"),
                  Lecture("1", "theta_CB"), Lecture("1", "Pi_CB"), Lecture("2", "T_cou"),
                  Lecture("2", "G_vise"), Lecture("2", "G_plan"), Lecture("2", "Tr_lev"),
@@ -377,15 +418,19 @@ class FinancesPubliques:
         M_G_etoile = encaisse_visee(vue.parametres.finances_publiques.nu_G, G, Tr, interets,
                                     Pi_CB, vue.lire("G_vise"), vue.lire("G_plan"),
                                     vue.lire("Tr_lev"), vue.lire("Tr"))
-        # E9 lit M^G brut (exception d'identité, point 4) : la poussière est absorbée ici.
+        # E9 lit M^G brut (exception d'identité, point 4) : la poussière est absorbée ici. Les
+        # bornes du rachat sont dans les fonctions, sur les encours d'ouverture.
+        B_Bk, B_CB = vue.ouverture.B_Bk, vue.ouverture.B_CB
         Em = besoin_d_emission(G, Tr, interets, vue.grand_livre.montant_execute_ligne("7"),
-                               Pi_CB, M_G_etoile, vue.ouverture.M_G)
-        Delta_B_CB, Delta_B_H = souscriptions_banque_centrale_et_menages(vue.lire("theta_CB"), Em)
+                               Pi_CB, M_G_etoile, vue.ouverture.M_G, B_Bk, B_CB)
+        # Écrites avant E10 : une valeur non finie est refusée avant toute division.
         vue.ecrire_pas("M_G_etoile", M_G_etoile)
         vue.ecrire_pas("Em", Em)
+        Delta_B_CB, Delta_B_H = souscriptions_banque_centrale_et_menages(
+            vue.lire("theta_CB"), Em, B_Bk, B_CB)
         vue.proposer("19a-ménages", {"Delta_BH_prim": Delta_B_H})
         vue.proposer("19a-banque", {"Delta_BBk_prim": souscription_banque(
-            vue.lire("varsigma_B"), Em, Delta_B_CB)})
+            vue.lire("varsigma_B"), Em, Delta_B_CB, B_Bk, B_CB)})
         vue.proposer("19a-BC", {"Delta_BCB_prim": Delta_B_CB})
         # E12 : D_H reçu brut, lu en max(0 ; ·) dans la fonction (lecture nette).
         vue.ecrire_etat("Y_HS_m1", assiette_de_l_impot(
