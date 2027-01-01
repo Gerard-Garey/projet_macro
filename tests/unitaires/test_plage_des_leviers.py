@@ -2,7 +2,7 @@
 
 Bornes et motifs de la plage d'usage des leviers budgétaires (domaine garanti, #340) et de la recherche élargie, taux
 directeur nul, sensibilités de long terme : valeurs mesurées par l'outil, tenues à la précision affichée. Le texte
-(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes, hors des valeurs en échec attendu ; le lien au texte (valeurs lues
+(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes ; le lien au texte (valeurs lues
 hors de `\\barre{…}`) reste à écrire. Les propriétés (signes, ordre, croissance de la
 fermeture en r̂*, linéarité à η_D = 0) et la seconde route (balayage d'`outils/etat_stationnaire.py`) ne dépendent pas de ces valeurs.
 """
@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
-B_NEGATIVE = "dette publique brute négative (B < 0)"  # motif publié avant P748, que l'outil ne rend plus
 ETEINTE = "dette publique éteinte (B = 0)"
 FIN_DES_ARRIVEES = "fin des arrivées (condition existence_dividende_banque du résolveur)"
 AUCUNE = "aucune racine"
@@ -24,10 +23,6 @@ DOMAINE = "domaine du levier"
 TAUX = "taux directeur négatif"
 FIN = "r̂* > 100 % (fin de la recherche)"
 GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
-
-
-# #148, P748 : valeur encore publiée par `tab:plage-leviers`, que l'État sans dette déplace ; marque retirée par la republication.
-PERIMEE = pytest.mark.xfail(strict=True, reason="#148 : valeur d'avant P748, à republier", raises=AssertionError)
 
 
 @pytest.fixture(scope="module")
@@ -68,11 +63,11 @@ def sortie(outil, plages):
 # Plage d'usage, (π*, levier) : (borne basse, motif), (borne haute, motif), (borne basse à taux ≥ 0, motif), (borne haute, motif) ;
 # τ_H et θ_Tr en %, θ_G en multiplicateur, aux décimales de la sortie.
 BORNES = {
-    (0.0, "tau_H"): ((22.26, GARANTI), (26.153, B_NEGATIVE), (22.26, GARANTI), (25.431, TAUX)),
-    (0.0, "theta_G"): ((0.9546, B_NEGATIVE), (1.1161, GARANTI), (0.9834, TAUX), (1.1161, GARANTI)),
+    (0.0, "tau_H"): ((22.26, GARANTI), (28.416, C51), (22.26, GARANTI), (25.431, TAUX)),
+    (0.0, "theta_G"): ((0.8791, C51), (1.1161, GARANTI), (0.9834, TAUX), (1.1161, GARANTI)),
     (0.0, "theta_Tr"): ((0.0, DOMAINE), (2.594, GARANTI), (0.0, DOMAINE), (2.594, GARANTI)),
-    (0.02, "tau_H"): ((22.34, GARANTI), (27.326, B_NEGATIVE), (22.34, GARANTI), (26.374, TAUX)),
-    (0.02, "theta_G"): ((0.9117, B_NEGATIVE), (1.1121, GARANTI), (0.9488, TAUX), (1.1121, GARANTI)),
+    (0.02, "tau_H"): ((22.34, GARANTI), (28.323, C51), (22.34, GARANTI), (26.374, TAUX)),
+    (0.02, "theta_G"): ((0.8832, C51), (1.1121, GARANTI), (0.9488, TAUX), (1.1121, GARANTI)),
     (0.02, "theta_Tr"): ((0.0, DOMAINE), (2.517, GARANTI), (0.0, DOMAINE), (2.517, GARANTI)),
     (0.10, "tau_H"): ((22.633, GARANTI), (28.032, C51), (22.633, GARANTI), (28.032, C51)),
     (0.10, "theta_G"): ((0.8933, C51), (1.101, GARANTI), (0.8933, C51), (1.101, GARANTI)),
@@ -82,11 +77,11 @@ BORNES = {
 
 # Mesure annexe (a bis) : recherche élargie à toute arrivée admise jusqu'à r̂* = 100 %, mêmes unités.
 RECHERCHE = {
-    (0.0, "tau_H"): ((7.341, FIN), (26.153, B_NEGATIVE)),
-    (0.0, "theta_G"): ((0.9546, B_NEGATIVE), (1.7487, FIN)),
+    (0.0, "tau_H"): ((7.341, FIN), (28.416, C51)),
+    (0.0, "theta_G"): ((0.8791, C51), (1.7487, FIN)),
     (0.0, "theta_Tr"): ((0.0, DOMAINE), (20.013, FIN)),
-    (0.02, "tau_H"): ((7.829, FIN), (27.326, B_NEGATIVE)),
-    (0.02, "theta_G"): ((0.9117, B_NEGATIVE), (1.7306, FIN)),
+    (0.02, "tau_H"): ((7.829, FIN), (28.323, C51)),
+    (0.02, "theta_G"): ((0.8832, C51), (1.7306, FIN)),
     (0.02, "theta_Tr"): ((0.0, DOMAINE), (19.548, FIN)),
     (0.10, "tau_H"): ((12.857, FIN), (28.032, C51)),
     (0.10, "theta_G"): ((0.8933, C51), (1.5789, FIN)),
@@ -94,7 +89,7 @@ RECHERCHE = {
 }
 
 
-@pytest.mark.parametrize("cle", [pytest.param(cle, marks=PERIMEE) if B_NEGATIVE in str(BORNES[cle]) else cle for cle in BORNES])
+@pytest.mark.parametrize("cle", BORNES)
 def test_bornes_et_motifs(plages, cle):
     p = plages[cle]
     echelle, decimales = (1, 4) if cle[1] == "theta_G" else (100, 3)
@@ -398,15 +393,15 @@ def test_refus_hors_domaine(outil, references, references_sans_substitution):
 
 # Lignes entières de la sortie, au moins une par tableau, à l'affichage : (a) et (b), seuils, (c), (d), (e).
 LIGNES = (
-    ("| 2 % | barème τ_H | 25,000 % | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 27,326 % | dette "
-     "publique brute négative (B < 0) | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 26,374 % | taux directeur négatif |"),
-    ("| 2 % | barème τ_H | 7,829 % | r̂* > 100 % (fin de la recherche) | 27,326 % | dette publique brute "
-     "négative (B < 0) |"),
+    ("| 2 % | barème τ_H | 25,000 % | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 28,323 % | condition "
+     "C51 (r̂* ≤ −5 %) | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 26,374 % | taux directeur négatif |"),
+    ("| 2 % | barème τ_H | 7,829 % | r̂* > 100 % (fin de la recherche) | 28,323 % | condition C51 "
+     "(r̂* ≤ −5 %) |"),
     ("| 2 % | barème τ_H | 7,829 % | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 1387,26 | 1542,61 | "
      "0,01 |"),
     ("| 2 % | barème τ_H | 22,340 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | "
      "99,96 | 6,27 |"),
-    ("| 2 % | barème τ_H | 27,326 % | dette publique brute négative (B < 0) | −3,575 | −1,647 | −2,11 | 0,00 | "
+    ("| 2 % | barème τ_H | 27,326 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | "
      "20,12 |"),
     ("| 2 % | dépense θ_G, multiplicateur | × 0,9488 | taux directeur nul | −1,961 | 0,000 | 13,28 | 15,28 | "
      "17,69 |"),
@@ -420,7 +415,7 @@ LIGNES = (
 )
 
 
-@pytest.mark.parametrize("ligne", [pytest.param(x, marks=PERIMEE) if B_NEGATIVE in x else x for x in LIGNES])
+@pytest.mark.parametrize("ligne", LIGNES)
 def test_lignes_de_la_sortie(sortie, ligne):
     assert sortie.splitlines().count(ligne) == 1
 

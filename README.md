@@ -68,7 +68,7 @@ Sans `--strict`, elle rend compte sans échouer, sauf si le fichier est absent, 
 uv run python outils/etat_stationnaire.py [--nu-g-retenu X] [--json fichier]
 ```
 
-Codes de sortie : 0 si tout se résout et que le plus grand résidu des contrôles est au plus 1e−12 ; 1 sur un refus de domaine (paramètre hors domaine ou borne supposée inactive par les formes fermées, par exemple plafond de E1 ou dette brute négative) ; 2 si un résidu dépasse 1e−12 (la sortie est alors publiée en entier). Les tests de propriétés sont dans `tests/unitaires/test_etat_stationnaire.py`.
+Codes de sortie : 0 si tout se résout et que le plus grand résidu des contrôles est au plus 1e−12 ; 1 sur un refus de domaine (paramètre hors domaine ou borne supposée inactive par les formes fermées, par exemple plafond de E1 ou dividende de la banque) ; 2 si un résidu dépasse 1e−12 (la sortie est alors publiée en entier). Les tests de propriétés sont dans `tests/unitaires/test_etat_stationnaire.py`.
 
 Maquette linéarisée de la boucle conjointe des blocs 2 à 9, écrite depuis les équations de la spécification, sans import de `src/` ni d'`archive/` (seul `outils/etat_stationnaire.py` est chargé) : rayons spectraux hors de la racine nominale, dans les deux régimes de l'emploi, lecture (c) du socle, grilles de vitesses et de gains, marge conjointe, couverture des intérêts, variantes écartées du financement des entreprises ; relevé des chiffres de stabilité cités par la spécification et les fiches, comparés à leur valeur publiée ; issue #65) :
 

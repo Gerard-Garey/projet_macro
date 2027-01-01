@@ -1582,9 +1582,11 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 
 | π\* | Barème τ_H | Dépense θ_G, multiple | Transferts θ_Tr |
 |---|---|---|---|
-| 0 % | 22,260 (garanti) à 26,153 % (B) | ×0,9546 (B) à ×1,1161 (garanti) | 0 à 2,594 % (garanti) |
-| 2 % | 22,340 (garanti) à 27,326 % (B) | ×0,9117 (B) à ×1,1121 (garanti) | 0 à 2,517 % (garanti) |
+| 0 % | 22,260 (garanti) à ~~26,153 % (B)~~ 28,416 % (C51) | ~~×0,9546 (B)~~ ×0,8791 (C51) à ×1,1161 (garanti) | 0 à 2,594 % (garanti) |
+| 2 % | 22,340 (garanti) à ~~27,326 % (B)~~ 28,323 % (C51) | ~~×0,9117 (B)~~ ×0,8832 (C51) à ×1,1121 (garanti) | 0 à 2,517 % (garanti) |
 | 10 % | 22,633 (garanti) à 28,032 % (C51) | ×0,8933 (C51) à ×1,1010 (garanti) | 0 à 2,251 % (garanti) |
+
+*Annotation du 01/01/2027 (#148 ; M57, P748).* « B » n'est plus une borne : un État dont la dette est éteinte garde l'excédent au Trésor, et l'arrivée existe. Les valeurs barrées sont les seuils où la dette s'éteint. La borne de rigueur est désormais le domaine déclaré (C51), non une limite économique : spécification, `sec:finances_publiques-stationnaire`.
 
 ## 8. Décision du mainteneur
 

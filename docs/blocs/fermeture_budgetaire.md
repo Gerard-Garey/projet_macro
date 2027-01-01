@@ -12,6 +12,29 @@ issue: #317
 
 *Rédigée par `macro` (expert pilote), 28/12/2026, sur `main` = `b653f88` ; § 1 et § 2 révisés le même jour sur les avis de `monnaie` et de `jeu`. Les § 1 et § 2 ont été écrits avant toute mesure des options ; les § 3.A à § 5 l'ont été après, le 29/12/2026. Sauf source citée, les chiffres sont des résultats du modèle, non des faits. Les chiffres du statu quo tirés d'une sonde hors dépôt ont été remesurés le 29/12/2026 par `uv run python outils/fermeture_trajectoires.py` (section 9 de la sortie ; P566) : trois chiffres et une mention corrigés, l'ancien barré.*
 
+> **Annotation du 01/01/2027** (`docwriter`, relecture de `macro` ; #148 ; M57, P748 ; visa du mainteneur du même jour). **Comptes du critère 1 (a), relecture prospective.** Le texte d'origine, les critères et la décision M53 (§ 8) ne sont pas réécrits.
+>
+> Depuis qu'un État sans dette est une arrivée admise, les comptes du critère 1 (a) sont de 8 sur 9 (Dette-2) et 9 sur 9 (Dette-2 + Taux) ; cette relecture prospective ne révise pas M53, prise sur 6 et 7 cas : Dette-2 manque toujours l'exigence, Dette-2 + Taux manque toujours 3 (a), et son 9 sur 9 bascule sous ζ × 0,5 ou δ × 0,5.
+>
+> - **Pourquoi.** Le refus « dette publique brute négative » n'est plus atteint : la dette s'arrête à zéro, l'excédent reste au Trésor (B = 0), et c'est alors un état stationnaire des règles. Le § 5.5 (« forme fermée prolongée », « ces cas restent manqués ») et le § 6.2, Q1, décrivent le moteur d'avant. Dette-2 ne manque plus que la baisse du barème à π\* = 10 % (E = +2,987).
+> - **Autres comptes.** Avec « Capital » : ceux de la même configuration sans lui. Dette-1 : 8 ; Dette-1 + Taux : 9. Statu quo, « Taux », « Capital » : 0. Lecture F1 (§ 3) : 6 pour Dette-2, 9 avec « Taux », au lieu de 4 et 7. Au tri, aucune configuration n'entre en lice.
+> - **Rigueur à 2 %** (§ 3.C et 3.G), limite désormais fixée par C51 : statu quo, −2,46 par la dépense et −2,76 par le barème, au lieu de −2,32 et −2,42 ; « Taux », −2,57 par la dépense, au lieu de −1,95.
+> - **Robustesse** (tableau du § 3). « Aucun verdict de 1 (a) ne bascule » ne vaut plus : cinq cas, en gras, sont « non robustes ».
+>
+> | Paramètre | Statu quo | Taux | Dette-2 | Dette-2 + Taux |
+> |---|---|---|---|---|
+> | table T1 | 0 | 0 | 8 | 9 |
+> | ζ × 0,5 | 0 | 0 | 0 | **3** |
+> | ζ × 2 | 4 | 8 | **9** | 9 |
+> | δ × 0,5 | 0 | 0 | 4 | **8** |
+> | δ × 2 | 8 | **9** | **9** | 9 |
+> | η_r, λ_ti, a_I × 0,5 et × 2 | inchangé | inchangé | inchangé | inchangé |
+>
+> - **Planchers du taux directeur** (§ 5.3, D2, et § 6.2, Q2), inchangés : à 0, 4 cas sur 9 (Dette-2) et 5 (Dette-2 + Taux) ; à −0,75 %, 4 et 6.
+> - **Critère 1 (b)** : « premier tour où B < 0 » se lit « premier tour où B = 0 », la dette s'arrêtant à zéro. C'est le même tour : 350 est retrouvé (statu quo, 2 %, E = −3 par la dépense). L'ancien libellé reste publié.
+> - **Portée.** Ces comptes partent du statu quo de cette fiche (η_D = 0), antérieur à M54 ; le moteur actuel est « Taux ». La borne de rigueur C51 est un domaine déclaré, non une limite économique.
+> - **Commandes** : `uv run python outils/fermeture_budgetaire.py` (sections 1, 7 et 8), `fermeture_trajectoires.py` (sections 2 et 7), `fermeture_complements.py` (section 4).
+
 ## 1. Question posée
 
 ### 1.1 Ce qui ne va pas, en clair
@@ -469,6 +492,8 @@ Réserves. « Capital » rend un objet à l'instabilité 7 (ancrage salarial for
 | π\* = 0, dépense | E = −2,33 | *idem* |
 | π\* = 10 %, barème | E = +2,987, pour 3 exigé | \|Δϱ_L\| > 10 points |
 
+*[Annotation du 01/01/2027 (#148, P748) : comptes du critère 1 (a) relus en tête de fiche ; texte d'origine conservé.]*
+
 - **À 2 %, les trois leviers tiennent**, mais la rigueur exige un taux directeur négatif dès E = −1,87 (dépense) et −2,09 (barème) : « dépend de #223 », « hors de l'expérience relevée » (a, 1).
 - **Ampleur.** Δr̂\* = +1,93 (dépense) et +1,83 (barème) pour E = +1, soit 0,54 et 0,50 fois le statu quo ; pire des douze cas : 0,69 (a, 2). L'estimation à la main du § 3.0 donnait 0,52 pour la dépense à E = +1, contre 0,54 mesuré.
 - **L'arrivée dépend de φ_b**, sans source pour cette forme : Δr̂\* = +2,49, +1,93 et +1,36 pour φ_b = 0,025, 0,05 et 0,10 (a, 3).
@@ -566,6 +591,8 @@ Règle du § 2, inchangée. Elle ne définit que la mention « non robuste », q
 
 « X + Capital » a les nombres de X. L'avantage de Dette-2 dépend donc de ζ, la sensibilité de l'investissement au taux : si elle est moitié moindre, Dette-2 ne tient plus aucun cas. Dette-2 + Taux résiste mieux.
 
+*[Annotation du 01/01/2027 (#148, P748) : comptes du critère 1 (a) relus en tête de fiche ; texte d'origine conservé.]*
+
 ## 4. Tableau comparatif
 
 Chiffres et commandes : § 3, option et rubrique nommées dans la dernière colonne. **E** : exigence ; **M** : mesure. Les options A et B ne sont instruites que par renvoi (§ 3.A et 3.B) et n'ont pas de colonne : « non mesuré » à la table T1 pour tous les critères. Relances et rigueurs d'un point de PIB, π\* = 2 %, sauf mention.
@@ -613,7 +640,7 @@ Chiffres et commandes : § 3, option et rubrique nommées dans la dernière colo
 | 9 E | tenue | tenue | tenue | tenue | (t, 6) |
 | 10 M, décisions rouvertes | M33, M27 (d), M34 | M33, M24, M28, M25 | M27 (d), M34, M24, M28, M25 | les six | (t, 8) |
 
-**Aucune option, seule ou combinée, ne tient toutes les exigences.** Celles qui n'en manquent qu'une, 1 (a), sont le statu quo (0 cas sur 9), Dette-2 et Dette-2 + Capital (6 sur 9). « Capital » seul manque 1 (a) et a un critère 5 (a) non mesurable, ce qui n'est pas « tenu ». Dette-2 + Taux en tient plus de cas (7 sur 9), mais manque aussi 3 (a).
+**Aucune option, seule ou combinée, ne tient toutes les exigences.** Celles qui n'en manquent qu'une, 1 (a), sont le statu quo (0 cas sur 9), Dette-2 et Dette-2 + Capital (6 sur 9). « Capital » seul manque 1 (a) et a un critère 5 (a) non mesurable, ce qui n'est pas « tenu ». Dette-2 + Taux en tient plus de cas (7 sur 9), mais manque aussi 3 (a). *[Annotation du 01/01/2027 (#148, P748) : comptes du critère 1 (a) relus en tête de fiche ; texte d'origine conservé.]*
 
 **Lecture du critère 7.** Il juge une relance lancée à l'équilibre et tenue 120 tours. Au statu quo, « perdant » pour la dépense tient à peu : production cumulée de +0,195 %, pour un seuil de 0,2 % ; l'écart est net sous Dette-2 (+0,15 %), « Taux » (+0,11 %) et les deux (+0,07 %) (t, 4). Sur 12, 36 ou 60 tours, la même relance serait un arbitrage [S, `jeu`] ; la mention publiée ne change pas.
 
@@ -722,7 +749,7 @@ L'état de référence sans choc ne change dans aucun cas. **Recaler λ_e change
   - *À B < 0, cet état n'est pas exactement stationnaire pour les règles.* À π\* = 0 et E = −3 par la dépense, les règles rejouées une fois s'en écartent de 2,3e−3 du PIB du pas (E9, E11) et de 1,9e−4 de douze PIB du pas (E8, B7). À E = −1 et −2, où B > 0, l'écart est nul à l'arrondi près [S, `audit` et `macro`].
   - *Cause.* Quand le taux et les titres sont tous deux négatifs, l'État doit des intérêts. E8 les compte dans l'encaisse visée ; la forme fermée, écrite pour B ≥ 0, ne les compte pas.
   - *Ce que fait le moteur.* Aucune règle ne refuse B < 0 (#148). Lancé 10 000 tours dans les quatre cas à E = −3, il passe à B < 0 aux tours 155 à 181, puis rejoint un état **voisin** : même taux, mêmes parts du PIB et même dette consolidée, à 1e−13 près ; seules l'encaisse et la dette brute diffèrent, de 0,02 point de PIB annuel [S, `macro`].
-  - *Conclusion.* Le critère 1 (a) exige B ≥ 0 : ces cas restent **manqués**. Seule la décision sur #148 peut les changer : un arrêt rend l'échec définitif, un mécanisme demande une nouvelle mesure.
+  - *Conclusion.* Le critère 1 (a) exige B ≥ 0 : ces cas restent **manqués**. Seule la décision sur #148 peut les changer : un arrêt rend l'échec définitif, un mécanisme demande une nouvelle mesure. *[Annotation du 01/01/2027 : mécanisme retenu (M57) et mesure refaite (P748), en tête de fiche.]*
 - **Piste non instruite : une règle qui ramène la dette à b̄(π\*)**, forme de l'option B avec la cible de Dette-2. *Hypothèse, non mesurée* : elle pourrait tenir 1 (a). Son prix probable : l'impôt annulerait vite la relance, ce que `jeu` juge contraire au sens du levier (§ 7.5). À instruire seulement si le mainteneur veut une option qui tienne tout.
 
 ### 5.6 Coût en fidélité
@@ -1157,3 +1184,4 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 | 29/12/2026 | Avis de `monnaie` (§ 6) et de `jeu` (§ 7) ; § 3 à § 5 révisés (§ 5.9). Fait nouveau, hors critères : Dette-2 porte le coût de désinflation à 3,08 pour 2,92 au plus (M37). Mesures versées dans `outils/fermeture_complements.py` ; accord des trois experts sur l'ordre des travaux (§ 5.8) | `monnaie` ; `jeu` ; `macro` ; `coder` |
 | 29/12/2026 | Relecture d'`audit` : les comptes du critère 1 (a) sans le motif B < 0 portent sur la forme fermée prolongée, non sur des cas tenus (§ 5.3, § 5.5, note sous le § 6) ; surcoût d'une désinflation séparé de son calendrier (§ 5.7). Aucun verdict changé | `audit` ; `macro` |
 | 29/12/2026 | **Décision M53** : Dette-2, par dérogation (exigence 1 (a) manquée, 6 cas sur 9), citant M33, M37 et M38 ; λ_e recalé une seule fois après #322 (P688) ; taux directeur ouvert d'abord (P689) ; lecture « non mesurable » de « Capital » maintenue (P690). § 8 et § 9 rédigés | mainteneur ; `architect` |
+| 01/01/2027 | Annotation en tête de fiche : comptes du critère 1 (a) relus après M57 et P748 (#148), à titre prospectif ; M53 et textes d'origine inchangés | mainteneur (visa) ; `macro` ; `docwriter` |

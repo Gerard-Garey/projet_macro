@@ -69,6 +69,8 @@ Rigueur permanente la plus forte (dépense ; barème) :
 
 Commande des lignes [D] : `uv run python outils/fermeture_budgetaire.py`, configurations « Taux » (moteur actuel) et « Dette-2 + Taux ». La configuration « Statu quo » de cet outil, citée par les issues, ne décrit plus le moteur.
 
+*Annotation du 01/01/2027 (#148 ; M57, P748).* La ligne « B ≥ 0 à l'arrivée » n'est plus une limite de rigueur : c'est le seuil où la dette s'éteint, l'État gardant ensuite l'excédent. L'outil cité ne le rend plus ; pour le moteur actuel, `uv run python outils/plage_des_leviers.py` le publie (× 0,9546 et 26,153 % à 0 ; × 0,9117 et 27,326 % à 2 %). La rigueur admise va désormais jusqu'à C51 : −2,66 (dépense) et −2,98 (barème) à 0, −2,57 et −2,89 à 2 % ; avec Dette-2, −5,39 et −6,32, puis −4,87 et −5,72. Critères du § 2 inchangés.
+
 **Coût réel d'un taux très négatif [S].** L'inflation revient vers la cible, mais au prix d'un capital irréaliste :
 
 | Trajectoire, tour 1 → 1 200 | Capital / PIB annuel | Investissement / PIB |
@@ -228,7 +230,7 @@ Refus strict des positions négatives, sur le modèle de K et IN. L et L^CB rest
 | 10 % | −0,45 | −0,82 | −1,12 |
 
   À 2 %, l'écart n'est que de −0,39 au tour 120. Pas de spirale jusqu'à 3 points. Le report à une économie en rigueur est une hypothèse.
-- *Dette-2* : les cas tenus du critère 1 (a) passeraient de 7 à 5 (Plancher 0) ou 6 (−0,75 %) sur 9 [D : `uv run python outils/fermeture_complements.py`, section 4]. Valeurs lues sur la forme fermée, sans plancher dans la règle.
+- *Dette-2* : les cas tenus du critère 1 (a) passeraient de 7 à 5 (Plancher 0) ou 6 (−0,75 %) sur 9 [D : `uv run python outils/fermeture_complements.py`, section 4]. Valeurs lues sur la forme fermée, sans plancher dans la règle. *[Annotation du 01/01/2027 (#148 ; P748) : le point de départ est de 9, non plus de 7, un État sans dette étant admis ; 5 et 6 sont inchangés.]*
 
 **Plancher du seul taux des dépôts : écarté ici.** À π\* = 0, il serait actif dès la référence. La perte irait à la banque, sans règle de recapitalisation. L'argument de la fiche 7 (« sans gain macroéconomique ») ne tient plus depuis M54, car l'épargne lit ce taux. Le sujet reste à #167.
 

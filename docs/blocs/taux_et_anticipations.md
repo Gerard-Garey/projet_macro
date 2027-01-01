@@ -172,6 +172,8 @@ Un démenti est un résultat à expliquer, non une raison de changer un critère
 | EM × V3 | Risque sur A2 et A5 : l'effet net d'une inflation durable devient déstabilisant | [M] |
 | V3 et V5, critère 1 (a) de T2 | V3 : 0 et 7 cas sur 9 (M33 ; Dette-2), arrivée de la forme 2. V5 : 0 et 6, η_r n'entrant pas dans l'arrivée | [M] ; T2, § 3 |
 
+*Annotation du 01/01/2027 (#148 ; M57, P748).* Ligne « V3 et V5, critère 1 (a) de T2 », prédiction inchangée : depuis qu'un État sans dette est une arrivée admise, les mêmes comptes valent 0 et 9 (V3 : « Taux », « Dette-2 + Taux »), 0 et 8 (V5 : statu quo, « Dette-2 »). Détail : `fermeture_budgetaire.md`, annotation du même jour en tête de fiche.
+
 **Règle de la borne de saisie** (B3 (b), `monnaie`), fixée d'avance : plus grande hausse entière, de 1 à 5 points, pour laquelle i_CB ≥ 0 sur 120 tours dans les deux durées, sous le couple retenu, à π\* = 2 % ; à la baisse, taux décidé ≥ 0. Borne provisoire (P689).
 
 ### 2.6 Amendements adoptés, et ce qui est retiré
