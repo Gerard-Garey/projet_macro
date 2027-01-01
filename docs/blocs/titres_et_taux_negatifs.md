@@ -400,7 +400,7 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | CP-1 à CP-6, J4 | sans objet | aucun plancher essayé |
 | J3 | à juger | branche 7 |
 
-*Annotation du 01/01/2027 (P763 ; #338) : CT-9 rejugé avec le rappel de dette.* Mesures au code du rang 5 de la ligne 26, **visa V1 attendu** (`tests/invariants/test_titres_publics.py`). Le verdict « tenu » ci-dessus reste publié pour le code de `91c70ed`.
+*Annotation du 01/01/2027 (P763 ; #338) : CT-9 rejugé avec le rappel de dette.* Mesures au code du rang 5 de la ligne 26, **visa V1 donné** (P765) (`tests/invariants/test_titres_publics.py`). Le verdict « tenu » ci-dessus reste publié pour le code de `91c70ed`.
 
 | N° | Verdict avec le rappel | Mesure |
 |---|---|---|

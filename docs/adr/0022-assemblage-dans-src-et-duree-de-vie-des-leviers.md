@@ -168,6 +168,11 @@ La « conséquence déclarée » du point 14, « un écart maintenu s'efface »,
 
 Sonde de `monnaie`, 31/12/2026, hors dépôt. Les textes de la branche 2 qui annoncent l'effacement au joueur portent cette réserve.
 
+*Annotation du 01/01/2027 (#338, rappel de dette de M53 ; `monnaie` ; P719 et M56 inchangées).* Mesures au code du rang 5 de la ligne 26, visa V1 donné (P765) (`uv run python outils/ecart_de_taux_maintenu.py`), pour un écart de +1 point :
+- **φ = 0** : à la dette de référence, l'écart s'efface aussi à π\* = 2 %, en oscillant : hausse effective du taux de 0,52 point au tour 120, −0,09 au tour 1 200, moins de 0,01 au tour 6 000. Il diverge encore à 10 % (arrêt après 962 pas), et à 2 % sous une dette élevée (arrêt après 1 041 pas, « épargne », ou 663, « crédit faible »). L'effacement n'est donc toujours **assuré** que sous φ = 1 ;
+- **point 14**, φ = 1, π\* = 2 % : hausse effective de 0,27 point au tour 120 (au lieu de 0,33) ; effet sur l'inflation de −0,90 point au tour 12 et −0,10 au tour 120 (au lieu de −0,89 et −0,08). Le niveau des prix, lui, reste déplacé : −3,85 % au tour 6 000 ;
+- **point 19** : plus bas taux après une hausse de 4 points retirée au bout de 240 tours, −0,57 % (au lieu de −0,31 %) ; après 120 tours, il reste positif (0,12 %). La borne de P702 se juge sur d'autres essais (12 et 60 tours).
+
 ## Annotation du 31/12/2026 : trois lieux de #340 gardent la voie b jusqu'à la branche 2 (P721)
 
 Par `architect`, sur constat de la revue finale de la PR #341 et décision du mainteneur (« **Accepter jusqu'à la branche 2** »). Les points 9 et 16 ne sont pas réécrits. Trois lieux, écrits pour #340 après l'acceptation de cet ADR, modifient l'état entre deux pas, ce que le point 9 ferme aux essais nouveaux :

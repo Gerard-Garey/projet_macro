@@ -195,3 +195,11 @@ Par `architect`, **avant le code**. Le point 1 entre en vigueur au commit `code:
 9. **Outils des fiches.** `fermeture_budgetaire.py` et ceux qui en dépendent posent φ_b = 0 dans `TABLE_DU_STATU_QUO`, comme η_D = 0 : leur statu quo reste celui de la fiche T2. Leur écriture de Dette-2, par paramètres équivalents, devient une seconde route contre le résolveur ; les variantes de blocs sortent une fois la fidélité du moteur jugée (précédent : ADR 0022, pt 23).
 
 **Options écartées** : forme directe (ne garde pas l'état de référence au bit) ; b̄ calculée dans `etat_stationnaire` (le résolveur choisirait lui-même sa convention, contre le pt 10) ; D1 + ν φ_b comme condition (demanderait de remesurer la suffisance des seize conditions, pour un cas hors de portée) ; (α) à φ_b = 0 (mesurerait un autre moteur).
+
+### Annotation du 01/01/2027 (ligne 26, rang 5 ; #338) : précisions après le code, visa V1 donné (P765)
+
+Par `architect`, sur les retours de `coder`, d'`audit` et de `macro`. Points de l'annotation précédente ; seule décision nouvelle, P766, qui en confirme trois.
+
+- **Point 7.** `CORRESPONDANCE_DES_ENTREES` ne reçoit que φ_b. Les trois leviers de référence ne sont pas des champs d'`EntreesStationnaires` : le résolveur reçoit b̄ déjà calculée et ne les lit jamais. Leur correspondance (`LeviersDeReference` → `Parametres`) est une table à part du script, `CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE`.
+- **Point 8.** L'hypothèse sur `marge_d_unicite` est **contrôlée sur grille, non démontrée** (`macro`, sonde hors dépôt ; π\*, g_pr, η_D, ζ, τ_H et θ_Tr variés, φ_b de 0,025 à 0,10) : θ_G croissante, donc racine unique, dans les 1 080 combinaisons à marge positive, sans exception. La marge est suffisante, non nécessaire : θ_G l'est aussi dans les 2 160 combinaisons à marge négative. Le refus de P715 devient seulement prudent ; il ne change pas.
+- **Confirmé par le mainteneur (P766, précisant P756)**, « **Confirmer les trois (Recommended)** » : domaine de φ_b de 0 à n_a, nombre de tours par an (ADR 0014, annotation du même jour, point 6) ; D1 > 0 exigé sans compter le rappel, limite déclarée comprise (point 4) ; mesure (α) de #80 faite rappel compris (point 8).

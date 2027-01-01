@@ -2026,6 +2026,8 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
 
 Dans le premier cas, contre le moteur d'avant : production +2,57 % au tour 82, puis −1,72 % au tour 96. Première ligne : `91c70ed` et `outils/releve_titres.py`. Deuxième et troisième lignes : sondes hors dépôt, remesurées le 01/01/2027 par la fonction `derouler` du même outil ; à porter dans un outil avant de fonder une règle.
 
+*Annotation du 01/01/2027 (P763 ; #338).* **La première ligne et la production qui la suit sont historiques** : elles valent pour `91c70ed`, sans rappel de dette. Au code du rang 5 de la ligne 26 (visa V1 donné, P765), la dette n'est pas éteinte au tour 80 et 69,73 % de la dépense visée sont payés au tour 81, puis 100 % au tour 82. La règle demeure là où l'épargne existe : dépense × 0,6 aux tours 1 à 130, 100 % payés au tour 131 (CT-9′, fiche T5, § 2.2 et § 9.1). Deuxième et troisième lignes non remesurées avec le rappel.
+
 ### 9.6 Tests prévus au J3, puis au J4
 
 Chaque test énonce une propriété et un seuil écrits avant l'essai : critères 1 à 23, réserves C51 à C56, conditions C59 à C62.

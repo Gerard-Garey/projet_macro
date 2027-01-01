@@ -2,9 +2,9 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 01/01/2027 (`architect`), rang 5 de la ligne 26 : décisions P763 et P764, visa V1 attendu. `main` = `1f2c810` ; branche de travail `claude/dette-2`, tête `205bfea` avant cette mise à jour (§ 1).
+**Dernière mise à jour** : 01/01/2027 (`architect`), rang 5 de la ligne 26 : visa V1 donné (P765), précisions de P756 confirmées (P766). `main` = `1f2c810` ; branche de travail `claude/dette-2`, tête `4e37046` avant cette mise à jour (§ 1).
 
-**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`), 23 (`ea2c5d9`), 24 (`dbda59b`) et 25 (`1f2c810`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737 ; `34a39cf` : M53 à M56, P702 à P746, dépendances du § 3 ; `1464010` : § 1, rangs 3, 4, 5 et 8 ; `25229c2` : § 1, rangs 6, 7 et 9 ; `5a51665` : § 1, forme de b̄ proposée ; `993c230` : § 1, rangs 0 à 3, P742, P745, P746, P752 à P754, dépendances levées, branches 1 à 3 du cadrage ; `205bfea` : P755 à P761)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
+**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`), 23 (`ea2c5d9`), 24 (`dbda59b`) et 25 (`1f2c810`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737 ; `34a39cf` : M53 à M56, P702 à P746, dépendances du § 3 ; `1464010` : § 1, rangs 3, 4, 5 et 8 ; `25229c2` : § 1, rangs 6, 7 et 9 ; `5a51665` : § 1, forme de b̄ proposée ; `993c230` : § 1, rangs 0 à 3, P742, P745, P746, P752 à P754, dépendances levées, branches 1 à 3 du cadrage ; `205bfea` : P755 à P761 ; `86c824e` : § 1, rang 5, P762 à P764)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
@@ -18,8 +18,8 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 |---|---|---|---|
 | 0 à 3, **faits** | Plan ; ζ relue (P755, #347) ; **critères de #338 validés, liste fermée** (fiche T2, § 11 ; P759 à P762) ; forme de b̄. Détail : `git show 993c230:docs/feuille-de-route.md`, § 1 | `architect`, `macro`, `monnaie`, `jeu` | P755 à P762 |
 | 4, **fait** | Déplacement des formes (ADR 0014, point 1), identique au bit : `9da2ac2`, `205bfea` | `coder`, `audit` | non |
-| 5, **visa V1 attendu** | **Code et tests faits, `audit` : « commitable après visa » ; rien de commité avant lui, travail déposé dans la PR #346.** Rappel : paramètres, phase 0, E3, résolveur, script, maquette, outils (`code:`, `tests:`, `docs:` minimal pour l'équation et sa balise) ; libellés de #348, commit à part | `coder`, `audit`, `docwriter` | **V1**, tableau mesuré ; P763, P764 ; puis références et empreintes, par la session |
-| 6 | Critères jugés, critères antérieurs rejoués, republication ; **une phrase** du rapport sur le rappel (P758) | `coder`, `audit` ; `macro`, `monnaie` ; `jeu`, `app-review` pour la phrase | **V2**, verdicts et valeurs publiées |
+| 5, **visa V1 donné** (P765) | Rappel de dette : `e25dd76` ; libellés de #348 : `fcbcede`. équations `a97c0d0`, tests `a786a97`, empreintes `a9ecac9`. **Reste** : références (`tests/references/`), par la session | `coder`, `audit`, `docwriter` | **V1, donné** ; P763 à P766 |
+| 6, **suivant** | Critères jugés, critères antérieurs rejoués, republication ; **une phrase** du rapport sur le rappel (P758) | `coder`, `audit` ; `macro`, `monnaie` ; `jeu`, `app-review` pour la phrase | **V2**, verdicts et valeurs publiées |
 | 7 | Spécification, fiches, PDF | `docwriter` ; `macro` valide | — |
 | 8 | Revue finale, handoff ; après la fusion, point à mi-budget (P704) | `audit`, `/code-review` | fusion |
 
@@ -278,17 +278,19 @@ Texte, questions et réponses citées : `git show 1f2c810:docs/feuille-de-route.
 - **P751** (#148, #223, #248), *règle* : critères de la fiche T5, § 2, liste fermée (CT-9′ ajouté par P763) ; J3 se juge en branche 7, avec l'alerte de rigueur ; l'outil de CS-1 se rejoue après #338, #322 et λ_e.
 - **P752** à **P754** (#148, #89), *cas*, clos : visas V1 (`91c70ed`) et V2 (`71f71dd`) ; remarque de `jeu` dans #89.
 
-### Décisions P755 à P764 (ligne 26), 01/01/2027
+### Décisions P755 à P766 (ligne 26), 01/01/2027
 
-Questions et réponses citées de P755 à P761 : `git show 205bfea:docs/feuille-de-route.md`, § 4.
+Questions et réponses citées : `git show <SHA>:docs/feuille-de-route.md`, § 4, à `205bfea` (P755 à P761) et `86c824e` (P762 à P764).
 - **P755** (#338, #347), *cas* : ζ relue, « contestée » ; Dette-2 codée à ζ = 8, que #347 rejuge avant #322 ; si ζ change, mesures de Dette-2 republiées. M53 maintenue.
 - **P756** et **P757** (#338), *règles* (contrats techniques) : dette visée calculée à l'ouverture de chaque tour ; **complétant M53**, leviers de référence τ_H = 25 %, θ_Tr = 0, τ_F = 0, que les décisions du joueur ne déplacent pas.
 - **P758** (#338, #348), *cas* : une phrase du rapport, et #348 jointe ; le reste de l'affichage en branche 7 (§ 2).
 - **P759** et **P760** (#338), *cas* : treize critères, fiche T2, § 11, liste fermée ; exigence manquée : arrêt. Critère 6 (a) : six cas exigés, neuf attendus, un compte moindre s'explique avant le visa.
 - **P761** (#338, #322), *cas* : coût de désinflation publié « non tenu » sans arrêt, **dérogation à la règle de M37 pour cette seule branche** ; F2 manqué : arrêt.
-- **P762** (#338, #56), *règle*, **complétant P740** : message de retrait d'un écart de taux, « **Oui, règle d'avance (Recommended)** ». Le texte suit la part mesurée : un tiers, un quart, « une partie », ou phrase retirée (fiche T2, § 11.3, qui fait foi) ; réappliquée à chaque réglage du taux, dans les deux sens.
-- **P763** (#338, #148, #89), *règle*, **complétant P751** : critère CT-9, « **« Non tenu », plus un CT-9′ (Recommended)** ». Avec Dette-2, l'État n'a pas encore d'épargne au tour 81 de TR7 : 69,73 % de la dépense payée, puis 100 % au tour 82. CT-9′, ajouté à la liste fermée, juge la même propriété sous TR4, tour 131 ; résultat connu avant l'écriture. M57 n'est pas remise en cause ; « tenu » reste publié pour `91c70ed` (fiche T5, § 2.2 et § 9.1).
-- **P764** (#338, #280), *règle* (contrat technique) : contrôle croisé des seuils de l'instabilité 18, « **Arrondir à 6 décimales (Recommended)** », au lieu de 4 ; tolérance inchangée, 4,1e−6. Dépassement publié : 5,83e−6 à un seuil sur douze, dû au seul arrondi.
+- **P762** (#338, #56), *règle*, **complétant P740** : le texte du message de retrait d'un écart de taux suit la part mesurée, par une règle écrite d'avance (fiche T2, § 11.3, qui fait foi) ; réappliquée à chaque réglage du taux, dans les deux sens.
+- **P763** (#338, #148, #89), *règle*, **complétant P751** : avec Dette-2, CT-9 est publié « non tenu » (69,73 % de la dépense payée au tour 81 de TR7) ; CT-9′, ajouté à la liste fermée, juge la même propriété sous TR4, tour 131, résultat connu avant l'écriture. M57 n'est pas remise en cause ; « tenu » reste publié pour `91c70ed` (fiche T5, § 2.2 et § 9.1).
+- **P764** (#338, #280), *règle* (contrat technique) : contrôle croisé des seuils de l'instabilité 18, arrondi à 6 décimales au lieu de 4 ; tolérance inchangée, 4,1e−6.
+- **P765** (#338, #348), *cas*, clos : visa V1 du tableau mesuré du rang 5 (PR #346, commentaire 8287996903), « **Visa accordé (Recommended)** » ; `e25dd76`, `fcbcede`.
+- **P766** (#338, #80), *règle* (contrat technique), **précisant P756**, « **Confirmer les trois (Recommended)** » : φ_b va de 0 à n_a, nombre de tours par an (ADR 0014) ; l'existence de l'état d'équilibre (D1 > 0) se juge sans le rappel, ce qui refuse par prudence quelques états extrêmes ; la mesure (α) de #80 se fait rappel compris (ADR 0015).
 
 **Points ouverts au 01/01/2027**, à trancher par le mainteneur sauf mention :
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
