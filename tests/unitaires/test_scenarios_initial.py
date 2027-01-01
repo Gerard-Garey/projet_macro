@@ -37,6 +37,7 @@ from nations.moteur.ordonnanceur import (
     assembler,
     executer_pas,
 )
+from nations.moteur.entrees_des_formes import ENTREES_DES_TABLES, entrees_des_tables
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE as REFERENCE
 from nations.moteur.phases import PHASES
@@ -87,11 +88,11 @@ def test_entrees_lues_sur_les_tables_sous_leurs_noms():
     """Chaque entrée du résolveur, hors normalisations, est un champ de table de même nom ; θ_G n'en
     est pas une (S4)."""
     noms = [c.name for c in fields(resolveur.EntreesStationnaires)]
-    assert list(initial.ENTREES_DES_TABLES) + ["p_0", "pr_0", "N_pa_0"] == noms
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    assert list(ENTREES_DES_TABLES) + ["p_0", "pr_0", "N_pa_0"] == noms
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         assert entree == champ
         assert champ in {f.name for f in fields(getattr(REFERENCE, radical))}, entree
-    assert ("finances_publiques", "theta_G") not in initial.ENTREES_DES_TABLES.values()
+    assert ("finances_publiques", "theta_G") not in ENTREES_DES_TABLES.values()
 
 
 def _autre_valeur(champ, valeur):
@@ -103,21 +104,29 @@ def _autre_valeur(champ, valeur):
 
 def test_entrees_des_tables_lit_exactement_la_correspondance_declaree():
     """`entrees_des_tables` (accès nommés) lit chaque entrée sur le champ que déclare
-    `ENTREES_DES_TABLES`, et sur lui seul : un champ varié ne change que son entrée."""
-    n = initial.NORMALISATION_DE_REFERENCE
-    temoin = initial.entrees_des_tables(REFERENCE, n)
+    `ENTREES_DES_TABLES`, et sur lui seul : un champ varié ne change que son entrée. La cible π* et
+    les normalisations viennent des arguments, non des tables ; `initial.resolution` passe celles des
+    tables et de la normalisation reçues."""
+    def lire(parametres, **valeurs):
+        arguments = {"pi_etoile": parametres.banque_centrale.pi_etoile.valeur, "p_0": 1.0, "pr_0": 1.0,
+                     "N_pa_0": 1.0}
+        return entrees_des_tables(parametres, **(arguments | valeurs))
+    temoin = lire(REFERENCE)
     assert temoin.pas_par_an == REFERENCE.cadre.pas_par_an
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         if radical == "cadre":
             continue
         brute = getattr(getattr(REFERENCE, radical), champ)
         valeur = _autre_valeur(champ, getattr(brute, "valeur", brute))
-        lues = initial.entrees_des_tables(tables(**{radical: {champ: valeur}}), n)
+        variees = tables(**{radical: {champ: valeur}})
+        lues = lire(variees)
         ecarts = {c.name for c in fields(lues) if getattr(lues, c.name) != getattr(temoin, c.name)}
         assert ecarts == {entree} and getattr(lues, entree) == valeur, entree
-    autre = initial.Normalisation(2.0, 3.0, 5.0)
-    lues = initial.entrees_des_tables(REFERENCE, autre)
+    assert lire(tables_a(0.03), pi_etoile=0.02) == temoin and lire(REFERENCE, pi_etoile=0.03).pi_etoile == 0.03
+    lues = lire(REFERENCE, p_0=2.0, pr_0=3.0, N_pa_0=5.0)
     assert (lues.p_0, lues.pr_0, lues.N_pa_0) == (2.0, 3.0, 5.0)
+    autre = initial.Normalisation(2.0, 3.0, 5.0)
+    assert initial.resolution(tables_a(0.03), autre).entrees == replace(lues, pi_etoile=0.03)
     assert replace(lues, p_0=1.0, pr_0=1.0, N_pa_0=1.0) == temoin
 
 
@@ -498,7 +507,8 @@ def test_aux_bornes_toute_grandeur_est_nulle_ou_normale(position, valeur):
 
 
 def test_imports_de_l_adaptateur():
-    """`nations.etat`, `nations.moteur.parametres`, `nations.noyau` et le module feuille seuls."""
+    """`nations.etat`, `nations.moteur.parametres`, `nations.moteur.entrees_des_formes`,
+    `nations.noyau` et le résolveur seuls."""
     importes = set()
     for noeud in ast.walk(ast.parse(MODULE.read_text(encoding="utf-8"))):
         if isinstance(noeud, ast.ImportFrom):
@@ -507,7 +517,8 @@ def test_imports_de_l_adaptateur():
         elif isinstance(noeud, ast.Import):
             importes.update(a.name for a in noeud.names)
     de_nations = {m for m in importes if m.split(".")[0] == "nations"}
-    admis = ("nations.etat", "nations.moteur.parametres", "nations.noyau",
+    admis = ("nations.etat", "nations.moteur.parametres",
+             "nations.moteur.entrees_des_formes", "nations.noyau",
              "nations.scenarios")
     hors = {m for m in de_nations if not any(m == a or m.startswith(a + ".") for a in admis)}
     assert de_nations and hors == set()

@@ -35,6 +35,7 @@ from nations.etat.sauvegarde import charger, sauvegarder
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.conversions import par_pas
 from nations.moteur.diagnostics import ArretMoteur, DefautDeDeclaration, PlanHorsDomaine
+from nations.moteur.entrees_des_formes import ENTREES_DES_TABLES
 from nations.moteur.parametres import TauxDeFlux, varier
 from nations.moteur.parametres.cadre import CADRE, PAS_PAR_AN
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -45,7 +46,6 @@ from nations.noyau.diagnostics import ArretNoyau, DefautComptable
 from nations.noyau.grand_livre import ClotureDePhase
 from nations.observation.observateur import FinDePas, ObservateurNul
 from nations.observation.residus import NIVEAU_IDENTITE_CUMULEE, ReleveDesResidus
-from nations.scenarios import initial as initial_du_scenario
 
 N_A = PAS_PAR_AN.valeur
 NB_PAS = 720
@@ -283,13 +283,13 @@ VARIATIONS_DES_TABLES = VARIATIONS_DES_TABLES_7_ET_8 + VARIATIONS_DES_TABLES_2_A
 
 
 def test_garde_du_sentier_sur_toutes_les_entrees_du_resolveur(socle):
-    """#327 : la garde compare toute entrée de `scenarios.initial.ENTREES_DES_TABLES` ; les
+    """#327 : la garde compare toute entrée de `moteur.entrees_des_formes.ENTREES_DES_TABLES` ; les
     variations d'essai couvrent toutes celles des blocs 2 à 6 (une entrée ajoutée au résolveur
     fait échouer ce test) ; les vitesses et les gains des blocs 2 à 6 restent libres : une table
     de l'appelant qui les varie seuls est gardée telle quelle."""
     gardes = {(radical, champ) for radical, champs in socle.champs_du_sentier().items()
               for champ in champs}
-    entrees = set(initial_du_scenario.ENTREES_DES_TABLES.values())
+    entrees = set(ENTREES_DES_TABLES.values())
     assert entrees <= gardes
     blocs_2_a_6 = ("production", "travail", "prix", "menages", "investissement")
     assert {(r, c) for r, c in gardes if r in blocs_2_a_6} \

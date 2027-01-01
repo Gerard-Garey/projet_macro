@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from nations.blocs import finances_publiques
+from nations.moteur import formes_stationnaires
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
 from nations.scenarios import stationnaire
@@ -208,10 +209,11 @@ def test_banc_de_la_publication(sp):
     celui du moteur ; le résolveur est rétabli (mutation : bancs confondus, substitution non défaite)."""
     assert sp.sentier(sp.PUBLICATION, 0.02).par.lambda_e == sp.LAMBDA_E_PUBLICATION
     assert sp.sentier(sp.EN_VIGUEUR, 0.02).par.lambda_e != sp.LAMBDA_E_PUBLICATION
-    origine = stationnaire.facteurs, stationnaire.rho_IN, stationnaire.rho_K
+    modules = (formes_stationnaires, stationnaire)
+    origine = [(m.facteurs, m.rho_IN, m.rho_K) for m in modules]
     ancien, present = (sp.derouler(b, 0.10, 0)[1] for b in (sp.PUBLICATION, sp.EN_VIGUEUR))
     assert ancien.D_H != present.D_H and ancien.D_H == pytest.approx(present.D_H, rel=1e-13)
-    assert origine == (stationnaire.facteurs, stationnaire.rho_IN, stationnaire.rho_K)
+    assert origine == [(m.facteurs, m.rho_IN, m.rho_K) for m in modules]
 
 
 def test_regle_anterieure_arrete_la_ou_la_regle_en_vigueur_passe(sp):
@@ -297,3 +299,16 @@ def test_rejeu_exact_detecte_une_erreur_sous_la_tolerance(sp, monkeypatch):
     fautifs = {(r[1], r[2]) for r in sp.rejouer(*arguments)[0] if r[3] != 0}
     assert (idt.SOMME_COLONNE.nom, "banque_centrale") in fautifs
     assert isinstance(sp.rejouer(*arguments)[0][0][3], Fraction)
+
+
+def test_le_resolveur_du_banc_remplace_les_formes_dans_les_deux_modules(sp):
+    """Sous le banc de la publication, le module des formes et le résolveur, qui les réexporte au
+    script, portent les mêmes formes antérieures (mutation : une des deux substitutions retirée)."""
+    noms = ("facteurs", "rho_IN", "rho_K")
+    vigueur = {nom: getattr(formes_stationnaires, nom) for nom in noms}
+    with sp.resolveur_du_banc(sp.PUBLICATION):
+        for nom in noms:
+            assert getattr(stationnaire, nom) is getattr(formes_stationnaires, nom)
+            assert getattr(stationnaire, nom) is not vigueur[nom]
+    for nom in noms:
+        assert getattr(stationnaire, nom) is getattr(formes_stationnaires, nom) is vigueur[nom]

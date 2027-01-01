@@ -726,7 +726,7 @@ def _residu_d_un_pas(outil, blocs_des_options, conf, executee, salaire_tendancie
                            **variables)
     tables = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages,
                                                              **outil.TABLE_DU_STATU_QUO))
-    assert initial.entrees_des_tables(tables, initial.NORMALISATION_DE_REFERENCE) == (
+    assert initial.resolution(tables, initial.NORMALISATION_DE_REFERENCE).entrees == (
         outil.es.entrees_stationnaires(outil.reference(0.02).par))
     tables = replace(tables, finances_publiques=varier(tables.finances_publiques, theta_G=theta, phi=conf.phi))
     apres = ordo.executer_pas(etat, assemblage.entrees_du_tour(), ordo.assembler(

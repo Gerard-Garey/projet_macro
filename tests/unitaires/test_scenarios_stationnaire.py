@@ -1,4 +1,5 @@
-"""Tests du résolveur de l'état stationnaire, module feuille `nations.scenarios.stationnaire` (#175).
+"""Tests du résolveur de l'état stationnaire, `nations.scenarios.stationnaire`, et du module feuille de ses
+formes, `nations.moteur.formes_stationnaires` (#175, #338).
 
 Contrat : ADR 0015 (accepté le 26/11/2026, P258), points 6 à 8, 11, 13 et 14 ;
 plan de J3-e1, rang 3, commit 1 (extraction à ordre d'opérations conservé).
@@ -21,10 +22,12 @@ from pathlib import Path
 import journal_des_mesures as jm
 import pytest
 
+from nations.moteur import formes_stationnaires as formes
 from nations.scenarios import stationnaire as resolveur
 
 RACINE = Path(__file__).resolve().parents[2]
 MODULE = RACINE / "src" / "nations" / "scenarios" / "stationnaire.py"
+MODULE_DES_FORMES = RACINE / "src" / "nations" / "moteur" / "formes_stationnaires.py"
 SPECIFICATION = RACINE / "docs" / "specification" / "nations_et_marches.tex"
 POINTS_PI = (0.0, 0.02, 0.10)
 
@@ -133,16 +136,25 @@ def imports(chemin):
 
 
 def test_le_module_feuille_n_importe_que_la_bibliotheque_standard():
+    """Le module des formes, feuille, n'importe rien de `nations` ; le résolveur, lui seul
+    (ADR 0015, annotation du 01/01/2027, Dette-2, point 1)."""
+    noms, niveau = imports(MODULE_DES_FORMES)
+    assert niveau == 0
+    assert noms and {n.split(".")[0] for n in noms} <= {"__future__", "math", "dataclasses", "typing"}
     noms, niveau = imports(MODULE)
     assert niveau == 0
-    assert {n.split(".")[0] for n in noms} <= {"__future__", "math", "dataclasses", "typing"}
+    feuille = "nations.moteur.formes_stationnaires"
+    assert {n for n in noms if n.startswith("nations")} == {feuille} | {
+        n for n in noms if n.startswith(f"{feuille}.")}
+    assert {n.split(".")[0] for n in noms} <= {"__future__", "math", "dataclasses", "typing", "nations"}
 
 
-def test_importer_le_resolveur_ne_charge_de_nations_que_trois_modules():
+def test_importer_le_resolveur_ne_charge_de_nations_que_cinq_modules():
     code = ("import sys\nimport nations.scenarios.stationnaire\n"
             "print(sorted(m for m in sys.modules if m == 'nations' or m.startswith('nations.')))\n")
     sortie = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
-    assert sortie.strip() == "['nations', 'nations.scenarios', 'nations.scenarios.stationnaire']"
+    assert sortie.strip() == ("['nations', 'nations.moteur', 'nations.moteur.formes_stationnaires', "
+                              "'nations.scenarios', 'nations.scenarios.stationnaire']")
 
 
 def test_aucune_couche_du_moteur_n_importe_scenarios():
@@ -158,8 +170,9 @@ def test_aucune_couche_du_moteur_n_importe_scenarios():
 # --- Fonctions pures, sans argument optionnel ni drapeau (point 6.3) ------------------
 
 
-def test_aucun_argument_optionnel_ni_booleen_ni_none():
-    arbre = ast.parse(MODULE.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("module", [MODULE, MODULE_DES_FORMES], ids=lambda m: m.stem)
+def test_aucun_argument_optionnel_ni_booleen_ni_none(module):
+    arbre = ast.parse(module.read_text(encoding="utf-8"))
     ecarts = []
     for noeud in ast.walk(arbre):
         if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
@@ -260,7 +273,8 @@ def test_registre_de_n_a_plus_un_niveaux(stationnaire, n_a):
     assert len(o.registre) == n_a + 1
     assert len(resolveur.EtatStationnaire._fields) == 91
     assert len(resolveur.Ouverture._fields) == 36
-    for type_ in (resolveur.Facteurs, resolveur.Taux, resolveur.EtatStationnaire, resolveur.Ouverture):
+    for type_ in (resolveur.Facteurs, resolveur.Taux, formes.FormesSansRappel, resolveur.EtatStationnaire,
+                  resolveur.Ouverture):
         assert type_._field_defaults == {}, type_.__name__
 
 
@@ -490,6 +504,19 @@ def test_un_pole_exact_est_refuse_sous_le_type_du_resolveur(nu_H, nu_G, attendu)
     assert tuple(c.identifiant for c in refus.value.conditions) == attendu
     assert refus.value.conditions[-1].valeur == 0.0
     assert not isinstance(refus.value, ZeroDivisionError)
+
+
+def test_richesse_indefinie_au_seul_pole_de_la_richesse():
+    """`formes_sans_rappel` lève `RichesseIndefinie`, champ `D1`, à D1 = 0 exactement ; D1 > 0 et D1 < 0 rendent les
+    formes, la condition d'existence étant jugée ailleurs (ADR 0014, annotation du 01/01/2027, Dette-2, point 1)."""
+    def resoudre(nu_H):
+        e = entrees_au_pole(nu_H, 1.5)
+        normes = formes.taux(e, e.r_bar)
+        return formes.formes_sans_rappel(e, e.r_bar, normes.rho_L, normes.rho_D)
+    with pytest.raises(formes.RichesseIndefinie) as refus:
+        resoudre(2.0)
+    assert refus.value.D1 == 0.0
+    assert (resoudre(1.0).D1, resoudre(3.0).D1) == (0.5, -0.5)
 
 
 def test_hors_du_pole_les_memes_entrees_se_resolvent():

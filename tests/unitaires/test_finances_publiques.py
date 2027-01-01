@@ -266,6 +266,14 @@ def test_lectures_brutes_de_e4_e6_e9(poussiere):
     assert abs(a - b) <= 4 * EPSILON * _S_G
 
 
+def test_dette_consolidee_assiette_de_e4():
+    """D_c = B − M^G − E^CB = B_H + B_Bk + Res − L^CB : B_CB et M^G s'annulent. Montants entiers, puissances de deux
+    distinctes : égalités exactes, et tout poste oublié ou de signe inversé change la somme. E4 la lit au bit."""
+    montants = dict(B_H=1.0, B_Bk=2.0, B_CB=4.0, L_CB=8.0, Res=16.0, M_G=32.0)
+    assert bloc.dette_consolidee(**montants) == 1.0 + 2.0 + 16.0 - 8.0
+    assert bloc.couverture_des_interets(1.0, 0.25, **montants) == 0.25 * 11.0
+
+
 # --------------------------------------------------------------------------
 # Liste fermée des lectures brutes (engagement 2) et localité des max(0 ; ·)
 # --------------------------------------------------------------------------
