@@ -1411,7 +1411,7 @@ Aucun écart. Les grandeurs nouvelles de cet avis (distribution des entreprises 
 - **(a) (i).** La l. 450 n'interdit que le calcul de Res par différence suivi du report de sa partie négative ; B7 décide la ligne 21 sur la position tenue au grand livre.
 - **(b) (i)** : écart additif. ϱ̄_L dépend de π\* : 3,000 / 2,961 / 2,818 % à π\* = 0 / 2 / 10 % et r̄ = 1 % (§ 3.E, #44). Dépendance déclarée, transmise à la fiche 8.
 - **(c) (i)** : transmission complète en un tour.
-- **(d) (i)** : aucun plancher de i_D.
+- **(d) (i)** : aucun plancher de i_D. *[Annotation du 01/01/2027 (#223 ; M58, P747) : inchangé, la question reste à #167. Depuis `bbc3752`, le rapport annonce les mois où le taux des dépôts est négatif. Dans la zone euro, les banques ont rarement répercuté un taux négatif sur les ménages : F. Heider, F. Saidi et G. Schepens, BCE, WP 2549, 2021, p. 9, 11 et 12.]*
 - **(e) (i)** : Div_Bk versé le tour même.
 - **(g)** : écart référencé à i_CB, corridor de largeur nulle au socle, transmis à M32.
 - **(h)** : variables d'état i_L et i_D.
@@ -1736,3 +1736,4 @@ Encadrés `proposee` citant M31, sans label (§ 9.1). Numéros de ligne à `320b
 | 04/10/2026 | Lecture (f) tranchée par M33 : A8 (le bloc 9 propose les trois lignes 19a ; la banque ne siège plus en phase 7) ; `sec:banque` à mettre à jour (branche variante retirée) | mainteneur ; session principale |
 | 14/11/2026 | Fiche « implémentée » (J3-c, rang 9) : `banque.py` (`bba1125`, labels `7d90789`), mention datée au § 9.6 | session principale, d'après `architect` |
 | 01/01/2027 | M57 (#148) : B_Bk ≥ 0 tenue par le rachat borné du bloc 9 ; limite du refinancement sous une épargne de l'État transmise au J6 ; § 3.N-3, 9.2 et 9.7 annotés | `docwriter` ; à valider par `monnaie` |
+| 01/01/2027 | M58 et P747 (#223) : taux des dépôts négatif annoncé au joueur ; § 9.3 annoté | `docwriter` ; à valider par `monnaie` |

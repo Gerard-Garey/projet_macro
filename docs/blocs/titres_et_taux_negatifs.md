@@ -245,7 +245,7 @@ Refus strict des positions négatives, sur le modèle de K et IN. L et L^CB rest
 | Affirmation | Source | Lecture |
 |---|---|---|
 | Un taux directeur a déjà été négatif : relevé d'un demi-point, à −0,25 %, en Suisse le 16/06/2022, soit −0,75 % avant | discours publié par la BRI, 20/06/2022 | extrait lu ; −0,75 par soustraction |
-| Les taux des dépôts des ménages restent bloqués à zéro quand le taux directeur est négatif | F. Heider, F. Saidi et G. Schepens, BCE, WP 2549, 2021, § 3.1 | **lu** |
+| Les taux des dépôts des ménages restent bloqués à zéro quand le taux directeur est négatif | F. Heider, F. Saidi et G. Schepens, BCE, WP 2549, 2021, § 3.1 *[01/01/2027 : p. 9, 11 et 12 ; zone euro, données jusqu'en avril 2020 ; les entreprises sont un peu moins protégées que les ménages ; relu par `monnaie`]* | **lu** |
 | Après un passage au plancher, garder le taux bas plus longtemps en réduit le coût (crédibilité parfaite supposée) | D. Reifschneider et J. Williams, FEDS 1999-44, p. 32-36 | **lu** |
 | Sous apprentissage adaptatif, un plancher peut mener à une spirale déflationniste | G. Evans, E. Guse et S. Honkapohja, version du 09/11/2006 | **lu** (résumé, analyse) |
 | Le plancher effectif est de l'ordre de −0,50 % au Canada | J. Witmer et J. Yang, Banque du Canada, 2015 | notice seule |
@@ -387,6 +387,9 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | CT-9 | **tenu** ; mesure sous visa V1 | part payée au tour 81 : 1, contre 0,7195. Tours 81, 93 et 240 : y 0, 0 et −0,0029 % ; P 0, +0,987 et +0,289 %. Extrêmes : `91c70ed` |
 | CT-10 | **tenu** ; mesure | 1,6e−16 au plus ; sous TR6, dette et épargne coexistent douze tours, 85 à 96 : 0,37 et 0,20 % du PIB annuel au plus fort |
 | J1 | **tenu** | 3,3e−13 et 5,5e−16 au plus (`outils/releve_titres.py`) |
+| CS-1 | **tenu** ; mesures publiées | π\* = 2 %, rigueur permanente, 120 tours : −1,43 (dépense) et −1,56 (barème) sans taux négatif ; −0,48 et −0,53 à 0 ; −4,73 et −5,11 à 10 %. Sortie d'`outils/rigueur_et_taux_negatif.py`, SHA-256 `d43416ca…`, identique avant et après le mécanisme. Tableaux : spécification, `sec:banque_centrale-conditions` |
+| CS-3 | mesure | plus bas à π\* = 2 % : −33,42 % (TR1), −17,08 % (choc de TR2), −5,78 % (dépense ÷ 2 pendant 12 tours) ; capital / PIB annuel sous TR1 : 1,56, puis 3,70 au tour 1 200 (même outil) |
+| J2 | **tenu** | mois et plus bas annoncés égaux aux séries dans les quatre journaux (`tests/unitaires/test_interface.py`, `7f02896`) |
 | CP-1 à CP-6, J4 | sans objet | aucun plancher essayé |
 | J3 | à juger | branche 7 |
 
@@ -398,3 +401,4 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | 31/12/2026 | **Décisions M57 et M58**, P747 à P751 : § 8 rempli, § 9 mis au plan de la feuille de route, critères fermés ; § 1 à § 7 inchangés | mainteneur ; `architect` |
 | 01/01/2027 | **Visa V1** (P752) au vu du tableau mesuré de CT-9, publié dans le message de `91c70ed` ; § 9 et en-tête mis à jour, critères inchangés | mainteneur ; `architect` |
 | 01/01/2027 | **Visa V2** (P754) au vu du tableau mesuré, publié dans le message de `71f71dd` ; verdicts CT-1 à CT-10 et J1 au § 9.1 ; § 2.5 et § 9 annotés, critères inchangés | mainteneur ; `docwriter` |
+| 01/01/2027 | Verdicts CS-1, CS-3 et J2 au § 9.1 ; source du § 3.5 complétée | `docwriter` |

@@ -183,6 +183,14 @@ uv run python outils/ecart_de_taux_maintenu.py
 
 Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, ou 1 si un choc n'a pas lieu. Les tests sont dans `tests/unitaires/test_ecart_de_taux_maintenu.py`.
 
+Rigueur budgétaire et taux directeur négatif (#223, M58), critères CS-1 et CS-3 de la fiche `docs/blocs/titres_et_taux_negatifs.md`, mesures sans verdict : plus forte rigueur sans taux négatif, par cible et par levier, sur 120 et 720 tours ; profondeur et durée du taux négatif, capital et investissement ; environ 2 min ; hors des batteries :
+
+```bash
+uv run python outils/rigueur_et_taux_negatif.py
+```
+
+Aucun argument ; la sortie ne porte ni date ni durée. À rejouer après #338, #322 et tout nouveau λ_e. Les tests sont dans `tests/unitaires/test_rigueur_et_taux_negatif.py`.
+
 Relevé des trajectoires d'avant l'excédent gardé au Trésor (#148, M57) et comparaison du moteur à ce relevé : critères CT-2, CT-9 et J1 de la fiche `docs/blocs/titres_et_taux_negatifs.md` ; quelques secondes ; hors des batteries. Le relevé est sorti du dépôt une fois le visa donné ; git le rend :
 
 ```bash
