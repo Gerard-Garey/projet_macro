@@ -3,8 +3,8 @@ bloc: Titres publics et taux directeur négatifs (fiche transverse : blocs 7, 8 
 module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py (code à venir)
 expert pilote: monnaie
 experts consultés: macro (dette publique, bouclage, état stationnaire) ; jeu
-statut: décidée ; critères du § 2 validés et fermés (P751) ; aucune option essayée, code à venir (ligne 25)
-décision: M57 et M58 (31/12/2026) ; P747 à P751
+statut: décidée ; critères du § 2 validés et fermés (P751) ; mécanisme codé (91c70ed), visa V1 donné (P752) ; résolveur et spécification à venir (ligne 25)
+décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027)
 issue: #148, #223, #248
 ---
 
@@ -343,7 +343,7 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 |---|---|---|---|
 | 3 | Relevé « avant » (§ 2.5) et outil de CS-1 | § 2.5 ; CS-1, première lecture | non |
 | 4 | Refus à l'ouverture de L et L^CB | CT-6, en partie | non |
-| 5 | Mécanisme (E9 à E11, phase 7, lecture des titres d'ouverture) et refus des trois titres ; marque d'échec attendu de #148 retirée ; `test_bornes_sous_rachat` amendé, ancien verdict publié | CT-1 à CT-6, CT-8 à CT-10, J1 | **V1**, tableau de CT-9 ; autres écarts validés par `monnaie` et `macro` |
+| 5 | Mécanisme (E9 à E11, phase 7, lecture des titres d'ouverture) et refus des trois titres ; marque d'échec attendu de #148 retirée ; `test_bornes_sous_rachat` amendé, ancien verdict publié | CT-1 à CT-6, CT-8 à CT-10, J1 | **V1**, tableau de CT-9 : **donné le 01/01/2027** (P752 ; `91c70ed`, `d55ca87`) ; autres écarts validés par `monnaie` et `macro` |
 | 6 | Résolveur ; comptes publiés de `fermeture_budgetaire.py`, `fermeture_complements.py` et `plage_des_leviers.py`, et tests qui les lient au texte | CT-7 | **V2**, commit séparé puis republication |
 | 7 | #248 : test de C219 (v) et témoin | CS-2 | non |
 | 8 | Messages au joueur | J2 | non ; `jeu` relit les phrases |
@@ -366,3 +366,4 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 |---|---|---|
 | 31/12/2026 | Instruction (P178, P745), avis de `macro` et de `jeu`, relance ciblée, consolidation ; critères proposés avant tout essai | `monnaie` ; `macro` ; `jeu` |
 | 31/12/2026 | **Décisions M57 et M58**, P747 à P751 : § 8 rempli, § 9 mis au plan de la feuille de route, critères fermés ; § 1 à § 7 inchangés | mainteneur ; `architect` |
+| 01/01/2027 | **Visa V1** (P752) au vu du tableau mesuré de CT-9, publié dans le message de `91c70ed` ; § 9 et en-tête mis à jour, critères inchangés | mainteneur ; `architect` |
