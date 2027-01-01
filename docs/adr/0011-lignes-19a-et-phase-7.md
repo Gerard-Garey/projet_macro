@@ -118,4 +118,11 @@ Rédigée par `architect` avant le code, sur décision du mainteneur : « **Gard
 - **Conséquence.** Le compte du Trésor peut dépasser l'encaisse visée : c'est l'« épargne de l'État » (`CONTEXT.md`). La règle de M^G\* est inchangée (ADR 0005, point 13, annoté le même jour).
 - **À revoir au J6** : ligne 19b, qui modifie B_Bk dans la même phase, S étant lue à l'ouverture ; prime sur i_B ou corridor, qui rendent le partage entre titres et compte du Trésor non neutre.
 
+## Annotation du 01/01/2027 (relecture au code ; M57)
+
+Par `architect`. L'annotation du 31/12/2026 est **en vigueur depuis `91c70ed`** et exacte : bornes dans `besoin_d_emission`, `souscriptions_banque_centrale_et_menages` et `souscription_banque` (`blocs/finances_publiques.py`), encours S dans `encours_rachetable`.
+
+- **Précision.** Em est le rachat décidé. Sous ς_B > 0, la banque n'en exécute que la part 1 − ς_B : l'État garde alors une dette et un excédent à la fois.
+- **À revoir au J6, en plus** (`monnaie`, `macro`) : sous une épargne de l'État, la banque remplace par du refinancement les réserves que le Trésor retient, sans garantie ni limite. La neutralité du mécanisme en dépend, en plus de l'égalité des taux. À l'arrivée, L^CB vaut 31 % de l'actif de la banque (L + B_Bk + Res) à π\* = 0 et τ_H = 28,416 %, borne C51 ; mesure du 01/01/2027 par `arrivee` d'`outils/plage_des_leviers.py`.
+
 Issues : #73 (décision M33), #72 (M32, points tranchés avec M33), #71 (lecture (f) de M31) ; #26 (points 1 et 3 : perte de la banque centrale, M^G\*) ; #17 (ADR 0005 annoté) ; #61 (ADR 0010 annoté) ; #78 (limite de détention et coût de la dette) ; issue « noyau » et « ordonnanceur » de la branche n° 5 (tests de J2, à créer).

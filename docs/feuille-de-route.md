@@ -2,9 +2,9 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 01/01/2027 (`architect`), rang 5 de la ligne 25 fait, visa V1 (P752, P753). `main` = `dbda59b` ; branche de travail `claude/titres-et-taux-negatifs`, tête `b042f33` avant ce commit (§ 1).
+**Dernière mise à jour** : 01/01/2027 (`architect`), rangs 6, 7 et 9 de la ligne 25 faits, visa V2 (P754), rang 10 en cours. `main` = `dbda59b` ; branche de travail `claude/titres-et-taux-negatifs`, tête `25229c2` avant ce commit (§ 1).
 
-**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`), 23 (`ea2c5d9`) et 24 (`dbda59b`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737 ; `34a39cf` : M53 à M56, P702 à P746, dépendances du § 3 ; `1464010` : § 1, rangs 3, 4, 5 et 8)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
+**Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`), 23 (`ea2c5d9`) et 24 (`dbda59b`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737 ; `34a39cf` : M53 à M56, P702 à P746, dépendances du § 3 ; `1464010` : § 1, rangs 3, 4, 5 et 8 ; `25229c2` : § 1, rangs 6, 7 et 9)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
@@ -12,27 +12,14 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 **Périmètre fermé** (P745) : **#148**, **#223** et **#248**, élargi par P747 à deux messages au joueur. Fiche T5, `docs/blocs/titres_et_taux_negatifs.md` : décisions au § 8, critères fermés au § 2 (P751).
 
-**Faits** : rangs 0 à 2 (point d'étape, instruction, décisions) ; 3 (`ca06ee8` à `70c489a`) ; 4 (`221cd7d` à `230f500`) ; 8 (`bbc3752` à `7f02896`) ; **5, mécanisme et refus des trois titres** (`91c70ed`, `d55ca87`), visa V1 donné (P752). Référence d'empreintes des bancs : `91c70ed` (`a15982b`, `f5ef175`, `b042f33`). **En cours** : rangs 6 et 7.
+**Faits** : rangs 0 à 2 (point d'étape, instruction, décisions) ; 3 (`ca06ee8` à `70c489a`) ; 4 (`221cd7d` à `230f500`) ; 8 (`bbc3752` à `7f02896`) ; 5, mécanisme et refus des trois titres (`91c70ed`, `d55ca87`), visa V1 (P752), référence d'empreintes des bancs `91c70ed` ; **6, résolveur sans dette** (`71f71dd`, `3923e0b`, republication `29bf83d`), visa V2 (P754) ; **7, identité de E8 restreinte** (`947e085`), CS-2, ancien verdict gardé ; **9, mesures** : CT-2, J1 et CT-9 tenus ; CS-1 et CS-3 rejoués, sortie identique à l'octet à celle d'avant le mécanisme ; relevé `.json` retiré (`25229c2`). **En cours** : rang 10.
 
 | Rang | Tâche et commits | Agent (effort) | Terminé quand |
 |---|---|---|---|
-| 6, **en cours** | **Résolveur** sans dette (#148, P748) : `code:` (résolveur, seconde écriture d'E9 à E11 d'`etat_stationnaire.py`, motifs des outils, points ajoutés ci-dessous) ; `tests:` ; `docs:` **republication** ; les trois poussés ensemble | `coder` (`high`) ; `audit` (`high`) ; `macro-approfondi` ; `docwriter` pour la republication | CT-7 ; sortie d'`etat_stationnaire.py` identique à sa référence ; **visa V2** |
-| 7, **en cours** | **Identité de E8 restreinte** (#248, P750) ; `tests:` seul, C219 (v) et son témoin | `coder` (`medium`) ; `audit` ; `monnaie` | CS-2 ; ancien verdict gardé |
-| 9 | Outil de CS-1 rejoué, CS-3 publié ; relevé des mesures et empreintes comparés ; relevé `.json` retiré après V1 (`code:`) ; fiches 7, 8, 9 et T2 annotées (`docs:`) | session, `coder` ; `monnaie`, `macro` pour les annotations | chaque écart expliqué |
-| 10 | Spécification, un commit par issue, puis PDF ; ADR relus au code | `docwriter` ; `monnaie` et `macro` (bloc 9, état stationnaire) valident ; `architect` | concordance stricte ; diff validé |
+| 10, **en cours** | Spécification, un commit par issue, puis PDF ; fiches 7, 8 et 9 annotées pour le mécanisme (reste du rang 9) ; ADR relus au code (fait : annotations du 01/01/2027) | `docwriter` ; `monnaie` et `macro` (bloc 9, état stationnaire) valident ; `architect` | concordance stricte ; diff validé |
 | 11 | Revue finale du diff entier, `/code-review`, puis handoff | `audit`, `app-review`, `monnaie`, `macro`, `jeu` ; session | aucun constat bloquant ni majeur ; `controle_handoff.sh` au statut 0, CI verte |
 
-**Ajouts au rang 6**, trouvés à la relecture du rang 5
-- `outils/fermeture_trajectoires.py`, `SORTIES` : la colonne « B < 0 » devient « aucun jusqu'au tour 720 » partout. Lire plutôt le premier tour où la dette est éteinte (B = 0) ; qu'on y retrouve le tour 350 est supposé, non mesuré.
-- `docs/blocs/fermeture_budgetaire.md`, l. 721 à 725 et 837 : à annoter, sans toucher au verdict de M53.
-- `outils/fermeture_complements.py` : « leur sort dépend de #148 » est périmé.
-- V2 couvre aussi quatre plages de `tab:plage-leviers` et la fin des arrivées à 10 %.
-
-**Ordre** : 6 après 5 (à B = 0, l'ancien pas d'E9 à E11 rendrait B négatif). 6 et 7 se préparent en parallèle, mais une mesure ou une batterie ne vaut que sur un arbre qui ne porte qu'un rang.
-
-**Visas du mainteneur**, au vu du tableau mesuré, avant tout commit du rang (P667)
-- **V1** (rang 5) : **donné** le 01/01/2027 (P752).
-- **V2** (rang 6) : comptes du critère 1 (a) de la fiche T2 (prédits : 6 → 8 et 7 → 9 sur 9), **bornes « B » de `tab:plage-leviers`**, qui bougent aussi, et tout refus levé. Le verdict « non tenue » de M53 reste publié. V2 refusé : rang 6 abandonné, rang 5 gardé.
+**Visas du mainteneur** : V1 (P752) et V2 (P754), donnés le 01/01/2027. Le verdict « non tenue » de M53 reste publié.
 
 **Arrêt et retour au mainteneur** : CT-1, CT-4 ou CT-9 manqué (ils remettent l'avis en cause ; fiche, § 5) ; écart à CT-2 ou CT-3 inexpliqué ; état de référence, test zéro ou référence déplacés ; arrêt nouveau du moteur ; valeur du § 1.2 de la fiche non retrouvée à 0,01 point près au rang 3 ; critère à changer (liste fermée) ; seconde reprise `coder` → `audit`.
 
@@ -42,7 +29,7 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 | Ordre | Branche | Issues | Motif du regroupement et état |
 |---|---|---|---|
-| 25, en cours | **Titres et taux négatifs**, `claude/titres-et-taux-negatifs` (§ 1) | #148, #223, #248 | branche 3 du cadrage ; avant Dette-2 et tout second levier (P689 ; M54, condition 3) ; décidée (M57, M58) ; rang 5 fait, rangs 6 et 7 en cours |
+| 25, en cours | **Titres et taux négatifs**, `claude/titres-et-taux-negatifs` (§ 1) | #148, #223, #248 | branche 3 du cadrage ; avant Dette-2 et tout second levier (P689 ; M54, condition 3) ; décidée (M57, M58) ; rangs 0 à 9 faits, rang 10 en cours |
 | 26, suivante | **Dette-2** : branche 4 du cadrage | #338 | après la ligne 25 ; **le rappel lit la dette consolidée, non la dette brute** (avis de `macro`, fiche T5, § 6) ; conditions : rang 4 ci-dessous et § 3 ; **point à mi-budget** à sa fusion (P704) |
 
 ### Ordre des travaux du J4
@@ -57,7 +44,7 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694) ; motifs : `docs/bloc
 | entre 2 et 5 | Calibration restante (#318) | après la tranche, avant #322 (P693) ; visa |
 | 5 | #322 (a_π et a_I) | toutes les pièces retenues dans le moteur ; **critère de marge de stabilité écrit avant l'essai** (P709), 1,90 et 1,38 déclarés déjà connus ; **a_π ≤ 1,38** aux autres réglages en vigueur (critère S1 (J3)), alors que la table admet jusqu'à 1,5 : domaine à revoir ici ; marge rejouée après Dette-2 (non mesurée) ; deux faits contraires sur a_π (fiche T3, § 3.3 et § 6.2) ; A3, A5 et B7 rejugés à chaque réglage |
 | 6 | λ_e recalé, une seule fois (P688) | **règle du creux de M37 corrigée avant, par une décision à part du mainteneur, non prise** (M54, condition 10) ; règle de M37 rejouée en entier ; visa |
-| 7 | Leviers budgétaires | **d'abord, équilibre 1/2 ≤ R ≤ 2 jugé** (P733) ; #321 (M40, CV-17), avec #89 et #269 ; plage d'usage = domaine garanti, \|Δϱ_L\| ≤ 10 points (P712) ; arrêt ou alerte en jeu à trancher ici ; épargne de l'État affichée ; alerte de rigueur, critère J3 (P751 ; fiche T5, § 2.4 et § 7) |
+| 7 | Leviers budgétaires | **d'abord, équilibre 1/2 ≤ R ≤ 2 jugé** (P733) ; #321 (M40, CV-17), avec #89 et #269 ; plage d'usage = domaine garanti, \|Δϱ_L\| ≤ 10 points (P712) ; arrêt ou alerte en jeu à trancher ici ; épargne de l'État affichée ; **elle amplifie la reprise, puis le repli**, quand une dépense coupée est rétablie (ci-dessous) ; alerte de rigueur, critère J3 (P751 ; fiche T5, § 2.4 et § 7) |
 | 7, en dernier | Levier de cible, **seulement si** les conditions de M32 sont tenues ; sinon reporté sans bloquer le jalon (P694) | #54, #80 et la mesure par taille de choc de #325 ; fin de l'exception P726, au plus tard à la clôture de la version 2 |
 
 ### Cadrage de la version 2, simulateur (J4) : validé le 30/12/2026 (P704)
@@ -94,6 +81,10 @@ Les branches 8 et 9 dépassent les trois à cinq issues de `CLAUDE.md` : **déro
 ### Autres rattachements
 
 - **Reste des avis du 30/12/2026** (ADR 0022 ; `jeu`, `monnaie`) : tableau des événements imposés, dès qu'un scénario en comporte ; cible en vigueur et cible à venir, avec le levier de cible.
+- **Épargne de l'État, suites de la ligne 25** (M57) :
+  - *branche 7 et #89* (`macro`, `coder`) : à remontée de dépense égale, un État qui a une épargne est servi en entier, un État encore endetté ne l'est pas (92,5 % de la dépense visée payés le premier mois ; dépense × 0,8 pendant 120 tours à π\* = 2 %, sonde hors dépôt). Cas de CT-9 : production +2,57 % puis −1,72 % (`91c70ed`) ;
+  - *J6* (`monnaie`, `macro`) : la banque se refinance alors sans garantie ni limite, et la neutralité du mécanisme en dépend ; L^CB jusqu'à 31 % de son actif à la borne C51, à π\* = 0 (ADR 0011, annotation du 01/01/2027).
+- **Au cadrage de la saisie tour par tour** : un ordre futur saisi sans alerte reste muet si la règle baisse ensuite, même ressaisi à l'identique (ADR 0022, annotation du 01/01/2027).
 - **Avant d'ouvrir le levier de couverture des intérêts** (#82 ; branche 7 au plus tôt) : écrire l'énoncé au joueur sur le taux neutre sans couverture (`monnaie`, `jeu`, `docwriter`) ; celui de `sec:banque_centrale-restitution` ne vaut que sous φ = 1 (P719). Passer aussi un essai propre du critère 15 (fiche 8, § 9.6). Sans couverture et à 10 % d'inflation visée, le moteur s'arrête même sans aucun écart de taux, au pas 5 650 (instabilité connue ; `sec:banque_centrale-conditions`).
 - **Plein emploi, en branche 9** (#52) : le rapport en donne les mois, pas la production visée non réalisée que demande `tab:travail-restitution` ; l'observation ne lit pas encore `N_etoile`.
 - **Après la fin de la partie** (suites de #155, fermée par la PR #344) :
@@ -107,7 +98,7 @@ Les branches 8 et 9 dépassent les trois à cinq issues de `CLAUDE.md` : **déro
 - **Au plus tard avec les restitutions du J4** (#70, #79, #81, #82) : #335.
 - **Au passage** : #177 (P633), #291 (P637), #324 (paquet de partie), #332. **Scénarios appariés** : #269 (P564) avec #56 et #89 ; #273 (P575, P580).
 
-Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : historique, parties S, R, Q, P, O, N et M.
+Issue proposée, **non créée**, en attente du mainteneur : « Libellés du script d'état stationnaire valables sans dette ». Créations antérieures : historique, parties S, R, Q, P, O, N et M.
 
 ## 3. Issues hors plan
 
@@ -122,14 +113,14 @@ Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : h
 | #54, #56 | Aller-retour de π\* ; signe net d'une hausse de taux | J4, sans `Closes` | conditions d'ouverture tenues dans les deux issues, relues au cadrage du J4 (P672) ; **#54 : levier de cible en fin de J4, sous conditions (P694)** ; #54 reçoit le point 4 de #242, ratio de sacrifice sous une cible changée (P725) ; **commentaire de `jeu` du 19/12/2026** (critères d'ouverture (a) à (c), P567), à instruire avant le levier de cible ; critère 16 amendé (P697, P699) ; sous M54, hausse brève de la cible « non classée par la lettre » (fiche T3, § 5.5, condition 8) ; #56 ↔ #267 (l. 2147) ; #56 avec #269 ; #56 : critère 15 tenu à π\* = 2 %, φ = 1 (P730 à P732) ; équilibre entre leviers à juger avant la branche 7 (P733) |
 | #57 | Crises de crédit sous la règle F | J6 | inchangé |
 | #64 | S-ζ hors cible durable | J5 | ≠ #88 (point 4) |
-| #78, #89 | Coût de la dette ; stratégie dominante | J4 (#78 puis J6) | #89 dépend de #269 (partie J4 de #88, P564) ; #89 : combinaison de `jeu` ajoutée, baisse d'impôt et de dépense (P691) ; baisse du taux en fin de partie (fiche T3, § 7.7 ; P724) ; taux tenu haut toute la partie, consommation cumulée en hausse (`jeu`, commentaire du 31/12/2026 ; signalé au mainteneur, P741) ; hausse retirée au tour 112, production cumulée positive au tour 120 (P746) ; lire la dette moins l'épargne de l'État, et décider avant l'essai si une épargne au-delà d'une dette nulle compte dans un score (M57 ; commentaire du 01/01/2027, P753) |
+| #78, #89 | Coût de la dette ; stratégie dominante | J4 (#78 puis J6) | #89 dépend de #269 (partie J4 de #88, P564) ; #89 : combinaison de `jeu` ajoutée, baisse d'impôt et de dépense (P691) ; baisse du taux en fin de partie (fiche T3, § 7.7 ; P724) ; taux tenu haut toute la partie, consommation cumulée en hausse (`jeu`, commentaire du 31/12/2026 ; signalé au mainteneur, P741) ; hausse retirée au tour 112, production cumulée positive au tour 120 (P746) ; lire la dette moins l'épargne de l'État, et décider avant l'essai si une épargne au-delà d'une dette nulle compte dans un score (M57 ; commentaire du 01/01/2027, P753) ; épargne qui amplifie la reprise (§ 2) |
 | #80 | Superneutralité (critère 13 de la fiche 8) | hors branche, échec attendu | clause sur la richesse des ménages « non tenue » depuis #340, texte corrigé (P711) ; voie (c) de M32 maintenue ; #241 rattachée (P515) ; #266 ↔ #80 ; **chaque cause mesurée seule et ensemble avant le cadrage du J5 et le levier de cible** (M42) |
 | #81, #82 | Restitutions des blocs 8 et 9 | J4 | republication de #81 sous RD et (L) faite (P457) ; #82 restitue la priorité de caisse (#224) ; #81 : taux réel rapporté à la cible à côté du taux réel constaté (M42) ; un seul des deux indicateurs qui font double emploi (M48) ; #82 : ordre effectif des paiements (M44), et texte sans couverture avant son levier (§ 2) |
 | #108 | Identifiants Cn et Co | J5 | P46 (a) |
 | #120 | `Cadre` à n_a ≠ 12 | J4 (P295), avec #283 | option (a) de P82 maintenue ; **maintenue au J4** (M46), test en échec attendu |
 | #141, #145 | Restitution du refus de crédit ; coefficient de richesse sur π\* | J4 (P152) | #141 avec #70 ; #145 avec #54 |
 | #143 | S6 : ti = 0 au-delà d'une frontière | (1′) de P215 au J4 ; crise au J6 | reçoit l'arrêt de #247, repoussé, non supprimé, par M54 ; #321 ; point (c) de #155 (§ 2) |
-| #148 | Titres publics négatifs sous rachat net ; L et L^CB négatifs à l'ouverture | **ligne 25**, rangs 3 à 6 | décidée : M57, P748, P749 ; mécanisme fait (`91c70ed`), échec attendu levé ; reste le rang 6 |
+| #148 | Titres publics négatifs sous rachat net ; L et L^CB négatifs à l'ouverture | **ligne 25**, rangs 3 à 6 | décidée : M57, P748, P749 ; codée (`221cd7d`, `91c70ed`, `71f71dd`) ; reste la spécification (rang 10) |
 | #152 | E5 par colonne des entreprises | J5 (P172) | point 3 de #150 |
 | #164 | δ et consommation de capital fixe ; ce que recouvre le « dividende » des entreprises | branche 5, avec #318 (P704, amendant M41) | née de #92 ; `macro` |
 | #165 | Indicateur d'investissement au tour | J4 (P221) | avis de `jeu` sur ζ = 8 |
@@ -143,7 +134,7 @@ Issues à rédiger plus tard : aucune au 30/12/2026. Créations antérieures : h
 | #238 | Fiches : lignes qui disent « maquette » sans la nommer | hors plan : relecture intégrale avant le J4 (P452) | créée contre la recommandation d'`architect` |
 | #245 | BC3 : ancrage des anticipations distinct du gain d'apprentissage | hors plan ; fiche comparative sur décision du mainteneur (rouvrirait M32) | #263 tranchée (M54) ; se reprend avec λ_e, rang 6 (fiche T3, § 1.4) ; mesures versées (M41) |
 | #246 | Coefficient d'Okun du modèle | J4, avec #46 | `macro` ; branche 6 (P704) |
-| #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | **ligne 25**, rang 7 | décidée : P750 ; défaut masqué à λ_e = 2,5 (P525) |
+| #248 | C219 (v) : identité au bit de M36 rompue à π\* = 0 sous −5 % | **ligne 25**, rang 7 | décidée : P750 ; test fait (`947e085`) ; défaut masqué à λ_e = 2,5 (P525) |
 | #251 | Test zéro, B19 : égalités à 10⁻¹² rompues à échelle effondrée | branche 8 (P704, amendant P498) | ADR 0017 |
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **hors branche**, dès que le mainteneur joint les textes à une session, hors du dépôt | P532, P654 ; serveur de NBER inaccessible (HTTP 403 le 24/12/2026) ; réserve « citations non relues » maintenue ; #264 → M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne** ; #263 étant tranchée, peut s'instruire (P550) | ↔ #80 |
@@ -212,7 +203,7 @@ M1 à M38, arrêtées du 29/09/2026 au 11/12/2026 : **texte intégral, qui fait 
 | M30 | 03/10/2026 | Cible π\*_t variable d'état ; facteur Γ^e | ADR 0010 |
 | M31 | 04/10/2026 | Banque commerciale : option C (lecture (d), aucun plancher du taux des dépôts : non rouverte, #167) | `docs/blocs/banque.md` § 8 |
 | M32 | 04/10/2026 | Banque centrale et anticipations : option C ; C15 défaut connu (cible fixe au J4 **amendée par P694** ; critère 16 **par P697 et P699** ; levier de taux décrit en niveau **par M56** ; absence de plancher **confirmée par M58** ; part θ_CB sous rachat **amendée par M57**) | `docs/blocs/banque_centrale.md` § 8 |
-| M33 | 04/10/2026 | État et dette : option C-HS ; A8 ; M^G\* = m × paiements bruts (règle sans cible de dette **révisée par M53**, code à venir ; E9 à E11 sous rachat **amendées par M57**, code à venir) | `docs/blocs/finances_publiques.md` § 8 |
+| M33 | 04/10/2026 | État et dette : option C-HS ; A8 ; M^G\* = m × paiements bruts (règle sans cible de dette **révisée par M53**, code à venir ; E9 à E11 sous rachat **amendées par M57**, `91c70ed`) | `docs/blocs/finances_publiques.md` § 8 |
 | M34 | 17/11/2026 | Calibration du socle, table T1 ; #163 avant la démonstration J4 (**complétée par M54** : ε = 2,5, codé par #340) | `docs/blocs/calibration.md` § 7 ; PR #162 |
 | M35 | 30/11/2026 | Tolérances du noyau, \|r\| ≤ ε × (S + F), révisant M22 sur son point « tolérances » (F d'une contrepartie de règlement **amendée par M45**) | ADR 0017 ; ADR 0005, 0014 et 0016 annotés ; #195, #200 |
 | M36 | 30/11/2026 | Encaisse visée du Trésor (E8), forme RD, révisant M33 sur « M^G\* = m × paiements bruts » | ADR 0005, point 13, annoté ; #219, #154 ; fiche 9 § 8 |
@@ -289,14 +280,15 @@ Source : outil de questions de la session, rapporté par elle, avec M57 et M58 ;
 - **P750** (#248), *règle* (contrat technique), précisant le critère C219 (v) de M36 : égalité exacte de l'encaisse visée ; « **La restreindre (Recommended)** », aux pas où elle doit tenir (CS-2).
 - **P751** (#148, #223, #248), *règle* : critères de la fiche T5, § 2 (CT-1 à CT-10, CS-1 à CS-3, J1 à J3) ; « **Valider la liste (Recommended)** ». Liste fermée. J3 se juge en branche 7 ; l'outil de CS-1 se rejoue après #338, #322 et λ_e. Avec cette liste a été présenté l'avis commun des experts : alerte de rigueur déclenchée à un taux de zéro, sans interdiction.
 
-### Décisions P752 et P753 (ligne 25, rang 5), 01/01/2027
+### Décisions P752 à P754 (ligne 25, rangs 5 et 6), 01/01/2027
 
 Source : outil de questions de la session, rapporté par elle.
 - **P752** (#148), *cas* : visa V1, au vu du tableau mesuré (PR #345, commentaire 8268848279, repris dans `91c70ed`), dont un seuil de pouvoir de test, hors critères, passé de 0,05 à 0,01 après observation ; « **Visa donné (Recommandé)** ».
 - **P753** (#89), *cas* : publier dans #89 la remarque de `jeu` (dette moins épargne de l'État ; épargne dans un score) ? « **Publier (Recommandé)** ». Publiée le même jour ; la question de fond reste ouverte.
+- **P754** (#148, P748), *cas* : visa V2, au vu du tableau mesuré (repris dans `71f71dd`) ; « **Visa donné (Recommandé)** ». Déclarés avec lui : la borne de rigueur devient le domaine C51, non une limite économique, avec un avertissement dans la spécification ; un seuil de non-vacuité de test, hors critères, fixé à 50 après observation de 86.
 
 **Points ouverts au 01/01/2027**, à trancher par le mainteneur sauf mention :
-- **visa V2** de la ligne 25 (§ 1), au vu du tableau mesuré ;
+- **créer ou non l'issue proposée** « Libellés du script d'état stationnaire valables sans dette » (§ 2) ;
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie`, écrit avant toute mesure de λ_e aux réglages de #322 (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
 - **sort du taux après la fin de la partie**, avec la branche 9 (§ 2 ; P742, P746) ;
 - **#342** : horizon de l'outil, 720 pas ou 20 demi-vies ;

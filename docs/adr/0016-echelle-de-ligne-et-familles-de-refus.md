@@ -211,3 +211,7 @@ Rédigée par `architect` à la consignation de la ligne 15 ter. **Points 8 et 1
 ### Annotation du 31/12/2026 (M57, P749)
 
 Rédigée par `architect`. « Ce que l'ADR ne règle pas », #148 : **réglé** par la décision M57, un mécanisme et non un arrêt typé (ADR 0011, annotation du même jour). Les positions négatives à l'ouverture relèvent d'une famille existante, `DefautComptable` en phase 0 (ADR 0014, annotation du même jour) ; aucune classe de refus ne s'ajoute. #143 reste ouverte.
+
+### Annotation du 01/01/2027 (relecture au code ; M57, P749)
+
+Par `architect`. L'annotation du 31/12/2026 est exacte et en vigueur : refus de L et L^CB depuis `221cd7d`, des trois titres et mécanisme depuis `91c70ed`. Aucune classe de refus ne s'est ajoutée.

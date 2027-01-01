@@ -302,4 +302,8 @@ Par `architect`, avant le code (`docs/feuille-de-route.md`, § 1, rang 8). Le te
 
 **4. Renvoyé à la branche 7** : alerte de rigueur, déclenchée à un taux de zéro et sans interdiction (avis commun des experts), critère J3 (P751).
 
+## Annotation du 01/01/2027 (relecture au code ; M58, P747)
+
+Par `architect`. L'annotation du 31/12/2026 « taux négatif sans plancher » est exacte et **en vigueur depuis `bbc3752`**. **Limite constatée**, sans effet tant que tous les ordres sont saisis avant le mois 1 : le journal ne garde pas la prescription lue à la saisie. Un ordre futur saisi sans alerte, puis ressaisi à l'identique après une baisse de la règle, reste muet. À reprendre avec la saisie tour par tour.
+
 Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).

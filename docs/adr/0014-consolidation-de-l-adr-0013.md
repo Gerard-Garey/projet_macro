@@ -306,3 +306,7 @@ Rédigée par `architect` avant le code. Le point 1 entre en vigueur en deux tem
 3. **A8.1, saturations exactes.** S'ajoute le rachat de titres : min sur la position d'ouverture, rapport évalué avant le produit.
 4. **H2.5, lectures du bloc 9 en phase 7.** S'ajoutent les postes d'ouverture B_Bk et B_CB. La borne s'écrit dans les fonctions balisées de E9 à E11, non dans la méthode de phase. Em est calculée une fois par pas ; c'est la valeur bornée, sous le même nom. **Aucune variable du pas ne s'ajoute** : le besoin d'avant la borne n'est pas publié.
 5. **D2.** `VERSION_SCHEMA` reste 6 : aucun champ ne change. Une sauvegarde qui porterait un de ces postes négatif serait refusée à son premier pas.
+
+### Annotation du 01/01/2027 (relecture au code ; M57, P749 ; #148)
+
+Par `architect`. L'annotation du 31/12/2026 est exacte et **en vigueur** : point 1 depuis `221cd7d` (L, L^CB) puis `91c70ed` (B_H, B_Bk, B_CB) ; points 3 et 4 depuis `91c70ed` ; `VERSION_SCHEMA` vaut toujours 6. Au point 2, « moteur actuel » désigne celui d'avant le mécanisme. Précision au point 4 : la somme S = B_Bk + B_CB est une fonction à part, `encours_rachetable`, sans balise, que les trois fonctions balisées appellent.

@@ -164,3 +164,12 @@ Rédigée par `architect` avant le code, sur décision du mainteneur : « **Oui,
 4. **« Compte du Trésor égal à l'encaisse visée »** ne vaut plus que dans le premier cas. Dans le second, M^G croît de Γ̄ par pas, au-dessus de M^G\*.
 5. **Seconde écriture.** `outils/etat_stationnaire.py` rejoue E9 à E11 pour contrôler l'état résolu : elle suit la forme du bloc 9 dans le même commit. La sortie du script, sur la table de référence, doit rester identique à sa référence.
 6. **Effet.** État de référence et test zéro inchangés. Changent les comptes et les plages publiés qui avaient « dette brute négative » pour motif : outils de fermeture budgétaire et `plage_des_leviers.py`. Republication à part ; le verdict « non tenue » de M53 reste publié (P683).
+
+### Annotation du 01/01/2027 (relecture au code ; P748, P754 ; #148) : État sans dette en vigueur
+
+Par `architect`. L'annotation du 31/12/2026 est **en vigueur depuis `71f71dd`**, visa V2 donné (P754), et exacte : forme, seize conditions dans le même ordre, seconde écriture d'E9 à E11. Précisions :
+
+- **Point 1.** Le raccord et la croissance de Γ̄ par pas sont désormais tenus par des tests, dont ceux de CT-7 (`3923e0b`). L'exclusion des deux cas suppose D2 > 0 : sans `relever_conditions`, l'appel direct ne garantit toujours pas l'état rendu.
+- **Point 3.** La condition `marge_plafond_E1` garde son identifiant ; son libellé devient « Γ̄ (M^G − G) > 0, soit ν_G PB − Γ̄ G > 0 si B > 0 ». B ≥ 0 reste dans la liste sans pouvoir être violée.
+- **Point 4.** Sans dette, M^G ne dépend plus de ν_G.
+- **Point 6, portée plus large que prévu.** Changent aussi les arrivées comptées par `outils/poids_du_taux.py` (B1) et le refus de lv\* au-delà de 0,5237, levé. La borne de rigueur des leviers budgétaires devient le domaine déclaré C51 à π\* = 0 et 2 % : une limite du modèle, non une limite économique. Tableau : message de `71f71dd`.
