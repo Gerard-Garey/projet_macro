@@ -4,7 +4,7 @@ Les fautes sont posées en mémoire : composition, arrivée, état de départ ou
 le sont par `nations.interface.partie` ou `nations.scenarios`. **Angles morts** : une faute du moteur que la composition de la fiche
 ferait aussi (les deux lisent `dette_visee` des mêmes formes) ; les critères A3, A3 bis, B4 et B7, dont seul le passage des constats
 est éprouvé ici (leurs fonctions le sont par `test_poids_du_taux.py` et `test_lecture_inflation.py`) ; la trajectoire entière du
-critère 7, lue sur 120 tours seulement."""
+critère 7, lue sur 120 tours seulement, et dont une valeur non finie n'est vue qu'au dernier tour, seul jugé."""
 
 import importlib.util
 import math
@@ -141,6 +141,36 @@ def test_arrivees_points_fixes_du_moteur(outil, essai, monkeypatch):
     assert rendus(outil.critere_4b(essai)) == [True, True, False]
 
 
+def test_valeur_non_finie_jamais_tenue(outil, essai, monkeypatch):
+    """Un NaN dans une seule série, à un seul tour, rend « non tenu » les critères 2 (a), 2 (c) et 7, tenus sans lui. Mutation tuée :
+    `relatif` qui rend le maximum d'un NaN (`max` l'ignore selon l'ordre des séries)."""
+    def troue(trajectoire, nom, tour):
+        x = np.array(trajectoire.series[nom], dtype=float)
+        x[tour - 1] = math.nan
+        return replace(trajectoire, series={**trajectoire.series, nom: x})
+    nom = "barème, E = +1"
+    trajectoire = outil.CHOCS[nom](essai)
+    for serie, tour in (("dette", 60), ("v:T_rap", 1), ("e:r_hat_etoile", 120)):
+        assert math.isfinite(trajectoire.series[serie][tour - 1])
+        for lue, attendu in ((trajectoire, "tenu"), (troue(trajectoire, serie, tour), "non tenu")):
+            monkeypatch.setattr(outil, "CHOCS", {nom: lambda e, lue=lue: lue if e == essai else trajectoire})
+            assert outil.verdict(outil.critere_2a(essai)) == attendu, serie
+    monkeypatch.setattr(outil.fb, "CAS", outil.fb.CAS[:1])
+    assert outil.verdict(outil.critere_2c(essai)) == "tenu"
+    juste = outil.parts
+    with monkeypatch.context() as m:
+        m.setattr(outil, "parts", lambda r, e, T_rap: {**juste(r, e, T_rap), "I/PIB": math.nan})
+        assert outil.verdict(outil.critere_2c(essai)) == "non tenu"
+    monkeypatch.setattr(outil, "horizon_du_critere_7", lambda e: 120)
+    monkeypatch.setattr(outil, "SEUIL_7A", 1e9)  # au tour 120 l'arrivée n'est pas rejointe : seul le NaN est jugé ici
+    assert outil.verdict(outil.critere_7(essai)) == "tenu"
+    servis = {E: outil.transferts(essai, E, 120) for E in (1.0, 3.0)}
+    for serie in ("dette", "r_hat", "v:Tr"):
+        with monkeypatch.context() as m:
+            m.setattr(outil, "transferts", lambda e, E, n, serie=serie: (troue(servis[E][0], serie, 120), servis[E][1]))
+            assert rendus(outil.critere_7(essai)) == [False, False], serie
+
+
 # --- Critères 6, 7 et 13 ------------------------------------------------------------
 
 
@@ -217,8 +247,8 @@ def test_seuils_de_a5_lus_dans_la_fiche(outil, essai, monkeypatch):
 
 
 def test_borne_de_saisie_et_plus_bas_taux(outil, essai, monkeypatch):
-    """B3 (a) : une borne sous 4 points, ou un arrêt, fait manquer ; un taux négatif à +4 sous une hausse répétée se signale ; la mesure
-    lit le rappel. Le plus bas taux se retrouve par `nations.interface.partie`."""
+    """B3 (a) : une borne sous 4 points, ou un arrêt, fait manquer ; un taux négatif à +4 sous une hausse répétée se signale, jointe à une
+    dépense réduite il se publie sans plus, à l'effort du cas ; la mesure lit le rappel. `nations.interface.partie` rend le même plus bas taux."""
     lus = {phi_b: outil.sous(outil.moteur(phi_b), outil.eb.plus_bas_taux, 4, outil.eb.SEULE, 0.0) for phi_b in (0.0, outil.PHI_B)}
     tours = outil.tours_de_la_partie(outil.PHI_B, ((1, 4.0), (13, 0.0)))
     bas = [100 * x.variables["i_CB"] for x in tours]
@@ -227,15 +257,18 @@ def test_borne_de_saisie_et_plus_bas_taux(outil, essai, monkeypatch):
     assert [outil.negatif_sous_la_borne(*x) for x in (("répétée", 4, -0.001), ("répétée", 4, 0.0), ("seule", 4, -1.0), ("répétée", 5, -1.0))
             ] == [True, False, False, False]
     monkeypatch.setattr(outil.eb, "HAUSSES", (4,))
-    monkeypatch.setattr(outil.eb, "CAS", {"répétée": (0.0, (outil.eb.SEULE,)), "jointe à une dépense": (-1.0, (outil.eb.SEULE,))})
-    monkeypatch.setattr(outil.eb, "plus_bas_taux", lambda *a: (-0.01, 39))
+    monkeypatch.setattr(outil.eb, "CAS", {"répétée": (0.0, (outil.eb.SEULE,)), "une dépense": (-1.0, (outil.eb.SEULE,))})
+    monkeypatch.setattr(outil.eb, "plus_bas_taux", lambda hausse, profil, E: (-0.20 if E == -1.0 else -0.01, 39))
     constats = list(outil.pt.constats(essai, "B3"))
     for borne, arret, attendu in ((4, False, "tenu"), (3, False, "non tenu"), (None, False, "non tenu"), (5, True, "non tenu")):
         lus = (constats[0]._replace(tenu=not arret), *constats[1:-1], constats[-1]._replace(valeur=borne))
         monkeypatch.setitem(outil.pt.MEMOIRE, (essai, "B3"), lus)
         lignes = outil.critere_b3(essai)
         assert outil.verdict(lignes) == attendu, (borne, arret)
-        assert "revient au mainteneur" in lignes[-1].grandeur and sum("plus bas taux directeur, hausse" in x.grandeur for x in lignes) == 1
+        seule, jointe = lignes[-2:]
+        assert "4 points répétée" in seule.grandeur and "revient au mainteneur" in seule.grandeur and seule.valeur == "−0,010"
+        assert "4 points jointe à une dépense" in jointe.grandeur and "mainteneur" not in jointe.grandeur
+        assert (jointe.valeur, jointe.seuil) == ("−0,200", "") and sum("plus bas taux directeur, hausse" in x.grandeur for x in lignes) == 2
 
 
 def test_poids_du_taux_non_lu_si_un_effet_change_de_signe(outil, essai, monkeypatch):

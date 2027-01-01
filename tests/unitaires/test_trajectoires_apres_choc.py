@@ -238,6 +238,7 @@ def test_horizons_declares_contre_les_racines_lues_avant_l_essai(tac):
         H = tac.H_DECLARES_88[zeta]
         ml.controler_horizon(H, racine, tac.K_DEMI_VIES)
         assert H == ml.horizon(racine, tac.K_DEMI_VIES)
+        assert ml.lire_horizon(H, tac.H_EXECUTES_88.get(zeta), racine) == ml.Horizon(H, H)  # P767 : aucun allongement
         assert H - racine.D == attendu_hp[zeta]
         assert H - 1 - racine.D - racine.W - racine.ell > 0, zeta
 
