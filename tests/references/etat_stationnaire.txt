@@ -24,6 +24,10 @@
 - theta_Tr = 0 ; fraction de la production potentielle ; sec:finances_publiques-stationnaire (nul au socle) ; E6
 - theta_CB = 0 ; fraction du besoin d'émission ; tab:calibration (0 au socle) ; BC5, E10
 - phi = 1 ; sans dimension, {0 ; 1} ; sec:finances_publiques-stationnaire (φ = 1) ; E4
+- phi_b = 0.05 ; par an, taux de flux ; choix de conception (P208) ; décision M53 ; rappel de dette
+- tau_H_ref = 0.25 ; fraction de l'assiette ; décision M53 (levier de référence, distinct de τ_H) ; dette visée
+- theta_Tr_ref = 0 ; fraction de la production potentielle ; décision M53 (levier de référence, distinct de θ_Tr) ; dette visée
+- tau_F_ref = 0 ; fraction de l'assiette ; décision P757 (levier de référence, distinct de τ_F) ; dette visée
 - nu_G = 1 ; multiple des paiements bruts d'un pas ; grille de #84 (ν_G = 1 : point de référence) ; E8
 - zeta = 8 ; par unité de taux réel annuel ; R. Klump, P. McAdam et A. Willman, « The normalized CES production function: theory and empirics », BCE, Working Paper Series n° 1294, février 2011, tableau 2, p. 30, lu le 16/11/2026 : élasticité de substitution de la zone euro 0,7 (1970-2003) et 0,95-1,05 (1970-1997), « generally below unity » ; S. Gilchrist et E. Zakrajšek, « Investment and the Cost of Capital: New Evidence from the Corporate Bond Market », NBER Working Paper 13174, juin 2007, p. 21, lu le 16/11/2026 : firmes américaines émettrices d'obligations (zone : États-Unis ; fenêtre : non relevée par la fiche), élasticité de long terme du capital au coût d'usage égale à 1 ; fourchette lue de σ de 0,5 à 1,0, niveau contesté ; ζ = 8 ⇒ σ ≈ 0,64 sous ζ = σ/(ϱ̄_L + δ) (hypothèse) ; tab:calibration ; décision M34 ; S2
 - eta_r = 2 ; par unité de taux réel annuel ; tab:calibration (indicative) ; S3
@@ -279,9 +283,9 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   13.2 | 39.6 | 171.6 | 13.2 | 39.6 | 171.6 | 13.2 | 39.6 | 171.6
 - plafond_E6 — marge du plafond de E6 (M^G + T_H − i_CB B/n_a − G^plan)/PB [sans dimension ; dénominateur : PB ; fenêtre : phase 2 ; sec:finances_publiques-transferts]
   1.123218623 | 1.128897645 | 1.131088522 | 1.069654413 | 1.082828985 | 1.087928832 | 0.8505226764 | 0.8899258748 | 0.9053738866
-- marge_E1 — marge du plafond de E1 : 1 − Γ̄ (G/PB)/ν_G [fraction de l'encaisse d'ouverture ; dénominateur : M^G ; fenêtre : phase 2 ; sec:finances_publiques-depense]
+- marge_E1 — marge du plafond de E1 : 1 − G/M^G [fraction de l'encaisse d'ouverture ; dénominateur : M^G ; fenêtre : phase 2 ; sec:finances_publiques-depense]
   0.1366491212 | 0.1378521841 | 0.1383123939 | 0.1695921174 | 0.1702565469 | 0.1705024647 | 0.3334127655 | 0.3322953257 | 0.3317969885
-- hausse_admissible — hausse de dépense admissible en un tour ν_G/(Γ̄ G/PB) − 1 [% ; dénominateur : G du pas ; fenêtre : un tour ; sec:finances_publiques-depense ; propriété J-ν]
+- hausse_admissible — hausse de dépense admissible en un tour M^G/G − 1 [% ; dénominateur : G du pas ; fenêtre : un tour ; sec:finances_publiques-depense ; propriété J-ν]
   15.82776187 | 15.98939086 | 16.05133844 | 20.42274899 | 20.5191793 | 20.55490914 | 50.01787437 | 49.76681136 | 49.6551172
 - borne_nu_G — borne 1,10 Γ̄ G/PB(ν_G du point) [sans dimension ; dénominateur : — ; fenêtre : un tour ; sec:finances_publiques-emission]
   1.092138862 | 1.090616987 | 1.090034822 | 1.050465971 | 1.049625468 | 1.049314382 | 0.8432328516 | 0.844646413 | 0.8452768096
@@ -291,7 +295,7 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   1.092296085 | 1.090670871 | 1.090047387 | 1.051248182 | 1.049889806 | 1.049375698 | 0.8502656515 | 0.8470159871 | 0.8458257746
 - nu_G_J — ν_G minimal pour m_ν ≥ 0,03 : 1,10 Γ̄ G/(0,97 X + 1,10 Γ̄ G a) [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν (décision du 05/10/2026, point 7)]
   1.125983812 | 1.124371406 | 1.12375291 | 1.083497665 | 1.082272475 | 1.081810241 | 0.8759414523 | 0.8730028345 | 0.8719367528
-- marge_J_nu — marge J-ν m_ν = 1 − 1,10 Γ̄ (G/PB)/ν_G, à ν_G du point [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν]
+- marge_J_nu — marge J-ν m_ν = 1 − 1,10 G/M^G, à ν_G du point [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν]
   0.05031403331 | 0.05163740252 | 0.05214363334 | 0.08655132918 | 0.08728220154 | 0.08755271116 | 0.2667540421 | 0.2655248583 | 0.2649766873
 - a — a = |i_CB|/(Γ̄ n_a), coefficient de la forme fermée en ν_G [sans dimension ; dénominateur : — ; fenêtre : — ; part de `monnaie`, § 2]
   0.002487653944 | 0.0008319592849 | 0.0001922344717 | 0.007475613949 | 0.002508374256 | 0.0005803270624 | 0.02696278652 | 0.009161691449 | 0.002129895196
@@ -315,13 +319,13 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   0.1366491212 | 0.1378521841 | 0.1383123939 | 0.1695921174 | 0.1702565469 | 0.1705024647 | 0.3334127655 | 0.3322953257 | 0.3317969885
 - caisse_MG6 — M^G en fin de phase 6 / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 6 ; sec:cadre-caisse]
   0.9815592003 | 0.9832714007 | 0.9839298647 | 0.9393895673 | 0.944703216 | 0.9467458763 | 0.7611780762 | 0.7813076295 | 0.7890263825
-- caisse_MG7 — M^G en fin de phase 7 (M^G* − Π^CB) / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 7 ; sec:cadre-caisse]
+- caisse_MG7 — M^G en fin de phase 7 (Γ̄ M^G − Π^CB) / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 7 ; sec:cadre-caisse]
   1.002462932 | 1.000818248 | 1.000188585 | 1.002400494 | 1.000789224 | 1.00018116 | 1.001446295 | 1.000388892 | 1.000081545
 - caisse_MG8b — M^G en fin de sous-phase 8 (b) / M^G = Γ̄ [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 8 (b) ; sec:cadre-caisse]
   1.004962932 | 1.001651581 | 1.000380892 | 1.009950494 | 1.00330589 | 1.00076193 | 1.029196295 | 1.009638892 | 1.00221616
 - Div_F_marge — marge de Div_F ≥ 0 : Div_F/(p v) [fraction des ventes ; dénominateur : p v ; fenêtre : pas (= rapport sur 12 tours) ; sec:investissement-financement]
   0.2220794246 | 0.2221272276 | 0.2221455853 | 0.2237730718 | 0.2237751332 | 0.2237759173 | 0.226120898 | 0.2259679564 | 0.2259084924
-- D1 — D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
+- D1 — D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse sans rappel de dette [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
   0.99175 | 0.99175 | 0.99175 | 0.9914626742 | 0.9914356549 | 0.9914252787 | 0.988000174 | 0.9873689902 | 0.9871280032
 - D2 — D2 : 1 − ν_G a, dénominateur de l'encaisse [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
   0.997139198 | 0.9990432468 | 0.9997789304 | 0.991403044 | 0.9971153696 | 0.9993326239 | 0.9689927955 | 0.9894640548 | 0.9975506205
@@ -563,9 +567,9 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   13.2 | 39.6 | 171.6 | 13.2 | 39.6 | 171.6 | 13.2 | 39.6 | 171.6
 - plafond_E6 — marge du plafond de E6 (M^G + T_H − i_CB B/n_a − G^plan)/PB [sans dimension ; dénominateur : PB ; fenêtre : phase 2 ; sec:finances_publiques-transferts]
   0.9743257083 | 0.9792674875 | 0.9811739423 | 0.9221852864 | 0.9336766621 | 0.9381248115 | 0.707837916 | 0.7424008272 | 0.7559483126
-- marge_E1 — marge du plafond de E1 : 1 − Γ̄ (G/PB)/ν_G [fraction de l'encaisse d'ouverture ; dénominateur : M^G ; fenêtre : phase 2 ; sec:finances_publiques-depense]
+- marge_E1 — marge du plafond de E1 : 1 − G/M^G [fraction de l'encaisse d'ouverture ; dénominateur : M^G ; fenêtre : phase 2 ; sec:finances_publiques-depense]
   0.006774945059 | 0.008406163834 | 0.009030672768 | 0.04395080219 | 0.04543496475 | 0.04599474091 | 0.2302251199 | 0.2310731533 | 0.2313204315
-- hausse_admissible — hausse de dépense admissible en un tour ν_G/(Γ̄ G/PB) − 1 [% ; dénominateur : G du pas ; fenêtre : un tour ; sec:finances_publiques-depense ; propriété J-ν]
+- hausse_admissible — hausse de dépense admissible en un tour M^G/G − 1 [% ; dénominateur : G du pas ; fenêtre : un tour ; sec:finances_publiques-depense ; propriété J-ν]
   0.682115803 | 0.847742647 | 0.9112969009 | 4.597127667 | 4.759755813 | 4.82122509 | 29.90811027 | 30.05138321 | 30.09321973
 - borne_nu_G — borne 1,10 Γ̄ G/PB(ν_G du point) [sans dimension ; dénominateur : — ; fenêtre : un tour ; sec:finances_publiques-emission]
   1.09254756 | 1.09075322 | 1.09006626 | 1.051654118 | 1.050021539 | 1.049405785 | 0.8467523681 | 0.8458195314 | 0.8455475253
@@ -575,7 +579,7 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   1.092296085 | 1.090670871 | 1.090047387 | 1.051248182 | 1.049889806 | 1.049375698 | 0.8502656515 | 0.8470159871 | 0.8458257746
 - nu_G_J — ν_G minimal pour m_ν ≥ 0,03 : 1,10 Γ̄ G/(0,97 X + 1,10 Γ̄ G a) [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν (décision du 05/10/2026, point 7)]
   1.125983812 | 1.124371406 | 1.12375291 | 1.083497665 | 1.082272475 | 1.081810241 | 0.8759414523 | 0.8730028345 | 0.8719367528
-- marge_J_nu — marge J-ν m_ν = 1 − 1,10 Γ̄ (G/PB)/ν_G, à ν_G du point [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν]
+- marge_J_nu — marge J-ν m_ν = 1 − 1,10 G/M^G, à ν_G du point [sans dimension ; dénominateur : — ; fenêtre : un tour ; propriété J-ν]
   -0.09254756044 | -0.09075321978 | -0.09006625996 | -0.0516541176 | -0.05002153877 | -0.04940578499 | 0.1532476319 | 0.1541804686 | 0.1544524747
 - a — a = |i_CB|/(Γ̄ n_a), coefficient de la forme fermée en ν_G [sans dimension ; dénominateur : — ; fenêtre : — ; part de `monnaie`, § 2]
   0.002487653944 | 0.0008319592849 | 0.0001922344717 | 0.007475613949 | 0.002508374256 | 0.0005803270624 | 0.02696278652 | 0.009161691449 | 0.002129895196
@@ -599,13 +603,13 @@ Colonnes : π̄ = 0 %, n_a = 4 | π̄ = 0 %, n_a = 12 | π̄ = 0 %, n_a = 52 | �
   0.006774945059 | 0.008406163834 | 0.009030672768 | 0.04395080219 | 0.04543496475 | 0.04599474091 | 0.2302251199 | 0.2310731533 | 0.2313204315
 - caisse_MG6 — M^G en fin de phase 6 / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 6 ; sec:cadre-caisse]
   0.9791612202 | 0.9808848274 | 0.9815476639 | 0.9313614854 | 0.9367632947 | 0.9388395966 | 0.7285041608 | 0.7495567484 | 0.7576236149
-- caisse_MG7 — M^G en fin de phase 7 (M^G* − Π^CB) / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 7 ; sec:cadre-caisse]
+- caisse_MG7 — M^G en fin de phase 7 (Γ̄ M^G − Π^CB) / M^G [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 7 ; sec:cadre-caisse]
   1.002462932 | 1.000818248 | 1.000188585 | 1.002400494 | 1.000789224 | 1.00018116 | 1.001446295 | 1.000388892 | 1.000081545
 - caisse_MG8b — M^G en fin de sous-phase 8 (b) / M^G = Γ̄ [sans dimension ; dénominateur : M^G d'ouverture ; fenêtre : phase 8 (b) ; sec:cadre-caisse]
   1.004962932 | 1.001651581 | 1.000380892 | 1.009950494 | 1.00330589 | 1.00076193 | 1.029196295 | 1.009638892 | 1.00221616
 - Div_F_marge — marge de Div_F ≥ 0 : Div_F/(p v) [fraction des ventes ; dénominateur : p v ; fenêtre : pas (= rapport sur 12 tours) ; sec:investissement-financement]
   0.2220794246 | 0.2221272276 | 0.2221455853 | 0.2237730718 | 0.2237751332 | 0.2237759173 | 0.226120898 | 0.2259679564 | 0.2259084924
-- D1 — D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
+- D1 — D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse sans rappel de dette [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
   0.99175 | 0.99175 | 0.99175 | 0.9914626742 | 0.9914356549 | 0.9914252787 | 0.988000174 | 0.9873689902 | 0.9871280032
 - D2 — D2 : 1 − ν_G a, dénominateur de l'encaisse [sans dimension ; dénominateur : — ; fenêtre : — ; part de `macro`, § 4]
   0.9975123461 | 0.9991680407 | 0.9998077655 | 0.9925243861 | 0.9974916257 | 0.9994196729 | 0.9730372135 | 0.9908383086 | 0.9978701048
@@ -687,33 +691,33 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - I/(p v) — I/(p v) (mesure) [fraction des ventes ; dénominateur : p v ; fenêtre : pas (= rapport sur 12 tours) ; liste L2, version sur p v]
 - ΔIN/(p v) — ΔIN/(p v) (mesure) [fraction des ventes ; dénominateur : p v ; fenêtre : pas (= rapport sur 12 tours) ; liste L2, version sur p v]
 - T^cou/PIB — couverture des intérêts T^cou/PIB (mesure) [fraction du PIB ; dénominateur : PIB du pas ; fenêtre : pas (= rapport sur 12 tours) ; sec:finances_publiques-impots]
-- π* = 0 %, n_a = 12 : r̄_α = 1.253655 % ; F(r̄_α) = +5.551e-16 ; 37 itérations ; racines [1.253655] % ; pôles [] % ; Δϱ = +0.292871 point
-- π* = 1 %, n_a = 12 : r̄_α = 1.102829 % ; F(r̄_α) = -8.327e-17 ; 37 itérations ; racines [1.102829] % ; pôles [] % ; Δϱ = +0.122243 point
+- π* = 0 %, n_a = 12 : r̄_α = 1.107719 % ; F(r̄_α) = -1.638e-15 ; 37 itérations ; racines [1.107719] % ; pôles [] % ; Δϱ = +0.146935 point
+- π* = 1 %, n_a = 12 : r̄_α = 1.044960 % ; F(r̄_α) = +7.494e-16 ; 37 itérations ; racines [1.04496] % ; pôles [] % ; Δϱ = +0.064374 point
 - π* = 2 %, n_a = 12 : r̄_α = 1.000000 % ; F(r̄_α) = +0.000e+00 ; 0 itérations ; racines [1.0] % ; pôles [] % ; Δϱ = +0.000000 point
-- π* = 3 %, n_a = 12 : r̄_α = 0.935721 % ; F(r̄_α) = -6.661e-16 ; 37 itérations ; racines [0.935721] % ; pôles [] % ; Δϱ = -0.083316 point
-- π* = 4 %, n_a = 12 : r̄_α = 0.904055 % ; F(r̄_α) = -8.327e-16 ; 37 itérations ; racines [0.904055] % ; pôles [] % ; Δϱ = -0.133653 point
-- π* = 6 %, n_a = 12 : r̄_α = 0.924619 % ; F(r̄_α) = +1.138e-15 ; 37 itérations ; racines [0.924619] % ; pôles [] % ; Δϱ = -0.149373 point
-- π* = 10 %, n_a = 12 : r̄_α = 1.260286 % ; F(r̄_α) = +9.437e-16 ; 37 itérations ; racines [1.260286] % ; pôles [] % ; Δϱ = +0.117684 point
-- n_a = 4 : r̄_α = 1.266516 % | 1.000000 % | 1.094503 % ; Δr̄_α = 0.266516 point
-- n_a = 52 : r̄_α = 1.248730 % | 1.000000 % | 1.325072 % ; Δr̄_α = 0.325072 point
-- verdict : Δr̄_α = max − min sur {0 ; 2 ; 10 %}, n_a = 12, ν_G = 1.15 (identique bit à bit à ν_G = 1, C59) : 0.260286 point ; seuil 0.1 point : non tenu (défaut connu, #80)
-- écart entre les bornes r̄_α(10 %) − r̄_α(0) : +0.006631 point ; écart maximal sur le profil : 0.356232 point ; marche de 2 à 3 % : -0.064279 point
-- allocations (α) à π* = 0 % : C/PIB 0.641259659 ; I^vol/y 0.136404313 ; tu 0.818965022 ; V_H/(n_a YD^HS) 1.10645516 ; C/Y_o 0.980823951 ; ti 0.137205634 ; K^vol/(n_a y) 1.95368539 ; G/PIB 0.220774877 ; I/PIB 0.136522416 ; ΔIN/PIB 0.00144304824 ; ΔIN/PIB volume 0.00144304824 ; ΔIN/PIB prix 0 ; C/(p v) 0.642186365 ; G/(p v) 0.221093926 ; I/(p v) 0.136719709 ; ΔIN/(p v) 0.00144513364 ; T^cou/PIB 0.000575875102
-- allocations (α) à π* = 1 % : C/PIB 0.63892222 ; I^vol/y 0.138279024 ; tu 0.807861943 ; V_H/(n_a YD^HS) 1.10256386 ; C/Y_o 0.979408872 ; ti 0.138617511 ; K^vol/(n_a y) 1.98053642 ; G/PIB 0.22061566 ; I/PIB 0.138298941 ; ΔIN/PIB 0.00216317861 ; ΔIN/PIB volume 0.00143914623 ; ΔIN/PIB prix 0.000724032386 ; C/(p v) 0.640307319 ; G/(p v) 0.221093926 ; I/(p v) 0.138598755 ; ΔIN/(p v) 0.0021678681 ; T^cou/PIB 0.000308655939
+- π* = 3 %, n_a = 12 : r̄_α = 0.971461 % ; F(r̄_α) = -5.551e-17 ; 37 itérations ; racines [0.971461] % ; pôles [] % ; Δϱ = -0.047576 point
+- π* = 4 %, n_a = 12 : r̄_α = 0.958346 % ; F(r̄_α) = -1.027e-15 ; 37 itérations ; racines [0.958346] % ; pôles [] % ; Δϱ = -0.079361 point
+- π* = 6 %, n_a = 12 : r̄_α = 0.975723 % ; F(r̄_α) = -3.053e-16 ; 37 itérations ; racines [0.975723] % ; pôles [] % ; Δϱ = -0.098269 point
+- π* = 10 %, n_a = 12 : r̄_α = 1.175761 % ; F(r̄_α) = +1.221e-15 ; 37 itérations ; racines [1.175761] % ; pôles [] % ; Δϱ = +0.033159 point
+- n_a = 4 : r̄_α = 1.113909 % | 1.000000 % | 1.082036 % ; Δr̄_α = 0.113909 point
+- n_a = 52 : r̄_α = 1.105350 % | 1.000000 % | 1.211795 % ; Δr̄_α = 0.211795 point
+- verdict : Δr̄_α = max − min sur {0 ; 2 ; 10 %}, n_a = 12, ν_G = 1.15 (identique bit à bit à ν_G = 1, C59) : 0.175761 point ; seuil 0.1 point : non tenu (défaut connu, #80)
+- écart entre les bornes r̄_α(10 %) − r̄_α(0) : +0.068042 point ; écart maximal sur le profil : 0.217415 point ; marche de 2 à 3 % : -0.028539 point
+- allocations (α) à π* = 0 % : C/PIB 0.639656442 ; I^vol/y 0.138006143 ; tu 0.809459338 ; V_H/(n_a YD^HS) 1.10242574 ; C/Y_o 0.979314013 ; ti 0.138412298 ; K^vol/(n_a y) 1.97662801 ; G/PIB 0.220774877 ; I/PIB 0.138125633 ; ΔIN/PIB 0.00144304824 ; ΔIN/PIB volume 0.00144304824 ; ΔIN/PIB prix 0 ; C/(p v) 0.640580831 ; G/(p v) 0.221093926 ; I/(p v) 0.138325243 ; ΔIN/(p v) 0.00144513364 ; T^cou/PIB 0.000231290876
+- allocations (α) à π* = 1 % : C/PIB 0.638280478 ; I^vol/y 0.138920673 ; tu 0.804130576 ; V_H/(n_a YD^HS) 1.1009699 ; C/Y_o 0.978808003 ; ti 0.139099647 ; K^vol/(n_a y) 1.9897266 ; G/PIB 0.22061566 ; I/PIB 0.138940682 ; ΔIN/PIB 0.00216317861 ; ΔIN/PIB volume 0.00143914623 ; ΔIN/PIB prix 0.000724032386 ; C/(p v) 0.639664186 ; G/(p v) 0.221093926 ; I/(p v) 0.139241888 ; ΔIN/(p v) 0.0021678681 ; T^cou/PIB 0.000132901606
 - allocations (α) à π* = 2 % : C/PIB 0.637109579 ; I^vol/y 0.139637951 ; tu 0.8 ; V_H/(n_a YD^HS) 1.1 ; C/Y_o 0.978573267 ; ti 0.139637951 ; K^vol/(n_a y) 2 ; G/PIB 0.22045873 ; I/PIB 0.139558721 ; ΔIN/PIB 0.00287297098 ; ΔIN/PIB volume 0.00143530023 ; ΔIN/PIB prix 0.00143767075 ; C/(p v) 0.63894525 ; G/(p v) 0.221093926 ; I/(p v) 0.139960824 ; ΔIN/(p v) 0.00288124872 ; T^cou/PIB 0
-- allocations (α) à π* = 3 % : C/PIB 0.635729853 ; I^vol/y 0.140571786 ; tu 0.794685506 ; V_H/(n_a YD^HS) 1.09849511 ; C/Y_o 0.978221128 ; ti 0.140337744 ; K^vol/(n_a y) 2.01337509 ; G/PIB 0.220304028 ; I/PIB 0.140393439 ; ΔIN/PIB 0.00357267985 ; ΔIN/PIB volume 0.00143150887 ; ΔIN/PIB prix 0.00214117098 ; C/(p v) 0.638009256 ; G/(p v) 0.221093926 ; I/(p v) 0.140896818 ; ΔIN/(p v) 0.00358548965 ; T^cou/PIB -0.000264886374
-- allocations (α) à π* = 4 % : C/PIB 0.634723607 ; I^vol/y 0.141139 ; tu 0.791491798 ; V_H/(n_a YD^HS) 1.09788202 ; C/Y_o 0.978295848 ; ti 0.140762232 ; K^vol/(n_a y) 2.02149915 ; G/PIB 0.220151502 ; I/PIB 0.14086234 ; ΔIN/PIB 0.00426255096 ; ΔIN/PIB volume 0.00142777082 ; ΔIN/PIB prix 0.00283478014 ; C/(p v) 0.63744073 ; G/(p v) 0.221093926 ; I/(p v) 0.141465344 ; ΔIN/(p v) 0.00428079808 ; T^cou/PIB -0.000438697959
-- allocations (α) à π* = 6 % : C/PIB 0.633685289 ; I^vol/y 0.141316615 ; tu 0.790497004 ; V_H/(n_a YD^HS) 1.09894491 ; C/Y_o 0.979610788 ; ti 0.140895067 ; K^vol/(n_a y) 2.02404309 ; G/PIB 0.219852766 ; I/PIB 0.140848223 ; ΔIN/PIB 0.00561372122 ; ΔIN/PIB volume 0.00142044953 ; ΔIN/PIB prix 0.00419327169 ; C/(p v) 0.637262704 ; G/(p v) 0.221093926 ; I/(p v) 0.141643369 ; ΔIN/(p v) 0.00564541299 ; T^cou/PIB -0.000403133783
-- allocations (α) à π* = 10 % : C/PIB 0.635001572 ; I^vol/y 0.138329471 ; tu 0.807567328 ; V_H/(n_a YD^HS) 1.10915656 ; C/Y_o 0.986788241 ; ti 0.138655437 ; K^vol/(n_a y) 1.98125895 ; G/PIB 0.219279202 ; I/PIB 0.137511294 ; ΔIN/PIB 0.00820793274 ; ΔIN/PIB volume 0.00140639284 ; ΔIN/PIB prix 0.0068015399 ; C/(p v) 0.640256756 ; G/(p v) 0.221093926 ; I/(p v) 0.138649318 ; ΔIN/(p v) 0.00827586045 ; T^cou/PIB 0.00172750438
-- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : C/PIB 0.625809 ; I^vol/y 0.323364 ; tu 1.896502 ; seuil 0.1 point : non tenu (défaut connu, #80)
-- invariance exacte (écart relatif max − min, seuil 1e-12) : V_H/(n_a YD^HS) 0.00832 : NON TENUE
-- richesse d'arrivée (liste L2 depuis #340) : V_H/(n_a YD^HS) = ν_H e^{η_D(ϱ_D − ϱ̄_D)}, seuil 1e-12 en relatif : tenue ; max − min sur {0 ; 2 ; 10 %} 0.915656 point, seuil 0.1 point : non tenu (défaut connu, #80)
-- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : C/Y_o 0.821497 ; ti 0.243232 ; K^vol/(n_a y) 4.631461 ; G/PIB 0.149567 ; I/PIB 0.303631 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.324112 ; G/(p v) 0.000000 ; I/(p v) 0.324112 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.172750
+- allocations (α) à π* = 3 % : C/PIB 0.63613069 ; I^vol/y 0.14017044 ; tu 0.796960909 ; V_H/(n_a YD^HS) 1.09947704 ; C/Y_o 0.978597755 ; ti 0.140037127 ; K^vol/(n_a y) 2.0076267 ; G/PIB 0.220304028 ; I/PIB 0.139992602 ; ΔIN/PIB 0.00357267985 ; ΔIN/PIB volume 0.00143150887 ; ΔIN/PIB prix 0.00214117098 ; C/(p v) 0.63841153 ; G/(p v) 0.221093926 ; I/(p v) 0.140494544 ; ΔIN/(p v) 0.00358548965 ; T^cou/PIB -0.000118334408
+- allocations (α) à π* = 4 % : C/PIB 0.635334092 ; I^vol/y 0.140527316 ; tu 0.794936988 ; V_H/(n_a YD^HS) 1.09937318 ; C/Y_o 0.978874073 ; ti 0.140304445 ; K^vol/(n_a y) 2.01273815 ; G/PIB 0.220151502 ; I/PIB 0.140251855 ; ΔIN/PIB 0.00426255096 ; ΔIN/PIB volume 0.00142777082 ; ΔIN/PIB prix 0.00283478014 ; C/(p v) 0.638053829 ; G/(p v) 0.221093926 ; I/(p v) 0.140852245 ; ΔIN/(p v) 0.00428079808 ; T^cou/PIB -0.000192005302
+- allocations (α) à π* = 6 % : C/PIB 0.634259946 ; I^vol/y 0.140740048 ; tu 0.793735422 ; V_H/(n_a YD^HS) 1.10034981 ; C/Y_o 0.980169819 ; ti 0.140463711 ; K^vol/(n_a y) 2.01578505 ; G/PIB 0.219852766 ; I/PIB 0.140273566 ; ΔIN/PIB 0.00561372122 ; ΔIN/PIB volume 0.00142044953 ; ΔIN/PIB prix 0.00419327169 ; C/(p v) 0.637840605 ; G/(p v) 0.221093926 ; I/(p v) 0.141065469 ; ΔIN/(p v) 0.00564541299 ; T^cou/PIB -0.000130631475
+- allocations (α) à π* = 10 % : C/PIB 0.63406857 ; I^vol/y 0.139268023 ; tu 0.802124984 ; V_H/(n_a YD^HS) 1.10681525 ; C/Y_o 0.985792655 ; ti 0.139360413 ; K^vol/(n_a y) 1.99470161 ; G/PIB 0.219279202 ; I/PIB 0.138444295 ; ΔIN/PIB 0.00820793274 ; ΔIN/PIB volume 0.00140639284 ; ΔIN/PIB prix 0.0068015399 ; C/(p v) 0.639316033 ; G/(p v) 0.221093926 ; I/(p v) 0.139590041 ; ΔIN/(p v) 0.00827586045 ; T^cou/PIB 0.0011577678
+- verdict des allocations (liste L2 du J3), max − min sur {0 ; 2 ; 10 %}, point : C/PIB 0.558787 ; I^vol/y 0.163181 ; tu 0.945934 ; seuil 0.1 point : non tenu (défaut connu, #80)
+- invariance exacte (écart relatif max − min, seuil 1e-12) : V_H/(n_a YD^HS) 0.0062 : NON TENUE
+- richesse d'arrivée (liste L2 depuis #340) : V_H/(n_a YD^HS) = ν_H e^{η_D(ϱ_D − ϱ̄_D)}, seuil 1e-12 en relatif : tenue ; max − min sur {0 ; 2 ; 10 %} 0.681525 point, seuil 0.1 point : non tenu (défaut connu, #80)
+- mesures (sans verdict), max − min sur {0 ; 2 ; 10 %}, point : C/Y_o 0.721939 ; ti 0.122565 ; K^vol/(n_a y) 2.337199 ; G/PIB 0.149567 ; I/PIB 0.143309 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.163558 ; G/(p v) 0.000000 ; I/(p v) 0.163558 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.115777
 - lecture (β) (r̄ = 1 % à chaque π*, mesure sans verdict) : écart de θ_G 0.100845 point ; C/PIB 0.493689 ; I^vol/y 0.000000 ; tu 0.000000 ; V_H/(n_a YD^HS) 0.000000 ; C/Y_o 0.557271 ; ti 0.000000 ; K^vol/(n_a y) 0.000000 ; G/PIB 0.157435 ; I/PIB 0.094682 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.101078 ; G/(p v) 0.101078 ; I/(p v) 0.000000 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.000000
 - sensibilité à ζ (mesure, décision de `macro`) : verdict jugé à ζ = 8 ; étendue max − min sur {0 ; 2 ; 10 %}, n_a = 12, ν_G = 1.15, en point, sur ζ ∈ {4 ; 8} (calibration indicative ; table T1) et à ζ = 2 en illustration, sans verdict
-  - ζ = 2 (illustration, sans verdict) : Δr̄_α 0.939647 ; C/PIB 0.590226 ; I^vol/y 0.270714 ; tu 1.581611 ; V_H/(n_a YD^HS) 2.559428 ; C/Y_o 1.169018 ; ti 0.000000 ; K^vol/(n_a y) 3.877371 ; G/PIB 0.149567 ; I/PIB 0.250935 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.271340 ; G/(p v) 0.000000 ; I/(p v) 0.271340 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.368726
-  - ζ = 4 (calibration indicative) : Δr̄_α 0.510593 ; C/PIB 0.612414 ; I^vol/y 0.303744 ; tu 1.778876 ; V_H/(n_a YD^HS) 1.358529 ; C/Y_o 0.947658 ; ti 0.152707 ; K^vol/(n_a y) 4.350454 ; G/PIB 0.149567 ; I/PIB 0.283994 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.304447 ; G/(p v) 0.000000 ; I/(p v) 0.304447 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.244037
-  - ζ = 8 (table T1) : Δr̄_α 0.260286 ; C/PIB 0.625809 ; I^vol/y 0.323364 ; tu 1.896502 ; V_H/(n_a YD^HS) 0.915656 ; C/Y_o 0.821497 ; ti 0.243232 ; K^vol/(n_a y) 4.631461 ; G/PIB 0.149567 ; I/PIB 0.303631 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.324112 ; G/(p v) 0.000000 ; I/(p v) 0.324112 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.172750
+  - ζ = 2 (illustration, sans verdict) : Δr̄_α 0.367964 ; C/PIB 0.521945 ; I^vol/y 0.113254 ; tu 0.654147 ; V_H/(n_a YD^HS) 0.962163 ; C/Y_o 0.783214 ; ti 0.000000 ; K^vol/(n_a y) 1.622105 ; G/PIB 0.149567 ; I/PIB 0.098315 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.113516 ; G/(p v) 0.000000 ; I/(p v) 0.113516 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.150222
+  - ζ = 4 (calibration indicative) : Δr̄_α 0.216824 ; C/PIB 0.543612 ; I^vol/y 0.142281 ; tu 0.823536 ; V_H/(n_a YD^HS) 0.744606 ; C/Y_o 0.748720 ; ti 0.071323 ; K^vol/(n_a y) 2.037861 ; G/PIB 0.149567 ; I/PIB 0.122391 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.142610 ; G/(p v) 0.000000 ; I/(p v) 0.142610 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.130841
+  - ζ = 8 (table T1) : Δr̄_α 0.175761 ; C/PIB 0.558787 ; I^vol/y 0.163181 ; tu 0.945934 ; V_H/(n_a YD^HS) 0.681525 ; C/Y_o 0.721939 ; ti 0.122565 ; K^vol/(n_a y) 2.337199 ; G/PIB 0.149567 ; I/PIB 0.143309 ; ΔIN/PIB 0.676488 ; ΔIN/PIB volume 0.003666 ; ΔIN/PIB prix 0.680154 ; C/(p v) 0.163558 ; G/(p v) 0.000000 ; I/(p v) 0.163558 ; ΔIN/(p v) 0.683073 ; T^cou/PIB 0.115777
   - allocations dépendantes de ζ (par r̄_α ; écart relatif > 1e-12 entre ζ ∈ {2 ; 4 ; 8}, mesuré) : C/PIB, I^vol/y, tu, V_H/(n_a YD^HS), C/Y_o, ti, K^vol/(n_a y), I/PIB, C/(p v), I/(p v), T^cou/PIB
 
 ## Configuration de contrôle C-F (ϖ_L = ϖ_D = 0), non admissible : condition d'existence du dividende de la banque
@@ -963,23 +967,23 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] sec:banque-conditions — déficit de Domar dû à E^Bk à 2 %, % du PIB : publié 0,370 ; script 0.370448154 ; écart +0.000448 (seuil 0.0005) : égal
 - [A] sec:banque-conditions — déficit de Domar dû à E^Bk à 10 %, % du PIB : publié 0,582 ; script 0.581502378 ; écart -0.000498 (seuil 0.0005) : égal
 - [A] sec:banque-conditions — couplage −ϑ lv* : publié -0,06 ; script -0.06 ; écart +0 (seuil 0.005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,254 ; script 1.2536549 ; écart -0.000345 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,103 ; script 1.10282947 ; écart -0.000171 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,254 ; script 1.10771947 ; écart -0.146 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,103 ; script 1.0449605 ; écart -0.058 (seuil 0.0005) : écart
 - [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 2 %, % : publié 1,000 ; script 1 ; écart +8.88e-16 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,936 ; script 0.935720728 ; écart -0.000279 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,904 ; script 0.904054754 ; écart +5.48e-05 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,925 ; script 0.9246186 ; écart -0.000381 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,260 ; script 1.26028628 ; écart +0.000286 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié -0,007 ; script -0.00663137668 ; écart +0.000369 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,356 ; script 0.356231528 ; écart +0.000232 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,06 ; script -0.064279272 ; écart -0.00428 (seuil 0.005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,936 ; script 0.971460525 ; écart +0.0355 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,904 ; script 0.958346428 ; écart +0.0543 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,925 ; script 0.975722564 ; écart +0.0507 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,260 ; script 1.17576135 ; écart -0.0842 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié -0,007 ; script -0.068041881 ; écart -0.061 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,356 ; script 0.217414927 ; écart -0.139 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,06 ; script -0.0285394747 ; écart +0.0315 (seuil 0.005) : écart
 - [D] sec:finances_publiques-impots — racine parasite à 0 %, % : publié aucune ; script aucune ; égal
 - [D] sec:finances_publiques-impots — racine parasite à 2 %, % : publié aucune ; script aucune ; égal
 - [D] sec:finances_publiques-impots — racine parasite à 10 %, % : publié aucune ; script aucune ; égal
 - [D] fiche 9 § 6.3 — (β) : écart de θ_G entre 0, 2 et 10 %, point : publié 0,101 ; script 0.100845192 ; écart -0.000155 (seuil 0.0005) : égal
-- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,415 ; script 0.415008063 ; écart +8.06e-06 (seuil 0.0005) : égal
-- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,211 ; script -0.210800707 ; écart +0.000199 (seuil 0.0005) : égal
-- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,626 ; script 0.62580877 ; écart -0.000191 (seuil 0.0005) : égal
+- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,415 ; script 0.254686359 ; écart -0.16 (seuil 0.0005) : écart
+- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,211 ; script -0.304100855 ; écart -0.0931 (seuil 0.0005) : écart
+- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,626 ; script 0.558787214 ; écart -0.0672 (seuil 0.0005) : écart
 - [B-2] sec:banque-stationnaire — masse monétaire M à 0 % : publié 0,88503 ; script 0.885028109 ; écart -1.89e-06 (seuil 5e-06) : égal
 - [B-2] sec:banque-stationnaire — masse monétaire M à 2 % : publié 0,88265 ; script 0.882653754 ; écart +3.75e-06 (seuil 5e-06) : égal
 - [B-2] sec:banque-stationnaire — masse monétaire M à 10 % : publié 0,87848 ; script 0.878475765 ; écart -4.24e-06 (seuil 5e-06) : égal
@@ -1065,28 +1069,28 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] sec:banque_centrale-restitution — refinancement restitué à 10 % : publié 0,02906 ; script 0.0290596561 ; écart -3.44e-07 (seuil 5e-06) : égal
 - [A] sec:banque_centrale-stationnaire — dθ_G/dr̄ à 0 %, point par point : publié -0,151 ; script -0.151103648 ; écart -0.000104 (seuil 0.0005) : égal
 - [A] sec:banque_centrale-stationnaire — dθ_G/dr̄ à 10 %, point par point : publié -0,488 ; script -0.487963617 ; écart +3.64e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point : publié 0,182 ; script 0.181898806 ; écart -0.000101 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point : publié 0,342 ; script 0.341986483 ; écart -1.35e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point : publié -0,085 ; script -0.0850566734 ; écart -5.67e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point : publié 0,075 ; script 0.0750310949 ; écart +3.11e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point : publié +0,179 ; script 0.179154431 ; écart +0.000154 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point : publié +0,330 ; script 0.330059401 ; écart +5.94e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point : publié -0,123 ; script -0.123216621 ; écart -0.000217 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point : publié 0,009 ; script 0.00921255382 ; écart +0.000213 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point : publié 0,182 ; script 0.386311139 ; écart +0.204 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point : publié 0,342 ; script 0.666324871 ; écart +0.324 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point : publié -0,085 ; script 0.133386683 ; écart +0.218 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point : publié 0,075 ; script 0.413400503 ; écart +0.338 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point : publié +0,179 ; script 0.382464381 ; écart +0.203 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point : publié +0,330 ; script 0.646631373 ; écart +0.317 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point : publié -0,123 ; script 0.0981933079 ; écart +0.221 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point : publié 0,009 ; script 0.345827867 ; écart +0.337 (seuil 0.0005) : écart
 - [A] sec:banque_centrale-stationnaire — L^CB_0 à 2 %, ν_G = 1,15, u.m. : publié 0,252554 ; script 0.252553598 ; écart -4.02e-07 (seuil 5e-07) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α, verdict (ζ = 8), point : publié 0,260 ; script 0.260286281 ; écart +0.000286 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — (α) : écart de C/Y_o, point : publié 0,821 ; script 0.821497365 ; écart +0.000497 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — (α) : écart de ti, point : publié 0,243 ; script 0.243231774 ; écart +0.000232 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — (α) : écart de tu, point : publié 1,897 ; script 1.89650222 ; écart -0.000498 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 2, point : publié 0,940 ; script 0.93964653 ; écart -0.000353 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 8, point : publié 0,260 ; script 0.260286281 ; écart +0.000286 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 68, point : publié 0,1598 ; script 0.159755495 ; écart -4.45e-05 (seuil 5e-05) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α au minimum en ζ sur [2 ; 200], point : publié 0,1582 ; script 0.158151328 ; écart -4.87e-05 (seuil 5e-05) : égal
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 2, point : publié -0,26 ; script -0.261433338 ; écart -0.00143 (seuil 0.005) : égal
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 8, point : publié -0,06 ; script -0.064279272 ; écart -0.00428 (seuil 0.005) : égal
-- [D] sec:banque_centrale-conditions — canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point : publié 0,163 ; script 0.16325024 ; écart +0.00025 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 8 § 9.6 — r̄_α(3 %) à ζ = 4, % : publié 0,8623 ; script 0.862252568 ; écart -4.74e-05 (seuil 5e-05) : égal
-- [D] fiche 8 § 9.6 — r̄_α(3 %) à ζ = 8, % : publié 0,9357 ; script 0.935720728 ; écart +2.07e-05 (seuil 5e-05) : égal
+- [D] sec:banque_centrale-conditions — Δr̄_α, verdict (ζ = 8), point : publié 0,260 ; script 0.175761355 ; écart -0.0842 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — (α) : écart de C/Y_o, point : publié 0,821 ; script 0.721938802 ; écart -0.0991 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — (α) : écart de ti, point : publié 0,243 ; script 0.12256528 ; écart -0.12 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — (α) : écart de tu, point : publié 1,897 ; script 0.945933768 ; écart -0.951 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 2, point : publié 0,940 ; script 0.367963963 ; écart -0.572 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 8, point : publié 0,260 ; script 0.175761355 ; écart -0.0842 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 68, point : publié 0,1598 ; script 0.166605609 ; écart +0.00681 (seuil 5e-05) : écart
+- [D] sec:banque_centrale-conditions — Δr̄_α au minimum en ζ sur [2 ; 200], point : publié 0,1582 ; script 0.151748684 ; écart -0.00645 (seuil 5e-05) : écart
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 2, point : publié -0,26 ; script -0.108486478 ; écart +0.152 (seuil 0.005) : écart
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 8, point : publié -0,06 ; script -0.0285394747 ; écart +0.0315 (seuil 0.005) : écart
+- [D] sec:banque_centrale-conditions — canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point : publié 0,163 ; script 0.127129596 ; écart -0.0359 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 8 § 9.6 — r̄_α(3 %) à ζ = 4, % : publié 0,8623 ; script 0.937298821 ; écart +0.075 (seuil 5e-05) : écart
+- [D] fiche 8 § 9.6 — r̄_α(3 %) à ζ = 8, % : publié 0,9357 ; script 0.971460525 ; écart +0.0358 (seuil 5e-05) : écart
 - [A] sec:finances_publiques-stationnaire — dette brute à 0 %, ν_G = 1,15 : publié 0,22568 ; script 0.225681406 ; écart +1.41e-06 (seuil 5e-06) : égal
 - [A] sec:finances_publiques-stationnaire — dette brute à 2 %, ν_G = 1,15 : publié 0,37564 ; script 0.37563695 ; écart -3.05e-06 (seuil 5e-06) : égal
 - [A] sec:finances_publiques-stationnaire — dette brute à 10 %, ν_G = 1,15 : publié 0,62091 ; script 0.620907968 ; écart -2.03e-06 (seuil 5e-06) : égal
@@ -1176,7 +1180,7 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] tab:etat-stationnaire — solde primaire, % du PIB à 2 % : publié -0,3348 ; script -0.334784599 ; écart +1.54e-05 (seuil 5e-05) : égal
 - [A] tab:etat-stationnaire — solde primaire, % du PIB à 10 % : publié -0,2770 ; script -0.277010628 ; écart -1.06e-05 (seuil 5e-05) : égal
 
-Bilan : 453 valeurs comparées, 433 égales sur l'état résolu, 20 égales en arithmétique de la spécification (catégorie S, sans état résolu), aucun écart.
+Bilan : 453 valeurs comparées, 400 égales sur l'état résolu, 20 égales en arithmétique de la spécification (catégorie S, sans état résolu), 33 écarts (publiés avec leur explication ; aucun n'est masqué).
 
 ## Contre-épreuve : valeurs barrées reproduites sous leurs entrées d'origine (illustration du bloc 7, publication au commit 54edad8 ; ν_G non retenu), hors du bilan des valeurs en vigueur
 - [B-1] sec:banque-stationnaire — illustration : masse monétaire M à 0 % : publié 0,86636 ; script 0.866358941 ; écart -1.06e-06 (seuil 5e-06) : égal
@@ -1240,21 +1244,21 @@ Bilan de la contre-épreuve : 47 valeurs barrées, 47 égales sous leurs entrée
 - [A] sec:finances_publiques-emission ; tab:calibration — marge J-ν à ν_G = 1,1, 0 %, % : publié 0,37 ; script 0.84887291 ; écart +0.479 (seuil 0.005) : écart — explication établie après l'essai : publié sur G/PB à ν_G = 1
 - [C] sec:banque_centrale-stationnaire — sensibilité de θ_G, % de la production par point de r̄ (|dθ_G/dr̄|) : publié 0,026 ; script 0.26695546 ; écart +0.241 (seuil 0.0005) : écart — explication écrite avant l'essai : règle C-HS de M33 au lieu de la maquette à impôt sur WB (part de `monnaie`, § 5, C, écrite avant l'essai)
 - [C] sec:banque_centrale-stationnaire — points de r̄ par point de PIB de dépense (|·|), environ : publié 38 ; script 3.74806989 ; écart -34.3 (seuil 0.5) : écart — explication écrite avant l'essai : règle C-HS de M33 au lieu de la maquette à impôt sur WB (part de `monnaie`, § 5, C, écrite avant l'essai)
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,536 ; script 1.2536549 ; écart -0.282 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,203 ; script 1.10282947 ; écart -0.1 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,878 ; script 0.935720728 ; écart +0.0577 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,813 ; script 0.904054754 ; écart +0.0911 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,799 ; script 0.9246186 ; écart +0.126 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,075 ; script 1.26028628 ; écart +0.185 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié 0,461 ; script -0.00663137668 ; écart -0.468 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,74 ; script 0.356231528 ; écart -0.384 (seuil 0.005) : écart
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,12 ; script -0.064279272 ; écart +0.0557 (seuil 0.005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,536 ; script 1.10771947 ; écart -0.428 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,203 ; script 1.0449605 ; écart -0.158 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,878 ; script 0.971460525 ; écart +0.0935 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,813 ; script 0.958346428 ; écart +0.145 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,799 ; script 0.975722564 ; écart +0.177 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,075 ; script 1.17576135 ; écart +0.101 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié 0,461 ; script -0.068041881 ; écart -0.529 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,74 ; script 0.217414927 ; écart -0.523 (seuil 0.005) : écart
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,12 ; script -0.0285394747 ; écart +0.0915 (seuil 0.005) : écart
 - [D] sec:finances_publiques-impots — racine parasite à 0 %, % : publié -20,63 ; script aucune ; écart +nan (seuil 0.005) : écart
 - [D] sec:finances_publiques-impots — racine parasite à 2 %, % : publié -26,65 ; script aucune ; écart +nan (seuil 0.005) : écart
 - [D] sec:finances_publiques-impots — racine parasite à 10 %, % : publié -40,49 ; script aucune ; écart +nan (seuil 0.005) : écart
-- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,435 ; script 0.415008063 ; écart -0.02 (seuil 0.0005) : écart
-- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,473 ; script -0.210800707 ; écart +0.262 (seuil 0.0005) : écart
-- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,908 ; script 0.62580877 ; écart -0.282 (seuil 0.0005) : écart
+- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,435 ; script 0.254686359 ; écart -0.18 (seuil 0.0005) : écart
+- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,473 ; script -0.304100855 ; écart +0.169 (seuil 0.0005) : écart
+- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,908 ; script 0.558787214 ; écart -0.349 (seuil 0.0005) : écart
 - [A] fiche 9 § 3.C ; § 9.6 — dette consolidée à 0 %, n_a = 4 : publié 0,09466 ; script 0.204395314 ; écart +0.11 (seuil 5e-06) : écart — explication établie après l'essai : σ en pas dans la maquette
 - [A] fiche 9 § 3.C ; § 9.6 — dette consolidée à 10 %, n_a = 4 : publié 0,49978 ; script 0.594989361 ; écart +0.0952 (seuil 5e-06) : écart — explication établie après l'essai : σ en pas dans la maquette
 - [A] fiche 9 § 3.C ; § 9.6 — dette consolidée à 0 %, n_a = 52 : publié 0,10045 ; script 0.204456255 ; écart +0.104 (seuil 5e-06) : écart — explication établie après l'essai : σ en pas dans la maquette
