@@ -112,11 +112,19 @@ def entrees(stationnaire, **variations):
     return stationnaire.entrees_stationnaires(par)
 
 
+REFERENCE = resolveur.LeviersDeReference(tau_H=0.25, tau_F=0.0, theta_Tr=0.0)  # M53, P757
+
+
 def etat_initial(e):
     """État résolu sous les conventions de l'état initial : r̂* = r̄, ϱ̄_L = ϱ_L (ADR 0015, point 10),
-    ϱ̄_D = ϱ_D (#340)."""
+    ϱ̄_D = ϱ_D (#340), b̄ aux leviers de référence (#338)."""
+    return arrivee(e, 0.0)
+
+
+def arrivee(e, ecart):
+    """État à r̂* = r̄ + `ecart`, normes et dette visée de l'état initial tenues."""
     normes = resolveur.taux(e, e.r_bar)
-    return resolveur.etat_stationnaire(e, e.r_bar, normes.rho_L, normes.rho_D)
+    return resolveur.etat_stationnaire(e, e.r_bar + ecart, normes.rho_L, normes.rho_D, resolveur.dette_visee(e, REFERENCE))
 
 
 def imports(chemin):
@@ -206,15 +214,18 @@ def test_deux_resolutions_identiques_et_valeurs_immuables(stationnaire):
 def test_entrees_sans_defaut_sous_les_noms_des_tables():
     for champ in fields(resolveur.EntreesStationnaires):
         assert champ.default is dataclasses.MISSING and champ.default_factory is dataclasses.MISSING, champ.name
-    assert len(fields(resolveur.EntreesStationnaires)) == 29
+    assert len(fields(resolveur.EntreesStationnaires)) == 30
 
 
 def test_entrees_sans_vitesse_ni_entree_de_scenario(stationnaire):
-    """29 des 43 champs de `Parametres` sont lus ; les 14 autres sont les douze vitesses et gains et ς_L, ς_B."""
+    """33 des 47 champs de `Parametres` sont lus, dont trois par la seule dette visée, les leviers de référence ; les 14
+    autres sont les douze vitesses et gains et ς_L, ς_B."""
     correspondance = stationnaire.CORRESPONDANCE_DES_ENTREES
     assert list(correspondance) == [c.name for c in fields(resolveur.EntreesStationnaires)]
-    lus = set(correspondance.values())
-    assert len(lus) == len(correspondance)
+    de_reference = stationnaire.CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE
+    assert set(de_reference) == set(resolveur.LeviersDeReference._fields)
+    lus = set(correspondance.values()) | set(de_reference.values())
+    assert len(lus) == len(correspondance) + len(de_reference)
     non_lus = {c.name for c in fields(stationnaire.Parametres)} - lus
     assert non_lus == set(stationnaire.VITESSES) | {"varsigma_L", "varsigma_B"}
     assert len(non_lus) == 14
@@ -249,8 +260,8 @@ def test_richesse_d_arrivee_hors_de_la_norme(stationnaire, pi, ecart):
     recalculé ici. Mutations : signe de l'exposant ; facteur oublié dans le numérateur de D_H ou dans D1."""
     for eta_D in (2.5, 0.0):
         e = replace(entrees(stationnaire, pi_cible=pi), eta_D=eta_D)
-        normes = resolveur.taux(e, e.r_bar)
-        etat = resolveur.etat_stationnaire(e, e.r_bar + ecart, normes.rho_L, normes.rho_D)
+        etat = arrivee(e, ecart)
+        assert etat.T_rap != 0.0  # le rappel change D_H, non le rapport au revenu
         assert etat.rho_D - etat.rho_bar_D == pytest.approx(ecart, abs=1e-15)
         richesse = etat.D_H / (e.pas_par_an * (etat.YD - etat.pis * etat.D_H))
         assert richesse == pytest.approx(e.nu_H * math.exp(eta_D * ecart), rel=1e-12)
@@ -271,7 +282,7 @@ def test_registre_de_n_a_plus_un_niveaux(stationnaire, n_a):
     e = entrees(stationnaire, n_a=n_a)
     o = resolveur.ouverture(etat_initial(e), e)
     assert len(o.registre) == n_a + 1
-    assert len(resolveur.EtatStationnaire._fields) == 91
+    assert len(resolveur.EtatStationnaire._fields) == 93
     assert len(resolveur.Ouverture._fields) == 36
     for type_ in (resolveur.Facteurs, resolveur.Taux, formes.FormesSansRappel, resolveur.EtatStationnaire,
                   resolveur.Ouverture):
@@ -486,8 +497,15 @@ def entrees_au_pole(nu_H, nu_G):
     return resolveur.EntreesStationnaires(
         pas_par_an=1, g_pr=0.0, sigma=1.0, kappa=1.0, g_N=0.0, U_eq=0.05, mu_bar=0.6, nu_H=nu_H, eta_D=0.0, delta=0.05,
         tu_bar=0.8, lv_etoile=0.4, nu_F=0.1, zeta=0.0, eta_r=0.0, varpi_L=0.0, varpi_D=0.0, vartheta=0.1,
-        pi_etoile=0.0, r_bar=0.5, theta_CB=0.0, tau_H=0.0, tau_F=0.0, theta_Tr=0.0, phi=1.0, nu_G=nu_G,
+        pi_etoile=0.0, r_bar=0.5, theta_CB=0.0, tau_H=0.0, tau_F=0.0, theta_Tr=0.0, phi=1.0, phi_b=0.0, nu_G=nu_G,
         p_0=1.0, pr_0=1.0, N_pa_0=1.0)
+
+
+def etat_au_pole(nu_H, nu_G):
+    """État à ces entrées, sans rappel de dette (φ_b = 0) : b̄, sans effet, n'y est pas définie à tout ν_H."""
+    e = entrees_au_pole(nu_H, nu_G)
+    normes = resolveur.taux(e, e.r_bar)
+    return resolveur.etat_stationnaire(e, e.r_bar, normes.rho_L, normes.rho_D, 0.0)
 
 
 @pytest.mark.parametrize("nu_H, nu_G, attendu", [
@@ -498,9 +516,8 @@ def entrees_au_pole(nu_H, nu_G):
 def test_un_pole_exact_est_refuse_sous_le_type_du_resolveur(nu_H, nu_G, attendu):
     """D1 = 0 ou D2 = 0 : `EtatStationnaireInexistant`, jamais `ZeroDivisionError` (point 8.3) ; au pôle de D2,
     une violation antérieure de D1 est relevée avant lui."""
-    e = entrees_au_pole(nu_H, nu_G)
     with pytest.raises(resolveur.EtatStationnaireInexistant) as refus:
-        etat_initial(e)
+        etat_au_pole(nu_H, nu_G)
     assert tuple(c.identifiant for c in refus.value.conditions) == attendu
     assert refus.value.conditions[-1].valeur == 0.0
     assert not isinstance(refus.value, ZeroDivisionError)
@@ -521,8 +538,79 @@ def test_richesse_indefinie_au_seul_pole_de_la_richesse():
 
 def test_hors_du_pole_les_memes_entrees_se_resolvent():
     """Témoin : à ν_H = 1 et ν_G = 1,5, D1 = 0,5 et D2 = 0,25 ; l'état est rendu (aucune condition jugée par le calcul)."""
-    etat = etat_initial(entrees_au_pole(1.0, 1.5))
+    etat = etat_au_pole(1.0, 1.5)
     assert etat.D1 == 0.5 and etat.D2 == 0.25
+
+
+# --- Rappel de dette et dette visée (M53, #338 ; ADR 0014 et 0015, annotations du 01/01/2027) -----------
+
+
+SEPT_CIBLES = (0.0, 0.01, 0.02, 0.03, 0.04, 0.06, 0.10)
+
+
+@pytest.mark.parametrize("pi", SEPT_CIBLES)
+def test_etat_de_reference_garde_au_bit_sous_le_rappel(stationnaire, pi):
+    """Forme corrective : aux leviers de référence, l'état à φ_b de la table est au bit celui à φ_b = 0, rappel excepté, nul à
+    l'arrondi. Mutations : forme directe ; D̄ calculée au prix de clôture."""
+    e = entrees(stationnaire, pi_cible=pi)
+    assert e.phi_b == 0.05
+    avec, sans = etat_initial(e)._asdict(), etat_initial(replace(e, phi_b=0.0))._asdict()
+    assert abs(avec.pop("T_rap")) <= 1e-16 * avec["PIB"] and sans.pop("T_rap") == 0.0
+    assert avec == sans
+
+
+HORS_REFERENCE = {"τ_H": {"tau_H": 0.22}, "θ_Tr": {"theta_Tr": 0.02}, "τ_F": {"tau_F": 0.10}, "τ_H, φ = 0": {"tau_H": 0.30, "phi": 0.0},
+                  "θ_Tr, 10 %": {"theta_Tr": 0.03, "pi_cible": 0.10}, "τ_H, 0 %": {"tau_H": 0.28, "pi_cible": 0.0}}
+
+
+@pytest.mark.parametrize("ecart", [0.0, 0.02])
+@pytest.mark.parametrize("nom", HORS_REFERENCE)
+def test_rappel_egal_a_la_forme_directe(stationnaire, nom, ecart):
+    """Hors référence, D_H et T^rap égalent la forme directe de la fiche T2 (§ 3.0.1.1), D1′ = D1 + ν φ_b, récrite ici, à 1e−12
+    près ; la dette consolidée croît de γ̄ (déficit du pas), et le rappel a son signe. Mutations : signe de la correction ; φ_b par
+    pas dans D1′ ; T^rap absent de T_H."""
+    e = entrees(stationnaire, **HORS_REFERENCE[nom])
+    s, n = arrivee(e, ecart), e.pas_par_an
+    b_bar = resolveur.dette_visee(e, REFERENCE)
+    nu, X0 = e.nu_H * math.exp(e.eta_D * (s.rho_D - s.rho_bar_D)), s.L * (e.vartheta - 1) + s.D_F
+    A, c = s.A0 - s.t_cou * X0 / n, s.c - s.t_cou / n
+    D_bar = b_bar * n * s.p * s.y_pot
+    D1 = 1 - nu * n * (1 - e.tau_H) * c + nu * e.phi_b
+    D_H = nu * n * ((1 - e.tau_H) * A + s.Tr - e.phi_b * (X0 - D_bar) / n) / D1
+    assert s.D_H == pytest.approx(D_H, rel=1e-12) and s.D_bar == pytest.approx(D_bar, rel=1e-12)
+    T_rap = e.phi_b * (D_H + X0 - D_bar) / n
+    assert abs(T_rap) >= 1e-4 * s.PIB and s.T_rap == pytest.approx(T_rap, rel=1e-10)
+    assert s.T_H == pytest.approx(e.tau_H * s.Y_HS + s.T_cou + T_rap, rel=1e-12)
+    deficit = s.G + s.Tr + s.interets - s.T_H - s.T_F - s.Pi_CB
+    assert deficit == pytest.approx(s.gam * s.D_c, rel=1e-10)
+
+
+def test_dette_visee_ne_lit_que_la_cible_et_les_leviers_de_reference(stationnaire):
+    """b̄ identique au bit sous tout levier du pays, toute sensibilité de niveau, φ, ν_G, θ_CB, φ_b et toute normalisation ; elle
+    change avec la cible et avec chaque levier de référence. Mutations : levier du pays non remplacé ; normalisation gardée."""
+    e = entrees(stationnaire)
+    b = resolveur.dette_visee(e, REFERENCE)
+    sans_effet = {"tau_H": 0.2, "tau_F": 0.1, "theta_Tr": 0.03, "zeta": 4.0, "eta_r": 1.0, "eta_D": 0.0, "phi": 0.0, "nu_G": 1.5,
+                  "theta_CB": 0.5, "phi_b": 0.1, "p_0": 3.7, "pr_0": 0.9, "N_pa_0": 1.1e6}
+    for champ, valeur in sans_effet.items():
+        assert getattr(e, champ) != valeur
+        assert resolveur.dette_visee(replace(e, **{champ: valeur}), REFERENCE) == b, champ
+    assert resolveur.dette_visee(replace(e, pi_etoile=0.01), REFERENCE) < b < resolveur.dette_visee(replace(e, pi_etoile=0.03), REFERENCE)
+    for champ, sens in (("tau_H", -1), ("tau_F", -1), ("theta_Tr", 1)):
+        autre = resolveur.dette_visee(e, REFERENCE._replace(**{champ: getattr(REFERENCE, champ) + 0.01}))
+        assert (autre - b) * sens > 0, champ
+
+
+def test_dette_visee_refusee_hors_du_pole_positif():
+    """D1 ≤ 0 aux leviers de référence, NaN compris : `RichesseIndefinie`, alors que les formes se calculent à D1 < 0."""
+    sans_impot = REFERENCE._replace(tau_H=0.0)
+    assert math.isfinite(formes.dette_visee(entrees_au_pole(1.0, 1.5), sans_impot))
+    for nu_H, D1 in ((2.0, 0.0), (3.0, -0.5)):
+        with pytest.raises(formes.RichesseIndefinie) as refus:
+            formes.dette_visee(entrees_au_pole(nu_H, 1.5), sans_impot)
+        assert refus.value.D1 == D1
+    with pytest.raises(formes.RichesseIndefinie):
+        formes.dette_visee(replace(entrees_au_pole(1.0, 1.5), nu_H=math.nan), sans_impot)
 
 
 def test_le_script_refuse_le_pole_en_hors_domaine_meme_sans_controle(stationnaire):

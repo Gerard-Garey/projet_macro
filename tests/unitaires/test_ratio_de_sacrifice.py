@@ -119,19 +119,40 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
     assert not _motif("10,61").search("10,615") and not _motif("10,61").search("110,61")
 
 
-def test_lambda_e_de_la_table_tient_la_borne_sur_la_courbe_publiee(outil):
-    """Borne (C2), séparée de la règle de choix : λ_e de la table (et du script, égalité H3.3) est dans G′, au plus
-    `LAMBDA_MAXIMAL`, et au moins égal au λ retenu par la règle C3 sur `COURBE_PUBLIEE`, donc sous la borne, sur une
-    courbe complète et sans remontée. La courbe est remesurée autour de la borne par
-    `tests/invariants/test_ratio_de_sacrifice.py`."""
-    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+# Clauses de la courbe publiée, une par test (#338, critère 8) : celles que la courbe avec rappel de dette ne tiendra plus (borne,
+# remontée, λ retenu) passent en échec attendu, renvoi à #322, quand `COURBE_PUBLIEE` est republiée ; les autres restent
+# ordinaires. La courbe est remesurée autour de la borne par `tests/invariants/test_ratio_de_sacrifice.py`.
+
+
+def test_courbe_publiee_complete_et_finie(outil):
+    """`COURBE_PUBLIEE` couvre G′ puis M exactement, chaque point fini."""
     assert [x for x, _ in outil.COURBE_PUBLIEE] == list(outil.GRILLE + outil.GRILLE_MONOTONIE)
-    retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
-    assert retenu == premier <= lam and dict(outil.COURBE_PUBLIEE)[lam] <= outil.BORNE_BALL
-    assert outil.remontees(outil.COURBE_PUBLIEE) == []  # aucune remontée : pas d'arrêt de C3 (M1)
+    assert all(math.isfinite(s) for _, s in outil.COURBE_PUBLIEE)
+
+
+def test_lambda_e_de_la_table_egal_a_celui_du_script_et_dans_la_grille(outil):
+    """λ_e de la table, égal à celui du script (H3.3), est dans G′ et au plus `LAMBDA_MAXIMAL`."""
+    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
     assert lam in outil.GRILLE and lam <= outil.LAMBDA_MAXIMAL
     script = _charger("etat_stationnaire", RACINE / "outils" / "etat_stationnaire.py")
     assert script.Parametres().lambda_e == lam
+
+
+def test_lambda_e_de_la_table_tient_la_borne_sur_la_courbe_publiee(outil):
+    """Borne (C2), séparée de la règle de choix : SR_Y^Ball de la courbe, à λ_e de la table, est sous la borne."""
+    lam = PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+    assert dict(outil.COURBE_PUBLIEE)[lam] <= outil.BORNE_BALL
+
+
+def test_lambda_e_de_la_table_au_moins_egal_au_premier_point_qui_tient_la_borne(outil):
+    """λ retenu par la règle C3 = premier point qui tient la borne, au plus λ_e de la table."""
+    retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
+    assert retenu == premier <= PARAMETRES_DE_REFERENCE.banque_centrale.lambda_e.valeur
+
+
+def test_courbe_publiee_sans_remontee(outil):
+    """Aucune remontée : pas d'arrêt de C3 (M1)."""
+    assert outil.remontees(outil.COURBE_PUBLIEE) == []
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
@@ -146,11 +167,8 @@ def test_lambda_e_de_la_table_retenu_par_la_regle_de_choix(outil):
 
 
 def test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime(outil):
-    """Indépendamment de la table : `COURBE_PUBLIEE` couvre G′ puis M exactement, ne remonte pas (M1), et
-    le λ retenu par la règle C3 est le premier point qui tient la borne, dans G′ et au plus
-    `LAMBDA_MAXIMAL`."""
-    assert [x for x, _ in outil.COURBE_PUBLIEE] == list(outil.GRILLE + outil.GRILLE_MONOTONIE)
-    assert outil.remontees(outil.COURBE_PUBLIEE) == []
+    """Indépendamment de la table : le λ retenu par la règle C3 est le premier point qui tient la borne, dans G′ et au plus
+    `LAMBDA_MAXIMAL` ; grille et remontée : tests précédents."""
     retenu, premier = outil.regle(outil.COURBE_PUBLIEE)
     assert retenu == premier and retenu in outil.GRILLE and retenu <= outil.LAMBDA_MAXIMAL
 

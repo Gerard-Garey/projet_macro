@@ -7,13 +7,14 @@ grandeurs hors critère et leur écart ; il signale un changement de résultat, 
 avant toute régénération (CLAUDE.md, « Changements de résultats »).
 
 Les essais d'altération passent par le même jugement que le test (`exiger_conformite`), sur des
-copies du document déjà calculé : aucune trajectoire n'est rejouée.
+copies du document déjà calculé, ou de la référence : aucune trajectoire n'est rejouée.
 """
 
 import copy
 import re
 
 import pytest
+import republication as rep
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +47,20 @@ def test_reference_conforme_et_produite_sur_la_plateforme_de_reference(reference
     assert re.fullmatch(r"[0-9a-f]{40}", reference["metadonnees"]["commit"])
 
 
+# Blocs de la référence que le rappel de dette déplace (#338, M53) : hors de l'état stationnaire, l'impôt change ; les états
+# et les moyennes de la trajectoire sans choc ne changent pas. Décompte et plus grand écart normalisé mesurés le 01/01/2027
+# (B9, graine 5) ; aucun écart entre 3e−11 et 5e−10, le décompte ne dépend donc pas de l'arrondi d'une plateforme.
+BLOCS_EN_ATTENTE, NOMBRE_EN_ATTENTE, PIRE_EN_ATTENTE = {"etat_perturbe"}, 2759, 5.0818e-3
+
+
+@pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason="#338 : trajectoires depuis l'état perturbé déplacées par le rappel de "
+                   "dette ; référence à régénérer après visa")
 def test_moteur_conforme_a_la_reference(references, reference, essai, publier):
+    comparaison = references.comparer(reference, essai)
+    hors = comparaison.hors_critere
+    if (not comparaison.defauts and {j.cle.chemin[0] for j in hors} == BLOCS_EN_ATTENTE and len(hors) == NOMBRE_EN_ATTENTE
+            and max(j.ecart for j in hors) == pytest.approx(PIRE_EN_ATTENTE, rel=1e-3)):
+        raise rep.EnAttente(f"{len(hors)} valeurs hors critère, toutes dans {sorted(BLOCS_EN_ATTENTE)}")
     comparaison = exiger_conformite(references, reference, essai)
     assert len(comparaison.jugements) == references.NB_VALEURS
     publier("Écart à la référence de non-régression (critère H1, #293)", [
@@ -72,13 +86,14 @@ def test_chaque_valeur_alteree_de_1e_9_est_hors_critere(references, reference, e
 
 
 @pytest.mark.parametrize("classe", ["O", "Z", "E"])
-def test_une_seule_valeur_alteree_de_la_reference_fait_echouer(references, reference, essai, classe):
+def test_une_seule_valeur_alteree_de_la_reference_fait_echouer(references, reference, classe):
+    """Jugée contre la référence elle-même : aucune autre valeur n'est hors critère, la valeur altérée l'est donc seule."""
     cle = [c for c in references.cles() if c.classe == classe][-1]
     alteree = copy.deepcopy(reference)
     alterer(references, alteree, cle)
     with pytest.raises(pytest.fail.Exception,
-                       match=re.escape(references.texte_du_chemin(cle.chemin))):
-        exiger_conformite(references, alteree, essai)
+                       match="(?s) 1 (défaut|valeur).*" + re.escape(references.texte_du_chemin(cle.chemin))):
+        exiger_conformite(references, alteree, reference)
 
 
 @pytest.mark.parametrize("chemin", [

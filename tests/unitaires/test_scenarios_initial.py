@@ -264,10 +264,10 @@ FRONTIERES = {
           12 * (1 - 0.97 ** (1 / 12))),
     "caisse_phase_4": (lambda x: tables(investissement={"nu_F": x}), 0.0501397860939451),
     "marge_plafond_E6": (lambda x: tables(
-        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.02},
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.02, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10}), 1.0096388916720553),
     "caisse_phase_6": (lambda x: tables(
-        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.0, "theta_Tr": 0.0},
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.0, "theta_Tr": 0.0, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10}), 1.0096388916720558),
 }
 
@@ -278,7 +278,7 @@ def test_condition_d_existence_des_deux_cotes_de_sa_frontiere(identifiant):
     au-dessous, `EtatStationnaireInexistant` nomme la condition, et elle seule. Paramètres variés :
     ν_H (C ≤ D_H), δ (I^vol > 0 sous g_pr = −3 % ; K > 0 sous π* = −3 %), ν_F (caisse de la phase 4),
     ν_G (plafond de E6, à θ_Tr = 0,02 et τ_F = 0,2 ; caisse de la phase 6, sans transferts ni impôt
-    des entreprises)."""
+    des entreprises ; ces deux à φ_b = 0 : à τ_H = 0, le rappel de dette remplit la caisse, #338)."""
     construire, frontiere = FRONTIERES[identifiant]
     assert resoudre(construire(frontiere * (1 + 1e-6))).etat.t == 0
     with pytest.raises(resolveur.EtatStationnaireInexistant, match=identifiant) as refus:
@@ -379,9 +379,10 @@ def test_tout_etat_accepte_reste_sur_son_sentier():
 def test_marge_de_E6_negative_sans_transferts_admise_si_la_caisse_tient():
     """#226, critère 5 : à θ_Tr = 0, le plafond de E6 n'est pas contraignant ; un état dont la marge est
     négative mais la caisse du Trésor ≥ 0 en fin de phase 6, grâce à l'impôt des entreprises, est
-    admis et reste sur son sentier à 1e−8 près après 6 pas."""
+    admis et reste sur son sentier à 1e−8 près après 6 pas. φ_b = 0 : à τ_H = 0, le rappel de dette
+    rendrait la marge positive (#338)."""
     parametres = tables(
-        finances_publiques={"nu_G": 1.005, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.0},
+        finances_publiques={"nu_G": 1.005, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.0, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10})
     e = initial.resolution(parametres, initial.NORMALISATION_DE_REFERENCE).etat
     marge = e.M_G + e.T_H - e.interets - e.G - e.Tr

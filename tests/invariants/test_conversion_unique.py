@@ -86,6 +86,7 @@ EXEMPTIONS_STATIONNAIRE = {
     ("nations.moteur.formes_stationnaires", "rho_IN"): "puissance en n_a",
     ("nations.moteur.formes_stationnaires", "rho_K"): "puissance en n_a",
     ("nations.moteur.formes_stationnaires", "formes_sans_rappel"): "division par n_a",
+    ("nations.moteur.formes_stationnaires", "dette_visee"): "division par n_a",
     ("nations.scenarios.stationnaire", "etat_stationnaire"): "division par n_a",
     ("nations.scenarios.stationnaire", "ouverture"): "puissance en n_a",
 }
@@ -323,7 +324,7 @@ def test_conversion_unique_dans_src():
 
 
 def test_exemptions_fermees_et_nommees():
-    """Les exemptions sont les deux conversions, les deux fonctions du calendrier, les six
+    """Les exemptions sont les deux conversions, les deux fonctions du calendrier, les sept
     fonctions des formes de l'état stationnaire (ADR 0015, point 13), le ratio au PIB annuel
     du test zéro et la richesse des ménages de B10 (`richesse_sur_revenu_annuel`) (#176), sans
     recouvrement."""
@@ -332,7 +333,7 @@ def test_exemptions_fermees_et_nommees():
     assert set(EXEMPTIONS_CALENDRIER) == {("nations.moteur.calendrier", "date"),
                                           ("nations.moteur.calendrier", "est_date_de_decision")}
     assert set(EXEMPTIONS_STATIONNAIRE) == {("nations.moteur.formes_stationnaires", nom) for nom in (
-        "facteurs", "rho_IN", "rho_K", "formes_sans_rappel")} | {
+        "facteurs", "rho_IN", "rho_K", "formes_sans_rappel", "dette_visee")} | {
         ("nations.scenarios.stationnaire", nom) for nom in ("etat_stationnaire", "ouverture")}
     assert set(EXEMPTIONS_OBSERVATION) == {("nations.observation.serie_test_zero", nom) for nom in (
         "ratio_au_pib_annuel", "richesse_sur_revenu_annuel")}

@@ -99,17 +99,18 @@ def espionner_le_second_temps(monkeypatch):
     return releves
 
 
-# Pas du refus à θ_Tr = 0,4 sans l'épargne sensible au taux (η_D = 0), par π* (#247, M38 : λ_e = 2,5, mesure du
+# Pas du refus à θ_Tr = 0,4 sans l'épargne sensible au taux (η_D = 0) ni rappel de dette (φ_b = 0), par π* (#247, M38 : λ_e = 2,5, mesure du
 # 11/12/2026) : phase 5, bloc investissement, ti = 0 hors du domaine de S6 (ϱ_L déflaté par π*, S1, M28 : tu* explose).
 PAS_D_ARRET_04 = {0.0: 114, 0.02: 113, 0.10: 114}
 
 
 @pytest.mark.parametrize("pi", POINTS_PI)
-def test_arret_de_247_sans_epargne_sensible_au_taux(socle, pi):
-    """Témoin de #247 (#340, critère 11) : à η_D = 0, le banc à θ_Tr = 0,4 s'arrête toujours, au pas et par le
-    refus d'avant ; c'est donc bien l'épargne sensible au taux qui mène le test suivant au bout des 120 pas, et le
-    banc reste assez sévère pour arrêter le moteur. L'arrêt n'est que repoussé (#143)."""
-    releve, arret = derouler(socle, pi, 0.4, PAS_RATES_195, NB_PAS, eta_D=0.0)
+def test_arret_de_247_sans_epargne_sensible_au_taux_ni_rappel_de_dette(socle, pi):
+    """Témoin de #247 (#340, critère 11), joué à η_D = 0 et φ_b = 0 (#338) : le banc à θ_Tr = 0,4 s'arrête toujours, au pas et
+    par le refus d'avant ; il reste donc assez sévère pour arrêter le moteur. L'épargne sensible au taux seule (φ_b = 0) mène aux
+    120 pas aux trois cibles ; le rappel de dette seul (η_D = 0), à 0 et 2 %, et il repousse l'arrêt au pas 117 à 10 %. L'arrêt
+    n'est que repoussé (#143)."""
+    releve, arret = derouler(socle, pi, 0.4, PAS_RATES_195, NB_PAS, eta_D=0.0, phi_b=0.0)
     assert type(arret) is RefusDuMoteur, repr(arret)
     assert (arret.t, arret.etape, arret.bloc, arret.nom) == (PAS_D_ARRET_04[pi], "5", "investissement", "ti")
     assert len(releve.pas) == PAS_D_ARRET_04[pi]

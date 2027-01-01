@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import republication as rep
 
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -40,8 +41,9 @@ def _charger(nom, chemin):
     return module
 
 
-# g_119 − π* de E-8b sous l'épargne sensible au taux (#340, M54), point ; 0,3251 avant. Les essais courts prennent cette valeur, que leur contrôle de composition (ii) juge.
-E8B_MESURE = "0,4028"
+# g_119 − π* de E-8b avec le rappel de dette (#338), point ; 0,4028 publié, sous l'épargne sensible au taux (#340, M54). Les essais
+# courts prennent cette valeur, que leur contrôle de composition (ii) juge.
+E8B_MESURE, E8B_PUBLIE = "0,5232", "0,4028"
 
 
 @pytest.fixture(scope="module")
@@ -57,9 +59,11 @@ def court(tac):
         return tac.executer(["--court", "--strict"])
 
 
+@rep.marque("#338", "E-8b au tour 120, littéral de l'outil et texte")
 def test_valeur_publiee_de_e8b(tac):
-    """Le littéral de l'outil, lié au texte, est la mesure."""
-    assert tac.VALEUR_E8B_TOUR_120 == E8B_MESURE
+    """Le littéral de l'outil, lié au texte, est la mesure, que juge `test_essai_court`."""
+    assert tac.VALEUR_E8B_TOUR_120 in (E8B_PUBLIE, E8B_MESURE)
+    rep.comparer(E8B_MESURE, publie=tac.VALEUR_E8B_TOUR_120, mesure=E8B_MESURE)
 
 
 def test_ecart_au_plancher_et_zero_positif(tac):
@@ -251,7 +255,7 @@ def test_essai_court(tac, court):
     """Essai court : aucun verdict, code 0 sous `--strict` (2 si un contrôle de composition n'était
     pas tenu) ; contrôles de composition (i) à (iii)
     tenus au bit ; 20 statuts à ζ = 8 et 20 à ζ = 4, les quatre facteurs exécutés à chaque ζ (P716) ; empreintes
-    du pied égales à celles des lignes précédentes ; sous φ = 0, huit racines publiées, avec le
+    du pied égales à celles des lignes précédentes ; sous φ = 0, dix racines publiées (huit avant le rappel de dette, #338), avec le
     libellé `LIBELLE_PHI_NUL` (P717) dans C51 et « non classée » hors de C51 (#274). Mutations : composition de K-Gp, de K-T ou de K-A différente de celle des bancs ;
     θ_G × 0,95 sauté à ζ = 4 ; empreinte calculée sur une autre liste."""
     lignes, code = court
@@ -267,7 +271,7 @@ def test_essai_court(tac, court):
     assert chocs == [(z, a) for z in "84" for a in ("0,95", "0,99", "1,01", "1,05")]
     assert not any("condition d'arrêt 1" in ligne or "non exécuté" in ligne for ligne in lignes)
     racines = [ligne for ligne in lignes if " ; dans C51 : " in ligne]
-    assert len(racines) == 8
+    assert len(racines) == 10
     assert all((tac.LIBELLE_PHI_NUL in ligne) != (tac.LIBELLE_HORS_C51 in ligne) for ligne in racines), (
         "racine de C51 refusée par le contrôle de domaine (#278) : revoir la phrase de "
         "sec:finances_publiques-conditions")
@@ -300,8 +304,7 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
     (série r̂* de K-Gp(1,05) tronquée : `enveloppe` lève `HorsDuDomaine`) publie « condition d'arrêt
     4 … : rapport au mainteneur » à ζ = 8 et « signalé : condition d'arrêt 4 … » à ζ = 4 ; le décompte
     reste celui de S2 (un seul cas par statut, compté par `agreger`), donc autant de cas que de lignes « condition
-    d'arrêt ». Sous l'épargne sensible au taux (#340), une autre ligne s'y ajoute : i_CB de K-Gp(1,05), non
-    concluant à l'horizon court. Mutations : ligne omise ; ligne ajoutée à `arrets` (un cas de trop)."""
+    d'arrêt ». Mutations : ligne omise ; ligne ajoutée à `arrets` (un cas de trop)."""
     vraie = tac.series_88
     ml = tac.ml()
 
@@ -321,8 +324,7 @@ def test_domaine_vide_sans_arret_du_moteur_publie_la_condition_4(tac, monkeypatc
                                                        "r̂* : arrêt sans verdict")]
     assert len(r8) == 1 and r8[0].endswith(": rapport au mainteneur") and len(r4) == 1
     arrets = [ligne for ligne in lignes if ligne.startswith("  condition d'arrêt ")]
-    assert [ligne for ligne in arrets if ligne != r8[0]] == [
-        "  condition d'arrêt 4 : K-Gp(1,05), ζ = 8, i_CB : non concluant (racine) : rapport au mainteneur"]
+    assert arrets == r8
     assert (f"agrégation de l'essai court (aucun verdict) : arrêt, aucun verdict (condition d'arrêt : {len(arrets)} cas, "
             "rapport au mainteneur)") in lignes
 
@@ -331,14 +333,14 @@ _R_PHI_NUL = re.compile(r"r̂ = (-?[0-9.]+) % ; .* ; dans C51 : (oui|non) ;")
 
 
 def test_libelle_de_phi_nul_reserve_aux_racines_de_c51(tac):
-    """φ = 0, ζ = 4 (D-88-3, P717 ; #274, M1) : une racine hors de C51, (−5 % ; 100 %], est « non classée »
+    """φ = 0, ζ = 4, sans rappel de dette (φ_b = 0 : avec lui, #338, toutes les racines sont dans C51) (D-88-3, P717 ; #274, M1) : une racine hors de C51, (−5 % ; 100 %], est « non classée »
     et ne porte pas « attraction non établie » ; une racine de C51 porte ce libellé, qui n'affirme rien de sa
     stabilité (l'ancien, « non attractif », est retiré : P717). Appel direct de `lignes_phi_nul`. Mutations : libellé
     ajouté sans condition ; ancien libellé remis."""
     assert "attractif" not in tac.LIBELLE_PHI_NUL
     M = tac.ml()
     sortie = []
-    tac.lignes_phi_nul(M.modules().rs.construire(tac.PI, M.valeurs_absolues(tac.FACTEURS_DE_BRANCHE[4.0])),
+    tac.lignes_phi_nul(M.modules().rs.construire(tac.PI, {**M.valeurs_absolues(tac.FACTEURS_DE_BRANCHE[4.0]), "phi_b": 0.0}),
                        sortie)
     vues = {"oui": 0, "non": 0}
     for ligne in sortie:

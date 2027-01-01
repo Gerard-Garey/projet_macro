@@ -107,9 +107,9 @@ def test_ecriture_refusee_si_src_est_modifie(outil, depot, monkeypatch):
 
 
 def test_trajectoire_arretee_refusee(outil, releve, depot, monkeypatch, capsys):
-    """Le moteur s'arrête faute de dépôts des ménages : rien n'est écrit (code 2) ; en comparaison, c'est un écart (code 1)."""
+    """Le moteur s'arrête (part d'investissement éteinte sous une dépense triplée) : rien n'est écrit (code 2) ; en comparaison, c'est un écart (code 1)."""
     releve.unlink()
-    monkeypatch.setattr(outil, "ESSAIS", {"TR3": outil.Essai("dépense ÷ 2", 0.0, outil.Choc("theta_G", "facteur", 0.5), 400)})
+    monkeypatch.setattr(outil, "ESSAIS", {"TR3": outil.Essai("dépense × 3", 0.0, outil.Choc("theta_G", "facteur", 3.0), 120)})
     assert outil.main(["--ecrire"]) == 2
     assert list(depot.iterdir()) == []
     assert "arrêt au pas" in capsys.readouterr().err

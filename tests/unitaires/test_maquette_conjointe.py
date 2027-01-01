@@ -314,7 +314,38 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 # rejoint le reste du relevé. Un écart hors de ces listes fait échouer la famille « reste », sans marque. Vide depuis
 # le rang 6 de la ligne 15 quater : 258_socle, 259_finances_c62 et 259_fiches, republiées par les commits docs: de
 # #258 et #259, ont rejoint le reste, comme la famille « 340 » (#340), dont la mesure de chaque chiffre était exigée aussi.
-ECARTS_EN_ATTENTE: dict[str, tuple[dict[str, str | None], str]] = {}
+ECARTS_EN_ATTENTE: dict[str, tuple[dict[str, str | None], str]] = {
+    "338": ({  # rappel de dette dans E3 (M53) ; None : sans objet, rayon sous 1 sur tout l'intervalle
+        "socle.rayon.pi0.hausse": "0,996987", "socle.rayon.pi0.baisse": "0,996987", "socle.rayon.pi0.02.hausse": "0,996879",
+        "socle.rayon.pi0.02.baisse": "0,996879", "socle.rayon.pi0.1.hausse": "0,997021",
+        "socle.rayon.pi0.1.baisse": "0,997021", "socle.racine.pi0.1.hausse.reelle": "0,997017",
+        "socle.racine.pi0.1.hausse.imaginaire": "0,002907", "socle.racine.pi0.1.baisse.reelle": "0,997017",
+        "socle.racine.pi0.1.baisse.imaginaire": "0,002907", "socle.periode.pi0.1.hausse": "2155",
+        "socle.demi_vie.pi0.02": "222", "socle.demi_vie.pi0": "230", "socle.grille.pire": "0,997648",
+        "socle.grille.vitesses÷2": "0,996725", "socle.grille_zeta.pire": "0,997648", "socle.grille.pire.pi0": "0,997716",
+        "socle.grille_zeta.pire.pi0": "0,997716", "socle.grille.pire.pi0.1": "0,997712",
+        "socle.grille_zeta.pire.pi0.1": "0,997712", "socle.marge_conjointe.facteur": "1,9055",
+        "socle.marge_conjointe.facteur.hausse": "1,9055", "socle.marge_conjointe.x2.baisse": "0,997450",
+        "socle.marge_conjointe.x2.hausse": "1,006683", "socle.marge_conjointe.x0.5": "0,997584",
+        "socle.marge_conjointe.x2.a_I÷1000": "1,004365", "socle.marge_conjointe.x2.a_I÷1000.hausse": "1,004365",
+        "finances.phi_star.pi0.1": "0,246", "finances.rayon.phi0.pi0.02": "0,998886",
+        "finances.rayon.phi0.1.pi0.02": "0,998667", "finances.rayon.phi0.25.pi0.02": "0,998346",
+        "finances.rayon.phi0.5.pi0.02": "0,997831", "finances.rayon.phi1.pi0.02": "0,996879",
+        "finances.rayon.phi0.pi0.1": "1,001123", "finances.rayon.phi0.1.pi0.1": "1,000659",
+        "finances.rayon.phi0.25.pi0.1": "0,999983", "finances.rayon.phi0.5.pi0.1": "0,998914",
+        "finances.rayon.phi1.pi0.1": "0,997021", "finances.rayon.phi0.5.pi0.02.specification": "0,997831",
+        "finances.rayon.phi0.5.pi0.1.specification": "0,998914", "finances.rayon.phi0.5.pi0.1.ecartees": "0,9989",
+        "finances.doublement.phi0.pi0.1": "618", "c62.periode.phi0.pi0.02": "1739", "c62.doublement.phi0.pi0.1": "618",
+        "c62.rayon.phi0.pi0": "0,997950", "c62.rayon.phi0.pi0.zeta2": "0,999042", "c62.zeta_bascule.pi0.02": None,
+        "c62.zeta_c.pi0.phi0": None, "instabilite18.levier.socle.min": "0,9955", "instabilite18.levier.socle.max": "0,9981",
+        "instabilite18.seuil.lambda_w.min": "0,51", "instabilite18.seuil.lambda_w.max": "0,72",
+        "instabilite18.F.socle": "0,997974", "fiches.socle.zeta_c.pi0.phi0": None,
+        "fiches.socle.argument.phi0.pi0.02": "0,2070", "fiches.finances.rayon.phi0.pi0.02.zeta2": "1,000085",
+        "fiches.finances.rayon.phi0.pi0.02.zeta20": "0,998773", "fiches.finances.rayon.phi0.pi0.1.zeta2": "1,004515",
+        "fiches.finances.rayon.phi0.pi0.1.zeta20": "1,000871",
+        "fiches.finances.rayon.phi0.pi0.1.sept_decimales": "1,0011226", "fiches.finances.doublement.phi0.pi0.1.ans": "51,5",
+    }, "#338 : chiffres de la maquette déplacés par le rappel de dette, à republier"),
+}
 
 
 @pytest.fixture(scope="module")
@@ -546,22 +577,30 @@ def _base_remplacee(maquette, monkeypatch, **champs):
 def a_nu_H_un(maquette, monkeypatch):
     """Maquette sur la table d'avant #62 et #45 (ν_H = 1, λ_w = 1 ; état E2, ϑ = 0,15) : les propriétés de la branche
     ×2 sans a_I y sont construites (à ν_H = 1,1 et λ_w = 1, cette branche sort de la région stable du régime de
-    hausse ; à λ_w = 0,18, ses racines (c) sont réelles dans les deux régimes). Table d'avant #340 aussi : η_D = 0."""
-    yield from _base_remplacee(maquette, monkeypatch, nu_H=1.0, lambda_w=1.0, eta_D=0.0)
+    hausse ; à λ_w = 0,18, ses racines (c) sont réelles dans les deux régimes). Table d'avant #340 et #338 aussi : η_D = φ_b = 0."""
+    yield from _base_remplacee(maquette, monkeypatch, nu_H=1.0, lambda_w=1.0, eta_D=0.0, phi_b=0.0)
 
 
 @pytest.fixture
 def a_eta_D_nul(maquette, monkeypatch):
-    """Maquette à η_D = 0, épargne des ménages insensible au taux : table d'avant #340 (M54), où les propriétés
+    """Maquette à η_D = 0, épargne des ménages insensible au taux, et φ_b = 0, sans rappel de dette : table d'avant #340 (M54)
+    et #338 (M53), où les propriétés
     publiées de la marge conjointe, de φ* et de l'instabilité 18 ont été construites."""
-    yield from _base_remplacee(maquette, monkeypatch, eta_D=0.0)
+    yield from _base_remplacee(maquette, monkeypatch, eta_D=0.0, phi_b=0.0)
+
+
+@pytest.fixture
+def a_phi_b_nul(maquette):
+    """Maquette à φ_b = 0, sans rappel de dette (#338), η_D de la table."""
+    with pytest.MonkeyPatch.context() as contexte:
+        yield from _base_remplacee(maquette, contexte, phi_b=0.0)
 
 
 @pytest.fixture
 def a_lambda_w_un(maquette, monkeypatch):
     """Maquette sur la table d'avant #45 (λ_w = 1, ν_H = 1,1 ; état E3) : les propriétés de la frontière de la marge
     conjointe et de la branche ×2 sans a_I construites au rang 6 (#62) y sont gardées."""
-    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, eta_D=0.0)
+    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, eta_D=0.0, phi_b=0.0)
 
 
 @pytest.fixture
@@ -569,7 +608,7 @@ def a_lambda_w_un_avant_163(maquette, monkeypatch):
     """Table d'avant #45 et #163 (λ_w = 1, ν_H = 1,1, λ_e = 0,2) : à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), la
     frontière du régime de hausse à λ_w = 1 passe à 2,0424 et la branche ×2 sans a_I y devient réelle sous 1 ; la
     propriété de #62 est gardée sur la table où elle a été construite."""
-    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, lambda_e=0.2, eta_D=0.0)
+    yield from _base_remplacee(maquette, monkeypatch, lambda_w=1.0, lambda_e=0.2, eta_D=0.0, phi_b=0.0)
 
 
 def test_branche_x2_sans_a_I_explosive_en_hausse_avant_lambda_w(a_lambda_w_un_avant_163):
@@ -972,12 +1011,14 @@ def test_stocks_tenus_et_racine_nominale_sur_chaque_carte_publiee(maquette, monk
     # Marge : frontière des deux régimes, frontière du régime de hausse (chacune si elle existe : sans passage de 1
     # sur `BORNES_MARGE`, aucune carte), ×2, ×2 avec a_I ×0,001 et ×0,01 ;
     # grille G augmentée aussi à π̄ = 0 et 10 % (pires branches publiées) ; φ = 0 à ζ = 2 et 20 (π̄ = 2 et 10 %) et à
-    # ζ_c, ζ = 2 et ζ de la table (π̄ = 0), cités par la fiche de calibration et par C62 (#116).
+    # ζ_c, ζ = 2 et ζ de la table (π̄ = 0), cités par la fiche de calibration et par C62 (#116) ; ζ_c n'existe plus avec le
+    # rappel de dette (#338), ni sa carte.
+    zetas = 6 + (maquette.zeta_critique(0.0) is not None)
     frontieres = sum(f is not None for f in (maquette.marge_conjointe()["facteur"], maquette.frontiere_marge("hausse")))
     # φ* : une carte par régime là où il existe ; à 2 %, plus de passage de 1 depuis #340.
     phi_etoiles = sum(maquette.phi_star(pi) is not None for pi in (0.02, 0.10))
     assert phi_etoiles == 1
-    attendu = (6 + 2 * len(branches) + 2 * 2 * len(maquette.PHI_TABLE) + 2 * phi_etoiles + 2 * (3 + frontieres) + 2 * 7
+    attendu = (6 + 2 * len(branches) + 2 * 2 * len(maquette.PHI_TABLE) + 2 * phi_etoiles + 2 * (3 + frontieres) + 2 * zetas
                + 2 * 2 * len(grille) + len(maquette.variantes_F()) + len(maquette.SEUILS_18))
     assert len(cas) == attendu
     assert cas[-len(maquette.SEUILS_18):] == maquette.cas_seuils_18()
@@ -1026,7 +1067,7 @@ def test_controle_avant_arriere_detecte_un_coude(maquette):
 
 def test_couverture_phi(a_eta_D_nul):
     """φ* est la frontière de la lecture (c) entre φ = 0 (pays joué) et φ = 1 (règle de référence) ; elle
-    monte avec l'inflation ; le doublement est ln 2/ln du rayon à φ = 0. À η_D = 0 ; sous #340, test suivant."""
+    monte avec l'inflation ; le doublement est ln 2/ln du rayon à φ = 0. À η_D = 0 et φ_b = 0 ; sous #340 et #338, test suivant."""
     maquette = a_eta_D_nul
     phis = {}
     for pi in (0.02, 0.10):
@@ -1045,13 +1086,15 @@ def test_couverture_phi(a_eta_D_nul):
 
 
 def test_couverture_phi_sous_l_epargne_sensible_au_taux(maquette):
-    """#340 : l'épargne amortit la boucle de la dette. À π* = 2 %, le pays joué (φ = 0) passe sous 1 : φ* n'existe plus,
-    ni temps de doublement ; à 10 %, il reste explosif, φ* et le rayon reculent. Témoin à η_D = 0 : test précédent."""
+    """#340 et #338 : l'épargne, puis le rappel de dette, amortissent la boucle de la dette. À π* = 2 %, le pays joué (φ = 0) passe
+    sous 1 : φ* n'existe plus, ni temps de doublement ; à 10 %, il reste explosif, φ* et le rayon reculent, et davantage avec le
+    rappel. Témoin à η_D = 0 et φ_b = 0 : test précédent."""
+    sans = maquette.replace(maquette.parametres_socle(0.10), phi=0.0, phi_b=0.0)
     rayon = maquette.rayon_phi(0.02, 0.0)
-    assert 0.9999 < rayon < 1 and maquette.phi_star(0.02) is None and maquette.doublement(rayon) is None
-    assert 1 < maquette.rayon_phi(0.10, 0.0) < 1.009
+    assert 0.998 < rayon < 0.9995 and maquette.phi_star(0.02) is None and maquette.doublement(rayon) is None
+    assert 1 < maquette.rayon_phi(0.10, 0.0) < 1.002 < maquette.rayon_c(sans)
     f = maquette.phi_star(0.10)
-    assert 0.4 < f < 0.6 and maquette.rayon_phi(0.10, f - 1e-6) > 1 > maquette.rayon_phi(0.10, f + 1e-6)
+    assert 0.2 < f < 0.3 and maquette.rayon_phi(0.10, f - 1e-6) > 1 > maquette.rayon_phi(0.10, f + 1e-6)
 
 
 def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(a_eta_D_nul):
@@ -1083,12 +1126,12 @@ def test_marge_conjointe_au_dela_de_2_a_la_table_calibree(a_eta_D_nul):
 
 def test_marge_conjointe_sous_l_epargne_sensible_au_taux(maquette):
     """#340 (`monnaie`, `macro`) : la boucle taux, épargne, dépense, prix fait passer 1 à un cycle court. Facteur commun
-    de β, a_π et η_r : 1,90 en régime de hausse, 2,03 en baisse, la marge étant celle du pire régime ; à ×2, racine
-    complexe de 18 à 20 tours, au-dessus de 1 en hausse seulement. a_π seul : frontière en hausse entre 1,38 et 1,385
-    aux trois cibles, dans le domaine déclaré a_π < 1,5. Le moteur encadre les mêmes frontières
+    de β, a_π et η_r : 1,91 en régime de hausse, 2,04 en baisse avec le rappel de dette (#338 ; 1,90 et 2,03 sans lui), la
+    marge étant celle du pire régime ; à ×2, racine complexe de 18 à 20 tours, au-dessus de 1 en hausse seulement. a_π seul : frontière en hausse entre 1,385 et 1,39
+    aux trois cibles (1,38 et 1,385 sans rappel), dans le domaine déclaré a_π < 1,5. Le moteur encadre les mêmes frontières
     (`tests/invariants/test_stabilite_lineaire.py`). Témoins à η_D = 0 : aucun passage. Mutation : H4 sans e^{−η_D x}."""
     m = maquette.marge_conjointe()
-    assert (maquette.publication_marge("hausse"), maquette.publication_marge("baisse")) == ("1,9006", "2,0326")
+    assert (maquette.publication_marge("hausse"), maquette.publication_marge("baisse")) == ("1,9055", "2,0379")
     assert m["facteur"] == pytest.approx(maquette.frontiere_marge("hausse"), abs=1e-12)
     for regime, instable in (("hausse", True), ("baisse", False)):
         x = m["x2"][regime]
@@ -1101,7 +1144,7 @@ def test_marge_conjointe_sous_l_epargne_sensible_au_taux(maquette):
         return maquette.frontiere_ou_aucune(rayon, 1.0, 2.9)
 
     a_pi = [maquette.BASE.a_pi * frontiere_a_pi(pi, maquette.BASE.eta_D) for pi in (0.0, 0.02, 0.10)]
-    assert [round(x, 3) for x in a_pi] == [1.383, 1.384, 1.381]
+    assert [round(x, 3) for x in a_pi] == [1.386, 1.39, 1.39]
     assert [frontiere_a_pi(pi, 0.0) for pi in (0.0, 0.02, 0.10)] == [None] * 3
 
 
@@ -1258,13 +1301,14 @@ def test_parametres_du_socle_refuses_hors_domaine(maquette):
     assert maquette._ensemble(maquette.BORNES_MARGE[1]).a_pi == 0.5 * 2.9 < 1.5
 
 
-def test_variantes_en_zeta_controlees_apres_remplacement(maquette, monkeypatch):
+def test_variantes_en_zeta_controlees_apres_remplacement(a_phi_b_nul, monkeypatch):
     """#234, point 5 : `rayon_phi_zeta` (donc `zeta_critique`) et `zeta_bascule_c62` contrôlent chaque jeu
     construit par `replace` (`es.controler_domaine`) : ζ > 20 (borne haute P139) ou φ hors de {0 ; 1} est refusé
-    (`HorsDomaine`), jamais lu."""
+    (`HorsDomaine`), jamais lu. Sans rappel de dette : avec lui (#338), la bascule n'existe plus et la bissection n'a pas lieu."""
+    maquette = a_phi_b_nul
     with pytest.raises(maquette.es.HorsDomaine, match="zeta"):
         maquette.rayon_phi_zeta(0.0, 0.0, 20.5)
-    with pytest.raises(maquette.es.HorsDomaine, match="phi"):
+    with pytest.raises(maquette.es.HorsDomaine, match="phi = 0.5"):
         maquette.rayon_phi_zeta(0.0, 0.5, 4.0)
     # Bissection de C62 : un point hors domaine que la bissection évaluerait est refusé, non lu.
     maquette.zeta_bascule_c62.cache_clear()
@@ -1763,8 +1807,9 @@ def test_instabilite_18_seuils(maquette):
     """Les configurations de `SEUILS_18` atteignent les bornes des plages : λ_w sous la règle et à taux exogène, λ_H à
     taux exogène seul, λ_ti de base et ×2, deux régimes. Chaque passage de 1 est unique sur l'intervalle
     (`frontiere_ou_aucune`), du côté annoncé (explosif au-dessus en λ_w, au-dessous en λ_H), et les cartes aux seuils
-    tiennent les contrôles de `cas_controles`. Sous la règle de taux, plus aucun seuil en λ_H depuis #340 : le levier
-    est stable sur tout l'intervalle (avant, chaque seuil y était sous le plus petit seuil à taux exogène)."""
+    tiennent les contrôles de `cas_controles`. Sous la règle de taux, aucun seuil en λ_H en régime de hausse depuis #340 : le
+    levier est stable sur tout l'intervalle ; en baisse, le rappel de dette (#338) en rend un, au bord de l'intervalle, sous le
+    plus petit seuil à taux exogène."""
     for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
         bas, haut = maquette.INTERVALLES_18[nom]
         seuils = {}
@@ -1782,9 +1827,9 @@ def test_instabilite_18_seuils(maquette):
             assert abs(maquette.seuils_18()[ident] - extreme(seuils.values())) <= \
                 0.5 * (haut - bas) / 2 ** maquette.ITERATIONS_SEUIL_18 + 1e-9
     for f_ti in maquette.LAMBDA_TI_F:
-        for regime in ("hausse", "baisse"):
-            assert maquette.seuil_18("lambda_H", "regle", f_ti, regime) is None
-            assert maquette.rayon_18("lambda_H", "regle", f_ti, regime)(maquette.INTERVALLES_18["lambda_H"][0]) < 1
+        assert maquette.seuil_18("lambda_H", "regle", f_ti, "hausse") is None
+        assert maquette.rayon_18("lambda_H", "regle", f_ti, "hausse")(maquette.INTERVALLES_18["lambda_H"][0]) < 1
+        assert 0.10 < maquette.seuil_18("lambda_H", "regle", f_ti, "baisse") < 0.11 < maquette.seuils_18()["seuil.lambda_H.min"]
     cas = maquette.cas_seuils_18()
     assert len(cas) == len(maquette.SEUILS_18)
     for etiquette, par, regime, taux, financement, B6 in cas:
@@ -1797,13 +1842,13 @@ def test_instabilite_18_seuils(maquette):
 
 
 @pytest.mark.parametrize("champs, absents, cote", [
-    ({"lambda_e": 1.0, "eta_D": 0.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
+    ({"lambda_e": 1.0, "eta_D": 0.0, "phi_b": 0.0}, {"seuil.lambda_w.min", "seuil.lambda_w.max"}, "rayon sous 1 aux 11 points"),
     ({"lambda_w": 1.0}, {"seuil.lambda_H.min", "seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points"),
-    ({"lambda_w": 0.64}, {"seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points")])
+    ({"lambda_w": 0.69}, {"seuil.lambda_H.max"}, "rayon au-dessus de 1 aux 11 points")])
 def test_instabilite_18_seuil_disparu_sans_objet(maquette, monkeypatch, champs, absents, cote):
     """Une recalibration qui fait disparaître un seuil, stable ou instable sur tout l'intervalle, n'interrompt pas la
     maquette : le seul chiffre concerné est « sans objet », avec sa cause mesurée, et sa carte sort de `cas_seuils_18`.
-    À λ_w = 0,64, une seule borne de la plage en λ_H disparaît : l'autre garde sa mesure."""
+    À λ_w = 0,69, une seule borne de la plage en λ_H disparaît : l'autre garde sa mesure."""
     lignes, fiches = maquette.lire_spec(), maquette.lire_fiches()
     with contextlib.contextmanager(_base_remplacee)(maquette, monkeypatch, **champs):
         chiffres = {c.ident.removeprefix("instabilite18."): c for c in maquette.releve()}

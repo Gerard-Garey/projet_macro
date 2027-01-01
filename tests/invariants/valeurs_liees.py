@@ -327,7 +327,36 @@ def cle(lien, liens=LIENS):
 
 
 # Liens en attente de republication → valeurs mesurées, dans l'ordre et à la précision de celles du lien. Vide sinon.
-A_REPUBLIER: dict[tuple[str, str, int], tuple[str, ...]] = {}
+# #338 : valeurs déplacées par le rappel de dette (M53).
+A_REPUBLIER: dict[tuple[str, str, int], tuple[str, ...]] = {
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.0", 0): ("0,025261",),
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.02", 0): ("0,031713",),
+    (_T87, "scenario = θ_G × 0,95 (demande autonome −5 %) ; pi = 0.1", 0): ("0,053374",),
+    (_T154, "theta_Tr = 0.0 ; part = 1.0 ; pi = 0.0", 0): ("0,024",),
+    (_T154, "theta_Tr = 0.0 ; part = 1.0 ; pi = 0.1", 0): ("0,381",),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.0", 1): ("0,511",),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.02", 1): ("0,566",),
+    (_T154, "theta_Tr = 0.2 ; part = 1.0 ; pi = 0.0", 1): ("0,0052", "5",),
+    (_T154, "theta_Tr = 0.3 ; part = 1.0 ; pi = 0.1", 1): ("0,5878", "6",),
+    (_T219, "scenario = T2 (θ_G × 0,5) ; pi = 0.0 ; nu_G = 1.15", 0): ("86",),
+    (_T219_VI, "pi = 0.0", 0): ("4", "21", "36", "43", "58", "117", "86",),
+    (_T219_VI, "pi = 0.0", 1): ("-7,51",),
+    (_T219_VI, "pi = 0.02", 1): ("-5,72",),
+    (_T219_VI, "pi = 0.1", 1): ("1,734",),
+    (_E2, "pi = 0.02", 1): ("0,965123",),
+    (_E2, "pi = 0.02", 2): ("0,980238",),
+    (_E2, "pi = 0.02", 3): ("0,995347",),
+    (_E4, "pi = 0.02 ; choc = G", 0): ("0,157",),
+    (_E4, "pi = 0.02 ; choc = Tr", 0): ("0,189",),
+    ("test_caisse_sur_le_moteur", "pi = 0.0", 0): ("0,30", "0,1612", "15",),
+    ("test_caisse_sur_le_moteur", "pi = 0.02", 0): ("2,16", "15",),
+    (_CAISSE, "pi = 0.1", 3): ("41,55",),
+    (_CLIQUET, "", 0): ("0,047859",),
+    (_CLIQUET, "", 1): ("1,669", "1,337",),
+    (_CLIQUET, "", 2): ("2,269", "1,547",),
+    (_CLIQUET, "", 3): ("2,665", "2,223",),
+    (_CLIQUET, "", 5): ("1,337", "14",),
+}
 
 
 class MotifPerime(NamedTuple):
@@ -341,7 +370,18 @@ class MotifPerime(NamedTuple):
     echelle: float = 1.0
 
 
-MOTIFS_PERIMES: dict[tuple[str, str, int], MotifPerime] = {}
+_AUTRE_PAS = "#338 : avec le rappel de dette, la part plafonnée est la plus forte à un autre pas"
+MOTIFS_PERIMES: dict[tuple[str, str, int], MotifPerime] = {
+    (_T154, "theta_Tr = 0.0 ; part = 1.0 ; pi = 0.02", 0): MotifPerime(
+        rf"part plafonnée maximale {NOMBRE} \(pas (\d+)\)", ("0,080", "10"), _AUTRE_PAS),
+    (_T154, "theta_Tr = 0.1 ; part = 1.0 ; pi = 0.1", 2): MotifPerime(
+        rf"part plafonnée maximale {NOMBRE} \(pas (\d+)\)", ("0,879", "8"), _AUTRE_PAS),
+    ("test_temps_de_doublement_sous_phi_nul", "pi = 0.1", 0): MotifPerime(
+        r"\(un point\) aux (\d+) pas relevés \(max .*\) : aucun écart d'un point", ("720",),
+        "#338 : avec le rappel de dette, le taux ne s'écarte plus d'un point en 720 pas"),
+    ("test_temps_de_doublement_en_regime_lineaire", "pi = 0.1", 0): MotifPerime(
+        r"^aucun arrêt sur (\d+) pas$", ("2 700",), "#338 : avec le rappel de dette, aucun arrêt sur les 2 700 pas du relevé"),
+}
 
 
 def defauts(lien, lignes, comparer, attendus=A_REPUBLIER, perimes=MOTIFS_PERIMES, liens=LIENS):

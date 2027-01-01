@@ -353,11 +353,11 @@ def test_chaque_taux_negatif_explique_une_fois():
     texte = d_un_trait(sortie("J2, −10 au mois 2"))
     for debut, explication, suivante in (
             ("Taux directeur négatif, mois 2 à 12 ; plus bas : −6,98 % au mois 2. Il s'applique",
-             "Il s'applique tel quel", "Taux directeur de nouveau négatif, mois 24 à 116 ; plus bas : "
-             "−1,99 % au mois 29. Mois 25,"),
+             "Il s'applique tel quel", "Taux directeur de nouveau négatif, mois 24 à 89 ; plus bas : "
+             "−1,83 % au mois 29. Taux des dépôts"),
             ("Taux des dépôts négatif, mois 3 à 14 ; plus bas : −7,98 % au mois 3. La banque le fixe",
-             "La banque le fixe", "Taux des dépôts de nouveau négatif, mois 23 à 120 ; plus bas : "
-             "−2,99 % au mois 30. Taux directeur")):
+             "La banque le fixe", "Taux des dépôts de nouveau négatif, mois 24 à 120 ; plus bas : "
+             "−2,83 % au mois 30. Mois 25,")):
         assert debut in texte and suivante in texte and texte.count(explication) == 1
 
 

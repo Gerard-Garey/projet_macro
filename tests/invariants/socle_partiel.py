@@ -554,7 +554,10 @@ PARAMETRES_DES_TABLES_DU_SENTIER = types.MappingProxyType({
     # (`THETA_G_DU_SENTIER`, `tables_du_sentier`).
     "finances_publiques": types.MappingProxyType({"nu_G": "nu_G", "theta_G": "theta_G",
                                                   "theta_Tr": "theta_Tr", "tau_H": "tau_H",
-                                                  "tau_F": "tau_F", "phi": "phi"}),
+                                                  "tau_F": "tau_F", "phi": "phi",
+                                                  "phi_b": "phi_b", "tau_H_ref": "tau_H_ref",
+                                                  "theta_Tr_ref": "theta_Tr_ref",
+                                                  "tau_F_ref": "tau_F_ref"}),
 })
 # Paramètre résolu par `scenarios.etat_initial`, non lu sur `sentier.par`.
 THETA_G_DU_SENTIER = "theta_G"
@@ -590,7 +593,8 @@ def _valeur_de_champ(valeur) -> float:
 def tables_du_sentier(sentier: Sentier):
     """Tables de référence portant les entrées du résolveur avec lesquelles le script a construit
     le sentier (`sentier.par`, par la correspondance du script `CORRESPONDANCE_DES_ENTREES` et
-    `moteur.entrees_des_formes.ENTREES_DES_TABLES`, constructeur validé `varier`) ; les autres paramètres
+    `moteur.entrees_des_formes.ENTREES_DES_TABLES`, constructeur validé `varier`), et les leviers de
+    référence de la dette visée (`CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE`) ; les autres paramètres
     (vitesses, gains, θ_G, que le résolveur ne lit pas) restent ceux de référence. n_a du sentier
     doit égaler celui du cadre (n_a ≠ 12 n'est pas servi, #120)."""
     noms = script().CORRESPONDANCE_DES_ENTREES
@@ -602,6 +606,9 @@ def tables_du_sentier(sentier: Sentier):
                 raise AssertionError(f"socle partiel : {champ} = {valeur!r} du sentier hors du cadre")
             continue
         par_table.setdefault(radical, {})[champ] = valeur
+    par_table["finances_publiques"].update(
+        {nom: getattr(sentier.par, nom)
+         for nom in script().CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE.values()})
     return replace(PARAMETRES_DE_REFERENCE,
                    **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **valeurs)
                       for radical, valeurs in par_table.items()})

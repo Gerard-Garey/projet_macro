@@ -29,11 +29,65 @@ RACINE = Path(__file__).resolve().parents[2]
 
 
 # Chiffres de #241 et de #252 en attente de republication : libellé → mesure à l'arrondi publié. L'écart au texte est
-# exigé, et la mesure doit être celle-ci. Vides depuis la republication de #340.
-EN_ATTENTE_A: dict[str, str] = {}
-EN_ATTENTE_B: dict[str, str] = {}
-EN_ATTENTE_2_A_1: dict[str, str] = {}
-EN_ATTENTE_PROFIL_K: dict[float, str] = {}
+# exigé, et la mesure doit être celle-ci. Déplacés par le rappel de dette (#338) ; vides hors d'une republication en cours.
+EN_ATTENTE_A: dict[str, str] = {
+    "(a) ti de 2 à 1 %, forme fermée, η_r = 0": "−0,514 %",
+    "(a) ti de 2 à 1 %, forme fermée, η_r = 2": "−0,386 %",
+}
+EN_ATTENTE_B: dict[str, str] = {
+    "(b) cas de ce minimum": "a_I ×2 à 0 %",
+    "(b) écart de module de la paire sous λ*, max sur les huit cas et les deux régimes": "2,1e−3",
+    "(b) écart de module, eta_r ×2 à 2 %, régime de hausse": "2,1e−3",
+    "(b) écart de module, eta_r ×2 à 2 %, régime de baisse": "2,1e−3",
+    "(b) écart de module, lambda_ti ×2 à 2 %, régime de hausse": "0,0e−4",
+    "(b) écart de module, lambda_ti ×2 à 2 %, régime de baisse": "0,0e−4",
+    "(b) écart de module, lambda_ti ×2 à 10 %, régime de hausse": "0,0e−4",
+    "(b) écart de module, lambda_ti ×2 à 10 %, régime de baisse": "0,0e−4",
+    "(b) ti et r̂* parmi les quatre premiers participants de la paire sous λ*, dix cas × deux régimes": "20 lectures sur 20",
+    "(b) contrôle de la racine suivante : aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes":
+        "20 lectures sur 20",
+    "(b) cinq premiers participants de Λ, 2 %, hausse": "ti, r̂*, K^vol, W, K",
+    "(b) facteur de participation de ti, 2 %, hausse": "0,65",
+    "(b) facteur de participation de r̂*, 2 %, hausse": "0,30",
+    "(b) facteur de participation de W, 2 %, hausse": "0,23",
+    "(b) facteur de participation de K^vol, 2 %, hausse": "0,25",
+    "(b) composante du vecteur propre à droite sur i_D, 2 %, hausse": "0,47",
+    "(b) cinq premiers participants de Λ, 2 %, baisse": "ti, r̂*, K^vol, W, K",
+    "(b) facteur de participation de ti, 2 %, baisse": "0,65",
+    "(b) facteur de participation de r̂*, 2 %, baisse": "0,30",
+    "(b) facteur de participation de W, 2 %, baisse": "0,23",
+    "(b) facteur de participation de K^vol, 2 %, baisse": "0,25",
+    "(b) composante du vecteur propre à droite sur i_D, 2 %, baisse": "0,47",
+    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse": "0,47",
+    "(b) élasticité de σ_Λ à a_I, 2 %, hausse": "0,41",
+    "(b) élasticité de σ_Λ à lambda_ti, 2 %, hausse": "0,11",
+    "(b) élasticité de ω_Λ à lambda_ti, 2 %, hausse": "0,89",
+    "(b) élasticité de ω_Λ à zeta, 2 %, hausse": "0,64",
+    "(b) élasticité de ω_Λ à a_I, 2 %, hausse": "0,16",
+    "(b) élasticité de ω_Λ à eta_r, 2 %, hausse": "−0,31",
+    "(b) élasticité de ω_Λ,n à eta_r, 2 %, hausse": "+0,06",
+    "(b) élasticité de ξ_Λ à eta_r, 2 %, hausse": "0,41",
+    "(b) élasticité de ω_Λ,n à zeta, 2 %, hausse": "0,28",
+    "(b) élasticité de σ_Λ à lambda_e, 2 %, hausse": "−0,005",
+    "(b) élasticité de ω_Λ à lambda_e, 2 %, hausse": "−0,006",
+    "(b) élasticité de σ_Λ à eta_r, 2 %, hausse, λ_e = 2,7": "0,47",
+    "(b) élasticités à λ_e = 2,7 identiques à celles de λ_e = 2,5 à deux décimales, sauf": "σ_Λ à a_I",
+}
+EN_ATTENTE_2_A_1: dict[str, str] = {
+    "r̂*": "+0,04496",
+    "tu": "+0,516",
+    "K^vol/(n_a y)": "−0,514",
+    "I^vol/y": "−0,514",
+    "ti": "−0,386",
+}
+EN_ATTENTE_PROFIL_K: dict[float, str] = {
+    0.0: "−1,17",
+    0.01: "−0,51",
+    0.03: "+0,38",
+    0.04: "+0,64",
+    0.06: "+0,79",
+    0.1: "−0,26",
+}
 
 
 def _non_reproduits(chiffres):
@@ -332,7 +386,7 @@ def test_groupe_b_reproduit(groupe_b):
     assert _non_reproduits(groupe_b) == EN_ATTENTE_B
     assert all(c.lapack for c in groupe_b)
     informations = [c for c in groupe_b if not c.compare]
-    assert [c.mesure_arrondie for c in informations] == ["0,001", "−0,006"]  # « 0,004 » et « −0,010 » avant #340
+    assert [c.mesure_arrondie for c in informations] == ["−0,004", "−0,005"]  # « 0,001 » et « −0,006 » avant le rappel de dette (#338)
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
 
 

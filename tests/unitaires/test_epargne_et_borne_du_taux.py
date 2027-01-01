@@ -39,10 +39,11 @@ def outil():
 
 
 def _moteur(hausses=(), depense=0.0, cible=0.02, eta_D=2.5):
-    """(i_CB, C^vol) de 120 tours du moteur seul à π* = 2 %. `hausses` : (pas, points ajoutés à la prescription dès ce pas),
+    """(i_CB, C^vol) de 120 tours du moteur seul à π* = 2 % et φ_b = 0, comme l'outil (#338). `hausses` : (pas, points ajoutés à la prescription dès ce pas),
     par le levier `ecart_taux`, contrôlées à chaque tour ; `depense` : points de production potentielle, sur θ_G ; `cible` : π*
     dès le tour 1."""
-    p = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages, eta_D=eta_D))
+    p = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages, eta_D=eta_D),
+                finances_publiques=varier(PARAMETRES_DE_REFERENCE.finances_publiques, phi_b=0.0))
     depart = initial.etat_initial(p, initial.NORMALISATION_DE_REFERENCE, identifiant="A", graine=0)
     fp, vus = depart.parametres.finances_publiques, []
     o = assemblage.assembler(replace(depart.parametres, finances_publiques=varier(fp, theta_G=fp.theta_G + depense / 100)))
@@ -66,7 +67,8 @@ def test_bloc_reel_egal_a_v3_composee(outil):
              for e in (outil.REEL, outil.COMPOSEE)]
     menages = [next(type(b) for b in x if b.declaration.radical == "menages") for x in blocs]
     assert menages[0] is Menages and menages[1].__name__ == "MenagesComposes"
-    assert (outil.REEL.conf.table, outil.COMPOSEE.conf.table) == ({"eta_D": 2.5}, {"eta_D": 0.0})
+    assert (outil.REEL.conf.table, outil.COMPOSEE.conf.table) == (
+        {"eta_D": 2.5, "phi_b": 0.0}, {"eta_D": 0.0, "phi_b": 0.0})
     lus = {choc: outil.ecarts_du_critere_2(choc) for choc in outil.CHOCS}
     assert len(lus) == 7 and all(n > 120 and x <= 1e-12 for n, x, *_ in lus.values()), lus
     sans = outil.ft.controle(outil.REEL).series["C_vol"][:24]

@@ -48,6 +48,7 @@ import pytest
 from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
+from nations.moteur.ouverture import GRANDEURS_OUVERTURE
 from nations.moteur.phases import PHASES
 from nations.noyau import grand_livre as gl_module
 from nations.observation.cout import ReleveDuCout
@@ -309,6 +310,24 @@ def test_budget_par_pays_semaine(socle, publier):
                     "référence : budget du socle complet contrôlé sur la plateforme de référence "
                     "seulement (CI GitHub Actions, ADR 0003, M16) ; mesure publiée")
     assert cout <= SEUIL_DU_SOCLE_MS_PAR_PAS
+
+
+def test_cout_de_la_dette_visee_publie(socle, publier):
+    """Coût de b̄, résolue à l'ouverture de chaque pas (#338, critère 10) : durée d'un appel de la grandeur d'ouverture
+    `b_bar` sur l'état initial, π* = 2 %, moyenne sur 720 appels, min sur 5 répétitions, en ms par pas mensuel. Mesure
+    publiée, sans seuil propre : le budget du socle complet, qui la contient, fait foi."""
+    sentier = socle.sentier(PI_DE_LA_PART)
+    parametres, etat = socle.parametres_du_sentier(sentier), socle.etat_initial(sentier)
+    regle = next(g.fonction for g in GRANDEURS_OUVERTURE if g.nom == "b_bar")
+    durees = []
+    for _ in range(REPETITIONS_DU_COUT):
+        debut = time.perf_counter()
+        for _ in range(NB_PAS_DU_COUT):
+            b_bar = regle(etat, parametres, {})
+        durees.append((time.perf_counter() - debut) * 1e3 / NB_PAS_DU_COUT)
+    assert b_bar > 0.0
+    publier("Coût de la dette visée b̄, à l'ouverture de chaque pas (#338)", [
+        f"{min(durees):.4f} ms par pas mensuel (répétitions : " + ", ".join(f"{x:.4f}" for x in durees) + ")"])
 
 
 def cout_du_chronometre_par_appel(nb: int = 100_000) -> float:

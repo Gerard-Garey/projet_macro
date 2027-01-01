@@ -588,41 +588,67 @@ def test_reference_comparee_par_la_ci_est_celle_du_readme():
     assert (RACINE / lues["README.md"][0]).is_file()
 
 
-def test_eta_D_ne_juge_que_les_montants(emp, tmp_path, capsys):
-    """P707 (#340) : `--eta-D` fait varier la sensibilité de l'épargne dans le sentier et ses tables, et `--comparer` n'y
-    juge que `montants`, sur les bancs mesurés, sous-ensemble admis de la référence. À η_D = 0, les montants du
-    banc D se reproduisent ; ils diffèrent à 2,5. L'égalité au fichier publié, sur 720 pas, est la commande du critère. Le nombre de pas doit être celui de la
+# Option → (valeur neutre, valeur de la table, champ, référence d'avant la décision).
+OPTIONS_DE_TABLE = {"--eta-D": ("0", "2.5", "eta_D", "48181f4"), "--phi-b": ("0", "0.05", "phi_b", "91c70ed")}
+
+
+@pytest.mark.parametrize("option", OPTIONS_DE_TABLE)
+def test_option_de_table_ne_juge_que_les_montants(option, emp, tmp_path, capsys):
+    """P707 (#340), et critère 2 (b) de #338 : `--eta-D` et `--phi-b` font varier un paramètre dans le sentier et ses tables,
+    et `--comparer` n'y juge que `montants`, sur les bancs mesurés, sous-ensemble admis de la référence. À la valeur neutre, les
+    montants du banc D se reproduisent ; ils diffèrent à celle de la table. L'égalité au fichier publié, sur 720 pas, est la commande du critère. Le nombre de pas doit être celui de la
     référence. Mutation : option lue et non transmise au sentier ; comparaison de l'empreinte entière."""
+    neutre, table, _, avant = OPTIONS_DE_TABLE[option]
     reference = tmp_path / "reference.json"
     banc = ["--bancs", "socle complet D", "--pas", "40"]
-    assert emp.main([*banc, "--eta-D", "0", "--ecrire", str(reference)]) == 0
-    assert emp.main([*banc, "--eta-D", "0", "--comparer", str(reference)]) == 0
+    assert emp.main([*banc, option, neutre, "--ecrire", str(reference)]) == 0
+    assert emp.main([*banc, option, neutre, "--comparer", str(reference)]) == 0
     assert "montants identiques" in capsys.readouterr().out
-    assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 1
+    assert emp.main([*banc, option, table, "--comparer", str(reference)]) == 1
     assert "montants : mesuré" in capsys.readouterr().err
-    publiee = json.loads((emp.RACINE_DU_DEPOT / "outils" / "empreintes_des_bancs_48181f4.json").read_text())
+    publiee = json.loads((emp.RACINE_DU_DEPOT / "outils" / f"empreintes_des_bancs_{avant}.json").read_text())
     mesure = json.loads(reference.read_text())
     assert emp.comparer_montants(mesure, publiee) == ["nb_pas : mesuré 40, référence 720"]
     assert emp.comparer_montants({**publiee, "bancs": {"essai pur": publiee["bancs"]["essai pur"]}}, publiee) == []
 
 
-def test_document_ecrit_avec_eta_D_refuse_comme_reference_de_la_table(emp, tmp_path, capsys, monkeypatch):
-    """Un document écrit avec `--eta-D` porte son η_D ; comparé sans l'option, même à η_D de la table, il est refusé
+def test_montants_d_avant_le_rappel_au_bit_a_phi_b_nul(emp, monkeypatch):
+    """Critère 2 (b) de #338 : à φ_b = 0, les montants sont au bit ceux de E3 sans rappel, récrite ici, sur les bancs à bloc 9 réel,
+    chocs compris ; à φ_b de la table, non. L'égalité au fichier `91c70ed` d'avant le code, sur huit bancs et 720 pas, est la
+    commande du critère : elle ne vaut qu'à l'arrondi d'une même plateforme. Mutation : rappel que φ_b = 0 ne neutralise pas."""
+    from nations.blocs import finances_publiques as bloc_9
+    bancs = (emp.SOCLE_COMPLET, emp.SOCLE_COMPLET_D, emp.SOCLE_COMPLET_BF)
+
+    def montants(phi_b):
+        document = emp.empreintes(emp.Racine(emp.RACINE_DU_DEPOT, {"phi_b": phi_b}), bancs, 60, [])
+        assert not document["arrets"]
+        return {(banc, pi): x["montants"] for banc, par_pi in document["bancs"].items() for pi, x in par_pi.items()}
+    a_zero, a_la_table = montants(0.0), montants(0.05)
+    monkeypatch.setattr(bloc_9, "impot_des_menages",
+                        lambda tau_H, Gamma_e, Y_HS_m1, T_cou, T_rap: tau_H * Gamma_e * Y_HS_m1 + T_cou)
+    assert montants(0.0) == a_zero
+    assert all(a_la_table[banc, pi] != a_zero[banc, pi] for banc, pi in a_zero if banc == emp.SOCLE_COMPLET_D)
+
+
+@pytest.mark.parametrize("option", OPTIONS_DE_TABLE)
+def test_document_ecrit_avec_une_option_de_table_refuse_comme_reference(option, emp, tmp_path, capsys, monkeypatch):
+    """Un document écrit avec `--eta-D` ou `--phi-b` porte la valeur ; comparé sans l'option, même à celle de la table, il est refusé
     (code 2) avant tout déroulé. Écrit sans l'option, il n'a pas la clé et reste comparable. Les références du dépôt n'en
-    portent pas. Mutations : η_D non enregistré ; clé écrite sans l'option ; refus retiré, ou étendu à `--eta-D`."""
+    portent pas. Mutations : valeur non enregistrée ; clé écrite sans l'option ; refus retiré, ou étendu à l'option."""
+    _, table, champ, _ = OPTIONS_DE_TABLE[option]
     avec, sans = tmp_path / "avec.json", tmp_path / "sans.json"
     banc = ["--bancs", "socle complet", "--pas", "3"]
-    assert emp.main([*banc, "--eta-D", "2.5", "--ecrire", str(avec)]) == 0
+    assert emp.main([*banc, option, table, "--ecrire", str(avec)]) == 0
     assert emp.main([*banc, "--ecrire", str(sans)]) == 0
     lus = [json.loads(f.read_text(encoding="utf-8")) for f in (avec, sans)]
-    assert lus[0].pop("eta_D") == 2.5 and "eta_D" not in lus[1]
-    assert lus[0] == lus[1]  # η_D de la table : mêmes trajectoires, seule la clé distingue
+    assert lus[0].pop(champ) == float(table) and champ not in lus[1]
+    assert lus[0] == lus[1]  # valeur de la table : mêmes trajectoires, seule la clé distingue
     assert emp.main([*banc, "--comparer", str(sans)]) == 0
     for reference in (avec, sans):
-        assert emp.main([*banc, "--eta-D", "2.5", "--comparer", str(reference)]) == 0
+        assert emp.main([*banc, option, table, "--comparer", str(reference)]) == 0
     capsys.readouterr()
     monkeypatch.setattr(emp, "empreintes", lambda *_: pytest.fail("déroulé avant le refus"))
     assert emp.main([*banc, "--comparer", str(avec)]) == 2
-    assert "référence écrite avec --eta-D 2.5" in capsys.readouterr().err
+    assert f"référence écrite avec {option} {float(table)}" in capsys.readouterr().err
     publiees = sorted((RACINE / "outils").glob("empreintes_des_bancs_*.json"))
-    assert publiees and all("eta_D" not in json.loads(f.read_text(encoding="utf-8")) for f in publiees)
+    assert publiees and all(champ not in json.loads(f.read_text(encoding="utf-8")) for f in publiees)

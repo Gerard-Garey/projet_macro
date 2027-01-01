@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import republication as rep
 
 RACINE = Path(__file__).resolve().parents[2]
 ARGUMENTS = ["--court", "--pi", "0.02", "--branches", "lambda_w x2"]
@@ -133,17 +134,19 @@ def test_e8b_court_premier_ecart_positif(sortie_courte):
     assert any(x.startswith("  statut (sans verdict) : ") for x in lignes)
 
 
+@rep.marque("#338", "horizons `H_DECLARES`, à relire sur la demi-vie avec rappel de dette avant l'essai S2 (critère 4)")
 def test_periode_lue_sur_toutes_les_lectures(ml):
     """Décision 1 (commentaire 7854476242) : à 2 %, P est lue sur les lectures à 2 et 3 % (deux
     régimes chacune) ; référence, sous l'épargne sensible au taux (#340) : P = 2 338,49 tours,
     W = 2 339 pas, t½ = 275,27, toutes deux de la lecture à 3 % (1 742,45, 1 743 et 232,77, t½ lue à
     2 %, avant) ; l'horizon déclaré est celui que rend la règle sur cette racine ; nature de chaque
     lecture publiée, 3 % hors de la grille de S1. Mutation tuée : lecture à 2 % seule (P = 2 230,64,
-    t½ = 267,26)."""
+    t½ = 267,26). Avec le rappel de dette (#338) : t½ = 221,77, P = 1 957,61, toutes deux de la lecture à 2 %."""
     racine, pi_lu = ml.racine_de_la_branche((), 0.02, ml.REFERENCE)
-    assert pi_lu == 0.03 and racine.t_demi == pytest.approx(275.2699, abs=1e-4)
-    assert racine.periode == pytest.approx(2338.49, abs=0.01) and racine.W == 2339
+    assert "3 % : " in racine.nature and "robustesse non évaluée" in racine.nature
+    rep.comparer((pi_lu, racine.t_demi, racine.periode, racine.W),
+                 publie=(0.03, pytest.approx(275.2699, abs=1e-4), pytest.approx(2338.49, abs=0.01), 2339),
+                 mesure=(0.02, pytest.approx(221.7674, abs=1e-4), pytest.approx(1957.61, abs=0.01), 1958))
     for choc in ("G", "pi*"):
         ml.controler_horizon(ml.horizon_declare(0.02, ml.REFERENCE, choc), racine, ml.DEMI_VIES[choc])
-    assert "3 % : " in racine.nature and "robustesse non évaluée" in racine.nature
 

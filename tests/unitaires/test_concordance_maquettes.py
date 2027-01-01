@@ -99,20 +99,24 @@ def test_modules_concordent(paires):
     assert ecarts == []
 
 
-TOL_SEUIL = 4.1e-6  # |rayon − 1| de #66 à un seuil de #65 arrondi à 4 décimales (critère 5 de `macro`, #280)
+TOL_SEUIL = 4.1e-6  # |rayon − 1| de #66 à un seuil de #65 arrondi à `DECIMALES_DU_SEUIL` (critère 5 de `macro`, #280)
+DECIMALES_DU_SEUIL = 6
 
 
 def test_seuils_de_l_instabilite_18_concordent(paires):
     """#280 : à chaque seuil en λ_w (règle et taux exogène) et λ_H (taux exogène) du levier sur p̂ K^vol d'ouverture,
-    mesuré par #65 et arrondi à 4 décimales, le rayon de #66 vaut 1 à `TOL_SEUIL` près et égale celui de #65 à
-    `TOL_MODULE` près."""
+    mesuré par #65 et arrondi à 6 décimales, le rayon de #66 vaut 1 à `TOL_SEUIL` près et égale celui de #65 à
+    `TOL_MODULE` près. Arrondi à 4 décimales jusqu'à #338 : l'arrondi seul dépassait alors la tolérance à un seuil sur douze,
+    |rayon − 1| = 5,83e−6 à λ_w = 0,6003 (règle de taux, λ_ti × 1, baisse), pour 4,1e−6 ; décision du mainteneur du 01/01/2027,
+    tolérance inchangée."""
     maquette, _, _, _, contre = paires
     ecarts = []
     for nom, regles in (("lambda_w", ("regle", "exogene")), ("lambda_H", ("exogene",))):
         for taux in regles:
             for f_ti in maquette.LAMBDA_TI_F:
                 for regime in ("hausse", "baisse"):
-                    seuil = round(maquette.seuil_18(nom, taux, f_ti, regime, maquette.ITERATIONS_BISSECTION), 4)
+                    seuil = round(maquette.seuil_18(nom, taux, f_ti, regime, maquette.ITERATIONS_BISSECTION),
+                                  DECIMALES_DU_SEUIL)
                     r65 = maquette.lectures(maquette.parametres_18(nom, seuil, f_ti), regime, taux,
                                             maquette.LEVIER_18).rayon_c
                     base = contre.Parametres()

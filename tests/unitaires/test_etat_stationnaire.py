@@ -84,10 +84,47 @@ ECARTS_PUBLIES = set(ANCIENNES_PUBLIEES)
 # richesse d'arrivée vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)}, et la lecture (α) en dépend. Les propriétés de la lecture (α) écrites
 # avant elle sont tenues à η_D = 0 (`base_sans_substitution`) ; celles qui les remplacent, à η_D de la table.
 #
-# Valeurs publiées en attente de republication, vide depuis celle de #340 : (section, grandeur) → valeur du script à la dernière décimale
+# Rappel de dette (#338, décision M53) : il ne déplace ni l'état de référence ni la lecture (β), mais la lecture (α) et les pentes à
+# normes tenues. Les propriétés écrites avant lui sont tenues à φ_b = 0.
+#
+# Valeurs publiées en attente de republication (#338) : (section, grandeur) → valeur du script à la dernière décimale
 # publiée. L'écart est exigé, et la mesure doit être celle-ci : toute autre valeur du script, comme un retour à la
-# valeur publiée, est un défaut.
-A_REPUBLIER_340: dict[tuple[str, str], str] = {}
+# valeur publiée, est un défaut. Vide hors d'une republication en cours.
+A_REPUBLIER_338: dict[tuple[str, str], str] = {
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 0 %, %"): "1,108",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 1 %, %"): "1,045",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 3 %, %"): "0,971",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 4 %, %"): "0,958",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 6 %, %"): "0,976",
+    ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 10 %, %"): "1,176",
+    ("sec:banque_centrale-conditions", "r̄_α(0) − r̄_α(10 %), point"): "-0,068",
+    ("sec:banque_centrale-conditions", "écart maximal de r̄_α sur le profil, point"): "0,217",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 %, point"): "-0,03",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 0 % moins à 2 %, point"): "0,255",
+    ("fiche 9 § 3.C", "(α) : C/PIB à 10 % moins à 2 %, point"): "-0,304",
+    ("fiche 9 § 6.3", "(α) : max − min de C/PIB, point"): "0,559",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point"): "0,386",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point"): "0,666",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point"): "0,133",
+    ("sec:banque_centrale-stationnaire", "dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point"): "0,413",
+    ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point"): "+0,382",
+    ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point"): "+0,647",
+    ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point"): "0,098",
+    ("sec:banque_centrale-stationnaire", "θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point"): "0,346",
+    ("sec:banque_centrale-conditions", "Δr̄_α, verdict (ζ = 8), point"): "0,176",
+    ("sec:banque_centrale-conditions", "(α) : écart de C/Y_o, point"): "0,722",
+    ("sec:banque_centrale-conditions", "(α) : écart de ti, point"): "0,123",
+    ("sec:banque_centrale-conditions", "(α) : écart de tu, point"): "0,946",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 2, point"): "0,368",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 8, point"): "0,176",
+    ("sec:banque_centrale-conditions", "Δr̄_α à ζ = 68, point"): "0,1666",
+    ("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point"): "0,1517",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 2, point"): "-0,11",
+    ("sec:banque_centrale-conditions", "marche de cible de 2 à 3 % à ζ = 8, point"): "-0,03",
+    ("sec:banque_centrale-conditions", "canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point"): "0,127",
+    ("sec:banque_centrale-conditions ; fiche 8 § 9.6", "r̄_α(3 %) à ζ = 4, %"): "0,9373",
+    ("fiche 8 § 9.6", "r̄_α(3 %) à ζ = 8, %"): "0,9715",
+}
 
 
 @pytest.fixture(scope="module")
@@ -97,8 +134,8 @@ def base(stationnaire):
 
 @pytest.fixture(scope="module")
 def base_sans_substitution(base):
-    """Table à η_D = 0 : épargne des ménages insensible au taux, d'avant #340."""
-    return replace(base, eta_D=0.0)
+    """Table à η_D = 0 et φ_b = 0 : épargne des ménages insensible au taux, d'avant #340, et aucun rappel de dette, d'avant #338."""
+    return replace(base, eta_D=0.0, phi_b=0.0)
 
 
 @pytest.fixture(scope="module")
@@ -109,7 +146,7 @@ def resultat(stationnaire, base):
 
 @pytest.fixture(scope="module")
 def resultat_sans_substitution(stationnaire, base_sans_substitution, resultat):
-    """`resultat` dont la mesure de #80 est prise à η_D = 0 : l'état initial et le reste du rendu n'en dépendent pas."""
+    """`resultat` dont la mesure de #80 est prise à η_D = 0 et φ_b = 0 : l'état initial et le reste du rendu n'en dépendent pas."""
     par = replace(base_sans_substitution, nu_G=stationnaire.NU_G_RETENU)
     return {**resultat, "superneutralite": stationnaire.superneutralite(par)}
 
@@ -151,7 +188,7 @@ def test_n_importe_que_la_bibliotheque_standard_et_le_resolveur():
             modules.add((noeud.module or "").split(".")[0])
             if (noeud.module or "").split(".")[0] == "nations":
                 de_nations.update(f"{noeud.module}.{a.name}" for a in noeud.names)
-    assert modules <= {"__future__", "argparse", "dataclasses", "json", "math", "sys", "nations"}
+    assert modules <= {"__future__", "argparse", "dataclasses", "functools", "json", "math", "sys", "nations"}
     assert de_nations == {"nations.scenarios.stationnaire"}
     assert not modules & {"archive", "src"}
 
@@ -699,9 +736,12 @@ def test_em_negatif_n_est_pas_un_refus(stationnaire, base):
 def test_bords_fermes_du_domaine_sans_exception(stationnaire, base, champ, valeur):
     """lv* = 0 et τ_H = 0 (domaine fermé) : calcul sans exception ; rapports sans objet publiés tels. À τ_H = 0, l'état
     se résout et tient ses contrôles à ν_G = 1,15, mais la colonne de référence ν_G = 1, sans marge sur les paiements
-    dus, laisse le compte du Trésor à découvert en fin de phase 6 (#226) : `calculer` la refuse, motif nommé."""
+    dus, laisse le compte du Trésor à découvert en fin de phase 6 (#226) : `calculer` la refuse, motif nommé. C'est le cas sans
+    rappel de dette ; avec lui (#338), τ_H = 0 laisse un impôt, et la table se calcule en entier."""
     variante = replace(base, **{champ: valeur})
     if champ == "tau_H":
+        assert stationnaire.plus_grand_residu(stationnaire.calculer(variante)) <= TOL
+        variante = replace(variante, phi_b=0.0)
         for p in points(stationnaire, variante, stationnaire.NU_G_RETENU):
             e = stationnaire.etat_stationnaire(p)
             c = stationnaire.max_controles(stationnaire.controles(e, p))
@@ -726,11 +766,12 @@ def test_bord_tau_H_nul_refuse_par_la_lecture_alpha(stationnaire, base):
     la lecture (α) de #80 (C51) n'a aucune racine sur [−60 % ; 100 %] à π* = 10 %, n_a = 52 (F(r̄) < 0 sur tout le
     balayage) : `mesure_alpha` refuse par `HorsDomaine`, motif nommé, sans valeur silencieuse. À ν_H = 1, la racine
     existe (r̄_α ≈ 27,4 %). `calculer` refuse avant, sur la colonne ν_G = 1 (caisse de la phase 6, #226 ;
-    `test_bords_fermes_du_domaine_sans_exception`) : la mesure est appelée directement. Refus à η_D = 0 ; à η_D de la
-    table (#340), la richesse montant avec le taux, la fermeture se fait en une racine unique et positive."""
-    retenue = stationnaire.mesure_alpha(replace(base, tau_H=0.0, nu_G=stationnaire.NU_G_RETENU), 0.10, 52)
-    assert len(retenue["racines"]) == 1 and retenue["poles"] == [] and retenue["r_alpha"] > base.rbar
-    variante = replace(base, tau_H=0.0, eta_D=0.0)
+    `test_bords_fermes_du_domaine_sans_exception`) : la mesure est appelée directement. Refus à η_D = 0 et φ_b = 0 ; à η_D de la
+    table (#340), rappel compris ou non (#338), la richesse montant avec le taux, la fermeture se fait en une racine unique et positive."""
+    for phi_b in (base.phi_b, 0.0):
+        retenue = stationnaire.mesure_alpha(replace(base, tau_H=0.0, phi_b=phi_b, nu_G=stationnaire.NU_G_RETENU), 0.10, 52)
+        assert len(retenue["racines"]) == 1 and retenue["poles"] == [] and retenue["r_alpha"] > base.rbar
+    variante = replace(base, tau_H=0.0, eta_D=0.0, phi_b=0.0)
     assert variante.nu_H == 1.1
     for p in points(stationnaire, variante, stationnaire.NU_G_RETENU):
         stationnaire.etat_stationnaire(p)
@@ -1188,10 +1229,10 @@ def test_cas_lv_0_45_a_la_table_t1_critere_de_macro(stationnaire, base):
     assert LV_170_INTERVALLE[0] < a < b <= LV_170_INTERVALLE[1] < a1
 
     # Constat sans verdict (#185) : intervalle de lv* hors duquel la ligne de #173 est refusée, encadrement mesuré à
-    # η_D = 0 (avant #340).
+    # η_D = 0 et φ_b = 0 (avant #340 et #338).
     def ligne_173_refusee(lv):
         try:
-            stationnaire.minimum_delta_r_alpha_en_zeta(stationnaire.Calculs(replace(base, lv=lv, eta_D=0.0)))
+            stationnaire.minimum_delta_r_alpha_en_zeta(stationnaire.Calculs(replace(base, lv=lv, eta_D=0.0, phi_b=0.0)))
         except stationnaire.MinimumNonEncadre:
             return True
         return False
@@ -1400,8 +1441,16 @@ def test_rachat_net_publie_comme_constat(stationnaire, base):
     jusqu'à 100 %. Ce refus vaut aussi à ζ = 3 et à ζ = 4, qui est dans `ZETA_PLAGE` : à ζ = 4, aucune racine à n_a =
     12 et 52, deux à n_a = 4, dont aucune dans le domaine garanti. À ζ = 2 et π* = 0, une racine seule, 40,68 %, est
     refusée aussi (P715) : hors du domaine garanti, la marge d'unicité étant négative ; à η_D = 0, l'unicité est
-    acquise et la racine seule reste l'arrivée, même hors du domaine garanti (14,29 % à π* = 10 %). Mutations : règle
-    P712 seule ; marge lue sans regarder η_D."""
+    acquise et la racine seule reste l'arrivée, même hors du domaine garanti (14,29 % à π* = 10 %). Tout cela vaut à φ_b = 0 : le
+    rappel de dette (#338) ne laisse qu'une racine, dans le domaine garanti, à chaque ζ, et le tableau complet se calcule,
+    `marge_d_unicite` restant négative. Mutations : règle P712 seule ; marge lue sans regarder η_D."""
+    avec_rappel = replace(base, g_pr=-0.001)
+    assert stationnaire.plus_grand_residu(stationnaire.calculer(avec_rappel)) <= TOL
+    for zeta in (2.0, 3.0, 4.0, 8.0):
+        for pi in stationnaire.POINTS_PI:
+            a = stationnaire.mesure_alpha(replace(avec_rappel, nu_G=stationnaire.NU_G_RETENU, zeta=zeta), pi, 12)
+            assert len(a["racines"]) == 1 and abs(a["d_rho"]) <= stationnaire.DOMAINE_GARANTI, (zeta, pi)
+    base = replace(base, phi_b=0.0)
     r = stationnaire.calculer(replace(base, g_pr=-0.001, eta_D=0.0))
     negatifs = {k for k, v in r["grille"].items() if v["Em"] <= 0}
     assert negatifs == {(nu, 0.0, na) for nu in (1.0, 1.15) for na in stationnaire.POINTS_NA}
@@ -1447,7 +1496,8 @@ def test_racine_unique_aux_tables_de_reference(stationnaire, base):
     en r̂* sur [−5 % ; 100 %] tant que D1 > 0, au pas de 1 point : une seule racine, pour les normes de l'état
     initial comme pour celles de l'état à 2 % (lecture (α)). La marge est recalculée ici à la
     main. Témoins : à g_pr = −0,1 %, inégalité renversée et
-    croissance perdue. Mutation : signe de l'exposant de la richesse d'arrivée."""
+    croissance perdue sans rappel de dette ; avec lui (#338), θ_G croît dans les deux cas : la marge, écrite sans φ_b, reste
+    suffisante ici et n'est plus nécessaire. Mutation : signe de l'exposant de la richesse d'arrivée."""
     def croissante(p, normes):
         etats = [stationnaire.etat_stationnaire(p, r_neutre=-0.05 + k / 100, **normes, controler=False)
                  for k in range(106)]
@@ -1465,7 +1515,8 @@ def test_racine_unique_aux_tables_de_reference(stationnaire, base):
             assert abs(stationnaire.marge_d_unicite(p) - marge) <= 1e-15
             assert (marge > 0) == (g_pr == base.g_pr), (g_pr, pi)
             for normes in (a_2, stationnaire.normes_de(stationnaire.etat_stationnaire(p))):
-                assert croissante(p, normes) == (g_pr == base.g_pr), (g_pr, pi)
+                assert croissante(p, normes), (g_pr, pi)
+                assert croissante(replace(p, phi_b=0.0), normes) == (g_pr == base.g_pr), (g_pr, pi)
 
 
 def test_racine_unique_du_domaine_garanti(stationnaire):
@@ -1553,8 +1604,8 @@ def test_plafond_de_E6_et_caisse_de_la_phase_6(stationnaire, base, nu_G):
     """#226 : à τ_H = 0 et π* = 10 %, la marge du plafond de E6 est négative. À τ_F = 0,2, l'impôt des entreprises
     tient la caisse du Trésor : sans transferts, le plafond n'est pas contraignant et l'état est rendu, contrôles tenus ;
     à θ_Tr = 0,02, il l'est, refus sur E6. À τ_F = 0, sans transferts, refus sur la caisse de la phase 6. Aucune
-    exception au point de référence ν_G = 1."""
-    p = replace(base, tau_H=0.0, tau_F=0.2, pi_cible=0.10, nu_G=nu_G)
+    exception au point de référence ν_G = 1. φ_b = 0 : à τ_H = 0, le rappel de dette est un impôt (#338)."""
+    p = replace(base, tau_H=0.0, tau_F=0.2, pi_cible=0.10, nu_G=nu_G, phi_b=0.0)
     assert p.theta_Tr == 0.0
     e = stationnaire.etat_stationnaire(p)
     assert e["M_G"] + e["T_H"] - e["interets"] - e["G"] < 0
@@ -2134,15 +2185,15 @@ ANCIENNES_340: dict[tuple[str, str], str] = {
 def test_valeurs_publiees_toutes_egales(stationnaire, resultat):
     """Valeurs en vigueur (spécification et fiches 8 et 9, republiées à la table T1 de M34 au rang 9) : toutes égales
     à la dernière décimale publiée, sans exception ; aucune valeur barrée n'y figure (catégories B-1 et N en
-    contre-épreuve). Exception nommée : les valeurs d'`A_REPUBLIER_340`, dont l'écart et la mesure sont exigés."""
+    contre-épreuve). Exception nommée : les valeurs d'`A_REPUBLIER_338`, dont l'écart et la mesure sont exigés."""
     lignes = resultat["publiees"]
     assert len(lignes) == 453
     assert {l["categorie"] for l in lignes} == {"A", "S", "B-2", "D"}
     assert sum(1 for l in lignes if l["categorie"] == "S") == 20
     en_ecart = {(l["section"], l["grandeur"]): l for l in lignes if l["verdict"] != "égal"}
-    assert set(en_ecart) == set(A_REPUBLIER_340)
+    assert set(en_ecart) == set(A_REPUBLIER_338)
     assert {k: l["script"] for k, l in en_ecart.items()
-            if l["verdict"] != "écart" or not stationnaire.comparer(A_REPUBLIER_340[k], l["script"])[2]} == {}
+            if l["verdict"] != "écart" or not stationnaire.comparer(A_REPUBLIER_338[k], l["script"])[2]} == {}
     for l in lignes:
         if (l["section"], l["grandeur"]) in en_ecart:
             continue
@@ -2159,7 +2210,10 @@ def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(statio
     stationnaire) : chaque republication s'explique par un paramètre déclaré de M34. À ζ = 8 (T1), seules les 12 de
     #55 restent en écart ; λ_w seul ne déplace aucune des 453 valeurs. Sous `ENTREES_D_ORIGINE`, les valeurs en
     vigueur sont en écart exactement sur les 313 clés : une valeur republiée ne retombe pas sur sa décimale à l'état
-    E0, une valeur non republiée ne dépend pas de M34. S'y ajoutent les clés d'`ANCIENNES_340`, écartées par η_D seul."""
+    E0, une valeur non republiée ne dépend pas de M34. S'y ajoutent les clés d'`ANCIENNES_340`, écartées par η_D seul,
+    le rappel de dette (#338) étant ôté. À φ_b = 0 seul, les 453 valeurs en vigueur se retrouvent : tout écart d'`A_REPUBLIER_338`
+    vient de lui."""
+    assert base.phi_b == 0.05 and stationnaire.ENTREES_D_ORIGINE["phi_b"] == 0.0
     en_vigueur = {(section, grandeur): publie for section, grandeur, publie, _, _ in stationnaire.VALEURS_PUBLIEES}
     assert (len(ANCIENNES_M34_55), len(ANCIENNES_M34_92), len(ANCIENNES_M34_130), len(ANCIENNES_M34_62)) \
         == (12, 176, 101, 24)
@@ -2181,28 +2235,29 @@ def test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine(statio
     assert ecarts(stationnaire.VALEURS_PUBLIEES, **origine) == set(ANCIENNES_M34) | set(ANCIENNES_340)
     avant_340 = tuple((section, grandeur, ANCIENNES_340.get((section, grandeur), publie), fonction, categorie)
                       for section, grandeur, publie, fonction, categorie in stationnaire.VALEURS_PUBLIEES)
-    a_eta_D_nul = ecarts(avant_340, eta_D=0.0)
-    assert a_eta_D_nul == set() and ecarts(stationnaire.VALEURS_PUBLIEES, eta_D=0.0) == set(ANCIENNES_340)
+    assert ecarts(stationnaire.VALEURS_PUBLIEES, phi_b=0.0) == set()
+    a_eta_D_nul = ecarts(avant_340, eta_D=0.0, phi_b=0.0)
+    assert a_eta_D_nul == set() and ecarts(stationnaire.VALEURS_PUBLIEES, eta_D=0.0, phi_b=0.0) == set(ANCIENNES_340)
 
 
 def test_valeurs_republiees_toutes_egales(stationnaire, resultat):
     """C4 de `macro` (rang 7) : les 29 valeurs visées et republiées (spécification, commit 8b9fa94 ; fiches 8 et 9)
     sont égales au script ; aucune n'est republiée à son ancienne valeur ; l'historique (commit 9c8bdbd) garde les 29
     anciennes valeurs, toutes en écart, chacune égale à sa valeur figée en littéral (`ANCIENNES_PUBLIEES`). Les
-    valeurs d'`A_REPUBLIER_340` y sont en écart, décomptées au bilan."""
+    valeurs d'`A_REPUBLIER_338` y sont en écart, décomptées au bilan."""
     historique = resultat["historique"]
     assert len(historique) == len(ECARTS_PUBLIES) == 29
     assert {(l["section"], l["grandeur"]) for l in historique if l["verdict"] == "écart"} == ECARTS_PUBLIES
     assert {(l["section"], l["grandeur"]): l["publie"] for l in historique} == ANCIENNES_PUBLIEES
     en_vigueur = {(l["section"], l["grandeur"]): l for l in resultat["publiees"]}
     for k in stationnaire._AVANT_VISA:
-        assert en_vigueur[k]["verdict"] == ("écart" if k in A_REPUBLIER_340 else "égal"), en_vigueur[k]
+        assert en_vigueur[k]["verdict"] == ("écart" if k in A_REPUBLIER_338 else "égal"), en_vigueur[k]
         ancienne = stationnaire._AVANT_VISA[k]
         assert en_vigueur[k]["publie"] != (ancienne if isinstance(ancienne, str) else ancienne[2]), k
     tampon = io.StringIO()
     stationnaire.afficher(resultat, tampon)
     texte = tampon.getvalue()
-    nombre = len(A_REPUBLIER_340)
+    nombre = len(A_REPUBLIER_338)
     bilan = f"{nombre} écarts (publiés avec leur explication ; aucun n'est masqué)" if nombre else "aucun écart"
     assert (f"Bilan : 453 valeurs comparées, {433 - nombre} égales sur l'état résolu, 20 égales en arithmétique de la "
             f"spécification (catégorie S, sans état résolu), {bilan}.") in texte
@@ -2680,13 +2735,15 @@ def test_minimum_de_delta_r_alpha_en_zeta(stationnaire, base):
     """« Δr̄_α […] atteint sur la grille de ζ mesurée, de 2 à 200, un minimum de 0,160 point (0,1598) vers
     ζ ≈ 63 (0,1614 à ζ = 68, où était le minimum, 0,1428 barré, à la calibration indicative) » : le minimum, point
     anguleux où r̄_α(0) rejoint r̄_α(2 %) (P273), est localisé par `minimum_delta_r_alpha_en_zeta` (bissection sur
-    [2 ; 200]) ; sa valeur est égale à 0,1582 à la table T1 et, en contre-épreuve sous `ENTREES_D_ORIGINE`, à
+    [2 ; 200]) ; sa valeur est égale à 0,1517 à la table T1 et, en contre-épreuve sous `ENTREES_D_ORIGINE`, à
     0,1428 (valeur barrée). Test de position, sans littéral de ζ (#173) : l'argmin sur les ζ entiers mesurés est
     ⌊ζ*⌋ ou ⌈ζ*⌉ ; Δr̄_α(ζ*) est strictement sous Δr̄_α en chaque ζ entier de ⌊ζ*⌋ − `DEMI_LARGEUR_ZETA_ENTIERE` à
     ⌈ζ*⌉ + `DEMI_LARGEUR_ZETA_ENTIERE`, aux multiples de `PAS_GRILLE_ZETA` de 5 à 200, à 2, 200 et 1 000 ; sur ces
     points et ζ*, Δr̄_α décroît strictement jusqu'à ζ*, puis croît strictement (unimodalité, #172, point 4).
-    0,1598, publié avant l'épargne sensible au taux (#340), valait à η_D = 0."""
-    for calc, publie in ((stationnaire.Calculs(base), "0,1582"),
+    0,1598, publié avant l'épargne sensible au taux (#340), valait à η_D = 0 ; 0,1582 vaut à φ_b = 0
+    (`test_contre_epreuve_des_valeurs_republiees_sous_les_entrees_d_origine`), et 0,1517 avec le rappel de dette (#338 ;
+    `A_REPUBLIER_338`)."""
+    for calc, publie in ((stationnaire.Calculs(base), "0,1517"),
                          (stationnaire.Calculs(replace(base, **stationnaire.ENTREES_D_ORIGINE)), "0,1428")):
         zeta_min, delta_min = stationnaire.minimum_delta_r_alpha_en_zeta(calc)
         assert 2.0 < zeta_min < 200.0
@@ -3460,8 +3517,11 @@ def test_ligne_refusee_constat_publie_code_0(stationnaire, monkeypatch, capsys):
     monkeypatch.setattr(stationnaire, "minimum_delta_r_alpha_en_zeta", refus)
     assert stationnaire.main([]) == 0
     sortie = capsys.readouterr()
-    assert "Bilan : 453 valeurs comparées, 432 égales" in sortie.out
-    assert "aucun écart, 1 refusée (minimum de Δr̄_α en ζ non localisé, motif à la ligne)." in sortie.out
+    # La ligne refusée compte parmi celles d'`A_REPUBLIER_338` tant qu'elle attend sa republication.
+    attente = set(A_REPUBLIER_338) - {("sec:banque_centrale-conditions", "Δr̄_α au minimum en ζ sur [2 ; 200], point")}
+    assert f"Bilan : 453 valeurs comparées, {432 - len(attente)} égales" in sortie.out
+    ecarts = f"{len(attente)} écarts (publiés avec leur explication ; aucun n'est masqué)" if attente else "aucun écart"
+    assert f"{ecarts}, 1 refusée (minimum de Δr̄_α en ζ non localisé, motif à la ligne)." in sortie.out
     assert "script refus (refus simulé) ; refusée" in sortie.out
     assert "Refus de domaine" not in sortie.err
 
