@@ -4,14 +4,15 @@ Contrat : ADR 0014, annotation du 01/01/2027 (Dette-2), point 1. `ENTREES_DES_TA
 `entrees_des_tables`, venues de `nations.scenarios.initial`, servent l'état initial comme le
 moteur : une seule correspondance des tables (`EnsembleDesParametres`) vers
 `formes_stationnaires.EntreesStationnaires`. La cible π* et les normalisations p_0, pr_0, N^pa_0
-sont des arguments : l'appelant dit lesquelles il prend.
+sont des arguments : l'appelant dit lesquelles il prend. `leviers_de_reference` lit sur la table du
+bloc 9 les leviers de la dette visée (point 6), distincts des leviers en vigueur.
 """
 
 from __future__ import annotations
 
 import types
 
-from nations.moteur.formes_stationnaires import EntreesStationnaires
+from nations.moteur.formes_stationnaires import EntreesStationnaires, LeviersDeReference
 from nations.moteur.parametres.ensemble import EnsembleDesParametres
 
 # Champ d'`EntreesStationnaires` → (table de l'ensemble, champ de la table), hors normalisations :
@@ -34,7 +35,7 @@ ENTREES_DES_TABLES: types.MappingProxyType[str, tuple[str, str]] = types.Mapping
     "theta_CB": ("banque_centrale", "theta_CB"),
     "tau_H": ("finances_publiques", "tau_H"), "tau_F": ("finances_publiques", "tau_F"),
     "theta_Tr": ("finances_publiques", "theta_Tr"), "phi": ("finances_publiques", "phi"),
-    "nu_G": ("finances_publiques", "nu_G"),
+    "phi_b": ("finances_publiques", "phi_b"), "nu_G": ("finances_publiques", "nu_G"),
 })
 
 
@@ -61,5 +62,11 @@ def entrees_des_tables(parametres: EnsembleDesParametres, *, pi_etoile: float, p
         theta_CB=p.banque_centrale.theta_CB,
         tau_H=p.finances_publiques.tau_H, tau_F=p.finances_publiques.tau_F,
         theta_Tr=p.finances_publiques.theta_Tr, phi=p.finances_publiques.phi,
-        nu_G=p.finances_publiques.nu_G,
+        phi_b=p.finances_publiques.phi_b.valeur, nu_G=p.finances_publiques.nu_G,
         p_0=p_0, pr_0=pr_0, N_pa_0=N_pa_0)
+
+
+def leviers_de_reference(parametres: EnsembleDesParametres) -> LeviersDeReference:
+    """Leviers de référence de la dette visée, lus sur la table du bloc 9 (P757)."""
+    table = parametres.finances_publiques
+    return LeviersDeReference(tau_H=table.tau_H_ref, tau_F=table.tau_F_ref, theta_Tr=table.theta_Tr_ref)

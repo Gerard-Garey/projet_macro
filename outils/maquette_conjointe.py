@@ -684,7 +684,8 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
     Variables d'état : registre de l'indice (n_a + 1 niveaux), N_{t−1}, U_{t−1}, W_{t−1}, v^e, IN^vol,
     IN, K^vol, K, ti, y_{t−1}, T_{F,t−1}, L, D_F, YD_{t−1}, D_H, i_L, i_D, E^Bk, L^CB, Res, B_Bk, B_CB,
     M^G, E^CB, r̂*, π^e, Y^HS_{t−1}. Exogènes, tenues sur leur sentier : pr, N^pa (T1, N9), la cible
-    (BC4, levier fermé), θ_G (levier), ϱ̄_L et ϱ̄_D (constantes de l'état), B_H ≡ 0 (C42).
+    (BC4, levier fermé), θ_G (levier), ϱ̄_L et ϱ̄_D (constantes de l'état), B_H ≡ 0 (C42), et la dette visée b̄, qui ne
+    dépend que de la cible : celle de l'état de `parametres_etat`, dont la carte part (#338).
 
     `taux` : « regle » (BC1 à BC3) ; « exogene », taux directeur tenu à sa valeur stationnaire (BC1 et BC2
     hors de la boucle, d'où i_L et i_D constants par B1 et B2), anticipation adaptative BC3 gardée ;
@@ -696,7 +697,9 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
             or B6 not in BRANCHES_B6:
         raise ValueError(f"régime {regime!r}, taux {taux!r}, financement {financement!r}, B6 {B6!r}")
     levier, depots_ventes = ecritures_financement(financement)
-    e, o = etat_socle(parametres_etat(par, financement))
+    par_etat = parametres_etat(par, financement)
+    e, o = etat_socle(par_etat)
+    b_bar = es.dette_visee(par_etat)
     n = par.n_a
     c = _cadre(par)
     Gr, Pp, Gam = c["Gr"], c["Pp"], c["Gam"]
@@ -759,7 +762,9 @@ def carte_socle(par, regime: str = "hausse", taux: str = "regle", financement: s
         B = s["B_Bk"] + s["B_CB"]  # B_H ≡ 0
         i_ref = (1 + par.rbar) * (1 + pi_c) - 1
         T_cou = par.phi * (i_CB - i_ref) * (B - s["M_G"] - s["E_CB"]) / n  # E4
-        T_H = par.tau_H * Gam_e * s["Y_HS_m1"] + T_cou  # E3
+        D_bar = b_bar * n * P[0] * (1 + pis) * y_pot  # dette visée
+        T_rap = par.phi_b / n * (B - s["M_G"] - s["E_CB"] - D_bar)  # rappel de dette
+        T_H = par.tau_H * Gam_e * s["Y_HS_m1"] + T_cou + T_rap  # E3
         Tr_lev = P[0] * (1 + pis) * par.theta_Tr * y_pot
         Tr = min(Tr_lev, max(0.0, s["M_G"] + T_H - i_CB * B / n - G_plan))  # E6
         # Phase 3 : crédit (F1), sans refus.
@@ -871,9 +876,10 @@ def parametres_fiche(pi: float = 0.02):
     """Configuration « fiche » des variantes de F : hypothèses de la fiche 6, § 3.N, sur le socle.
 
     i_L = i_D = 3 % (ϖ_L = ϖ_D = 0 et r̄ tel que i_CB = (1 + r̄)(1 + π̄) − 1 = 3 %, d'où T^cou nul à l'état
-    stationnaire), ϑ = 0, τ_H = τ_F = 0 ; le reste comme `parametres_socle`.
+    stationnaire), ϑ = 0, aucun impôt, τ_H = τ_F = 0 et φ_b = 0 (le rappel de dette, #338, est postérieur à la fiche) ;
+    le reste comme `parametres_socle`.
     """
-    return replace(parametres_socle(pi), varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0,
+    return replace(parametres_socle(pi), varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0, phi_b=0.0,
                    rbar=1.03 / (1 + pi) - 1)
 
 

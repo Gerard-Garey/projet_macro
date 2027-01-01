@@ -1,4 +1,4 @@
-"""Paramètres du bloc 9, État et dette : ν_G et les valeurs à levier fermé θ_G, θ_Tr, τ_H, τ_F, φ.
+"""Paramètres du bloc 9, État et dette : ν_G, les valeurs à levier fermé θ_G, θ_Tr, τ_H, τ_F, φ, et le rappel de dette.
 
 Contrat : ADR 0012, F1 et F2 ; ADR 0013, annotation du 15/11/2026 (rang 1b de J3-d2), point 8
 (P165 : table dans `EnsembleDesParametres`, forme de la table `menages`) ; spécification,
@@ -22,13 +22,22 @@ ci-dessous ; seul τ_H reste indicatif, sa calibration restant à faire (#318) :
   `tests/unitaires/test_scenarios_initial.py`) ; `nations.scenarios.initial.etat_initial` ne lit
   pas ce θ_G et rend les tables alignées, θ_G résolu à leur π* (S4).
 
+**Rappel de dette** (décision M53 ; ADR 0014, annotation du 01/01/2027, point 6) : φ_b, vitesse du
+rappel, et les trois leviers de référence τ_H^réf, θ_Tr^réf et τ_F^réf de la dette visée b̄. Ces
+derniers ne se confondent pas avec τ_H, θ_Tr et τ_F : changer un levier ne les change pas, et ils
+n'entrent jamais au catalogue des leviers (ADR 0022, annotation du 01/01/2027, point 2). Leur égalité
+aux leviers sur la table de référence est tenue par un test. φ_b = 0 est une valeur économique, aucun
+rappel, non un mode.
+
 U^eq (E1, E6) et r̄ (E4) ne sont pas dans cette table : U^eq a sa seule maison dans la table du
 travail et r̄ dans celle de la banque centrale (H3.3, une maison par paramètre ;
 `sec:finances_publiques-depense` : « U^eq, paramètre du bloc travail »), lus par la vue.
 
 Domaines (`sec:finances_publiques-conditions`, « Conditions de domaine »), refusés à toute
 construction de la table, jamais écrêtés : 0 ≤ τ_H < 1 ; 0 ≤ τ_F < 1 ; θ_G ≥ 0 ; θ_Tr ≥ 0 ;
-φ ∈ {0 ; 1} (deux valeurs d'un levier, jamais un curseur continu) ; ν_G > 1. La section ne
+φ ∈ {0 ; 1} (deux valeurs d'un levier, jamais un curseur continu) ; ν_G > 1 ; 0 ≤ φ_b ≤ n_a, soit
+jamais plus que l'écart de dette entier en un pas ; leviers de référence, domaine du levier de même
+nom. La section ne
 déclare **aucune condition jointe** entre les champs de la table : `__post_init__` n'appelle que
 `valider_table`. Les conditions de l'état stationnaire (θ_G > 0 résolu, marge du plafond de E1,
 B ≥ 0, D2) portent sur l'état résolu et sont refusées par `scenarios.initial.etat_initial`
@@ -43,7 +52,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from nations.moteur.parametres import Parametre, domaine, table_des_declarations, valider_table
+from nations.moteur.parametres import (
+    Parametre,
+    TauxDeFlux,
+    domaine,
+    table_des_declarations,
+    valider_table,
+)
+from nations.moteur.parametres.cadre import PAS_PAR_AN
+
+_N_A = PAS_PAR_AN.valeur
 
 NU_G = Parametre(
     "nu_G", "ν_G", 1.15, "sans dimension",
@@ -84,7 +102,30 @@ PHI = Parametre(
     domaine("φ ∈ {0 ; 1} (sec:finances_publiques-conditions ; deux valeurs, jamais un curseur "
             "continu)", lambda x: x in (0.0, 1.0)))
 
-PARAMETRES_DES_FINANCES_PUBLIQUES = (NU_G, THETA_G, THETA_TR, TAU_H, TAU_F, PHI)
+PHI_B = Parametre(
+    "phi_b", "φ_b", 0.05, "par an, taux de flux",
+    "choix de conception (P208) ; M53",
+    ("eq:finances_publiques-rappel-dette",),
+    domaine(f"0 ≤ φ_b ≤ n_a = {_N_A} (jamais plus que l'écart de dette entier en un pas)",
+            lambda x: 0.0 <= x <= _N_A))
+
+TAU_H_REF = Parametre(
+    "tau_H_ref", "τ_H^réf", 0.25, "fraction",
+    "M53 ; levier de référence de la dette visée, distinct de τ_H",
+    ("eq:moteur-dette-visee",), TAU_H.domaine)
+
+THETA_TR_REF = Parametre(
+    "theta_Tr_ref", "θ_Tr^réf", 0.0, "fraction",
+    "M53 ; levier de référence de la dette visée, distinct de θ_Tr",
+    ("eq:moteur-dette-visee",), THETA_TR.domaine)
+
+TAU_F_REF = Parametre(
+    "tau_F_ref", "τ_F^réf", 0.0, "fraction",
+    "P757 ; levier de référence de la dette visée, distinct de τ_F",
+    ("eq:moteur-dette-visee",), TAU_F.domaine)
+
+PARAMETRES_DES_FINANCES_PUBLIQUES = (NU_G, THETA_G, THETA_TR, TAU_H, TAU_F, PHI, PHI_B, TAU_H_REF,
+                                     THETA_TR_REF, TAU_F_REF)
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +140,10 @@ class TableFinancesPubliques:
     tau_H: float
     tau_F: float
     phi: float
+    phi_b: TauxDeFlux
+    tau_H_ref: float
+    theta_Tr_ref: float
+    tau_F_ref: float
 
     def __post_init__(self) -> None:
         valider_table(self, self.DECLARATIONS)

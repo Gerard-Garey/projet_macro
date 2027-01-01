@@ -11,7 +11,8 @@ qui fait foi (E12 en phase 7, E13 à deux parts ; la fiche 9, § 9.1, 9.4 et 9.6
 fiche `docs/blocs/finances_publiques.md` ; ADR 0013, annotation du 15/11/2026 (rang 1b de J3-d2),
 points 1 à 5 ; issue #132 et ses six engagements. Rachat borné, excédent gardé au compte du
 Trésor : décision M57 (#148), qui amende M33 et, sous rachat, M32 ; ADR 0011, annotation du
-31/12/2026 ; fiche `docs/blocs/titres_et_taux_negatifs.md`, § 3.1.
+31/12/2026 ; fiche `docs/blocs/titres_et_taux_negatifs.md`, § 3.1. Rappel de dette dans l'impôt des
+ménages : décision M53 (#338), qui amende M33 ; ADR 0014, annotation du 01/01/2027 (Dette-2), point 7.
 
 **Équations.** E1 à E13 de la spécification sont des fonctions pures du module, appelables
 directement, qui reçoivent des scalaires (taux déjà convertis au pas) ; les méthodes de phase
@@ -19,7 +20,9 @@ lisent la vue, convertissent par `nations.moteur.conversions` seulement, appelle
 et écrivent. Γ^e_t et π^{∗,pas}_t sont des grandeurs du moteur (phase 0), lues sans recalcul.
 Chaque équation porte la balise de son label (`tab:finances_publiques-equations`), posé dans la
 spécification avec son encadré « Lecture » depuis `a059d10` (P62) ; E13 garde un label malgré ses
-deux parts. i_B ≡ i_CB est une identité de notation (`sec:finances_publiques-taux`), sans balise
+deux parts. Le rappel de dette est une quatorzième équation, sans numéro E, sous le label
+`eq:finances_publiques-rappel-dette` ; la dette visée b̄_t qu'il lit est une grandeur du moteur
+(phase 0). i_B ≡ i_CB est une identité de notation (`sec:finances_publiques-taux`), sans balise
 ni variable.
 
 **Lecture nette** (ADR 0012, A8.2 ; ADR 0013, annotation du 15/11/2026, point 4 ; engagements 2
@@ -28,8 +31,8 @@ lus en max(0 ; ·) **dans les fonctions balisées** (localité ; aucun max(0 ; �
 de phase) : E1 lit max(0 ; M^G) ; E5 lit D̃_F = max(0 ; D_F) ; E12 lit D̃_H = max(0 ; D_H) ; E13
 lit max(0 ; M^{G,8a}). **Lectures brutes**, liste fermée, chacune déclarée à son site de lecture :
 E6 (M^G dans le plafond des transferts, sous le max(0 ; ·) extérieur), E9 (M^G, la poussière est
-absorbée à l'émission du pas) et l'assiette de E4 (`dette_consolidee`, B − M^G − E^CB, où M^G
-s'annule algébriquement). Toute autre lecture brute de D_H, D_F ou M^G est un défaut (test
+absorbée à l'émission du pas) et l'assiette commune à E4 et au rappel (`dette_consolidee`,
+B − M^G − E^CB, où M^G s'annule algébriquement). Toute autre lecture brute de D_H, D_F ou M^G est un défaut (test
 `tests/unitaires/test_finances_publiques.py`).
 
 **Un seul calcul du besoin d'émission par pas** (point 5) : la méthode de la phase 7 calcule E8
@@ -53,10 +56,11 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
 **Phases** (`tab:finances_publiques-phases`) :
 
 - phase 2 : lit l'ouverture (M^G, pr, N^pa, Y^HS_{t−1}, π*_t, B_H, B_Bk, B_CB, L^CB, Res), le
-  registre (P_{t−1}), les grandeurs du moteur (Γ^e, π^{∗,pas}), i_CB (phase 1) et les paramètres
-  (table du bloc 9, U^eq du travail, r̄ de la banque centrale) ; E1, E4, E3, E7, E6 ; écrit
-  `G_vise`, `G_plan` (vers le bloc production ; `DOMAINES_DU_PAS`), `T_cou`, `T_H`, `Tr_lev`,
-  `Tr` et les trois termes de E7, `iB_BH`, `iB_BBk` et `iB_BCB` ;
+  registre (P_{t−1}), les grandeurs du moteur (Γ^e, π^{∗,pas}, b̄), i_CB (phase 1) et les paramètres
+  (table du bloc 9, n_a du cadre, U^eq du travail, r̄ de la banque centrale) ; E1, E4, rappel de
+  dette, E3, E7, E6, dans cet ordre : le plafond de E6 lit l'impôt rappel compris ; écrit
+  `G_vise`, `G_plan` (vers le bloc production ; `DOMAINES_DU_PAS`), `T_cou`, `T_rap`, `T_H`,
+  `Tr_lev`, `Tr` et les trois termes de E7, `iB_BH`, `iB_BBk` et `iB_BCB` ;
 - phase 5, après les blocs prix et production : lit p_t et le volume servi G^vol_t ; propose la
   ligne 2 (E2) ;
 - phase 6 : lit ses calculs de la phase 2 (T_H, Tr^lev, Tr et les trois termes de E7),
@@ -123,16 +127,17 @@ def encours_rachetable(B_Bk: float, B_CB: float) -> float:
 
 def dette_consolidee(B_H: float, B_Bk: float, B_CB: float, L_CB: float, Res: float,
                      M_G: float) -> float:
-    """D_c,t = B_t − M^G_t − E^CB_t, u.m., de signe quelconque ; assiette de E4 (renvoi
-    `eq:finances_publiques-couverture-interets`, non une balise), sur les positions d'ouverture.
-    E^CB = B_CB + L^CB − Res − M^G, sans lecture de valeur nette (précédent d'E^Bk, P107) ; M^G, lu
-    brut, s'annule algébriquement."""
+    """D_c,t = B_t − M^G_t − E^CB_t, u.m., de signe quelconque ; assiette de E4 et du rappel de dette
+    (renvoi `eq:finances_publiques-couverture-interets`, non une balise), sur les positions d'ouverture.
+    E^CB = B_CB + L^CB − Res − M^G, sans lecture de valeur nette (précédent d'E^Bk, P107). **Lecture brute
+    de M^G** (exception d'identité, ADR 0013, annotation du 15/11/2026, point 4) : il s'annule
+    algébriquement."""
     fonds_propres_cb = B_CB + L_CB - Res - M_G
     return B_H + B_Bk + B_CB - M_G - fonds_propres_cb
 
 
 # --------------------------------------------------------------------------
-# Équations E1 à E13 : fonctions pures
+# Équations E1 à E13 et rappel de dette : fonctions pures
 # --------------------------------------------------------------------------
 
 
@@ -158,11 +163,27 @@ def depense(p: float, G_vol: float) -> float:
     return p * G_vol
 
 
-def impot_des_menages(tau_H: float, Gamma_e: float, Y_HS_m1: float, T_cou: float) -> float:
-    """E3 : T_{H,t} = τ_H Γ^e_t Y^HS_{t−1} + T^cou_t, u.m. par pas, part des ménages de la
+def impot_des_menages(tau_H: float, Gamma_e: float, Y_HS_m1: float, T_cou: float,
+                      T_rap: float) -> float:
+    """E3 : T_{H,t} = τ_H Γ^e_t Y^HS_{t−1} + T^cou_t + T^rap_t, u.m. par pas, part des ménages de la
     ligne 7 ; Γ^e_t lu du moteur, sans recalcul."""
     # eq:finances_publiques-impot-menages
-    return tau_H * Gamma_e * Y_HS_m1 + T_cou
+    return tau_H * Gamma_e * Y_HS_m1 + T_cou + T_rap
+
+
+def dette_visee_nominale(b_bar: float, pas_par_an: int, P_m1: float, pi_etoile_pas: float,
+                         y_pot: float) -> float:
+    """D̄_t = b̄_t n_a P_{t−1}(1 + π^{∗,pas}_t) y^pot_t, u.m. ; membre du rappel de dette (renvoi
+    `eq:finances_publiques-rappel-dette`, non une balise) ; b̄_t en années de production potentielle."""
+    return b_bar * pas_par_an * P_m1 * (1.0 + pi_etoile_pas) * y_pot
+
+
+def rappel_de_dette(phi_b_pas: float, D_c: float, D_bar: float) -> float:
+    """Rappel de dette (M53, #338) : T^rap_t = (φ_b/n_a)(D_c,t − D̄_t), u.m. par pas, de signe quelconque ;
+    `phi_b_pas` = φ_b/n_a, converti par `par_pas` ; D_c,t de `dette_consolidee`, dette nette de l'encaisse du
+    Trésor et non dette brute : le rappel reste continu quand la dette brute s'éteint."""
+    # eq:finances_publiques-rappel-dette
+    return phi_b_pas * (D_c - D_bar)
 
 
 def couverture_des_interets(phi: float, ecart_pas: float, B_H: float, B_Bk: float, B_CB: float,
@@ -199,7 +220,7 @@ def transferts(Tr_lev: float, M_G: float, T_H: float, interets: float, G_plan: f
     """E6 : Tr_t = min{Tr^lev_t ; max(0 ; M^G_t + T_{H,t} − i_CB B_t/n_a − G^plan_t)}, u.m. par
     pas ; `interets` = i_CB B_t/n_a, somme des trois termes de E7. **Lecture brute de M^G** dans
     le plafond (exception d'identité, ADR 0013, annotation du 15/11/2026, point 4 ; lecture (ii)
-    de `monnaie`), sous le max(0 ; ·) extérieur, qui tient Tr ≥ 0."""
+    de `monnaie`), sous le max(0 ; ·) extérieur, qui tient Tr ≥ 0. `T_H` comprend le rappel de dette."""
     # eq:finances_publiques-transferts
     return min(Tr_lev, max(0.0, M_G + T_H - interets - G_plan))
 
@@ -321,12 +342,12 @@ class FinancesPubliques:
 
     __slots__ = ()
     declaration = DeclarationDeBloc("finances_publiques", (
-        Siege("2", ("G_vise", "G_plan", "T_cou", "T_H", "Tr_lev", "Tr", "iB_BH", "iB_BBk",
-                    "iB_BCB"),
+        Siege("2", ("G_vise", "G_plan", "T_cou", "T_rap", "T_H", "Tr_lev", "Tr", "iB_BH",
+                    "iB_BBk", "iB_BCB"),
               _ouverture("M_G", "pr", "N_pa", "Y_HS_m1", "pi_etoile", "B_H", "B_Bk", "B_CB",
                          "L_CB", "Res")
               + (Lecture(REGISTRE, "dernier_prix"), Lecture("0", "Gamma_e"),
-                 Lecture("0", "pi_etoile_pas"), Lecture("1", "i_CB")),
+                 Lecture("0", "pi_etoile_pas"), Lecture("0", "b_bar"), Lecture("1", "i_CB")),
               (), (), ()),
         Siege("5", (), (Lecture("5", "p"), Lecture("5", "G_vol")), ("2",), (), ()),
         Siege("6", ("T_F", "Tr_non_verses"),
@@ -349,9 +370,9 @@ class FinancesPubliques:
     ))
 
     def phase_2(self, vue) -> None:
-        """Plan de dépense (E1), couverture des intérêts (E4), impôt des ménages (E3), intérêts sur
-        titres (E7, calculés une fois par pas, écrits en variables du pas), transferts (E6) ; ne
-        lit que l'ouverture, la phase 1, le registre et le moteur."""
+        """Plan de dépense (E1), couverture des intérêts (E4), rappel de dette, impôt des ménages (E3),
+        intérêts sur titres (E7, calculés une fois par pas, écrits en variables du pas), transferts
+        (E6) ; ne lit que l'ouverture, la phase 1, le registre et le moteur."""
         table = vue.parametres.finances_publiques
         P_m1 = vue.dernier_prix()
         pi_etoile_pas = vue.lire("pi_etoile_pas")
@@ -359,15 +380,22 @@ class FinancesPubliques:
         y_pot = production_potentielle(vue.ouverture.pr, vue.parametres.travail.U_eq,
                                        vue.ouverture.N_pa)
         G_vise = depense_visee(P_m1, pi_etoile_pas, table.theta_G, y_pot)
-        # E1 lit max(0 ; M^G) dans sa fonction (lecture nette) ; E6 et l'assiette de E4 lisent
-        # M^G brut (exceptions d'identité, ADR 0013, annotation du 15/11/2026, point 4).
+        # E1 lit max(0 ; M^G) dans sa fonction (lecture nette) ; E6 et l'assiette de E4 et du rappel
+        # lisent M^G brut (exceptions d'identité, ADR 0013, annotation du 15/11/2026, point 4).
         G_plan = plan_de_depense(vue.ouverture.M_G, G_vise)
         i_ref = taux_de_reference(vue.parametres.banque_centrale.r_bar.valeur,
                                   vue.ouverture.pi_etoile)
         T_cou = couverture_des_interets(
             table.phi, par_pas(TauxDeFlux(i_CB - i_ref)), vue.ouverture.B_H, vue.ouverture.B_Bk,
             vue.ouverture.B_CB, vue.ouverture.L_CB, vue.ouverture.Res, vue.ouverture.M_G)
-        T_H = impot_des_menages(table.tau_H, vue.lire("Gamma_e"), vue.ouverture.Y_HS_m1, T_cou)
+        T_rap = rappel_de_dette(
+            par_pas(table.phi_b),
+            dette_consolidee(vue.ouverture.B_H, vue.ouverture.B_Bk, vue.ouverture.B_CB,
+                             vue.ouverture.L_CB, vue.ouverture.Res, vue.ouverture.M_G),
+            dette_visee_nominale(vue.lire("b_bar"), vue.parametres.cadre.pas_par_an, P_m1,
+                                 pi_etoile_pas, y_pot))
+        T_H = impot_des_menages(table.tau_H, vue.lire("Gamma_e"), vue.ouverture.Y_HS_m1, T_cou,
+                                T_rap)
         Tr_lev = transferts_vises(P_m1, pi_etoile_pas, table.theta_Tr, y_pot)
         iB_BH, iB_BBk, iB_BCB = interets_sur_titres(par_pas(TauxDeFlux(i_CB)), vue.ouverture.B_H,
                                                     vue.ouverture.B_Bk, vue.ouverture.B_CB)
@@ -377,6 +405,7 @@ class FinancesPubliques:
         vue.ecrire_pas("G_vise", G_vise)
         vue.ecrire_pas("G_plan", G_plan)
         vue.ecrire_pas("T_cou", T_cou)
+        vue.ecrire_pas("T_rap", T_rap)
         vue.ecrire_pas("T_H", T_H)
         vue.ecrire_pas("Tr_lev", Tr_lev)
         vue.ecrire_pas("Tr", transferts(Tr_lev, vue.ouverture.M_G, T_H, interets, G_plan))

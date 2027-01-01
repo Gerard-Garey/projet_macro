@@ -13,6 +13,7 @@ remplacé garde l'écart du joueur (`ecart_taux`) : i_CB = i^règle + écart, et
 dans le moteur depuis #340 (M54) : c'est le bloc réel, à η_D de la table (`Configuration.table` d'`outils/poids_du_taux.py`),
 dont une lecture change l'inflation comme celle des autres équations des ménages. Les autres outils des fiches T2 et T3 partent
 de tables à η_D = 0 (`TABLE_DU_STATU_QUO` d'`outils/fermeture_budgetaire.py`), le moteur redonnant alors les flux d'avant au bit.
+« Dette » se pose sur le bloc réel à φ_b = 0 (même table) : le rappel du moteur (#338) s'y ajouterait sinon.
 
 Une pièce absente (coefficient à None) laisse le bloc réel en place ; une pièce neutralisée (coefficient nul) passe par la
 sous-classe, ce qui permet d'en éprouver la fidélité.
@@ -68,7 +69,7 @@ def productivite_effective(etat, parametres, alpha: float) -> float:
 def blocs_de_l_option(assemblage, conf, cad, *, salaire_tendanciel: bool = False, dette_visee=None) -> tuple[object, ...]:
     """Les huit blocs réels d'`assemblage`, ceux que `conf` touche étant remplacés par leur sous-classe. `conf` et `cad` :
     `Configuration` et `Cadre` d'`outils/fermeture_budgetaire.py`. b̄ et ϱ̄_D, données de l'état initial, sont passés à la
-    construction : le schéma d'état du moteur ne déclare pas b̄, et « Taux » ne lit pas la norme de l'état, propre à l'H4 du
+    construction : b̄ est ici celle de la fiche, non la grandeur d'ouverture du moteur, et « Taux » ne lit pas la norme de l'état, propre à l'H4 du
     moteur, que la table neutralise ici (η_D = 0, #340). `dette_visee` : état d'ouverture → b̄ du pas, à la place
     de la constante `cad.b_bar` ; elle ne lit que t et π*."""
     if conf.tendanciel:

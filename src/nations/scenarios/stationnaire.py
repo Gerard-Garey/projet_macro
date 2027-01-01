@@ -3,8 +3,8 @@
 Les formes sont celles des huit sections `sec:<bloc>-stationnaire` de la
 spécification, dans l'ordre triangulaire de la part de `macro` (issue #84,
 § 3) : cadre et taux, offre, financement des entreprises, banque, ménages et
-impôt (forme fermée linéaire de la richesse), fermeture (part de la dépense
-publique résolue, première lecture de #44, décision M32, lecture (e)), dette
+impôt (forme fermée linéaire de la richesse, corrigée du rappel de dette),
+fermeture (part de la dépense publique résolue, première lecture de #44, décision M32, lecture (e)), dette
 (forme fermée linéaire de l'encaisse). Aucune boucle, aucun point fixe, aucune
 bissection : la résolution numérique de la mesure (α) de #80 reste dans
 `outils/etat_stationnaire.py`.
@@ -12,7 +12,8 @@ bissection : la résolution numérique de la mesure (α) de #80 reste dans
 **Maison des formes** (ADR 0014 et 0015, annotations du 01/01/2027, Dette-2, point 1). Les étapes
 jusqu'à la dette consolidée sont dans `nations.moteur.formes_stationnaires`, que `moteur/` peut lire ;
 ce module en réexporte les noms (`EntreesStationnaires`, `Facteurs`, `Taux`, `facteurs`, `rho_IN`,
-`rho_K`, `taux`) et porte la suite : impôt, fermeture, dette brute, conditions d'existence, ouverture.
+`rho_K`, `taux`, `LeviersDeReference`, `dette_visee`) et porte la suite : rappel de dette, impôt, fermeture,
+dette brute, conditions d'existence, ouverture.
 
 **Origine.** Ces fonctions sont déplacées d'`outils/etat_stationnaire.py`
 (`facteurs`, `rho_IN`, `rho_K`, `etat_stationnaire`, conditions de
@@ -25,7 +26,7 @@ identique à l'octet (ADR 0015, point 3).
 **Imports et pureté** (ADR 0015, point 6) : bibliothèque standard et, de `nations`, le seul
 module feuille `nations.moteur.formes_stationnaires` ; fonctions pures sur des flottants (ni table, ni
 `EtatPays`, ni variable de module modifiée, ni cache, ni graine). Aucun
-argument optionnel ni drapeau de mode : r̂*, ϱ̄_L et ϱ̄_D sont des arguments
+argument optionnel ni drapeau de mode : r̂*, ϱ̄_L, ϱ̄_D et b̄ sont des arguments
 obligatoires de `etat_stationnaire` ; les normes de l'état initial, ϱ̄_L = ϱ_L
 et ϱ̄_D = ϱ_D, s'obtiennent par `taux`, que la résolution rappelle sur les mêmes
 opérandes (écarts de 0,0 exactement) ; le calcul des formes (`etat_stationnaire`) et le
@@ -39,7 +40,8 @@ structurelles du résolveur**, fixées dans les formes et non paramétrables
 (aucune entrée ne les porte). Les conventions de sélection sur le continuum
 d'équilibres, elles, s'appliquent chez l'appelant, jamais par défaut ici :
 r̂*_0 (r̂* = r̄ pour l'état initial), les normes ϱ̄_L (ϱ̄_L = ϱ_{L,0}) et ϱ̄_D
-(ϱ̄_D = ϱ_{D,0} ; #340), par `taux`, et les normalisations p_0, pr_0, N^pa_0 (entrées ; l'état est
+(ϱ̄_D = ϱ_{D,0} ; #340), par `taux`, la dette visée b̄, par `dette_visee` aux leviers de
+référence (#338), et les normalisations p_0, pr_0, N^pa_0 (entrées ; l'état est
 homogène de degré un en ces échelles).
 
 **Concordance.** Les sections `sec:<bloc>-stationnaire` ne numérotent aucune
@@ -73,12 +75,15 @@ import math
 from dataclasses import dataclass
 from typing import NamedTuple
 
-# `Facteurs`, `Taux`, `facteurs`, `rho_IN`, `rho_K` et `taux` ne sont ici que réexportés.
+# `Facteurs`, `LeviersDeReference`, `Taux`, `dette_visee`, `facteurs`, `rho_IN`, `rho_K` et `taux` ne sont
+# ici que réexportés.
 from nations.moteur.formes_stationnaires import (
     EntreesStationnaires,
     Facteurs,
+    LeviersDeReference,
     RichesseIndefinie,
     Taux,
+    dette_visee,
     facteurs,
     formes_sans_rappel,
     rho_IN,
@@ -145,7 +150,7 @@ class EtatStationnaire(NamedTuple):
     FU: float  # profits non distribués, u.m. par pas
     Div_F: float  # dividendes des entreprises, u.m. par pas
     dL: float  # variation des crédits, u.m. par pas
-    D1: float  # pôle de la richesse, sans dimension
+    D1: float  # pôle de la richesse sans rappel de dette, sans dimension
     E_Bk: float  # fonds propres de la banque, u.m. d'ouverture
     Tr: float  # transferts, u.m. par pas
     t_cou: float  # taux de couverture des intérêts, par an
@@ -158,6 +163,8 @@ class EtatStationnaire(NamedTuple):
     Y_HS: float  # revenu de Haig-Simons avant impôt, u.m. par pas
     D_c: float  # dette consolidée B − M^G − E^CB, u.m. d'ouverture
     T_cou: float  # couverture des intérêts, u.m. par pas
+    D_bar: float  # D̄ = b̄ n_a p y^pot, dette visée, u.m. d'ouverture
+    T_rap: float  # rappel de dette, u.m. par pas
     T_H: float  # impôt des ménages, u.m. par pas
     Pi_Bk: float  # profit de la banque, u.m. par pas
     Div_Bk: float  # dividendes de la banque, u.m. par pas
@@ -289,16 +296,24 @@ def _violee(identifiant: str, valeur: float) -> ConditionViolee:
 
 
 def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L: float,
-                      rho_bar_D: float) -> EtatStationnaire:
+                      rho_bar_D: float, b_bar: float) -> EtatStationnaire:
     """État stationnaire en formes fermées, ordre triangulaire de la part de `macro` (§ 3).
 
     `r_neutre` : taux réel neutre de l'état (r̂* de BC1) ; `rho_bar_L` : norme ϱ̄_L de S2 ;
-    `rho_bar_D` : norme ϱ̄_D de H4. Les trois sont obligatoires ; l'état initial résolu prend r̂* = r̄,
-    ϱ̄_L = `taux(entrees, r̄).rho_L` (Δϱ = 0) et ϱ̄_D = `taux(entrees, r̄).rho_D`. Hors de la norme, la
+    `rho_bar_D` : norme ϱ̄_D de H4 ; `b_bar` : dette visée b̄, années de production potentielle. Les quatre sont
+    obligatoires ; l'état initial résolu prend r̂* = r̄, ϱ̄_L = `taux(entrees, r̄).rho_L` (Δϱ = 0),
+    ϱ̄_D = `taux(entrees, r̄).rho_D` et b̄ = `dette_visee(entrees, leviers de référence)`. Hors de la norme, la
     richesse d'arrivée vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu de Haig-Simons (M54). Aucune condition d'existence n'est jugée ici (`relever_conditions`),
     sauf un pôle exact (D1 = 0 ou D2 = 0), où les formes ne sont pas définies :
     `EtatStationnaireInexistant`. Em ≤ 0 n'est pas une condition : Em = γ̄ B a le signe de γ̄, nul si
     B = 0.
+
+    **Rappel de dette** (M53, #338 ; ADR 0015, annotation du 01/01/2027, point 3). T^rap = φ_b (D_c − D̄)/n_a
+    s'ajoute à l'impôt des ménages et corrige la richesse : D_H = D_H⁰ − ν φ_b (D_c⁰ − D̄)/(D1 + ν φ_b), D_H⁰ et
+    D_c⁰ étant les formes sans rappel. La correction s'annule quand D_c⁰ = D̄ : l'état de référence est celui
+    d'avant, au bit. φ_b ≥ 0 déplace donc l'arrivée dès que D_c⁰ ≠ D̄. D1 reste le pôle sans rappel, et D1 > 0 une
+    condition suffisante, D1 + ν φ_b ≥ D1 : un état que seul le rappel rend possible (−ν φ_b < D1 ≤ 0) est refusé
+    par `relever_conditions`.
 
     **État sans dette** (M57, P748, #148 ; ADR 0015, annotation du 31/12/2026). M^G° étant l'encaisse visée
     de la forme, si D_c + M^G° < 0, l'État n'a plus de titres et garde l'excédent : B = 0, M^G = −D_c et
@@ -324,12 +339,18 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     i_CB, i_D = t.i_CB, t.i_D
     p, v, y_pot, WB, I = s.p, s.v, s.y_pot, s.WB, s.I
     L, D_F, T_F, Div_F = s.L, s.D_F, s.T_F, s.Div_F
-    E_Bk, Tr, t_cou, D1, D_H, D_c = s.E_Bk, s.Tr, s.t_cou, s.D1, s.D_H, s.D_c
+    E_Bk, Tr, t_cou, D1 = s.E_Bk, s.Tr, s.t_cou, s.D1
     # Ménages et impôt, suite (blocs 5, 7 et 9).
     # sec:menages-stationnaire, sec:banque-stationnaire, sec:finances_publiques-stationnaire
+    # Rappel de dette, forme corrective : D_H⁰ et D_c⁰ sont les valeurs de `formes_sans_rappel`.
+    phi_b = entrees.phi_b
+    D_bar = b_bar * n * p * y_pot
+    D_H = s.D_H - s.nu * phi_b * (s.D_c - D_bar) / (D1 + s.nu * phi_b)
+    D_c = D_H + s.X0
+    T_rap = phi_b * (D_c - D_bar) / n
     Y_HS = s.A0p + s.cp * D_H
     T_cou = t_cou * D_c / n
-    T_H = entrees.tau_H * Y_HS + T_cou
+    T_H = entrees.tau_H * Y_HS + T_cou + T_rap
     Pi_Bk = (i_CB * E_Bk + entrees.varpi_L * L + entrees.varpi_D * (D_H + D_F)) / n
     Div_Bk = Pi_Bk - gam * E_Bk
     YD = WB + Tr - T_H + i_D * D_H / n + Div_F + Div_Bk
@@ -387,7 +408,7 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
         L=L, D_F=D_F, V_F=s.V_F, Pi_av=s.Pi_av, T_F=T_F, FU=s.FU, Div_F=Div_F, dL=gam * L,
         D1=D1,
         E_Bk=E_Bk, Tr=Tr, t_cou=t_cou, A0=s.A0, c=s.c, k=s.k, D_H=D_H, V_H=D_H, B_H=0.0, Y_HS=Y_HS, D_c=D_c,
-        T_cou=T_cou, T_H=T_H, Pi_Bk=Pi_Bk, Div_Bk=Div_Bk, YD=YD, YD_HS=YD - pis * D_H, C=C,
+        T_cou=T_cou, D_bar=D_bar, T_rap=T_rap, T_H=T_H, Pi_Bk=Pi_Bk, Div_Bk=Div_Bk, YD=YD, YD_HS=YD - pis * D_H, C=C,
         G=G, theta_G=theta_G,
         a=a, X=X, D2=D2,
         M_G=M_G, M_G_star=entrees.nu_G * PB, B=B, PB=PB, B_CB=B_CB, B_Bk=B_Bk, L_CB=L_CB, Res=Res, E_CB=0.0,

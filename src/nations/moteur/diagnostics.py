@@ -16,11 +16,13 @@ Contrat : ADR 0012, B3, B4 et F1 ; même forme que les diagnostics du noyau
   (`DOMAINES_DU_PAS` de l'ordonnanceur ; ADR 0013, annotation du 14/11/2026
   (J3-d1), point 4 ; P120, P129, #124) ; sa dérivée `EntreeHorsDomaine` refuse une entrée de
   scénario publiée hors de son domaine (`DOMAINES_DES_ENTREES` ; P138) ; sa dérivée
+  `DetteViseeHorsDomaine` refuse une dette visée indéfinie en phase 0 (ADR 0014, annotation du
+  01/01/2027, point 5) ; sa dérivée
   `DepassementNumerique` traduit le dépassement de la double précision d'une règle de bloc
   (`OverflowError` de `math.exp`, S2, S3 et S6 du bloc 6 ; P139) ; sa dérivée `DivisionParZero`
   traduit une division par un zéro de la double précision (`ZeroDivisionError` ; ADR 0016,
-  point 10.1 ; #158). Ces deux traductions forment une liste fermée : aucune autre exception
-  n'est traduite.
+  point 10.1 ; #158). Ces deux traductions forment, avec celle de la dette visée en phase 0, une
+  liste fermée : aucune autre exception n'est traduite.
 
 Le moteur ne rattrape jamais un arrêt pour continuer, ni du noyau ni le sien :
 l'état d'ouverture reste intact (gelé), et aucun état t + 1 n'est rendu.
@@ -103,6 +105,17 @@ class EntreeHorsDomaine(RefusDuMoteur):
     et la condition sont dans le message. Dérivée de `RefusDuMoteur` : le refus a lieu au
     moment de l'appel, pendant un pas (contrat « refus à l'appel » inchangé), et le type
     distinct permet au test et au diagnostic de le séparer d'une entrée non déclarée.
+    """
+
+
+class DetteViseeHorsDomaine(RefusDuMoteur):
+    """Dette visée b̄ indéfinie à la cible en vigueur et aux leviers de référence : D1 ≤ 0, valeur non
+    finie, division par zéro ou dépassement de la double précision dans les formes (ADR 0014,
+    annotation du 01/01/2027, point 5).
+
+    Levé par le moteur en phase 0 ; l'exception d'origine, s'il y en a une, est chaînée ; aucune valeur
+    de repli. Champs : pas, étape « 0 », bloc « moteur », nom `b_bar`. Seul endroit de la phase 0 où les
+    deux exceptions de l'arithmétique sont traduites.
     """
 
 

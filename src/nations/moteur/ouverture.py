@@ -50,16 +50,25 @@ taux lus à l'ouverture et lus par la phase 6 de trois blocs (banque,
 investissement, finances publiques). Les produits sur encours restent calculés
 dans chaque bloc (M31, C41) ; aucun bloc ne refait la conversion (même contrôle
 statique). i_CB, écrit en phase 1, n'est pas une grandeur d'ouverture.
+
+La dernière, depuis #338 (ADR 0014, annotation du 01/01/2027, points 3 à 5 ; P756), est la dette
+visée b̄_t = `b_bar`, lue par les finances publiques (phase 2) : formule de
+`formes_stationnaires.dette_visee`, sur les tables et sur π*_t lue à l'ouverture, aux leviers de
+référence. Calculée à chaque pas, sans cache, même si la cible n'a pas changé.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from nations.etat.unites import UNITES
 from nations.moteur import calendrier
 from nations.moteur.conversions import facteur_par_pas, par_pas
+from nations.moteur.diagnostics import DetteViseeHorsDomaine
+from nations.moteur.entrees_des_formes import entrees_des_tables, leviers_de_reference
+from nations.moteur.formes_stationnaires import RichesseIndefinie, dette_visee
 from nations.moteur.parametres import TauxDeCroissance, TauxDeFlux
 
 # Préfixe d'un label d'équation (`CONVENTIONS.md` § 2.1).
@@ -173,6 +182,22 @@ def _i_D_pas(etat: object, parametres: object, grandeurs: Mapping[str, object]) 
     return par_pas(TauxDeFlux(etat.i_D))
 
 
+def _b_bar(etat: object, parametres: object, grandeurs: Mapping[str, object]) -> float:
+    """b̄_t, dette visée, en années de production potentielle (`formes_stationnaires.dette_visee`, qui porte la
+    balise), lue en phase 2 par les finances publiques (#338). Indéfinie : `DetteViseeHorsDomaine`."""
+    cause, motif = None, "valeur non finie"
+    try:
+        # Normalisations sans effet : `dette_visee` pose les siennes.
+        b_bar = dette_visee(entrees_des_tables(parametres, pi_etoile=etat.pi_etoile, p_0=1.0, pr_0=1.0, N_pa_0=1.0),
+                            leviers_de_reference(parametres))
+        if math.isfinite(b_bar):
+            return b_bar
+    except (RichesseIndefinie, ZeroDivisionError, OverflowError) as exc:
+        cause, motif = exc, f"{type(exc).__name__}, {exc}"
+    raise DetteViseeHorsDomaine(f"dette visée indéfinie à la cible π* = {etat.pi_etoile!r} : {motif}", t=etat.t,
+                                etape="0", bloc="moteur", nom="b_bar") from cause
+
+
 GRANDEURS_OUVERTURE = (
     # Année et mois affichés : des rangs, non des durées (« années » reste l'unité
     # des durées et des horizons) ; leur type porte la nature (annotation du
@@ -210,4 +235,7 @@ GRANDEURS_OUVERTURE = (
     # fois (#161 ; ADR 0014, annotation du 22/12/2026, points 1 à 3) ; labels de renvoi.
     GrandeurOuverture("i_L_pas", _i_L_pas, "eq:moteur-conversion-taux", "sans dimension"),
     GrandeurOuverture("i_D_pas", _i_D_pas, "eq:moteur-conversion-taux", "sans dimension"),
+    # Dette visée, aux leviers de référence et à la cible en vigueur (#338 ; ADR 0014, annotation
+    # du 01/01/2027, points 3 et 4) ; la balise est dans `formes_stationnaires.dette_visee`.
+    GrandeurOuverture("b_bar", _b_bar, "eq:moteur-dette-visee", "années"),
 )

@@ -3,9 +3,14 @@
 Contrat : ADR 0014, annotation du 01/01/2027 (Dette-2), points 1 et 2 ; ADR 0015, annotation du
 même jour, point 1. Étapes 1 à 5 de l'ordre triangulaire des sections `sec:<bloc>-stationnaire` :
 cadre et taux, offre, financement des entreprises, banque, richesse des ménages (forme fermée
-linéaire) et dette consolidée. La suite (impôt, fermeture, dette brute) est dans
+linéaire) et dette consolidée. La suite (rappel de dette, impôt, fermeture, dette brute) est dans
 `nations.scenarios.stationnaire`, qui importe ce module et en réexporte les noms : chaque étape a
 une seule maison, et `moteur/` n'importe pas `scenarios/`.
+
+**Dette visée** (même annotation de l'ADR 0014, points 3 et 4 ; M53, P756, P757). `dette_visee` rend
+b̄, dette consolidée de l'état stationnaire sans rappel aux leviers de référence, en années de
+production potentielle. Seule écriture de la formule : la phase 0 du moteur l'appelle à chaque pas
+sur π*_t, l'état initial et le script sur leurs entrées.
 
 **Origine.** Fonctions venues de `nations.scenarios.stationnaire` ; `formes_sans_rappel` est le
 début du corps d'`etat_stationnaire`. Ordre des opérations conservé : mêmes opérandes, mêmes
@@ -15,11 +20,12 @@ parenthèses, mêmes appels (`**`, `math.exp`), aucune simplification algébriqu
 cache, graine ni argument optionnel ; aucune boucle, aucun point fixe.
 
 **Concordance** : ces formes n'ont ni label ni balise (P252) ; chaque étape renvoie à sa section
-par un commentaire `# sec:<bloc>-stationnaire`.
+par un commentaire `# sec:<bloc>-stationnaire`. Seule `dette_visee`, règle que le moteur exécute à
+chaque pas, porte une balise.
 
 **Conversions** : formes écrites à n_a quelconque (le script d'état stationnaire les évalue à
-n_a ∈ {4 ; 12 ; 52}). `facteurs`, `rho_IN`, `rho_K` et `formes_sans_rappel` sont des exemptions
-fermées et nommées du test « conversion unique » (ADR 0015, point 13).
+n_a ∈ {4 ; 12 ; 52}). `facteurs`, `rho_IN`, `rho_K`, `formes_sans_rappel` et `dette_visee` sont des
+exemptions fermées et nommées du test « conversion unique » (ADR 0015, point 13).
 
 Unités : u.m. (unité monétaire), u.v. (unité de volume), personnes ; « par pas » pour un flux,
 « d'ouverture » pour un stock ; taux annuels en fraction par an.
@@ -28,7 +34,7 @@ Unités : u.m. (unité monétaire), u.v. (unité de volume), personnes ; « par 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 
@@ -71,6 +77,7 @@ class EntreesStationnaires:
     tau_F: float  # τ_F, taux de l'impôt des entreprises, fraction de l'assiette
     theta_Tr: float  # θ_Tr, transferts, fraction de la production potentielle
     phi: float  # φ, couverture des intérêts, sans dimension, {0 ; 1}
+    phi_b: float  # φ_b, rappel de dette, par an ; lu par la seule `etat_stationnaire` du résolveur
     nu_G: float  # ν_G, compte du Trésor visé, multiple des paiements dus d'un pas (E8, M36)
     p_0: float  # normalisation du prix, u.m. par u.v.
     pr_0: float  # normalisation de la productivité, u.v. par personne et par pas
@@ -159,8 +166,17 @@ class FormesSansRappel(NamedTuple):
     D_c: float  # dette consolidée, u.m. d'ouverture
 
 
+class LeviersDeReference(NamedTuple):
+    """Leviers budgétaires de référence de la dette visée (M53, P757), fractions : jamais ceux du joueur."""
+
+    tau_H: float  # τ_H^réf, impôt des ménages, fraction de l'assiette
+    tau_F: float  # τ_F^réf, impôt des entreprises, fraction de l'assiette
+    theta_Tr: float  # θ_Tr^réf, transferts, fraction de la production potentielle
+
+
 class RichesseIndefinie(Exception):
-    """Refus typé : D1 = 0, la richesse des ménages n'est pas définie. Champ : `D1`."""
+    """Refus typé : la richesse des ménages n'est pas définie, à D1 = 0 (`formes_sans_rappel`), ou la dette
+    visée ne l'est pas, à D1 ≤ 0 ou NaN (`dette_visee`). Champ : `D1`."""
 
     def __init__(self, D1: float) -> None:
         super().__init__(f"richesse des ménages indéfinie : D1 = {D1!r} (sec:menages-conditions)")
@@ -299,3 +315,23 @@ def formes_sans_rappel(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L
         I_vol=I_vol, I=I, ti=ti, PIB=PIB, L=L, D_F=D_F, V_F=V_F, Pi_av=Pi_av, T_F=T_F, FU=FU, Div_F=Div_F,
         E_Bk=E_Bk, Tr=Tr, t_cou=t_cou, X0=X0, A0=A0, c=c, A0p=A0p, cp=cp, nu=nu, k=k, D1=D1, D_H=D_H, D_c=D_c,
     )
+
+
+def dette_visee(entrees: EntreesStationnaires, leviers: LeviersDeReference) -> float:
+    """Dette visée b̄, en années de production potentielle, de signe quelconque : dette consolidée de l'état
+    stationnaire sans rappel à la cible de `entrees`, à r̂* = r̄, aux normes de cet état et aux leviers de
+    référence (ADR 0014, annotation du 01/01/2027, point 3).
+
+    Les leviers et les normalisations de `entrees` ne sont pas lus : p_0 = pr_0 = N^pa_0 = 1 est posé ici, et la
+    valeur est la même au bit quelle que soit l'échelle du pays. Aucun effet de ζ, η_r, η_D, φ, ν_G, θ_CB ni φ_b.
+    D1 > 0 est exigé (`RichesseIndefinie` sinon, NaN compris) ; les autres conditions d'existence ne sont pas
+    jugées : b̄ est une fonction déclarée, non un état exécuté.
+    """
+    reference = replace(entrees, tau_H=leviers.tau_H, tau_F=leviers.tau_F, theta_Tr=leviers.theta_Tr,
+                        p_0=1.0, pr_0=1.0, N_pa_0=1.0)
+    normes = taux(reference, reference.r_bar)
+    s = formes_sans_rappel(reference, reference.r_bar, normes.rho_L, normes.rho_D)
+    if not s.D1 > 0:
+        raise RichesseIndefinie(s.D1)
+    # eq:moteur-dette-visee
+    return s.D_c / (reference.pas_par_an * s.p * s.y_pot)

@@ -7,7 +7,8 @@ Dette-2, puis A4 et A8 sans Dette-2. L'outil ne recommande rien. A10 et B10 sont
 **Principe.** Moteur inchangé : V3 est le bloc réel des ménages à η_D de la table (M54, #340), V5 une voie
 d'`outils/blocs_des_options.py` ; liste A, verdicts et tri d'un exemplaire neuf
 d'`outils/lecture_inflation.py`, où la composition des blocs reçoit la voie et la table des exigences la liste B. Une exigence
-des deux listes est une seule ligne (P698). Couples mesurés en parallèle, rendus dans un ordre fixe.
+des deux listes est une seule ligne (P698). Toutes les tables sont à φ_b = 0 (#338) : « Dette-2 » est la composition de la fiche,
+non le rappel du moteur, et aucune mesure n'est celle du moteur à la table en vigueur. Couples mesurés en parallèle, rendus dans un ordre fixe.
 
 **Conventions** (§ 2) : celles de la liste A. Taux décidé à h points de sa prescription : levier `ecart_taux` = 0,01 h, le même
 sous toute lecture ; action intégrale non réinitialisée, comme au critère 15. B1 : l'arrivée en forme
@@ -64,7 +65,7 @@ class Configuration(li.Configuration):
 
     @property
     def table(self) -> dict[str, float]:
-        return {"eta_D": self.eps} if self.detenue else super().table
+        return {**super().table, "eta_D": self.eps} if self.detenue else super().table
 
 
 def composer(assemblage, conf, cad, **options):
@@ -97,7 +98,7 @@ def etat_d_arrivee(essai, pi: float, s):
     """État du moteur à l'ouverture d'une arrivée `s` en forme fermée (`fb.Solution`), construit comme l'état initial résolu."""
     entrees = fb.es.entrees_stationnaires(replace(s.par, eta_r=essai.conf.eta_r or s.par.eta_r))
     o = fb.resolveur.ouverture(fb.resolveur.etat_stationnaire(
-        entrees, s.r, s.etat.rho_bar_L, fb.cadre(essai.conf, pi, pi).rho_bar_D), entrees)._asdict()
+        entrees, s.r, s.etat.rho_bar_L, fb.cadre(essai.conf, pi, pi).rho_bar_D, fb.B_BAR_SANS_RAPPEL), entrees)._asdict()
     postes = {nom: o[nom] for nom in initial.cat.NOMS_POSTES}
     nettes = {initial.cat.VALEUR_NETTE_FLUX[x]: initial.idt.valeur_nette_stock(postes, x) for x in initial.cat.SECTEURS}
     return replace(ft.branche(pi).etat, registre_prix=o["registre"], **postes, **nettes,

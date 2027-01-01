@@ -137,13 +137,15 @@ def modules():
 @lru_cache(maxsize=None)
 def branche(pi: float, facteurs: tuple = ()):
     """Branche du critère S1 (J3) : paramètres × facteurs, état initial résolu, activité contrôlée ; tables du statu quo de
-    la fiche, η_D = 0 (#340)."""
+    la fiche, η_D = 0 (#340) et φ_b = 0 (#338)."""
     return modules().rs.construire(pi, {**fb.TABLE_DU_STATU_QUO, **tac.ml().valeurs_absolues(facteurs)})
 
 
 def assembler(essai: Essai, pi: float, tables, bloc_8=None):
-    """Ordonnanceur du socle, blocs et table des ménages de l'essai."""
-    tables = replace(tables, menages=varier(tables.menages, **essai.conf.table))
+    """Ordonnanceur du socle, blocs de l'essai et paramètres que sa configuration fixe : η_D des ménages, φ_b de l'État."""
+    table = essai.conf.table
+    tables = replace(tables, menages=varier(tables.menages, eta_D=table["eta_D"]),
+                     finances_publiques=varier(tables.finances_publiques, phi_b=table["phi_b"]))
     blocs = blocs_des_options.blocs_de_l_option(assemblage, essai.conf, fb.cadre(essai.conf, pi, pi),
                                                 salaire_tendanciel=essai.salaire_tendanciel)
     if bloc_8 is not None:

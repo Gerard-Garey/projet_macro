@@ -27,7 +27,7 @@ identique à l'octet.
 **Aucune simulation.** L'état stationnaire est calculé en formes fermées,
 dans un ordre triangulaire (part de `macro`, § 3) : cadre et taux, offre,
 financement des entreprises, banque, ménages et impôt (forme fermée linéaire
-de la richesse), fermeture (part de la dépense publique résolue, première
+de la richesse, rappel de dette compris), fermeture (part de la dépense publique résolue, première
 lecture de #44, décision M32, lecture (e)), dette (forme fermée linéaire de
 l'encaisse). Aucune boucle, aucun point fixe. Les règles sont ensuite
 **évaluées une fois** sur l'état d'ouverture (`un_pas`) : c'est la seconde
@@ -47,7 +47,10 @@ référence de E4 garde le paramètre r̄ = 1 % (lecture A). Sous la lecture A,
 une norme ϱ̄_L recalculée à chaque r̄ rend θ_G indépendant de r̄ (la
 couverture des intérêts T^cou neutralise le canal rentier, propriété testée),
 si bien que l'équation de (α) n'aurait aucune racine hors de π* = 2 % : la
-norme fixée est la seule lecture où (α) est définie. Allocations du verdict
+norme fixée est la seule lecture où (α) est définie. Depuis #338 (ADR 0015,
+annotation du 01/01/2027, point 8), (α) comprend le rappel de dette : à chaque
+cible, la dette visée b̄ est celle de cette cible, comme au moteur ; θ_G, ϱ̄_L et
+ϱ̄_D restent ceux de l'état résolu à 2 %. Allocations du verdict
 (liste L2 du J3, critère 13 (a) de la fiche 8 ; correction prospective du
 05/10/2026, appliquée au script le 01/12/2026, #215) : C/PIB, I^vol/y et tu
 sous le seuil de 0,1 point, V_H/(n_a YD^HS) en invariance exacte, clause non
@@ -90,6 +93,7 @@ import json
 import math
 import sys
 from dataclasses import dataclass, fields, replace
+from functools import lru_cache
 
 from nations.scenarios import stationnaire as resolveur
 
@@ -166,6 +170,10 @@ class Parametres:
     theta_Tr: float = 0.0
     theta_CB: float = 0.0
     phi: float = 1.0
+    phi_b: float = 0.05
+    tau_H_ref: float = 0.25
+    theta_Tr_ref: float = 0.0
+    tau_F_ref: float = 0.0
     nu_G: float = 1.0
     zeta: float = 8.0
     eta_r: float = 2.0
@@ -270,6 +278,11 @@ DECLARATIONS: dict[str, tuple[str, str, str]] = {
     "theta_Tr": ("fraction de la production potentielle", "sec:finances_publiques-stationnaire (nul au socle)", "E6"),
     "theta_CB": ("fraction du besoin d'émission", "tab:calibration (0 au socle)", "BC5, E10"),
     "phi": ("sans dimension, {0 ; 1}", "sec:finances_publiques-stationnaire (φ = 1)", "E4"),
+    "phi_b": ("par an, taux de flux", "choix de conception (P208) ; décision M53", "rappel de dette"),
+    "tau_H_ref": ("fraction de l'assiette", "décision M53 (levier de référence, distinct de τ_H)", "dette visée"),
+    "theta_Tr_ref": ("fraction de la production potentielle", "décision M53 (levier de référence, distinct de θ_Tr)",
+                     "dette visée"),
+    "tau_F_ref": ("fraction de l'assiette", "décision P757 (levier de référence, distinct de τ_F)", "dette visée"),
     "nu_G": ("multiple des paiements bruts d'un pas", "grille de #84 (ν_G = 1 : point de référence)", "E8"),
     "zeta": ("par unité de taux réel annuel",
              ("R. Klump, P. McAdam et A. Willman, « The normalized CES production function: theory and empirics », "
@@ -417,6 +430,13 @@ def controler_domaine(par: Parametres) -> list[str]:
         raise HorsDomaine(f"theta_Tr = {par.theta_Tr!r} : θ_Tr ≥ 0 attendu (sec:finances_publiques-conditions)")
     if par.phi not in (0.0, 1.0):
         raise HorsDomaine(f"phi = {par.phi!r} : φ ∈ {{0 ; 1}} attendu (sec:finances_publiques-conditions)")
+    if not 0 <= par.phi_b <= n:
+        raise HorsDomaine(f"phi_b = {par.phi_b!r} : 0 ≤ φ_b ≤ n_a = {n} attendu (rappel de dette)")
+    for nom in ("tau_H_ref", "tau_F_ref"):
+        if not 0 <= getattr(par, nom) < 1:
+            raise HorsDomaine(f"{nom} = {getattr(par, nom)!r} : dans [0 ; 1[ attendu (levier de référence)")
+    if not par.theta_Tr_ref >= 0:
+        raise HorsDomaine(f"theta_Tr_ref = {par.theta_Tr_ref!r} : ≥ 0 attendu (levier de référence)")
     if par.nu_G == 1.0:
         declares.append("ν_G = 1 : point de référence de la forme fermée, hors du domaine ν_G > 1 de la table "
                         "(décision du 05/10/2026, point 4)")
@@ -499,7 +519,12 @@ CORRESPONDANCE_DES_ENTREES: dict[str, str] = {
     "mu_bar": "mu_bar", "nu_H": "nu_H", "eta_D": "eta_D", "delta": "delta", "tu_bar": "tu_bar", "lv_etoile": "lv", "nu_F": "nu_F",
     "zeta": "zeta", "eta_r": "eta_r", "varpi_L": "varpi_L", "varpi_D": "varpi_D", "vartheta": "vartheta",
     "pi_etoile": "pi_cible", "r_bar": "rbar", "theta_CB": "theta_CB", "tau_H": "tau_H", "tau_F": "tau_F",
-    "theta_Tr": "theta_Tr", "phi": "phi", "nu_G": "nu_G", "p_0": "p_0", "pr_0": "pr_0", "N_pa_0": "N_pa_0",
+    "theta_Tr": "theta_Tr", "phi": "phi", "phi_b": "phi_b", "nu_G": "nu_G", "p_0": "p_0", "pr_0": "pr_0", "N_pa_0": "N_pa_0",
+}
+
+# Champ de `LeviersDeReference` → champ de `Parametres` : leviers de la dette visée, hors des entrées du résolveur.
+CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE: dict[str, str] = {
+    "tau_H": "tau_H_ref", "tau_F": "tau_F_ref", "theta_Tr": "theta_Tr_ref",
 }
 
 # Message du refus `HorsDomaine` de chaque condition d'existence (`resolveur.CONDITIONS_D_EXISTENCE`).
@@ -602,6 +627,20 @@ def facteur_restitue(n: int, x: float) -> float:
     return n * (1 + x) ** (1 / n) / sum((1 + x) ** (-u / n) for u in range(n))
 
 
+@lru_cache(maxsize=1024)
+def dette_visee(par: Parametres) -> float:
+    """b̄, dette visée à la cible et aux leviers de référence de `par`, années de production potentielle
+    (`resolveur.dette_visee`). Mémorisée : la mesure (α) rappelle la résolution à paramètres égaux. `HorsDomaine` si
+    D1 ≤ 0 aux leviers de référence."""
+    leviers = resolveur.LeviersDeReference(**{champ: getattr(par, nom) for champ, nom
+                                              in CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE.items()})
+    try:
+        return resolveur.dette_visee(entrees_stationnaires(par), leviers)
+    except resolveur.RichesseIndefinie as refus:
+        raise HorsDomaine("dette visée indéfinie aux leviers de référence, "
+                          + MESSAGES_DES_CONDITIONS["D1"](refus.D1)) from refus
+
+
 def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L: float | None = None,
                       controler: bool = True, *, rho_bar_D: float | None = None) -> dict[str, float]:
     """État stationnaire en formes fermées (`resolveur.etat_stationnaire`), ordre triangulaire de `macro` (§ 3).
@@ -611,7 +650,9 @@ def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L:
     paramètre `par.rbar` (lecture A). `rho_bar_L` et `rho_bar_D` : normes ϱ̄_L
     de S2 et ϱ̄_D de H4 ; par défaut ϱ_L et ϱ_D de l'état (`resolveur.taux`,
     Δϱ = 0, état initial résolu). Une arrivée tient les deux normes de son
-    état initial : n'en donner qu'une est refusé (`ValueError`, #340). Rend
+    état initial : n'en donner qu'une est refusé (`ValueError`, #340). La
+    dette visée b̄ est toujours celle de `par` (`dette_visee`) : elle suit la
+    cible de `par`, même quand les normes sont tenues. Rend
     les niveaux d'ouverture du pas 0 et les flux du pas 0, en u.m., u.v. et
     personnes. `controler` : lever `HorsDomaine` sur les conditions des formes
     fermées (`resolveur.relever_conditions` : D1, D2, existence du dividende de
@@ -640,7 +681,7 @@ def etat_stationnaire(par: Parametres, r_neutre: float | None = None, rho_bar_L:
     if rho_bar_L is None:
         rho_bar_L, rho_bar_D = normes.rho_L, normes.rho_D
     try:
-        etat = resolveur.etat_stationnaire(entrees, r, rho_bar_L, rho_bar_D)
+        etat = resolveur.etat_stationnaire(entrees, r, rho_bar_L, rho_bar_D, dette_visee(par))
     except resolveur.EtatStationnaireInexistant as refus:
         _refuser(refus.conditions, par)
         raise
@@ -726,12 +767,14 @@ def un_pas(o: dict[str, object], par: Parametres) -> dict[str, float]:
     B = o["B_H"] + o["B_Bk"] + o["B_CB"]
     i_ref = (1 + par.rbar) * (1 + pi_c) - 1
     T_cou = par.phi * (i_CB - i_ref) * (B - o["M_G"] - o["E_CB"]) / n  # E4
-    T_H = par.tau_H * Gam_e * o["Y_HS_m1"] + T_cou  # E3
+    D_bar = dette_visee(replace(par, pi_cible=pi_c)) * n * P[0] * (1 + pis) * y_pot  # dette visée à la cible d'ouverture
+    T_rap = par.phi_b / n * (B - o["M_G"] - o["E_CB"] - D_bar)  # rappel de dette
+    T_H = par.tau_H * Gam_e * o["Y_HS_m1"] + T_cou + T_rap  # E3
     Tr_lev = P[0] * (1 + pis) * par.theta_Tr * y_pot  # E6
     Tr = min(Tr_lev, max(0.0, o["M_G"] + T_H - i_CB * B / n - G_plan))
     s.update(IN_star=IN_star, y_star=y_star, N_star=N_star, UC=UC, YD_e=YD_e, V_star=V_star, C_regle=C_regle,
              C_plan=C_plan, rho_D=rho_D, rho_L=rho_L, tu_star=tu_star, I_vol_plan=I_vol_plan, I_plan=I_plan, G_plan=G_plan,
-             T_cou=T_cou, T_H=T_H,
+             T_cou=T_cou, T_rap=T_rap, T_H=T_H,
              Tr=Tr, Tr_lev=Tr_lev, plafond_E6=o["M_G"] + T_H - i_CB * B / n - G_plan)
     # Phase 3 : crédit (F1).
     dL_d = par.lv * ((1 - par.delta / n) * o["K"] + I_plan) - o["L"]
@@ -929,6 +972,7 @@ def residus_des_regles(e: dict[str, float], s: dict[str, float], par: Parametres
         "E2 G": (s["G"], e["G"], flux),
         "E3 T_H": (s["T_H"], e["T_H"], flux),
         "E4 T^cou": (s["T_cou"], e["T_cou"], flux),
+        "rappel de dette T^rap": (s["T_rap"], e["T_rap"], flux),
         "E5 T_F": (s["T_F"], e["T_F"], flux),
         "E6 Tr": (s["Tr"], e["Tr"], flux),
         "E8 M^G* = Γ̄ M^G": (s["M_G_star"], Gam * e["M_G"] if avec_dette else e["M_G_star"], stock),
@@ -1490,7 +1534,7 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "phase 8 (b)", "sec:cadre-caisse"),
     Grandeur("Div_F_marge", "marge de Div_F ≥ 0 : Div_F/(p v)", "fraction des ventes", "p v", PAS,
              "sec:investissement-financement"),
-    Grandeur("D1", "D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse", "sans dimension", "—", "—",
+    Grandeur("D1", "D1 : 1 − ν_H n_a (1 − τ_H) c, dénominateur de la richesse sans rappel de dette", "sans dimension", "—", "—",
              "part de `macro`, § 4"),
     Grandeur("D2", "D2 : 1 − ν_G a, dénominateur de l'encaisse", "sans dimension", "—", "—", "part de `macro`, § 4"),
 )
@@ -1560,7 +1604,8 @@ def resoudre_alpha(par: Parametres, theta_cible: float, normes: dict[str, float]
 def marge_d_unicite(par: Parametres) -> float:
     """γ̄ − π^{∗,pas} − (1 − τ_H)(i^ref/n_a − π^{∗,pas}), par pas : croissance réelle moins rendement réel après impôt des
     ménages. Positive, θ_G croît en r̂* tant que D1 > 0, et la racine est unique quel que soit η_D ; négative sous
-    η_D > 0, une seconde racine apparaît (`macro`, #340)."""
+    η_D > 0, une seconde racine apparaît (`macro`, #340). Forme établie sans rappel de dette : qu'elle suffise encore
+    avec lui est une hypothèse (ADR 0015, annotation du 01/01/2027, point 8)."""
     f = facteurs(par)
     i_ref = (1 + par.rbar) * (1 + par.pi_cible) - 1
     return f["gam"] - f["pis"] - (1 - par.tau_H) * (i_ref / par.n_a - f["pis"])
@@ -1573,9 +1618,10 @@ def racine_unique(res: dict[str, object], contexte: str) -> dict[str, float]:
     S'il y en a plusieurs, ou si l'unicité n'est pas acquise, l'arrivée est la seule qui se trouve dans le domaine
     garanti de l'investissement, |Δϱ_L| ≤ `DOMAINE_GARANTI` ; les autres restent dans `res["racines"]`,
     publiées avec leur valeur. Refus (`HorsDomaine`) si le domaine garanti en contient zéro ou plusieurs, ou en
-    présence d'un pôle. Sous η_D > 0, une seconde racine apparaît quand (1 − τ_H)(i^ref/n_a − π^{∗,pas}) >
-    γ̄ − π^{∗,pas} (`marge_d_unicite` négative) ; aux tables de référence l'inégalité est inverse aux trois cibles et la
-    racine est unique (testé).
+    présence d'un pôle. Sous η_D > 0 et sans rappel de dette (φ_b = 0), une seconde racine apparaît quand
+    (1 − τ_H)(i^ref/n_a − π^{∗,pas}) > γ̄ − π^{∗,pas} (`marge_d_unicite` négative). Avec le rappel (#338), cette marge reste
+    suffisante sur les cas mesurés, mais n'est plus nécessaire : le refus est alors prudent. Aux tables de référence, l'inégalité
+    est inverse aux trois cibles et la racine est unique (testé).
     """
     dans, garanties = res["dans_domaine"], ""
     if dans and (len(dans) > 1 or not res["marge_d_unicite"] > 0) and not res["poles"]:
@@ -1642,7 +1688,8 @@ def racines_balayage(F) -> dict[str, object]:
 
 
 def mesure_alpha(par: Parametres, pi: float, n_a: int, lecture_ref: str = "A") -> dict[str, object]:
-    """r̄_α(π*) en lecture (α) : θ_G, ϱ̄_L et ϱ̄_D de l'état résolu à π* = 2 %, r̄ = 1 %, au même n_a.
+    """r̄_α(π*) en lecture (α) : θ_G, ϱ̄_L et ϱ̄_D de l'état résolu à π* = 2 %, r̄ = 1 %, au même n_a ; dette visée b̄ de
+    la cible π*, rappel de dette compris (#338).
 
     `lecture_ref` : « A » (retenue) — E4 garde le paramètre r̄ = 1 %. La
     lecture B (i^ref suit r̄_α) n'est pas dans le script : elle se mesure une
@@ -2397,6 +2444,7 @@ ENTREES_D_ORIGINE: dict[str, float] = {
     "vartheta": 0.10,  # ϑ avant la décision M34 (#130) : valeur des publications barrées
     "nu_H": 1.0,  # ν_H avant la décision M34 (#62) : valeur des publications barrées
     "eta_D": 0.0,  # H4 avant la décision M54 (#340) : épargne insensible au taux
+    "phi_b": 0.0,  # E3 avant la décision M53 (#338) : aucun rappel de dette
     "zeta": 4.0,  # ζ avant la décision M34 (#55) : valeur des publications barrées
     "lambda_w": 1.0,  # λ_w avant la décision M34 (#45) : valeur des publications barrées
 }

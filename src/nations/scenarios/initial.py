@@ -19,6 +19,9 @@ appliquées ici et nulle part ailleurs :
   `stationnaire.taux` sur les mêmes opérandes (Δϱ = 0,0 exactement) ;
 - ϱ̄_D = ϱ_{D,0} (M54 ; ADR 0014, annotation du 30/12/2026, rang 3), par `stationnaire.taux`, dont
   l'ordre d'opérations est celui de la fonction du bloc ménages : ϱ_D − ϱ̄_D = 0,0 au bit au pas 0 ;
+- b̄ = `dette_visee` aux leviers de référence de la table du bloc 9 (M53, #338 ; ADR 0015, annotation du
+  01/01/2027, point 6), la formule même de la phase 0. Un pays dont l'impôt ou les transferts diffèrent de la
+  référence a un rappel de dette non nul à son état initial, qui reste un équilibre des règles ;
 - θ_G résolu ; r̄, τ_H et ν_G donnés (`sec:finances_publiques-stationnaire`,
   première lecture de #44). **θ_G de l'ensemble reçu n'est pas lu** : il est
   l'inconnue de la fermeture (#44, lecture (e) de M32 ; décision S4) ;
@@ -34,7 +37,7 @@ zéro, dépassement de `**` ou de `math.exp`), est refusée par
 `EchelleNonRepresentable`, jamais propagée : toute grandeur de l'état
 stationnaire résolu (hors `_RAPPORTS_SANS_OBJET`), de l'`EtatPays`, du registre
 et θ_G est exactement 0,0 ou un flottant normal fini (|x| ≥
-`sys.float_info.min`), contrôlé avant le relevé des conditions d'existence
+`sys.float_info.min` ; finitude seule pour `_RESIDUS_D_ARRONDI`), contrôlé avant le relevé des conditions d'existence
 (condition de `macro` sur S7 et sa précision, écrites avant l'essai).
 
 **Correspondance** : `OUVERTURE_DES_VARIABLES`, table fermée variable d'état
@@ -66,7 +69,7 @@ from dataclasses import dataclass, replace
 
 from nations.etat import schema
 from nations.etat.schema import EtatPays
-from nations.moteur.entrees_des_formes import entrees_des_tables
+from nations.moteur.entrees_des_formes import entrees_des_tables, leviers_de_reference
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import EnsembleDesParametres
 from nations.noyau import catalogue as cat
@@ -143,14 +146,19 @@ class EtatInitial:
 # d'existence du dividende de la banque rapportée à L, sans objet si L = 0 (lv* = 0) ; le montant
 # `existence_Bk_montant` reste contrôlé.
 _RAPPORTS_SANS_OBJET = frozenset({"existence_Bk"})
+# Champs admis dénormaux : le rappel de dette est nul à l'état de référence, et son résidu d'arrondi, aussi petit
+# que l'échelle du pays, n'est pas une grandeur perdue (ADR 0015, annotation du 01/01/2027, point 5).
+_RESIDUS_D_ARRONDI = frozenset({"T_rap"})
 
 
 def _refuser_non_representable(normalisation: Normalisation, valeurs) -> None:
     """Lève `EchelleNonRepresentable` sur la première grandeur de `valeurs` (nom, valeur), dans
     l'ordre reçu, qui n'est ni exactement 0,0 ni un flottant normal fini
-    (`sys.float_info.min` ≤ |x| < ∞) : `inf`, `NaN` ou nombre dénormal (précision perdue)."""
+    (`sys.float_info.min` ≤ |x| < ∞) : `inf`, `NaN` ou nombre dénormal (précision perdue). Un champ de
+    `_RESIDUS_D_ARRONDI` peut être dénormal, jamais non fini."""
     for nom, valeur in valeurs:
-        if not (valeur == 0.0 or (math.isfinite(valeur) and abs(valeur) >= sys.float_info.min)):
+        if not (valeur == 0.0 or (math.isfinite(valeur) and (abs(valeur) >= sys.float_info.min
+                                                             or nom in _RESIDUS_D_ARRONDI))):
             raise EchelleNonRepresentable(normalisation, nom, valeur)
 
 
@@ -171,15 +179,19 @@ def resolution(parametres: EnsembleDesParametres, normalisation: Normalisation) 
     (point 10), seule maison de ces conventions. Refus relevés ici : `EtatStationnaireInexistant`
     (conditions d'existence) et `EchelleNonRepresentable` sur l'état stationnaire résolu ou sur
     les formes ; le contrôle de représentabilité des positions, de V^flux, des variables, du
-    registre et de θ_G reste dans `etat_initial`. θ_G de `parametres` n'est pas lu."""
+    registre et de θ_G reste dans `etat_initial`. `RichesseIndefinie`, levée par la dette visée quand D1 ≤ 0
+    aux leviers de référence, n'est pas traduite : elle porte sur b̄, non sur l'état du pays. θ_G de
+    `parametres` n'est pas lu."""
     entrees = entrees_des_tables(
         parametres, pi_etoile=parametres.banque_centrale.pi_etoile.valeur,
         p_0=normalisation.p_0, pr_0=normalisation.pr_0, N_pa_0=normalisation.N_pa_0)
-    # Conventions de sélection (point 10) : r̂*_0 = r̄ ; ϱ̄_L = ϱ_{L,0} (Δϱ = 0) ; ϱ̄_D = ϱ_{D,0}.
+    # Conventions de sélection (point 10) : r̂*_0 = r̄ ; ϱ̄_L = ϱ_{L,0} (Δϱ = 0) ; ϱ̄_D = ϱ_{D,0} ;
+    # b̄ aux leviers de référence.
     r_neutre = entrees.r_bar
     try:
         normes = resolveur.taux(entrees, r_neutre)
-        etat = resolveur.etat_stationnaire(entrees, r_neutre, normes.rho_L, normes.rho_D)
+        b_bar = resolveur.dette_visee(entrees, leviers_de_reference(parametres))
+        etat = resolveur.etat_stationnaire(entrees, r_neutre, normes.rho_L, normes.rho_D, b_bar)
         # Représentabilité avant le relevé des conditions : une grandeur non finie ou dénormale
         # est un refus d'échelle, non une condition d'existence violée en `inf`, `NaN` ou en une
         # grandeur tombée sous la plage des flottants normaux (critère de `macro`, S7).
@@ -204,6 +216,7 @@ def etat_initial(parametres: EnsembleDesParametres, normalisation: Normalisation
     un pôle exact des formes fermées (D1 = 0 ou D2 = 0), `stationnaire.etat_stationnaire` lève
     avant le relevé : le refus ne nomme que D1, ou D2 (précédée de D1 si D1 < 0), les autres
     conditions n'étant pas évaluables ;
+    `RichesseIndefinie` si la dette visée n'est pas définie (`resolution`) ;
     `EchelleNonRepresentable` si une grandeur de l'état n'est ni 0,0 ni un flottant normal
     fini aux tables et à la normalisation reçues. θ_G de `parametres` n'est pas lu : le résultat ne dépend pas de sa valeur.
     """

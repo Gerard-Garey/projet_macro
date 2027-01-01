@@ -31,7 +31,7 @@ G_r = (1 + g_pr)^{1/n_a} (1 + g_N)^{1/n_a} ; productivité (u.v. par personne
 et par pas) par (1 + g_pr)^{1/n_a} ; personnes par (1 + g_N)^{1/n_a} ; salaire
 (u.m. par personne et par pas) par (1 + g_pr)^{1/n_a} (1 + π̄)^{1/n_a} ;
 prix, registre compris,
-par (1 + π̄)^{1/n_a} ; fraction, sans dimension et taux par 1. L'invariance
+par (1 + π̄)^{1/n_a} ; fraction, années, sans dimension et taux par 1. L'invariance
 d'unité de la déclaration (ADR 0012, C1) ne suffit pas à fixer la tendance :
 N et N^pa sont des volumes au sens de la redénomination mais croissent au taux
 g_N, pr au taux g_pr. Le facteur est **composé comme le moteur** (#125,
@@ -228,6 +228,7 @@ FACTEURS_PAR_UNITE = {
     "sans dimension": (0, 0, 0),
     "par an, taux de croissance": (0, 0, 0),
     "par an, taux de flux": (0, 0, 0),
+    "années": (0, 0, 0),
 }
 
 # Famille d'échelle de chaque unité (plancher de `Planchers`) ; unité absente : aucun plancher.
@@ -240,6 +241,7 @@ FAMILLES_D_ECHELLE = {
     "sans dimension": "taux",
     "par an, taux de croissance": "taux",
     "par an, taux de flux": "taux",
+    "années": "taux",
 }
 
 

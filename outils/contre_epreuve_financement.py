@@ -48,8 +48,8 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
   perte aux variables qui rétroagissent : par les bilans de
   `tab:matrice-bilans` (B_H = 0, E^CB = 0, i_B = i_res = i_CB au socle), la
   dette consolidée B − M^G − E^CB égale D_H + D_F + E^Bk − L, ce qui donne
-  T^cou (E4) et le résultat de la banque (B5) sans tenir B, M^G, Res ni
-  L^CB ; le plafond de E1 (encaisse du Trésor) et celui de E6 (θ_Tr = 0)
+  T^cou (E4), le rappel de dette (E3) et le résultat de la banque (B5) sans
+  tenir B, M^G, Res ni L^CB ; le plafond de E1 (encaisse du Trésor) et celui de E6 (θ_Tr = 0)
   sont inactifs à l'état stationnaire et ne sont pas tenus. Le pas d'un état
   stationnaire résolu reproduit le sentier à 1e−12 près (contrôle publié).
   Ce contrôle porte sur les niveaux, pas sur les pentes : un terme d'écart
@@ -66,8 +66,8 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
   colonne (écart au plus `TOL_COUDE`) ; une colonne dont la ligne de J est
   nulle en est exemptée, car son coude est sans effet sur le spectre
   (développement de det(λI − J) selon cette ligne). Les
-  grandeurs exogènes (productivité, population active, cible, ϱ̄_L, θ_G, et
-  r̂* quand le taux est exogène) sont tenues hors de la perturbation.
+  grandeurs exogènes (productivité, population active, cible, ϱ̄_L, θ_G, dette
+  visée b̄, et r̂* quand le taux est exogène) sont tenues hors de la perturbation.
 - *Racine nominale.* L'application est homogène de degré un dans les
   grandeurs nominales (aucune ancre nominale en u.m., `sec:finances_publiques-
   depense`) : la direction h des grandeurs nominales vérifie J h = h (résidu
@@ -79,7 +79,9 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
   π̄ = π* et U = U^eq, la part θ_G de la dépense publique étant la variable de
   fermeture (lecture (e) de la décision M32, comme l'état initial résolu), par
   Newton sur l'application détendancée, salaire d'ouverture tenu (normalisation
-  nominale). Coût mesuré : voir `--chrono`.
+  nominale). La dette visée b̄ d'une variante est la dette consolidée de son
+  propre état stationnaire sans rappel (leviers de référence) : le rappel y est
+  nul, et il n'agit que sur les écarts (#338). Coût mesuré : voir `--chrono`.
 - *Régimes de l'emploi.* T4 a un coude à l'état stationnaire (N* égale
   l'ajustement partiel) : la jacobienne est prise de chaque côté, régime de
   hausse (N = N*) et régime de baisse (ajustement partiel). N5 en hérite un
@@ -97,7 +99,8 @@ test (`tests/unitaires/test_compositions_cadre.py`) les compare au moteur.
 `Parametres` (écarts ϖ_L, ϖ_D du bloc banque, ϑ = 0,15, τ_H = 0,25) ;
 `fiche` : hypothèses de la fiche § 3.N, i_L = i_D = 3 % (ϖ = 0 et r̄ tel
 que i_CB = 3 %), sans fonds propres bancaires (ϑ = 0, la banque ne verse
-alors rien) et sans impôt (τ_H = τ_F = 0) ; le reste de la maquette de la
+alors rien) et sans impôt (τ_H = τ_F = 0, φ_b = 0 : le rappel de dette est
+postérieur à la fiche) ; le reste de la maquette de la
 fiche n'est pas publié, et la configuration n'en est qu'une approximation.
 Dans les deux, le taux est exogène (a_π = a_I = 0 dans BC1 et BC2 ; π^e suit
 BC3) ; la règle de taux active est publiée en mesure complémentaire.
@@ -181,7 +184,7 @@ class Config:
 # --- État d'ouverture -------------------------------------------------------------
 
 # Grandeurs exogènes de l'ouverture : avancées par leur tendance, jamais perturbées.
-EXOGENES = ("pr", "N_pa", "pi_cible", "rho_bar_L", "rho_bar_D", "theta_G")
+EXOGENES = ("pr", "N_pa", "pi_cible", "rho_bar_L", "rho_bar_D", "theta_G", "b_bar")
 # Classes de croissance par pas sur le sentier stationnaire.
 NOMINAUX = ("W_m1", "IN", "K", "L", "D_F", "D_H", "E_Bk", "YD_m1", "Y_HS_m1", "T_F_m1")
 VOLUMES = ("ve", "IN_vol", "K_vol", "y_m1")
@@ -208,7 +211,7 @@ def ouverture_resolue(par: Parametres) -> dict[str, float]:
         N_m1=e["N"] * (1 + par.g_N) ** (-1 / n), U_m1=par.U_eq, ti=e["ti"], i_L=e["i_L"], i_D=e["i_D"],
         r_hat=e["r_hat"], pi_e=par.pi_cible,
         pr=e["pr"], N_pa=e["N_pa"], pi_cible=par.pi_cible, rho_bar_L=e["rho_bar_L"],
-        rho_bar_D=e["rho_bar_D"], theta_G=e["theta_G"],
+        rho_bar_D=e["rho_bar_D"], theta_G=e["theta_G"], b_bar=e["D_bar"] / (n * e["p"] * e["y_pot"]),
     )
     return o
 
@@ -237,7 +240,7 @@ def facteurs_sentier(par: Parametres) -> dict[str, float]:
     f["N_m1"] = (1 + par.g_N) ** (1 / n)
     f.update({k: 1.0 for k in CONSTANTES})
     f.update(pr=(1 + par.g_pr) ** (1 / n), N_pa=(1 + par.g_N) ** (1 / n), pi_cible=1.0, rho_bar_L=1.0,
-             rho_bar_D=1.0, theta_G=1.0)
+             rho_bar_D=1.0, theta_G=1.0, b_bar=1.0)
     return f
 
 
@@ -274,7 +277,9 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
     D_c = o["D_H"] + o["D_F"] + o["E_Bk"] - o["L"]  # B − M^G − E^CB par les bilans (B_H = 0)
     i_ref = (1 + par.rbar) * (1 + pi_c) - 1
     T_cou = par.phi * (i_CB - i_ref) * D_c / n  # E4
-    T_H = par.tau_H * Gam_e * o["Y_HS_m1"] + T_cou  # E3
+    y_pot = pr * (1 - par.U_eq) * o["N_pa"]
+    T_rap = par.phi_b / n * (D_c - o["b_bar"] * n * P[0] * (1 + pis) * y_pot)  # rappel de dette
+    T_H = par.tau_H * Gam_e * o["Y_HS_m1"] + T_cou + T_rap  # E3
     YD_e = Gam_e * o["YD_m1"]  # H2
     V_H = o["D_H"]
     V_star = par.nu_H * n * (YD_e - pis * V_H)  # H3
@@ -286,7 +291,6 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
     tu_star = par.tu_bar * math.exp(par.zeta * (rho_L - o["rho_bar_L"]))  # S2
     I_vol_plan = o["ti"] * Gr * o["y_m1"] * math.exp(-par.eta_r * (rho_L - o["rho_bar_L"]))  # S3
     I_plan = P[0] * (1 + pis) * I_vol_plan  # S4
-    y_pot = pr * (1 - par.U_eq) * o["N_pa"]
     G_plan = P[0] * (1 + pis) * o["theta_G"] * y_pot  # E1, plafond de l'encaisse inactif (non tenu)
 
     # Phase 3 : crédit (F1 ou variante).
@@ -364,7 +368,7 @@ def pas(o: dict[str, float], par: Parametres, cfg: Config) -> dict[str, float]:
         i_L=i_CB + par.varpi_L, i_D=i_CB - par.varpi_D,  # B1, B2
         r_hat=r_hat_1, pi_e=pi_e_1,
         pr=pr * (1 + par.g_pr) ** (1 / n), N_pa=o["N_pa"] * (1 + par.g_N) ** (1 / n), pi_cible=pi_c,
-        rho_bar_L=o["rho_bar_L"], rho_bar_D=o["rho_bar_D"], theta_G=o["theta_G"],
+        rho_bar_L=o["rho_bar_L"], rho_bar_D=o["rho_bar_D"], theta_G=o["theta_G"], b_bar=o["b_bar"],
     )
     # Bornes de F3, B6, H5 et N6 qui mordent (argument strictement hors du domaine de la forme sans borne).
     # Un argument nul aux arrondis près (E^Bk + Π^Bk sous ϑ = 0 et ϖ = 0) n'est pas compté.
@@ -497,7 +501,9 @@ def stationnaire_variante(par: Parametres, cfg: Config) -> Stationnaire:
 
     Inconnues : écarts relatifs des grandeurs perturbables, sauf W_{t−1} (normalisation nominale) et
     r̂* (tenu à r̄, lecture (e) de la décision M32 : sous la règle active, BC2 est stationnaire pour
-    tout r̂* dès que π = π*, et son équation est retirée), plus θ_G. Équations : x' = x. Point de
+    tout r̂* dès que π = π*, et son équation est retirée), plus θ_G. Équations : x' = x. b̄ suit la dette
+    consolidée de l'ouverture essayée : le rappel de dette est nul à l'état rendu, comme à l'état initial
+    résolu aux leviers de référence, seul cas appelé. Point de
     départ : l'état résolu de F retenue. Newton à jacobienne par différences centrées, au plus
     `ITERATIONS_NEWTON` itérations ; un pas qui sort du domaine des flottants arrête la résolution,
     dont le résidu publié est alors infini.
@@ -518,6 +524,9 @@ def stationnaire_variante(par: Parametres, cfg: Config) -> Stationnaire:
         for k, sk, xk in zip(cles, s, x):
             o[k] = base[k] + sk * xk
         o["theta_G"] = base["theta_G"] * (1 + u[-1])
+        Pp = facteurs_cadre(par, par.pi_cible)[1]
+        o["b_bar"] = (o["D_H"] + o["D_F"] + o["E_Bk"] - o["L"]) / (
+            par.n_a * o["P0"] * Pp * o["pr"] * (1 - par.U_eq) * o["N_pa"])
         return o
 
     def residu(u: np.ndarray) -> np.ndarray:
@@ -654,10 +663,10 @@ def seuil_lambda_ti(par: Parametres, m: float) -> float | None:
 
 
 def config_fiche(par: Parametres) -> Parametres:
-    """Hypothèses de la boucle conjointe de la fiche § 3.N : i_L = i_D = 3 %, sans banque ni impôt."""
+    """Hypothèses de la boucle conjointe de la fiche § 3.N : i_L = i_D = 3 %, sans banque ni impôt, donc sans rappel."""
     # ν_G = 1,15 (valeur retenue), non le point de référence ν_G = 1 : sans impôt, le compte du Trésor y est à découvert
     # en fin de phase 6 et l'état stationnaire n'existe pas (#226). La boucle conjointe ne lit pas ν_G.
-    return replace(par, varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0, nu_G=ES.NU_G_RETENU,
+    return replace(par, varpi_L=0.0, varpi_D=0.0, vartheta=0.0, tau_H=0.0, tau_F=0.0, phi_b=0.0, nu_G=ES.NU_G_RETENU,
                    rbar=1.03 / (1 + par.pi_cible) - 1)
 
 
