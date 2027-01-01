@@ -80,9 +80,9 @@ def _taux_negatif(f: ev.TauxNegatif) -> str:
 
 def _taux_des_depots_negatif(f: ev.TauxDesDepotsNegatif) -> str:
     explication = (
-        " Les banques le fixent au-dessous du taux directeur : vos ménages et vos entreprises paient pour "
-        "garder leur argent. Dans la réalité, elles répercutent rarement un taux négatif sur les ménages ; "
-        "le modèle, lui, le répercute en entier." if f.premiere else "")
+        " La banque le fixe au-dessous du taux directeur du mois précédent : vos ménages et vos entreprises "
+        "paient pour garder leur argent. Dans la réalité, les banques répercutent rarement un taux négatif "
+        "sur les ménages ; le modèle, lui, le répercute en entier." if f.premiere else "")
     return f"Taux des dépôts{_periode_negative(f)}{explication}"
 
 

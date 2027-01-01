@@ -37,10 +37,10 @@ et E9 une fois et propose les trois lignes 19a sur le même Em_t, sans attribut 
 variable d'état. Em_t est la valeur bornée, seule publiée (ADR 0014, annotation du 31/12/2026,
 point 4).
 
-**Rachat borné** (M57) : S_t = B_Bk,t + B_CB,t étant l'encours d'ouverture, l'État émet Em_t =
-max(Em°_t ; −S_t) et ce qu'il ne rachète pas reste en M^G. Sous Em_t < 0, chaque rachat suit les
+**Rachat borné** (M57) : B^rach_t = B_Bk,t + B_CB,t étant l'encours d'ouverture, l'État émet Em_t =
+max(Em^av_t ; −B^rach_t) et ce qu'il ne rachète pas reste en M^G. Sous Em_t < 0, chaque rachat suit les
 titres détenus, non θ_CB, et retire au plus la position : B_Bk ≥ 0 et B_CB ≥ 0 exactement, par
-monotonie de l'arrondi. B_H n'entre pas dans S_t : rien n'est racheté aux ménages (M27). Sous
+monotonie de l'arrondi. B_H n'entre pas dans B^rach_t : rien n'est racheté aux ménages (M27). Sous
 ς_B > 0, une part de B_Bk n'est pas rachetée : dette et excédent coexistent (P159).
 
 **Un seul calcul des intérêts sur titres par pas** (ADR 0013, annotation du 16/11/2026, point 4 ;
@@ -77,7 +77,7 @@ les lignes 11a à 11c reposent sur les mêmes valeurs.
 
 Aucune écriture en phases 0, 1, 3, 4 et 9. **Bornes** (`sec:finances_publiques-conditions`) : une
 borne à seuil libre dont le seuil est une base, le plafond de E1 ; contraintes sans paramètre :
-le plafond de E6 et le max(0 ; ·) de E13, de conservation ; le max(· ; −S_t) de E9 et les min sur
+le plafond de E6 et le max(0 ; ·) de E13, de conservation ; le max(· ; −B^rach_t) de E9 et les min sur
 la position de E10 et E11 (on ne rachète que des titres qui existent) ; le max(0 ; ·) de M^G dans
 E1, borne de domaine du contrat de poussière. Les max(0 ; i_CB B/n_a) et max(0 ; −Π^CB) de E8
 (forme RD, décision M36) ne sont pas des bornes : lectures de signe déclarées des paiements bruts,
@@ -115,7 +115,7 @@ def taux_de_reference(r_bar: float, pi_cible: float) -> float:
 
 
 def encours_rachetable(B_Bk: float, B_CB: float) -> float:
-    """S_t = B_Bk,t + B_CB,t, encours d'ouverture, u.m. ; définition de E9, reprise au bit par E10
+    """B^rach_t = B_Bk,t + B_CB,t, encours d'ouverture, u.m. ; définition de E9, reprise au bit par E10
     et E11 (renvoi `eq:finances_publiques-besoin-emission`, non une balise). B_H n'y entre pas :
     rien n'est racheté aux ménages (M27)."""
     return B_Bk + B_CB
@@ -231,13 +231,13 @@ def encaisse_visee(nu_G: float, G: float, Tr: float, interets: float, Pi_CB: flo
 
 def besoin_d_emission(G: float, Tr: float, interets: float, T: float, Pi_CB: float,
                       M_G_etoile: float, M_G: float, B_Bk: float, B_CB: float) -> float:
-    """E9 : Em_t = max(Em°_t ; −S_t), Em°_t = G_t + Tr_t + i_CB B_t/n_a − T_{H,t} − T_{F,t}
+    """E9 : Em_t = max(Em^av_t ; −B^rach_t), Em^av_t = G_t + Tr_t + i_CB B_t/n_a − T_{H,t} − T_{F,t}
     − Π^CB_t + M^{G*}_t − M^G_t, u.m. par pas ; `T` = ligne 7 exécutée (T_H + T_F), Π^CB_t de la
-    phase 1 ; S_t (`encours_rachetable`) sur les encours d'ouverture. L'État rachète au plus les
-    titres de la banque et de la banque centrale ; le reste, Em_t − Em°_t, demeure en M^G (M57).
+    phase 1 ; B^rach_t (`encours_rachetable`) sur les encours d'ouverture. L'État rachète au plus les
+    titres de la banque et de la banque centrale ; le reste, Em_t − Em^av_t, demeure en M^G (M57).
     **Lecture brute de M^G** (exception d'identité, ADR 0013, annotation du 15/11/2026, point 4) :
     la poussière est absorbée à l'émission du pas. Appelée une fois par pas (point 5). Un NaN de
-    Em°_t se propage (premier argument du max), et le moteur le refuse à l'écriture."""
+    Em^av_t se propage (premier argument du max), et le moteur le refuse à l'écriture."""
     # eq:finances_publiques-besoin-emission
     return max(G + Tr + interets - T - Pi_CB + M_G_etoile - M_G, -encours_rachetable(B_Bk, B_CB))
 
@@ -246,9 +246,9 @@ def souscriptions_banque_centrale_et_menages(theta_CB: float, Em: float, B_Bk: f
                                              B_CB: float) -> tuple[float, float]:
     """E10 : (ΔB^prim_CB, ΔB^prim_H), lignes 19a-BC et 19a-ménages, u.m. par pas ; ΔB^prim_H = 0
     (M27). Émission, Em_t ≥ 0 : ΔB^prim_CB = θ_CB,t Em_t, θ_CB,t écrit par le bloc 8 en phase 1.
-    Rachat entier, Em_t = −S_t : −B_CB. Rachat partiel : −min(B_CB ; |Em_t| (B_CB/S_t)), au prorata
+    Rachat entier, Em_t = −B^rach_t : −B_CB. Rachat partiel : −min(B_CB ; |Em_t| (B_CB/B^rach_t)), au prorata
     des titres détenus (M57) ; le rapport d'abord, ≤ 1 après arrondi, donc |Em_t| + ΔB^prim_CB ≥ 0
-    exactement en E11 ; S_t > 0 dans ce seul cas où l'on divise."""
+    exactement en E11 ; B^rach_t > 0 dans ce seul cas où l'on divise."""
     # eq:finances_publiques-souscription-banque-centrale
     encours = encours_rachetable(B_Bk, B_CB)
     if Em >= 0.0:
@@ -263,7 +263,7 @@ def souscriptions_banque_centrale_et_menages(theta_CB: float, Em: float, B_Bk: f
 def souscription_banque(varsigma_B: float, Em: float, Delta_B_CB: float, B_Bk: float,
                         B_CB: float) -> float:
     """E11 : ΔB^prim_Bk, ligne 19a-banque, u.m. par pas. Émission, Em_t ≥ 0 :
-    (1 − ς_{B,t})(Em_t − ΔB^prim_CB), reliquat déclaré (C19). Rachat entier, Em_t = −S_t :
+    (1 − ς_{B,t})(Em_t − ΔB^prim_CB), reliquat déclaré (C19). Rachat entier, Em_t = −B^rach_t :
     −(1 − ς_{B,t}) B_Bk. Rachat partiel : −(1 − ς_{B,t}) min(B_Bk ; |Em_t| + ΔB^prim_CB). ς_B
     s'applique sous la même forme dans les trois cas (P159)."""
     # eq:finances_publiques-souscription-banque
