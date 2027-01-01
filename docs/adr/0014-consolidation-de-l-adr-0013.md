@@ -326,7 +326,10 @@ Par `architect`, **avant le code**, sur décision du mainteneur : « **À l'ouve
    - La normalisation unitaire est posée là, non chez l'appelant : la valeur est la même au bit quelle que soit l'échelle du pays.
    - Elle ne dépend ni de ζ, ni de η_r, ni de η_D, ni de φ, ni de ν_G, ni de θ_CB, ni de φ_b.
    - **D1 > 0 exigé**, sinon `RichesseIndefinie` (NaN compris). Les autres conditions d'existence ne sont pas jugées : b̄ est une fonction déclarée, non un état exécuté.
-4. **C3 et H4 : quatorze grandeurs d'ouverture.** `b_bar` s'ajoute en dernier : unité « années », label de renvoi `eq:finances_publiques-rappel-dette` (la balise est dans le bloc). Elle appelle `dette_visee` sur les tables et sur **π\*_t lue à l'ouverture**. Calculée à chaque pas, sans cache, même si la cible n'a pas changé (« aucun état caché »). Ni variable d'état, ni sauvegardée : `VERSION_SCHEMA` reste 6.
+4. **C3 et H4 : quatorze grandeurs d'ouverture.** `b_bar` s'ajoute en dernier : unité « années », label `eq:moteur-dette-visee`. Elle appelle `dette_visee` sur les tables et sur **π\*_t lue à l'ouverture**. Calculée à chaque pas, sans cache, même si la cible n'a pas changé (« aucun état caché »). Ni variable d'état, ni sauvegardée : `VERSION_SCHEMA` reste 6.
+   - **Deux équations numérotées, deux balises** *(corrigé le 01/01/2027, avant le code : la première rédaction n'en posait qu'une, celle du rappel)*. b̄ est une règle que le moteur exécute à chaque pas, non une définition intermédiaire : `docs/specification/CONVENTIONS.md`, § 2.1, réserve la forme sans label à ce qui n'est « jamais une règle exécutée par le moteur ». Précédent : `Gamma_e`, seule autre grandeur d'ouverture à contenu économique propre, a son label ; les autres renvoient à une équation déjà numérotée.
+   - La balise `# eq:moteur-dette-visee` est dans `dette_visee`, sur l'instruction qui rend b̄ ; ni `ouverture.py` ni `scenarios/` ne la répètent. L'équation se place au cadre (`sec:cadre-calendrier`), à la suite de Γ^e : b̄_t = D_c^réf/(n_a p^réf y^pot,réf), état stationnaire sans rappel à π\*_t, r̂\* = r̄ et aux leviers de référence. Son encadré renvoie aux sections `sec:<bloc>-stationnaire` pour les formes.
+   - P252 (ADR 0015, pt 11) tient : ces formes restent sans label ni balise, `formes_sans_rappel` comprise. Seule la définition de b̄ en reçoit un.
 5. **Refus typé.** `DetteViseeHorsDomaine`, dérivée de `RefusDuMoteur` (pas, étape « 0 », bloc « moteur », nom `b_bar`), levée si D1 ≤ 0, si b̄ n'est pas fini ou si les formes divisent par zéro ou dépassent la double précision ; exception d'origine chaînée, aucun repli. C'est le seul endroit de la phase 0 où ces deux exceptions arithmétiques sont traduites ; le filet des méthodes de bloc (ADR 0016, pt 10.1) ne change pas.
 6. **H3, table `finances_publiques` : quatre champs de plus.**
 
@@ -340,7 +343,7 @@ Par `architect`, **avant le code**, sur décision du mainteneur : « **À l'ouve
    - φ_b = 0 est une valeur économique (aucun rappel), non un mode ; le moteur doit alors rendre les montants d'avant, au bit (précédent : P707). La borne n_a veut dire : jamais plus que l'écart entier en un pas.
    - Les trois leviers de référence ne se confondent pas avec `tau_H`, `theta_Tr` et `tau_F` : faire varier un levier ne les change pas. Leur égalité sur la table de référence est tenue par un test.
 7. **Bloc 9, phase 2.** E1, E4, **rappel**, E3, E7, E6, dans cet ordre.
-   - `rappel_de_dette`, seule fonction qui porte `# eq:finances_publiques-rappel-dette` : T^rap = `par_pas(φ_b)` × (D_c − D̄), D̄ = b̄ n_a P_{t−1}(1 + π\*^pas) y^pot, D_c par `dette_consolidee`.
+   - `rappel_de_dette` porte `# eq:finances_publiques-rappel-dette` : T^rap = `par_pas(φ_b)` × (D_c − D̄), D̄ = b̄ n_a P_{t−1}(1 + π\*^pas) y^pot, D_c par `dette_consolidee`.
    - E3 reçoit T^rap en dernier terme : τ_H Γ^e Y^HS_{t−1} + T^cou + T^rap. Le plafond de E6 lit donc l'impôt **rappel compris** (réserve D10 de la fiche T2).
    - E12 ne change pas : le rappel n'est pas déduit de l'assiette.
    - Une variable du pas de plus, `T_rap` (u.m. par pas, finitude seule) ; une lecture de plus, `("0", "b_bar")`. Ni ligne, ni phase, ni variable d'état.
