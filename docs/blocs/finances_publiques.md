@@ -2016,11 +2016,12 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
 
 *Annotation du 01/01/2027 (#148 ; M57 ; mot de `jeu`).* S'y ajoute l'**épargne de l'État**, max(0 ; M^G − M^G\*) à la clôture, en % du PIB des 12 derniers tours, hors adjudication ratée ; 0 à l'état de référence. La dette brute s'arrête à zéro, l'épargne prend la suite. Affichage en branche 7, avec les leviers budgétaires.
 
-**À savoir pour la branche 7 et #89 : l'épargne amplifie la reprise, puis le repli.** À remontée de dépense égale, l'État qui a une épargne la paie en entier ; l'État encore endetté n'en a pas la caisse.
+**À savoir pour la branche 7 et #89 : l'épargne avance la reprise, puis le repli.** L'État qui a une épargne paie la remontée en entier, tant que l'épargne y suffit ; l'État encore endetté n'en a pas la caisse, même pour une remontée plus faible.
 
 | Dépense visée, puis rendue | État à ce moment | Part payée le premier mois |
 |---|---|---|
-| × 0,6, tours 1 à 80, π\* = 2 % | épargne, 4,1 % du PIB annuel | 100 % (72 % avant M57) |
+| × 0,6, tours 1 à 80, π\* = 2 % | épargne, 4,0 % du PIB des 12 derniers tours | 100 % (72 % avant M57) |
+| × 0,6, tours 1 à 60, π\* = 2 % | dette, 8,2 % | 69,7 % |
 | × 0,8, tours 1 à 120, π\* = 2 % | dette, 8,0 % | 92,5 % |
 
 Dans le premier cas, contre le moteur d'avant : production +2,57 % au tour 82, puis −1,72 % au tour 96. Première ligne : `91c70ed` et `outils/releve_titres.py`. Seconde ligne : sonde hors dépôt remesurée par `docwriter` le 01/01/2027, fonction `derouler` du même outil ; à porter dans un outil avant de fonder une règle.

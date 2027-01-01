@@ -3,7 +3,7 @@ bloc: Titres publics et taux directeur négatifs (fiche transverse : blocs 7, 8 
 module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py ; messages : src/nations/leviers/, observation/, interface/
 expert pilote: monnaie
 experts consultés: macro (dette publique, bouclage, état stationnaire) ; jeu
-statut: implémentée (01/01/2027) ; critères du § 2 fermés (P751), verdicts au § 9.1 ; mécanisme codé (91c70ed, visa V1, P752) ; résolveur sans dette codé (71f71dd, visa V2, P754) ; spécifiée, à valider par monnaie et macro ; J3 se juge en branche 7
+statut: implémentée (01/01/2027) ; critères du § 2 fermés (P751), verdicts au § 9.1 ; mécanisme codé (91c70ed, visa V1, P752) ; résolveur sans dette codé (71f71dd, visa V2, P754) ; spécifiée, validée par monnaie et macro ; J3 se juge en branche 7
 décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027) ; P754 (visa V2, 01/01/2027, 71f71dd)
 issue: #148, #223, #248
 ---
@@ -245,7 +245,7 @@ Refus strict des positions négatives, sur le modèle de K et IN. L et L^CB rest
 | Affirmation | Source | Lecture |
 |---|---|---|
 | Un taux directeur a déjà été négatif : relevé d'un demi-point, à −0,25 %, en Suisse le 16/06/2022, soit −0,75 % avant | discours publié par la BRI, 20/06/2022 | extrait lu ; −0,75 par soustraction |
-| Les taux des dépôts des ménages restent bloqués à zéro quand le taux directeur est négatif | F. Heider, F. Saidi et G. Schepens, BCE, WP 2549, 2021, § 3.1 *[01/01/2027 : p. 9, 11 et 12 ; zone euro, données jusqu'en avril 2020 ; les entreprises sont un peu moins protégées que les ménages ; relu par `monnaie`]* | **lu** |
+| Les taux des dépôts des ménages restent bloqués à zéro quand le taux directeur est négatif | F. Heider, F. Saidi et G. Schepens, BCE, WP 2549, 2021, § 3.1 *[01/01/2027 : p. 9, 11 et 12 ; zone euro, données jusqu'en avril 2020 ; les entreprises sont nettement moins protégées : environ un tiers de l'encours de leurs dépôts à vue portait un taux négatif en avril 2020, lecture graphique de la figure 2 (b) ; relu par `monnaie`]* | **lu** |
 | Après un passage au plancher, garder le taux bas plus longtemps en réduit le coût (crédibilité parfaite supposée) | D. Reifschneider et J. Williams, FEDS 1999-44, p. 32-36 | **lu** |
 | Sous apprentissage adaptatif, un plancher peut mener à une spirale déflationniste | G. Evans, E. Guse et S. Honkapohja, version du 09/11/2006 | **lu** (résumé, analyse) |
 | Le plancher effectif est de l'ordre de −0,50 % au Canada | J. Witmer et J. Yang, Banque du Canada, 2015 | notice seule |
@@ -353,7 +353,7 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 | 8 | Messages au joueur | J2 | non ; `jeu` relit les phrases |
 | 9 et 10 | Remesures ; spécification : E8 à E11, conditions et état stationnaire du bloc 9, bornes des blocs 7 et 8, contrôles d'ouverture du cadre, levier de taux ; annotations des fiches 7, 8, 9 et T2 | CS-1 rejoué, CS-3 | — |
 
-*Mise à jour du 01/01/2027.* Rangs 3 à 9 faits ; rang 10 : spécification et annotations rédigées, à valider par `monnaie` et `macro`.
+*Mise à jour du 01/01/2027.* Rangs 3 à 9 faits ; rang 10 : spécification et annotations rédigées, validées par `monnaie` et `macro`.
 
 **Précisions d'`architect`, sans changer un critère**
 - **Surface de l'étape du résolveur, plus large que les comptes « 6 → 8 » et « 7 → 9 ».** Le motif « B » borne aussi quatre plages de `tab:plage-leviers` (à 0 et 2 %, barème et dépense) et la fin des arrivées à 10 %. Ces valeurs publiées bougeront : elles entrent dans le tableau du visa V2.
@@ -368,7 +368,7 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 
 *Annotation du 01/01/2027, suites relevées après le code.*
 - **J6** (`monnaie`, `macro`) : sous une épargne de l'État, la banque se refinance **sans garantie ni limite**. La neutralité du § 3.1 a donc une troisième condition, en plus des deux écrites (ADR 0011, annotation du 01/01/2027).
-- **Branche 7 et #89** (`macro`, `coder`) : **l'épargne amplifie la reprise, puis le repli.** Un État qui a une épargne paie en entier une dépense rétablie ; un État encore endetté en paie 92,5 % le premier mois (dépense × 0,8 pendant 120 tours, π\* = 2 % ; dette de 8,0 % du PIB annuel). Sonde hors dépôt, remesurée le 01/01/2027 par `derouler` d'`outils/releve_titres.py`. Tableau : fiche 9, § 9.5.
+- **Branche 7 et #89** (`macro`, `coder`) : **l'épargne avance la reprise, puis le repli.** Un État qui a une épargne paie en entier une dépense rétablie ; un État encore endetté en paie 92,5 % le premier mois (dépense × 0,8 pendant 120 tours, π\* = 2 % ; dette de 8,0 % du PIB annuel). Sonde hors dépôt, remesurée le 01/01/2027 par `derouler` d'`outils/releve_titres.py`. Tableau : fiche 9, § 9.5.
 
 ### 9.1 Verdicts des critères du § 2 (01/01/2027)
 
