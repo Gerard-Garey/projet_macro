@@ -11,8 +11,9 @@ S7, F1 à F4, B1 à B7, BC1 à BC9, E1 à E13) sont celles des encadrés des
 sections des blocs, repérées par leur identifiant.
 
 **Imports.** Le script importe la bibliothèque standard et, de `nations`, le
-seul module feuille `nations.scenarios.stationnaire`, maison unique des formes
-fermées (ADR 0015, points 1 et 14 ; décisions P247 et S2) : `facteurs`,
+seul résolveur `nations.scenarios.stationnaire`, maison des formes fermées avec
+`nations.moteur.formes_stationnaires`, dont il réexporte les noms (ADR 0015,
+points 1 et 14 ; décisions P247 et S2) : `facteurs`,
 `rho_IN`, `rho_K`, `etat_stationnaire`, `controler_etat` et `ouverture` en
 sont les adaptateurs, à signatures inchangées. Il n'importe ni `archive/` ni
 aucun autre module de `nations`. Ce qui reste indépendant du résolveur et
@@ -486,10 +487,11 @@ def controler_domaine(par: Parametres) -> list[str]:
 
 # --- Formes fermées : adaptateurs du résolveur ----------------------------------
 #
-# Les formes fermées ont une seule maison, le module feuille `nations.scenarios.stationnaire` (ADR 0015, points 1
-# et 14 ; P247). Les fonctions ci-dessous gardent les signatures du script et ses refus (`HorsDomaine`, mêmes
-# messages) : `Parametres` → `EntreesStationnaires` par `CORRESPONDANCE_DES_ENTREES`, appel du module, résultat
-# remis en dictionnaire dans l'ordre des champs, qui est l'ordre d'origine des clés.
+# Les formes fermées se lisent au résolveur `nations.scenarios.stationnaire`, qui réexporte celles de
+# `nations.moteur.formes_stationnaires` (ADR 0015, points 1 et 14 ; P247). Les fonctions ci-dessous gardent les
+# signatures du script et ses refus (`HorsDomaine`, mêmes messages) : `Parametres` → `EntreesStationnaires` par
+# `CORRESPONDANCE_DES_ENTREES`, appel du module, résultat remis en dictionnaire dans l'ordre des champs, qui est
+# l'ordre d'origine des clés.
 
 # Champ d'`EntreesStationnaires` (nom des tables du moteur) → champ de `Parametres` (nom du script).
 CORRESPONDANCE_DES_ENTREES: dict[str, str] = {

@@ -2,7 +2,7 @@
 
 `etat_initial(parametres, normalisation, *, identifiant, graine)` lit les
 entrées du résolveur en formes fermées (`nations.scenarios.stationnaire`) sur
-les tables du moteur (`ENTREES_DES_TABLES`), y applique en clair les
+les tables du moteur (`nations.moteur.entrees_des_formes`), y applique en clair les
 conventions de sélection de l'état initial (point 10), refuse un état dont une
 condition d'existence est violée (`EtatStationnaireInexistant`, point 8.2) et
 rend l'`EtatPays` d'ouverture du pas 0 avec l'ensemble des tables **aligné**,
@@ -49,11 +49,11 @@ construction de l'`EtatPays` le refuse (`TypeError` de
 `schema._verifier_types` : `registre_prix` de n_a + 1 niveaux au lieu de 13).
 Aucune division par n_a ici (règle
 commune du test « conversion unique ») : les formes à n_a quelconque sont dans
-le module feuille. La résolution a lieu une fois par scénario, hors
+le résolveur et le module des formes. La résolution a lieu une fois par scénario, hors
 d'`executer_pas`, sans boucle sur un résidu.
 
 Imports (point 9.7) : `nations.etat`, `nations.moteur.parametres`,
-`nations.noyau` et le module feuille ; ni `blocs`, ni l'ordonnanceur, ni
+`nations.moteur.entrees_des_formes`, `nations.noyau` et le résolveur ; ni `blocs`, ni l'ordonnanceur, ni
 `observation`.
 """
 
@@ -66,33 +66,12 @@ from dataclasses import dataclass, replace
 
 from nations.etat import schema
 from nations.etat.schema import EtatPays
+from nations.moteur.entrees_des_formes import entrees_des_tables
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import EnsembleDesParametres
 from nations.noyau import catalogue as cat
 from nations.noyau import identites as idt
 from nations.scenarios import stationnaire as resolveur
-
-# Champ d'`EntreesStationnaires` → (table de l'ensemble, champ de la table), hors normalisations :
-# correspondance déclarée, que lit `entrees_des_tables` champ par champ (test de concordance). Les
-# noms sont ceux des tables (ADR 0015, point 7.1) ; θ_G n'y figure pas (inconnue, S4).
-ENTREES_DES_TABLES: types.MappingProxyType[str, tuple[str, str]] = types.MappingProxyType({
-    "pas_par_an": ("cadre", "pas_par_an"),
-    "g_pr": ("production", "g_pr"), "sigma": ("production", "sigma"),
-    "kappa": ("production", "kappa"),
-    "g_N": ("travail", "g_N"), "U_eq": ("travail", "U_eq"),
-    "mu_bar": ("prix", "mu_bar"),
-    "nu_H": ("menages", "nu_H"), "eta_D": ("menages", "eta_D"),
-    "delta": ("investissement", "delta"), "tu_bar": ("investissement", "tu_bar"),
-    "lv_etoile": ("investissement", "lv_etoile"), "nu_F": ("investissement", "nu_F"),
-    "zeta": ("investissement", "zeta"), "eta_r": ("investissement", "eta_r"),
-    "varpi_L": ("banque", "varpi_L"), "varpi_D": ("banque", "varpi_D"),
-    "vartheta": ("banque", "vartheta"),
-    "pi_etoile": ("banque_centrale", "pi_etoile"), "r_bar": ("banque_centrale", "r_bar"),
-    "theta_CB": ("banque_centrale", "theta_CB"),
-    "tau_H": ("finances_publiques", "tau_H"), "tau_F": ("finances_publiques", "tau_F"),
-    "theta_Tr": ("finances_publiques", "theta_Tr"), "phi": ("finances_publiques", "phi"),
-    "nu_G": ("finances_publiques", "nu_G"),
-})
 
 # Variable d'état des blocs → champ de `stationnaire.Ouverture` (valeur à l'ouverture du pas 0).
 OUVERTURE_DES_VARIABLES: types.MappingProxyType[str, str] = types.MappingProxyType({
@@ -175,32 +154,6 @@ def _refuser_non_representable(normalisation: Normalisation, valeurs) -> None:
             raise EchelleNonRepresentable(normalisation, nom, valeur)
 
 
-def entrees_des_tables(parametres: EnsembleDesParametres,
-                       normalisation: Normalisation) -> resolveur.EntreesStationnaires:
-    """Entrées du résolveur lues sur les tables, champ par champ selon `ENTREES_DES_TABLES`
-    (accès nommés, sans accès dynamique ; correspondance tenue par un test), et sur la
-    normalisation. Un taux typé (`TauxDeFlux`, `TauxDeCroissance`) passe sa valeur annuelle ;
-    les conversions au pas sont dans le résolveur. θ_G de l'ensemble n'est pas lu (S4)."""
-    p = parametres
-    return resolveur.EntreesStationnaires(
-        pas_par_an=p.cadre.pas_par_an,
-        g_pr=p.production.g_pr.valeur, sigma=p.production.sigma, kappa=p.production.kappa,
-        g_N=p.travail.g_N.valeur, U_eq=p.travail.U_eq,
-        mu_bar=p.prix.mu_bar,
-        nu_H=p.menages.nu_H, eta_D=p.menages.eta_D,
-        delta=p.investissement.delta.valeur, tu_bar=p.investissement.tu_bar,
-        lv_etoile=p.investissement.lv_etoile, nu_F=p.investissement.nu_F,
-        zeta=p.investissement.zeta, eta_r=p.investissement.eta_r,
-        varpi_L=p.banque.varpi_L.valeur, varpi_D=p.banque.varpi_D.valeur,
-        vartheta=p.banque.vartheta,
-        pi_etoile=p.banque_centrale.pi_etoile.valeur, r_bar=p.banque_centrale.r_bar.valeur,
-        theta_CB=p.banque_centrale.theta_CB,
-        tau_H=p.finances_publiques.tau_H, tau_F=p.finances_publiques.tau_F,
-        theta_Tr=p.finances_publiques.theta_Tr, phi=p.finances_publiques.phi,
-        nu_G=p.finances_publiques.nu_G,
-        p_0=normalisation.p_0, pr_0=normalisation.pr_0, N_pa_0=normalisation.N_pa_0)
-
-
 @dataclass(frozen=True, slots=True)
 class Resolution:
     """Résolution de l'état stationnaire aux tables reçues, sous les conventions de sélection
@@ -219,7 +172,9 @@ def resolution(parametres: EnsembleDesParametres, normalisation: Normalisation) 
     (conditions d'existence) et `EchelleNonRepresentable` sur l'état stationnaire résolu ou sur
     les formes ; le contrôle de représentabilité des positions, de V^flux, des variables, du
     registre et de θ_G reste dans `etat_initial`. θ_G de `parametres` n'est pas lu."""
-    entrees = entrees_des_tables(parametres, normalisation)
+    entrees = entrees_des_tables(
+        parametres, pi_etoile=parametres.banque_centrale.pi_etoile.valeur,
+        p_0=normalisation.p_0, pr_0=normalisation.pr_0, N_pa_0=normalisation.N_pa_0)
     # Conventions de sélection (point 10) : r̂*_0 = r̄ ; ϱ̄_L = ϱ_{L,0} (Δϱ = 0) ; ϱ̄_D = ϱ_{D,0}.
     r_neutre = entrees.r_bar
     try:

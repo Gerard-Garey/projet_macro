@@ -90,6 +90,7 @@ from pathlib import Path
 
 from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
+from nations.moteur import formes_stationnaires
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur, RefusDuMoteur
 from nations.moteur.parametres import varier
@@ -243,12 +244,17 @@ def _rho_K_anterieur(n_a, delta, g_pr, g_N, pi):
     return (n_a * (f.Gr - 1) + delta) / (n_a * (f.Gam - 1) + delta)
 
 
+@contextlib.contextmanager
 def resolveur_du_banc(banc: str):
-    """Contexte où le résolveur de l'état initial est celui du banc."""
+    """Contexte où le résolveur de l'état initial est celui du banc : formes remplacées dans leur
+    module, où `formes_sans_rappel` les lit, et dans le résolveur, qui les réexporte au script."""
     if banc != PUBLICATION:
-        return contextlib.nullcontext()
-    return substituer(resolveur, facteurs=_facteurs_anterieurs, rho_IN=_rho_IN_anterieur,
-                      rho_K=_rho_K_anterieur)
+        yield
+        return
+    formes = {"facteurs": _facteurs_anterieurs, "rho_IN": _rho_IN_anterieur,
+              "rho_K": _rho_K_anterieur}
+    with substituer(formes_stationnaires, **formes), substituer(resolveur, **formes):
+        yield
 
 
 def sentier(banc: str, pi: float):

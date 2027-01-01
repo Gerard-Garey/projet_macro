@@ -14,6 +14,9 @@ Modules (ADR 0012, Conséquences) :
 - `ouverture` : `GRANDEURS_OUVERTURE`, grandeurs calculées en phase 0 ;
 - `calendrier` : tour, pas, date affichée, prédicat de date de décision ;
 - `conversions` : `par_pas` et `facteur_par_pas`, les deux seules conversions ;
+- `formes_stationnaires` : formes fermées de l'état stationnaire jusqu'à la dette
+  consolidée, module feuille partagé avec `nations.scenarios.stationnaire` ;
+- `entrees_des_formes` : entrées de ces formes lues sur les tables de paramètres ;
 - `registre` : avance et lectures du registre de l'indice des prix, seules
   fonctions qui l'indexent ;
 - `parametres` : `Parametre`, `TauxDeFlux`, `TauxDeCroissance` ;

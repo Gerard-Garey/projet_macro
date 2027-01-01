@@ -28,8 +28,8 @@ lus en max(0 ; ·) **dans les fonctions balisées** (localité ; aucun max(0 ; �
 de phase) : E1 lit max(0 ; M^G) ; E5 lit D̃_F = max(0 ; D_F) ; E12 lit D̃_H = max(0 ; D_H) ; E13
 lit max(0 ; M^{G,8a}). **Lectures brutes**, liste fermée, chacune déclarée à son site de lecture :
 E6 (M^G dans le plafond des transferts, sous le max(0 ; ·) extérieur), E9 (M^G, la poussière est
-absorbée à l'émission du pas) et l'assiette de E4 (B − M^G − E^CB, où M^G s'annule
-algébriquement). Toute autre lecture brute de D_H, D_F ou M^G est un défaut (test
+absorbée à l'émission du pas) et l'assiette de E4 (`dette_consolidee`, B − M^G − E^CB, où M^G
+s'annule algébriquement). Toute autre lecture brute de D_H, D_F ou M^G est un défaut (test
 `tests/unitaires/test_finances_publiques.py`).
 
 **Un seul calcul du besoin d'émission par pas** (point 5) : la méthode de la phase 7 calcule E8
@@ -121,6 +121,16 @@ def encours_rachetable(B_Bk: float, B_CB: float) -> float:
     return B_Bk + B_CB
 
 
+def dette_consolidee(B_H: float, B_Bk: float, B_CB: float, L_CB: float, Res: float,
+                     M_G: float) -> float:
+    """D_c,t = B_t − M^G_t − E^CB_t, u.m., de signe quelconque ; assiette de E4 (renvoi
+    `eq:finances_publiques-couverture-interets`, non une balise), sur les positions d'ouverture.
+    E^CB = B_CB + L^CB − Res − M^G, sans lecture de valeur nette (précédent d'E^Bk, P107) ; M^G, lu
+    brut, s'annule algébriquement."""
+    fonds_propres_cb = B_CB + L_CB - Res - M_G
+    return B_H + B_Bk + B_CB - M_G - fonds_propres_cb
+
+
 # --------------------------------------------------------------------------
 # Équations E1 à E13 : fonctions pures
 # --------------------------------------------------------------------------
@@ -158,15 +168,12 @@ def impot_des_menages(tau_H: float, Gamma_e: float, Y_HS_m1: float, T_cou: float
 def couverture_des_interets(phi: float, ecart_pas: float, B_H: float, B_Bk: float, B_CB: float,
                             L_CB: float, Res: float, M_G: float) -> float:
     """E4 : T^cou_t = φ (i_CB,t − i^ref_t)(B_t − M^G_t − E^CB_t)/n_a, u.m. par pas, de signe
-    quelconque ; `ecart_pas` = (i_CB − i^ref)/n_a, converti par `par_pas`. Assiette sur les
-    positions d'ouverture, E^CB = B_CB + L^CB − Res − M^G sur les quatre positions de la banque
-    centrale, sans lecture de valeur nette (précédent d'E^Bk, P107). **Lecture brute de M^G**
+    quelconque ; `ecart_pas` = (i_CB − i^ref)/n_a, converti par `par_pas` ; assiette :
+    `dette_consolidee`, sur les positions d'ouverture. **Lecture brute de M^G**
     (exception d'identité, ADR 0013, annotation du 15/11/2026, point 4) : M^G s'annule
     algébriquement, et la lecture brute garde l'identité avec le canal rentier (ligne 15)."""
     # eq:finances_publiques-couverture-interets
-    fonds_propres_cb = B_CB + L_CB - Res - M_G
-    assiette = B_H + B_Bk + B_CB - M_G - fonds_propres_cb
-    return phi * ecart_pas * assiette
+    return phi * ecart_pas * dette_consolidee(B_H, B_Bk, B_CB, L_CB, Res, M_G)
 
 
 def impot_des_entreprises(tau_F: float, C: float, G: float, I: float, Delta_IN: float, WB: float,
