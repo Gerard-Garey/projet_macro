@@ -113,7 +113,7 @@ Rédigée par `architect` avant le code, sur décision du mainteneur : « **Gard
 
 - **Point 1, rachat net.** « En cas de rachat net, les signes s'inversent » ne vaut plus. Le besoin d'émission, membre de droite de l'équation, est noté Em° ; S = B_Bk + B_CB, encours d'ouverture. L'État émet Em = max(Em° ; −S) : il rachète au plus ce que détiennent la banque et la banque centrale. Le reste demeure au compte du Trésor.
 - **Point 1, répartition.** À l'émission (Em° ≥ 0), 19a-BC = θ_CB × besoin et 19a-banque = (1 − ς_B) × (besoin − 19a-BC), inchangées. Sous un rachat, la part de chacun suit les **titres détenus**, non θ_CB, et ne dépasse jamais sa position ; ς_B s'applique sous la même forme (P159). Cela ferme les trois voies vers un encours négatif, dont le rachat après un placement raté.
-- **Point 2.** θ_CB reste écrite par le bloc 8 et lue par le bloc 9 ; elle n'est pas lue sous un rachat.
+- **Point 2.** θ_CB reste écrite par le bloc 8 et lue par le bloc 9 à chaque pas ; elle est sans effet sous un rachat.
 - **Point 4.** L'État reste le seul écrivain de la phase 7. Il y lit en plus deux postes d'ouverture, B_Bk et B_CB ; la colonne « ouverture » figure déjà parmi ses lectures.
 - **Conséquence.** Le compte du Trésor peut dépasser l'encaisse visée : c'est l'« épargne de l'État » (`CONTEXT.md`). La règle de M^G\* est inchangée (ADR 0005, point 13, annoté le même jour).
 - **À revoir au J6** : ligne 19b, qui modifie B_Bk dans la même phase, S étant lue à l'ouverture ; prime sur i_B ou corridor, qui rendent le partage entre titres et compte du Trésor non neutre.
