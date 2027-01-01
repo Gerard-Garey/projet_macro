@@ -1,10 +1,10 @@
 ---
 bloc: Titres publics et taux directeur négatifs (fiche transverse : blocs 7, 8 et 9, noyau)
-module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py (code à venir)
+module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py ; messages : src/nations/leviers/, observation/, interface/
 expert pilote: monnaie
 experts consultés: macro (dette publique, bouclage, état stationnaire) ; jeu
-statut: décidée ; critères du § 2 validés et fermés (P751) ; mécanisme codé (91c70ed), visa V1 donné (P752) ; résolveur et spécification à venir (ligne 25)
-décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027)
+statut: implémentée (01/01/2027) ; critères du § 2 fermés (P751), verdicts au § 9.1 ; mécanisme codé (91c70ed, visa V1, P752) ; résolveur sans dette codé (71f71dd, visa V2, P754) ; spécifiée, à valider par monnaie et macro ; J3 se juge en branche 7
+décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027) ; P754 (visa V2, 01/01/2027, 71f71dd)
 issue: #148, #223, #248
 ---
 
@@ -162,6 +162,8 @@ Le moteur d'avant ne pourra plus tourner : son encours négatif sera refusé à 
 4. Le commit du mécanisme est comparé à ce relevé.
 
 **Plateforme.** Relevé et comparaison se font sur la même machine Linux, dans la même session. Une relecture sur une autre machine reste valable : le seuil de 1e−9 est très au-dessus de l'arrondi observé (1e−14). L'identité au bit (CT-3) garde ses propres voies : `outils/empreintes_des_bancs.py --comparer`, et les références jugées sur la plateforme de l'ADR 0003, la CI. Le relevé sort du dépôt une fois le visa donné, avec la valeur publiée au journal des mesures.
+
+*Annotation du 01/01/2027 (#148).* Relevé : `outils/releve_titres_1464010.json`, écrit au commit `1464010` (`ca06ee8`), retiré par `25229c2` après les deux visas. Il se relit par `git show 29bf83d:outils/releve_titres_1464010.json`. `outils/releve_titres.py` reste : `outils/rigueur_et_taux_negatif.py` et les tests le chargent. Dernière comparaison, rejouée le 01/01/2027 : code 0.
 
 ## 3. Options
 
@@ -346,10 +348,12 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 | 3 | Relevé « avant » (§ 2.5) et outil de CS-1 | § 2.5 ; CS-1, première lecture | non |
 | 4 | Refus à l'ouverture de L et L^CB | CT-6, en partie | non |
 | 5 | Mécanisme (E9 à E11, phase 7, lecture des titres d'ouverture) et refus des trois titres ; marque d'échec attendu de #148 retirée ; `test_bornes_sous_rachat` amendé, ancien verdict publié | CT-1 à CT-6, CT-8 à CT-10, J1 | **V1**, tableau de CT-9 : **donné le 01/01/2027** (P752 ; `91c70ed`, `d55ca87`) ; autres écarts validés par `monnaie` et `macro` |
-| 6 | Résolveur ; comptes publiés de `fermeture_budgetaire.py`, `fermeture_complements.py` et `plage_des_leviers.py`, et tests qui les lient au texte | CT-7 | **V2**, commit séparé puis republication |
+| 6, **fait** (`71f71dd`, `3923e0b`, republication `29bf83d`) | Résolveur ; comptes publiés de `fermeture_budgetaire.py`, `fermeture_complements.py` et `plage_des_leviers.py`, et tests qui les lient au texte | CT-7 | **V2**, commit séparé puis republication : **donné le 01/01/2027** (P754) |
 | 7 | #248 : test de C219 (v) et témoin | CS-2 | non |
 | 8 | Messages au joueur | J2 | non ; `jeu` relit les phrases |
 | 9 et 10 | Remesures ; spécification : E8 à E11, conditions et état stationnaire du bloc 9, bornes des blocs 7 et 8, contrôles d'ouverture du cadre, levier de taux ; annotations des fiches 7, 8, 9 et T2 | CS-1 rejoué, CS-3 | — |
+
+*Mise à jour du 01/01/2027.* Rangs 3 à 9 faits ; rang 10 : spécification et annotations rédigées, à valider par `monnaie` et `macro`.
 
 **Précisions d'`architect`, sans changer un critère**
 - **Surface de l'étape du résolveur, plus large que les comptes « 6 → 8 » et « 7 → 9 ».** Le motif « B » borne aussi quatre plages de `tab:plage-leviers` (à 0 et 2 %, barème et dépense) et la fin des arrivées à 10 %. Ces valeurs publiées bougeront : elles entrent dans le tableau du visa V2.
@@ -362,6 +366,30 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 
 **Transmis** : #338 (assiette D_c, exigence 3 (a)), #89 (dette moins épargne dans la règle de dominance), #167 (dépôts), #321 (sortie de la plage), branche 7 (affichage de l'épargne, alerte de rigueur, J3), J6 (billets et plancher ; prime et corridor, qui rompent la neutralité ; épargne et adjudication ratée).
 
+*Annotation du 01/01/2027, suites relevées après le code.*
+- **J6** (`monnaie`, `macro`) : sous une épargne de l'État, la banque se refinance **sans garantie ni limite**. La neutralité du § 3.1 a donc une troisième condition, en plus des deux écrites (ADR 0011, annotation du 01/01/2027).
+- **Branche 7 et #89** (`macro`, `coder`) : **l'épargne amplifie la reprise, puis le repli.** Un État qui a une épargne paie en entier une dépense rétablie ; un État encore endetté en paie 92,5 % le premier mois (dépense × 0,8 pendant 120 tours, π\* = 2 % ; dette de 8,0 % du PIB annuel). Sonde hors dépôt, remesurée le 01/01/2027 par `derouler` d'`outils/releve_titres.py`. Tableau : fiche 9, § 9.5.
+
+### 9.1 Verdicts des critères du § 2 (01/01/2027)
+
+Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; tests : `tests/invariants/test_titres_publics.py`, sauf mention.
+
+| N° | Verdict | Mesure |
+|---|---|---|
+| CT-1 | **tenu** | aucun encours négatif sur les onze trajectoires ; la dette s'éteint aux tours 75, 81, 32 et 74 (TR1 à TR4) |
+| CT-2 | **tenu** | 9,0e−15 au plus en relatif, 4,6e−15 en absolu, sur les 1 200 tours : aucun plafond de caisse (`outils/releve_titres.py`) |
+| CT-3 | **tenu** | à Em° ≥ −S, fonctions identiques au bit (`tests/unitaires/test_finances_publiques.py`) ; sept bancs d'empreintes sur huit identiques ; sortie d'`etat_stationnaire.py` identique à l'octet. Le huitième, « socle complet BF », à θ_CB = 0,5, est hors du critère ; son écart a été validé (`a15982b`) |
+| CT-4 | **tenu** | 1,2e−16 au plus ; la dette revient au tour 295 sous TR4 |
+| CT-5 | **tenu** | 1,4e−15 au plus ; perte toujours couverte |
+| CT-6 | **tenu** | cinq postes refusés à −1 et au plus petit négatif (`tests/unitaires/test_assemblage.py`, `test_noyau_grand_livre.py`) ; aucun arrêt nouveau |
+| CT-7 | **tenu** | un pas : 3,3e−16 au plus ; dérive sur 720 pas : 2,2e−14 au plus (π\* = 0, lv\* = 0,6, r̄ = ±1 %) |
+| CT-8 | **tenu** ; mesure | bloc 9 : 0,0485 ms par pas ; noyau seul : 0,4717, en regard de 0,5 (`tests/invariants/test_budget.py`). Mesuré hors de la plateforme de référence ; la CI contrôle le seuil du bloc |
+| CT-9 | **tenu** ; mesure sous visa V1 | part payée au tour 81 : 1, contre 0,7195. Tours 81, 93 et 240 : y 0, 0 et −0,0029 % ; P 0, +0,987 et +0,289 %. Extrêmes : `91c70ed` |
+| CT-10 | **tenu** ; mesure | 1,6e−16 au plus ; sous TR6, dette et épargne coexistent douze tours, 85 à 96 : 0,37 et 0,20 % du PIB annuel au plus fort |
+| J1 | **tenu** | 3,3e−13 et 5,5e−16 au plus (`outils/releve_titres.py`) |
+| CP-1 à CP-6, J4 | sans objet | aucun plancher essayé |
+| J3 | à juger | branche 7 |
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -369,3 +397,4 @@ Plan détaillé, agents, visas et conditions d'arrêt : `docs/feuille-de-route.m
 | 31/12/2026 | Instruction (P178, P745), avis de `macro` et de `jeu`, relance ciblée, consolidation ; critères proposés avant tout essai | `monnaie` ; `macro` ; `jeu` |
 | 31/12/2026 | **Décisions M57 et M58**, P747 à P751 : § 8 rempli, § 9 mis au plan de la feuille de route, critères fermés ; § 1 à § 7 inchangés | mainteneur ; `architect` |
 | 01/01/2027 | **Visa V1** (P752) au vu du tableau mesuré de CT-9, publié dans le message de `91c70ed` ; § 9 et en-tête mis à jour, critères inchangés | mainteneur ; `architect` |
+| 01/01/2027 | **Visa V2** (P754) au vu du tableau mesuré, publié dans le message de `71f71dd` ; verdicts CT-1 à CT-10 et J1 au § 9.1 ; § 2.5 et § 9 annotés, critères inchangés | mainteneur ; `docwriter` |

@@ -1681,6 +1681,11 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 | `eq:finances_publiques-assiette-impot` | E12 | assiette Y^HS_t, variable d'état du pas suivant | Y^HS_t = WB_t + i_{D,t}D_{H,t}/n_a + Div_{F,t} + Div_{Bk,t} − π\*^pas_t·D_{H,t} : montants exécutés des lignes 5, 10 (part des ménages), 14 et 15 ; D_{H,t} d'ouverture | 9 | dérivée (colonne des ménages, hors Tr et impôts) ; la déduction de l'érosion relève du choix de conception (H3) | M29 (ADR 0009) ; § 3.C-9 ; QM4 |
 | `eq:finances_publiques-parts-non-payees` | E13 | parts non payées nommées : transferts non versés (Tr^lev_t − Tr_t) ; impôt non recouvré ; perte de la banque centrale non couverte | montant proposé moins montant exécuté, ligne par ligne, dans l'ordre de priorité du § 9.4 | 2 et 6 (Tr), 6 (impôt), 8 (b) (perte) | choix de conception | `sec:cadre-caisse` l. 482 ; ADR 0005, point 10 ; § 3.N-3 ; C60 ; M33. Forme d'enregistrement : QM2 ; siège en 8 (b) : QM3 |
 
+*Annotation du 01/01/2027 (#148 ; M57 ; `docwriter`).* **E9 à E11 sont amendées**, en vigueur depuis `91c70ed` ; les lignes ci-dessus gardent leur rédaction d'origine.
+- *E9* : l'État rachète au plus les titres que détiennent la banque et la banque centrale ; l'excédent qui reste est gardé au compte du Trésor.
+- *E10 et E11* : un rachat se répartit selon les titres détenus, non selon s_CB ; à l'émission, rien ne change.
+- Forme exacte : fiche `titres_et_taux_negatifs.md`, § 3.1 ; spécification, `sec:finances_publiques-emission`. Notation : Em° et S de la fiche y sont Em^av et B^rach, le rond et S y ayant déjà un autre sens.
+
 *Annotation du 15/11/2026 (#132, rang 6 de J3-d2, `docwriter`). La spécification fait foi (`sec:finances_publiques`, `tab:finances_publiques-equations`, `tab:correspondance`) ; ce tableau garde sa rédaction du 04/10/2026. Les treize labels y sont posés, chacun avec sa balise dans `src/nations/blocs/finances_publiques.py` (concordance stricte : 90 labels, 90 balises). Écarts de ce tableau à l'état exécuté : notation de l'ADR 0011 (« Notation ») et de la décision du mainteneur du 04/10/2026, m → ν_G, P → PB_t, s_G, s_Tr, s_CB → θ_G, θ_Tr, θ_CB, ŷ_t → y^pot_t ; E1 lit max(0 ; M^G_t) (P125) ; E5 lit D̃_F = max(0 ; D_F) ; E12 s'écrit en phase 7, non en 9 (ADR 0011, P3), lit D̃_H = max(0 ; D_H) et déduit T^cou_t (décision du mainteneur du 04/10/2026) ; E13 a deux parts, les transferts non versés (phase 6) et la perte non couverte (8 (b)), sous un seul label ; l'impôt non recouvré n'en est pas une : au socle, c'est un défaut vérifié par le noyau (ADR 0011, P4) ; ς_B est publiée par le moteur en phase 0 (P138), non par la banque ; E6, E9 et l'assiette de E4 lisent M^G brut, liste fermée (ADR 0013, annotation du 15/11/2026 (J3-d2), point 4).*
 
 **Contrôle mécanique des labels.**
@@ -1750,7 +1755,7 @@ L'écart de traçabilité E^CB vient du diagnostic `ECB` de `m9.py:209`, qui som
 - **1 borne à seuil libre dont le seuil est une base**, sans valeur numérique : le plafond de E1, sur le modèle de la fiche 5 (§ 9.2, lecture (i)).
 - **Contraintes sans paramètre :**
   - M^G ≥ 0, contrainte de conservation (aucune avance) ;
-  - B_Bk ≥ 0 et B_CB ≥ 0, en cas de rachat net (Em_t < 0), contraintes de conservation inactives à l'état stationnaire (Em > 0 par Domar) ;
+  - B_Bk ≥ 0 et B_CB ≥ 0, en cas de rachat net (Em_t < 0), contraintes de conservation inactives à l'état stationnaire (Em > 0 par Domar) ; *[Annotation du 01/01/2027 (#148 ; M57) : rien ne les tenait hors de cet état ; les bornes de E9 à E11 les tiennent exactement depuis `91c70ed`, et le noyau refuse un encours négatif à l'ouverture.]*
   - la contrainte de caisse nette (§ 9.4).
 - **Conditions de domaine :** τ_H et τ_F dans [0 ; 1[, s_G ≥ 0, s_Tr ≥ 0, m > 1 ; r̄ > −5 % en `\limites` (C51).
 - **Lignes :** 2, 6, 7, 11a à 11c et les trois lignes 19a ; la ligne 16 est reçue.
@@ -2007,6 +2012,17 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
 | Émission par souscripteur (fiche détaillée) | lignes 19a | u.m. par tour | — | le tour | 19a-BC = 0 au socle |
 | Parts non payées (événement) | E13 | u.m. | — | le tour | 0, avec « Adjudication non couverte » (fiche 7, condition 7) |
 
+*Annotation du 01/01/2027 (#148 ; M57 ; mot de `jeu`).* S'y ajoute l'**épargne de l'État**, max(0 ; M^G − M^G\*) à la clôture, en % du PIB des 12 derniers tours, hors adjudication ratée ; 0 à l'état de référence. La dette brute s'arrête à zéro, l'épargne prend la suite. Affichage en branche 7, avec les leviers budgétaires.
+
+**À savoir pour la branche 7 et #89 : l'épargne amplifie la reprise, puis le repli.** À remontée de dépense égale, l'État qui a une épargne la paie en entier ; l'État encore endetté n'en a pas la caisse.
+
+| Dépense visée, puis rendue | État à ce moment | Part payée le premier mois |
+|---|---|---|
+| × 0,6, tours 1 à 80, π\* = 2 % | épargne, 4,1 % du PIB annuel | 100 % (72 % avant M57) |
+| × 0,8, tours 1 à 120, π\* = 2 % | dette, 8,0 % | 92,5 % |
+
+Dans le premier cas, contre le moteur d'avant : production +2,57 % au tour 82, puis −1,72 % au tour 96. Première ligne : `91c70ed` et `outils/releve_titres.py`. Seconde ligne : sonde hors dépôt remesurée par `docwriter` le 01/01/2027, fonction `derouler` du même outil ; à porter dans un outil avant de fonder une règle.
+
 ### 9.6 Tests prévus au J3, puis au J4
 
 Chaque test énonce une propriété et un seuil écrits avant l'essai : critères 1 à 23, réserves C51 à C56, conditions C59 à C62.
@@ -2235,3 +2251,4 @@ Encadrés `proposee` citant M33, sans label (§ 9.1). Les numéros de ligne sont
 | 04/10/2026 | Issues créées sur accord du mainteneur : #80 (critère 13), #81 (restitution J4 banque centrale), #82 (restitution J4 État et dette) ; commentaires publiés sur #54, #73 et #55 | session principale |
 | 04/10/2026 | § 9 instruit (conséquences de M33 et du socle commun avec M32) : équations E1 à E13 et labels prévus ; paramètres τ_H et m (m > 1, borne 1,10·Γ̄·s_G recalculée) ; 28 lignes de `tab:matrice-flux` avec leur propriétaire sous A8 ; lecture nette du contrôle de caisse ; restitution (#82) ; tests J1, J3 et J4 ; conditions transmises ; surface d'impact documentaire ; questions QM1 à QM8 au mainteneur | `macro` ; session principale |
 | 04/10/2026 | Section `sec:finances_publiques` proposée (`4e158fb`), validée par `macro` avec reprises (`e4ba6c0`, `ca10fc8`, `2d017b4`) ; décision du mainteneur : assiette nette de la couverture ; revue finale de la branche (règle 10) ; **fiche « spécifiée »** | `docwriter` ; `macro` ; `monnaie` ; `jeu` ; session principale |
+| 01/01/2027 | E9 à E11 amendées par M57 (#148, `91c70ed`) : annotations des § 9.1, 9.2 et 9.5, textes d'origine inchangés ; épargne de l'État, suites pour la branche 7 et #89 | `docwriter` ; à valider par `macro` et `monnaie` |

@@ -517,7 +517,7 @@ Décisions du mainteneur du 04/10/2026, prises avant l'instruction, sur les ques
 
 **N-3. Placement des titres publics** (critère 6).
 - (a) **C19** : 19a-banque = (1 − ς_{B,t})·(besoin − 19a-BC), reliquat de l'équation d'émission (l. 499-500), jamais un solde du bilan bancaire.
-  - En cas de rachat, la banque revend ; B_Bk ≥ 0 est une contrainte de conservation, inactive.
+  - En cas de rachat, la banque revend ; B_Bk ≥ 0 est une contrainte de conservation, inactive. *[Annotation du 01/01/2027 (#148 ; M57) : un rachat se borne désormais aux titres que la banque et la banque centrale détiennent, et se répartit selon eux ; la contrainte est tenue par E9 à E11 du bloc 9, `91c70ed`.]*
   - La part ς_{B,t} non souscrite laisse M^G sous M^G\* : c'est le placement raté du cadre (l. 502), et le rationnement frappe le tour suivant.
 - (c) **C22** : aucune limite de détention au socle. La banque absorbe tout le reliquat, et c'est déclaré.
   - Un plafond de type v1.5 ou v2.0 serait actif à l'état stationnaire à π̄ = 10 % (3.A-3, 3.B-3).
@@ -1401,7 +1401,7 @@ Aucun écart. Les grandeurs nouvelles de cet avis (distribution des entreprises 
 - 4 contraintes sans paramètre :
   - Res_{t+1} ≥ 0 (identité de clôture du cadre, l. 487-489) et L^{CB}_{t+1} ≥ 0, tenues par la forme de B7 ;
   - Div_Bk ≥ 0, de domaine ;
-  - B_Bk ≥ 0, de conservation, inactive.
+  - B_Bk ≥ 0, de conservation, inactive. *[Annotation du 01/01/2027 (#148 ; M57) : active sous un excédent durable, et tenue par le rachat borné du bloc 9 ; L, L^CB et B_Bk négatifs sont en outre refusés à l'ouverture, `221cd7d` et `91c70ed`.]*
 - Lignes : 9, 10, 15 et 21, plus 19a-banque sous la variante.
 - Aucun drapeau, aucun tirage, aucun historique.
 
@@ -1626,6 +1626,7 @@ B7 s'écrit en −min (Res_{t+1} ≥ 0 et L^CB ≥ 0 exactement) ; le script (`o
 - Ordre C25 sous la variante.
 
 **J6 (#57)** :
+- *[Annotation du 01/01/2027 (#148 ; M57 ; `monnaie`, `macro`)]* **refinancement sans garantie ni limite sous une épargne de l'État** : le Trésor retient des réserves, la banque les remplace par du refinancement, et elle n'a plus de titres à donner en garantie. La neutralité du mécanisme de M57 en dépend, en plus de i_B = i_res = i_CB : à reprendre avec les garanties et le corridor (ADR 0011, annotation du 01/01/2027) ;
 - V4 et la condition 9 de `jeu` ;
 - la ligne nommée de part non payée de la ligne 9, que `macro` préfère sous la forme d'une capitalisation nommée, ligne du bloc 6 (§ 6.1, Q3). Le bloc 7 lirait alors les montants exécutés si la perte imputée était retenue ;
 - l'insolvabilité, la recapitalisation et les actions bancaires.
@@ -1734,3 +1735,4 @@ Encadrés `proposee` citant M31, sans label (§ 9.1). Numéros de ligne à `320b
 | 04/10/2026 | Section `sec:banque` rédigée par `docwriter` (`12e1c4d`, corrections `2b24827` et retouches suivantes), validée par `monnaie` ; jalon 4 de #71 terminé, fiche « spécifiée » | `docwriter` ; `monnaie` ; session principale |
 | 04/10/2026 | Lecture (f) tranchée par M33 : A8 (le bloc 9 propose les trois lignes 19a ; la banque ne siège plus en phase 7) ; `sec:banque` à mettre à jour (branche variante retirée) | mainteneur ; session principale |
 | 14/11/2026 | Fiche « implémentée » (J3-c, rang 9) : `banque.py` (`bba1125`, labels `7d90789`), mention datée au § 9.6 | session principale, d'après `architect` |
+| 01/01/2027 | M57 (#148) : B_Bk ≥ 0 tenue par le rachat borné du bloc 9 ; limite du refinancement sous une épargne de l'État transmise au J6 ; § 3.N-3, 9.2 et 9.7 annotés | `docwriter` ; à valider par `monnaie` |

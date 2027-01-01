@@ -1225,6 +1225,8 @@ Les chiffres nouveaux de cet avis viennent des mêmes scripts. Ce sont des résu
 
 *[Annotation du 30/12/2026 (décision M56 du mainteneur ; ADR 0022, point 14 ; #323) : la ligne BC1 ci-dessus décrit la valeur du levier de taux comme un niveau (« sinon i_{CB,t} est la valeur décidée »). Elle est amendée : le levier est un écart à la prescription, i_{CB,t} = i^règle_t + écart_t, « suivre la règle » étant l'écart nul ; il s'ouvre dans la première tranche du J4. Maintenu, un écart s'efface : BC2 l'absorbe. L'exigence de persistance (critère 10 (b) (ii) : au moins 0,1 point au tour 120) reste jugée sur son essai, à taux tenu, texte et verdict inchangés ; mais aucun ordre unique du joueur ne la produit plus (+0,07 point au tour 120 pour un écart de −1 point ; mesure de `monnaie`, 30/12/2026, sonde hors dépôt, π\* = 2 %).]* *[Annotation du 31/12/2026 (P719, précisant M56 ; `monnaie`) : « maintenu, un écart s'efface » n'est vrai que sous la couverture intégrale des intérêts (φ = 1). Sous « intérêts financés par le déficit » (φ = 0), il ne s'efface pas à 2 % d'inflation visée (hausse effective de 0,66 point au tour 120, 1,18 au tour 1 200, pour un écart de +1 point) et il diverge à 10 % (arrêt du moteur après 588 pas) ; à 0 %, il finit par s'effacer. Sonde du 31/12/2026, hors dépôt. Décision M56 inchangée.]*
 
+*[Annotation du 01/01/2027 (#148 ; M57, amendant M32 sur ce point ; `docwriter`) : la part de BC5 est lue à chaque pas, mais ne sert qu'à l'émission. Un rachat se répartit selon les titres détenus, non selon s_CB (bloc 9, E10 et E11, `91c70ed`). « 19a-BC = s_{CB,t} × besoin d'émission », ci-dessous, ne vaut donc que pour une émission.]*
+
 **Ordre interne de la phase 1** (critère 4 (d)) :
 - BC1 précède BC6, puisque Π^CB lit i_{CB,t} ;
 - BC2, BC3, BC4 et BC5 ne lisent que l'ouverture et sont sans ordre entre eux ;
@@ -1767,6 +1769,7 @@ En gras, signe inversé : dominance budgétaire déclarée au § 2. La productio
 - prime i_B ≠ i_CB, avec le coût de portage de l'encaisse (i_B − i_CB)(m − 1)P/n_a (fiche 9 § 6.4) ;
 - troncature du versement et recapitalisation (C60) ;
 - plancher de i_CB si des billets sont introduits ;
+- *[Annotation du 01/01/2027 (#148 ; M57)]* refinancement accordé sans garantie ni limite sous une épargne de l'État, dont dépend la neutralité de M57 (fiche 7, § 9.7) ;
 - hyperinflation et réforme monétaire.
 
 **`architect`** :
@@ -1918,3 +1921,4 @@ Encadrés `proposee` citant M32 (et M33 pour les points partagés), sans label (
 | 14/11/2026 | Fiche « implémentée » (J3-c, rang 9) : `banque_centrale.py` (`a3702ba`, labels `99eea4a`), mention datée au § 9.6 | session principale, d'après `architect` |
 | 31/12/2026 | Critère 15 : texte d'essai au moteur assemblé et configurations DETTE ÉLEVÉE, écrits et approuvés avant l'essai (P730 à P732), § 9.6 | `monnaie`, `macro`, `jeu` ; mainteneur |
 | 31/12/2026 | Critère 15 **tenu** au moteur assemblé, φ = 1, aux réglages en vigueur : P1 et P2 dans les cinq configurations, (A) et (B) ; P3 dans la fourchette ; φ = 0 publié sans verdict ; deux prédictions fausses publiées ; 78,8 corrigé en 78,7 et −0,834 en −0,833 ; § 9.6 | `monnaie` ; verdict confirmé par `macro` et par `audit` ; `coder` (outil et tests) |
+| 01/01/2027 | M57 (#148) : s_CB sans effet sous un rachat ; refinancement sous une épargne de l'État transmis au J6 ; § 9.1 et 9.7 annotés | `docwriter` ; à valider par `monnaie` |
