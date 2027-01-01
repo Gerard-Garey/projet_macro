@@ -1490,11 +1490,11 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "sec:finances_publiques-caisse"),
     Grandeur("plafond_E6", "marge du plafond de E6 (M^G + T_H − i_CB B/n_a − G^plan)/PB", "sans dimension", "PB",
              "phase 2", "sec:finances_publiques-transferts"),
-    # ν_G : forme fermée et propriété J-ν. Libellés écrits pour B > 0 ; à B = 0, Γ̄ M^G/ν_G remplace PB dans `marge_E1`,
-    # `hausse_admissible` et `marge_J_nu`, Γ̄ M^G remplace M^G* dans `caisse_MG7`, et le constat de domaine le dit.
-    Grandeur("marge_E1", "marge du plafond de E1 : 1 − Γ̄ (G/PB)/ν_G", "fraction de l'encaisse d'ouverture", "M^G",
+    # ν_G : forme fermée et propriété J-ν. `marge_E1`, `hausse_admissible`, `marge_J_nu` et `caisse_MG7` s'écrivent sur M^G
+    # d'ouverture, exact avec ou sans dette ; avec une dette, M^G = ν_G PB/Γ̄ et Γ̄ M^G = M^G* (#348).
+    Grandeur("marge_E1", "marge du plafond de E1 : 1 − G/M^G", "fraction de l'encaisse d'ouverture", "M^G",
              "phase 2", "sec:finances_publiques-depense"),
-    Grandeur("hausse_admissible", "hausse de dépense admissible en un tour ν_G/(Γ̄ G/PB) − 1", "%", "G du pas",
+    Grandeur("hausse_admissible", "hausse de dépense admissible en un tour M^G/G − 1", "%", "G du pas",
              "un tour", "sec:finances_publiques-depense ; propriété J-ν"),
     Grandeur("borne_nu_G", "borne 1,10 Γ̄ G/PB(ν_G du point)", "sans dimension", "—", "un tour",
              "sec:finances_publiques-emission"),
@@ -1504,7 +1504,7 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "sans dimension", "—", "un tour", "part de `macro`, § 4"),
     Grandeur("nu_G_J", "ν_G minimal pour m_ν ≥ 0,03 : 1,10 Γ̄ G/(0,97 X + 1,10 Γ̄ G a)", "sans dimension", "—",
              "un tour", "propriété J-ν (décision du 05/10/2026, point 7)"),
-    Grandeur("marge_J_nu", "marge J-ν m_ν = 1 − 1,10 Γ̄ (G/PB)/ν_G, à ν_G du point", "sans dimension", "—", "un tour",
+    Grandeur("marge_J_nu", "marge J-ν m_ν = 1 − 1,10 G/M^G, à ν_G du point", "sans dimension", "—", "un tour",
              "propriété J-ν"),
     Grandeur("a", "a = |i_CB|/(Γ̄ n_a), coefficient de la forme fermée en ν_G", "sans dimension", "—", "—",
              "part de `monnaie`, § 2"),
@@ -1528,7 +1528,7 @@ GRANDEURS: tuple[Grandeur, ...] = (
              "phase 5", "sec:cadre-caisse"),
     Grandeur("caisse_MG6", "M^G en fin de phase 6 / M^G", "sans dimension", "M^G d'ouverture", "phase 6",
              "sec:cadre-caisse"),
-    Grandeur("caisse_MG7", "M^G en fin de phase 7 (M^G* − Π^CB) / M^G", "sans dimension", "M^G d'ouverture", "phase 7",
+    Grandeur("caisse_MG7", "M^G en fin de phase 7 (Γ̄ M^G − Π^CB) / M^G", "sans dimension", "M^G d'ouverture", "phase 7",
              "sec:cadre-caisse"),
     Grandeur("caisse_MG8b", "M^G en fin de sous-phase 8 (b) / M^G = Γ̄", "sans dimension", "M^G d'ouverture",
              "phase 8 (b)", "sec:cadre-caisse"),
