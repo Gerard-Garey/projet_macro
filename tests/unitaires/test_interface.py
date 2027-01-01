@@ -339,9 +339,9 @@ SUITES = [  # mois, dernier, plus bas, mois du plus bas ; période écrite
     (ev.TauxNegatif, "Taux directeur",
      "Il s'applique tel quel : le modèle n'a pas de billets, personne n'y échappe."),
     (ev.TauxDesDepotsNegatif, "Taux des dépôts",
-     "Les banques le fixent au-dessous du taux directeur : vos ménages et vos entreprises paient pour "
-     "garder leur argent. Dans la réalité, elles répercutent rarement un taux négatif sur les ménages ; le "
-     "modèle, lui, le répercute en entier."),
+     "La banque le fixe au-dessous du taux directeur du mois précédent : vos ménages et vos entreprises "
+     "paient pour garder leur argent. Dans la réalité, les banques répercutent rarement un taux négatif sur "
+     "les ménages ; le modèle, lui, le répercute en entier."),
 ])
 def test_taux_negatif_explique_a_sa_premiere_suite(genre, sujet, explication, suite, periode):
     assert messages.evenement(genre(*suite, True)) == f"{sujet} {periode} {explication}"
@@ -355,8 +355,8 @@ def test_chaque_taux_negatif_explique_une_fois():
             ("Taux directeur négatif, mois 2 à 12 ; plus bas : −6,98 % au mois 2. Il s'applique",
              "Il s'applique tel quel", "Taux directeur de nouveau négatif, mois 24 à 116 ; plus bas : "
              "−1,99 % au mois 29. Mois 25,"),
-            ("Taux des dépôts négatif, mois 3 à 14 ; plus bas : −7,98 % au mois 3. Les banques le fixent",
-             "Les banques le fixent", "Taux des dépôts de nouveau négatif, mois 23 à 120 ; plus bas : "
+            ("Taux des dépôts négatif, mois 3 à 14 ; plus bas : −7,98 % au mois 3. La banque le fixe",
+             "La banque le fixe", "Taux des dépôts de nouveau négatif, mois 23 à 120 ; plus bas : "
              "−2,99 % au mois 30. Taux directeur")):
         assert debut in texte and suivante in texte and texte.count(explication) == 1
 
