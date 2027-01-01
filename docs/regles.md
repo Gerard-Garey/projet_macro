@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 01/01/2027, jusqu'à P762 et M58. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 01/01/2027, jusqu'à P764 et M58. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M58, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737, P744, P747 à P750, P756 et P757. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M58, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737, P744, P747 à P750, P756, P757 et P764. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -65,7 +65,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 | Quand la branche des leviers budgétaires s'ouvre, juger d'abord l'équilibre entre taux et budget (1/2 ≤ R ≤ 2) ; « manqué » ou « non lu », n'ouvrir aucun de ces leviers sans accord du mainteneur, et ne choisir aucun coefficient d'après R. | P733 | Fiche `taux_et_anticipations.md`, § 9.5 ; feuille de route § 2, rang 7 |
 | Quand un réglage qui touche l'effet du taux change, rejouer l'essai du critère 15 (`uv run python outils/critere_15.py`), au plus tard après le recalage de λ_e ; un échec revient au mainteneur, et les valeurs publiées sont mises à jour sous visa. | P740 | Fiche `banque_centrale.md`, § 9.6 ; feuille de route § 2, rang 2 |
 | Quand l'essai du critère 15 est rejoué après un réglage du taux (P740), remesurer la plus petite part du plus grand écart de prix effacée douze mois après un retrait total, sans l'arrondir, et y accorder le message de retrait, dans les deux sens : 1/3 ou plus, « un tiers ou plus » ; de 1/4 à moins de 1/3, « un quart ou plus » ; entre 0 et 1/4, « une partie » ; 0 ou moins, phrase retirée. Le seuil du test suit le texte ; aucun arrêt. | P762 | Fiche `fermeture_budgetaire.md`, § 11.3 (texte qui fait foi) ; feuille de route § 2, rang 2 |
-| Quand Dette-2 (#338), les réglages a_π et a_I (#322) ou λ_e changent, rejouer l'outil du critère CS-1 (plus forte rigueur sans taux directeur négatif) ; quand la branche 7 ouvre l'alerte de rigueur, la juger par le critère J3. La liste des critères de la fiche est fermée. | P751 | Fiche `titres_et_taux_negatifs.md`, § 2.4 et § 8 ; feuille de route § 2, rangs 3 et 7 |
+| Quand Dette-2 (#338), les réglages a_π et a_I (#322) ou λ_e changent, rejouer l'outil du critère CS-1 (plus forte rigueur sans taux directeur négatif) ; quand la branche 7 ouvre l'alerte de rigueur, la juger par le critère J3. La liste des critères de la fiche est fermée ; seul le mainteneur y ajoute (CT-9′, à côté de CT-9 et sans le remplacer). | P751, P763 | Fiche `titres_et_taux_negatifs.md`, § 2.4 et § 8 ; feuille de route § 2, rangs 3 et 7 |
 
 ### 1.3 Valeurs, sources et textes
 
@@ -188,6 +188,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | `tests/invariants/test_stabilite_lineaire.py` | P448 | — |
 | `tests/references/etat_stationnaire.txt` | — | D-663 |
 | `tests/unitaires/test_compositions_cadre.py` | P638 | — |
+| `tests/unitaires/test_concordance_maquettes.py` | P764 | — |
 | `tests/unitaires/test_contre_epreuve_financement.py` | — | D-654 |
 | `tests/unitaires/test_etat.py` | P202 | — |
 | `tests/unitaires/test_etat_stationnaire.py` | P282 | D-569 |
