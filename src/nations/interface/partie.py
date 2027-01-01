@@ -69,7 +69,8 @@ def jouer(ordres: tuple[OrdreLu, ...],
     journal, alertes = saisir_les_ordres(ordres, pays)
     avec, sans = derouler(pays, journal), derouler(pays, Journal())
     depuis = tuple(en_place_depuis(journal, PAYS, ECART_TAUX.nom, t) for t in range(DUREE))
+    fp, bc = pays.parametres.finances_publiques, pays.parametres.banque_centrale
     comparaison = comparer(
         avec, sans, depuis, partial(socle.prescription_du_tour, parametres=pays.parametres),
-        phi=pays.parametres.finances_publiques.phi, a_I=pays.parametres.banque_centrale.a_I.valeur)
+        phi=fp.phi, phi_b=fp.phi_b.valeur, a_I=bc.a_I.valeur)
     return Resultat(ordres, alertes, comparaison)
