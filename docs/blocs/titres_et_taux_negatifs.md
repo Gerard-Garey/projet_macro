@@ -388,6 +388,7 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | CT-10 | **tenu** ; mesure | 1,6e−16 au plus ; sous TR6, dette et épargne coexistent douze tours, 85 à 96 : 0,37 et 0,20 % du PIB annuel au plus fort |
 | J1 | **tenu** | 3,3e−13 et 5,5e−16 au plus (`outils/releve_titres.py`) |
 | CS-1 | **tenu** ; mesures publiées | π\* = 2 %, rigueur permanente, 120 tours : −1,43 (dépense) et −1,56 (barème) sans taux négatif ; −0,48 et −0,53 à 0 ; −4,73 et −5,11 à 10 %. Sortie d'`outils/rigueur_et_taux_negatif.py`, SHA-256 `d43416ca…`, identique avant et après le mécanisme. Tableaux : spécification, `sec:banque_centrale-conditions` |
+| CS-2 | **tenu** | dans les neuf cas de C219 (v) et dans sept témoins, dont trois où une seule condition manque (`tests/invariants/test_bornes_sous_chocs.py`, `947e085`). L'ancien verdict de C219 (v), identité à chaque pas, reste publié : tenu dans les neuf cas. Non vu : des intérêts signés dans E8, qu'un test unitaire juge |
 | CS-3 | mesure | plus bas à π\* = 2 % : −33,42 % (TR1), −17,08 % (choc de TR2), −5,78 % (dépense ÷ 2 pendant 12 tours) ; capital / PIB annuel sous TR1 : 1,56, puis 3,70 au tour 1 200 (même outil) |
 | J2 | **tenu** | mois et plus bas annoncés égaux aux séries dans les quatre journaux (`tests/unitaires/test_interface.py`, `7f02896`) |
 | CP-1 à CP-6, J4 | sans objet | aucun plancher essayé |
@@ -402,3 +403,4 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | 01/01/2027 | **Visa V1** (P752) au vu du tableau mesuré de CT-9, publié dans le message de `91c70ed` ; § 9 et en-tête mis à jour, critères inchangés | mainteneur ; `architect` |
 | 01/01/2027 | **Visa V2** (P754) au vu du tableau mesuré, publié dans le message de `71f71dd` ; verdicts CT-1 à CT-10 et J1 au § 9.1 ; § 2.5 et § 9 annotés, critères inchangés | mainteneur ; `docwriter` |
 | 01/01/2027 | Verdicts CS-1, CS-3 et J2 au § 9.1 ; source du § 3.5 complétée | `docwriter` |
+| 01/01/2027 | Verdict CS-2 au § 9.1 | `docwriter` |
