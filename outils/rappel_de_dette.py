@@ -554,14 +554,12 @@ def critere_b3(essai) -> list[Ligne]:
     lignes = [x._replace(unite="% par an", denominateur="—") for x in depuis_constats("B3 (a)", constats[:-1])]
     lignes.append(Ligne("B3 (a)", "borne de saisie, règle du § 2.5 de T3", str(borne or "aucune"), "points", "—", "tours 1 à 120",
                         "≥ 4 (P702)", borne is not None and borne >= BORNE_D_USAGE))
-    for nom, (E, profils) in eb.CAS.items():
-        if E:
-            continue  # hausses jointes à une dépense réduite : hors du § 11.3
+    for nom, (E, profils) in eb.CAS.items():  # jointes à une dépense réduite : mesure seule, hors du motif de P702
         for hausse in eb.HAUSSES:
             bas, tour, rang = min((*sous(essai, eb.plus_bas_taux, hausse, p, E), k) for k, p in enumerate(profils))
             calendrier = "" if len(profils) == 1 else ", {} tours tenus puis {} de retrait".format(*eb.CALENDRIERS[rang])
-            alerte = " ; négatif : revient au mainteneur (P702)" if negatif_sous_la_borne(nom, hausse, bas) else ""
-            lignes.append(Ligne("B3 (a)", f"plus bas taux directeur, hausse de {hausse} points {nom} (tour {tour}{calendrier}){alerte}",
+            alerte = " ; négatif : revient au mainteneur (P702)" if not E and negatif_sous_la_borne(nom, hausse, bas) else ""
+            lignes.append(Ligne("B3 (a)", f"plus bas taux directeur, hausse de {hausse} points {'jointe à ' if E else ''}{nom} (tour {tour}{calendrier}){alerte}",
                                 _n(bas, 3), "% par an", "—", "tours 1 à 120"))
     return lignes
 
