@@ -1,42 +1,60 @@
-# Handoff — claude/premiere-tranche (31 décembre 2026, fin de branche)
+# Handoff — claude/titres-et-taux-negatifs (1er janvier 2027, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `5406996` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
+> *Rédigé par la session principale (IA).* État mesuré : tête `ed2fb9c` (dernier commit avant celui-ci), arbre propre, aucun agent ni commande en arrière-plan.
 >
-> Batteries : unitaires, 4 000 passés, 1 sauté, 9 échecs attendus, sur le contenu de `5406996` ; invariants, 1 207 passés, 2 échecs attendus, sur `9752f64` (seuls des documents changent ensuite) ; budget, 3 passés, 4 sautés (plateforme hors référence) ; concordance et matrices sans écart. CI de `5406996` : cinq travaux verts, empreintes des bancs comprises ; seule annotation, la dépréciation connue de Node.js 20 (#332). Fable : 0 sur 3.
+> Batteries : sur `7f02896`, unitaires 4 114 passés, 2 sautés, 9 échecs attendus ; invariants 1 210 passés, 3 sautés, 2 échecs attendus ; concordance et matrices sans écart (seule une phrase de l'ADR 0011 change ensuite). CI de `ed2fb9c` : quatre travaux verts, tests et empreintes des bancs compris ; « Compilation de la spécification » encore en cours après neuf minutes, à relire (lenteur connue de TeX Live, #295 ; verte sur `7f02896`, et la spécification n'a pas changé). Seule annotation, la dépréciation connue de Node.js 20 (#332). Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-1. **Fusion de la PR #344 par le mainteneur** (commit de fusion). Vérifier ensuite que #155, #135 et #242 sont fermées, et elles seules ; #56 doit rester ouverte.
-2. Point d'étape (`architect`) : ligne 24 fusionnée, § 7 de la feuille de route.
-3. **Ligne 25, « Titres et taux négatifs »** (#148, #223, #248) : instruction de `monnaie` d'abord (P178), avant tout code.
+Ligne 25, rangs 0 à 4 et 8 faits et poussés ; rang 5 codé et relu, **non commité**. Dans l'ordre :
+
+1. **Soumettre le visa V1 au mainteneur**, avec les volets A, B et C du [commentaire de la PR #345](https://github.com/Gerard-Garey/projet_macro/pull/345#issuecomment-8268848279). « Termine rang 5 » n'a pas été pris pour un visa.
+2. Visa donné : appliquer le correctif de ce commentaire (commandes et empreinte y sont), batteries, deux commits `code:` et `tests:` poussés ensemble, puis consigner le visa (`architect`). Lire ensuite les références dans la CI : elles n'ont pas été jugées sur la plateforme de l'ADR 0003.
+3. Nouvelle référence d'empreintes des bancs, écrite par la session (banc BF seul changé ; écart validé par `macro` et `monnaie`), puis `.github/workflows/ci.yml` (l. 225) et `README.md` (l. 239 à 245). D'ici là, le travail « Empreintes des bancs » sera rouge, pour cette raison connue.
+4. Rangs 7, puis 6, puis 9 à 11 : feuille de route, § 1.
+
+Visa refusé : ne rien appliquer, revenir au mainteneur ; le rang 6 dépend du rang 5.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour la suite :
+**Rang 5.** Tout est dans le commentaire cité : correctif, tableau, messages de commit, surface documentaire. Le conteneur de cette session disparaît, le commentaire est la seule copie.
 
-- **À verser à #155 ou #89 pour la branche 9** (mesure de `monnaie`, non publiée ailleurs que dans la spécification, `sec:banque_centrale-rapport`) : une hausse d'un point tenue des tours 1 à 111 et retirée au 112 donne une production cumulée de +0,03 % au tour 120 (écart au même pays sans décision, en % du cumul), qui ne redevient négative qu'entre les tours 180 et 240. Un score lu au tour 120 récompenserait ce calendrier.
-- **À l'ouverture du levier de couverture des intérêts** : l'énoncé au joueur sur le taux neutre n'est pas valable sans couverture ; son texte est à écrire avant.
-- **Plein emploi** : le rapport en donne les mois, pas la production visée non réalisée que demande `tab:travail-restitution` ; l'observation ne lit pas encore `N_etoile`. À reprendre en branche 9.
-- **Phrase « un tiers ou plus » du message de retrait** : vraie, avec peu de marge pour une baisse retirée tard (33,5 % au plus bas, part du plus grand écart de prix effacée douze mois après le retrait). Un test la suit ; à rejouer après tout réglage qui change l'effet du taux (P740).
-- **`docwriter` a signalé** : sans couverture et à 10 % d'inflation visée, le moteur s'arrête aussi sans aucun écart de taux, au pas 5 650. C'est écrit dans la spécification ; instabilité déjà connue de cette configuration.
+**À ajouter au rang 6** (absent du plan, trouvé à la relecture du rang 5) :
+- `outils/fermeture_trajectoires.py`, l. 640 : la colonne « B < 0 » devient « aucun jusqu'au tour 720 » partout, cet état n'étant plus possible. Lire plutôt le premier tour où la dette est éteinte (B = 0) ; qu'on y retrouve le tour 350 est supposé, non mesuré ;
+- `docs/blocs/fermeture_budgetaire.md`, l. 721 à 725 et 837 : à annoter, sans toucher au verdict de M53 ;
+- `outils/fermeture_complements.py` : la phrase « leur sort dépend de #148 » est périmée ;
+- le visa V2 couvre aussi quatre plages de `tab:plage-leviers` et la fin des arrivées à 10 %.
+
+**Pour les rangs 9 et 10** :
+- au rang 9, retirer le relevé `.json` seulement, pas `outils/releve_titres.py`, que `outils/rigueur_et_taux_negatif.py` charge ;
+- surface documentaire : corps des commits `code:` de la branche. S'y ajoute la spécification, l. 3737 (« Aucun contrôle ne les tient »), fausse après le rang 5 ;
+- source de la phrase du rapport sur les banques et les ménages, relue par `monnaie` : Heider, Saidi et Schepens, BCE, WP 2549, **p. 9, 11 et 12**, zone euro, données jusqu'en avril 2020. La fiche T5, § 3.5, ne cite que le § 3.1.
+
+**À transmettre au J6** (`monnaie`, non écrit ailleurs) : sous une épargne de l'État, la banque se refinance sans garantie ni limite. La neutralité du mécanisme en dépend aussi, en plus de l'égalité des taux.
+
+**À transmettre à #89 et à la branche 7** (`macro`, `coder`, non écrit ailleurs) : à remontée de dépense égale, un État qui a une épargne est servi en entier, un État encore endetté ne l'est pas (92,5 % de la dépense visée payés le premier mois ; dépense × 0,8 pendant 120 tours à π\* = 2 %, sonde hors dépôt). L'épargne amplifie la reprise, puis le repli.
 
 ## 3. En attente du mainteneur
 
-- Fusion de la PR #344.
-- Accord pour verser la première remarque de la rubrique 2 en commentaire de #155 ou de #89.
+- **Visa V1** (rang 5).
+- Accord pour publier dans #89 la remarque de `jeu` : sous le nouveau mécanisme, lire « dette moins épargne de l'État » dans la règle de dominance, et décider si une épargne au-delà d'une dette nulle compte dans un score. Demandé, sans réponse.
+- Surveillance de la CI et des commentaires de la PR #345 : proposée, sans réponse ; la session n'est pas abonnée.
+- Au cadrage de la saisie tour par tour : un ordre futur saisi sans alerte reste muet si la règle baisse ensuite (corps de la PR).
 - Branche distante `claude/bold-maxwell-ptoa7q` à supprimer (P663).
-- Autres points ouverts : feuille de route, § 2 et § 4.
+- Plus tard : visa V2 (rang 6). Autres points ouverts : feuille de route, § 4.
 
-Toutes les décisions de la séance sont consignées (P741 à P744).
+Toutes les décisions prises en séance sont consignées : M57, M58, P745 à P751.
 
 ## 4. Renvois
 
-- **PR #344** : tableaux avant / après, visas, choix techniques, escalades.
-- **Commits de la fin de branche** : `f697d23` à `5406996` ; spécification : `d35200c`, `9ffd7ee`, `eb54691`, `ab42ce6`, `9752f64`, `6a8492e`.
-- **Décisions** : P723 à P744, feuille de route, § 4 ; `docs/regles.md` ; ADR 0022, annotations du 31/12/2026.
-- **Outils à rejouer après un réglage du taux** : `outils/critere_15.py` (P740) et `outils/ecart_de_taux_maintenu.py`.
+- **PR #345** (brouillon) : rangs, choix techniques, relances, bilan des agents.
+- **Fiche T5**, `docs/blocs/titres_et_taux_negatifs.md` : forme exacte au § 3.1, critères **fermés** au § 2, décisions au § 8.
+- **Commits** : `8d0b546` à `ed2fb9c` ; code : `ca06ee8` à `7f02896`.
+- **ADR** 0005, 0011, 0014, 0015, 0016 et 0022, annotations du 31/12/2026.
+- **Outils de la branche** : `uv run python outils/releve_titres.py --comparer outils/releve_titres_1464010.json` (CT-2, CT-9, J1 ; lire la ligne de CT-9, qui ne change pas le code de sortie) ; `uv run python outils/rigueur_et_taux_negatif.py` (CS-1, CS-3).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` : point d'étape après la fusion, puis plan de la ligne 25 (`architect-approfondi`).
-- `monnaie-approfondi` : instruction de #148 et #223.
+- `architect` : consigner V1, compléter la surface du rang 6.
+- `coder` (effort `medium`) et `audit` : rang 7 ; `monnaie` valide.
+- `coder` et `audit` (effort `high`), `macro-approfondi`, puis `docwriter` pour la republication : rang 6.
