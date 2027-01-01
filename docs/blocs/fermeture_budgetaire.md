@@ -1171,6 +1171,241 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 - **Commentées** : #89, #148, #223, #321 et #322.
 - **#317** : terminée avec cette fiche. La question est tranchée, le code a son issue, et les défauts restants sont suivis par #37, #56, #89, #148, #223, #269, #321 et #322.
 
+## 11. Critères de #338, écrits avant l'essai
+
+*`macro`, 01/01/2027, avant tout code du rappel. **Statut : proposés, à valider par le mainteneur ; une fois validée, la liste est fermée (P262).** Ils remplacent le tableau du corps de #338. Les avis de `monnaie` et de `jeu` du même jour y sont reportés. Décisions d'appui : M53, M54, M57, P755 à P758 ; forme du code : ADR 0014 et 0015, annotations du 01/01/2027.*
+
+*Aucune mesure nouvelle du rappel n'a été faite pour les écrire. Les valeurs « déjà connues » viennent d'outils du dépôt relancés le 01/01/2027 : **(PT)** `outils/poids_du_taux.py`, configuration S0 × V3 × Dette-2 (sortie SHA-256 `5a755a00…`) ; **(FB)** `outils/fermeture_budgetaire.py`, configuration « Dette-2 + Taux » ; ou de sondes hors dépôt, notées **[S]**.*
+
+### 11.1 Conventions
+
+- **Configuration, sauf mention** : moteur assemblé, tables en vigueur (ζ = 8, « contestée », P755 ; η_D = 2,5 ; λ_e = 2,5 ; a_π = 0,5 ; a_I = 0,25 ; φ = 1 ; n_a = 12 ; ν_G = 1,15), φ_b = 0,05 par an, π\* = 2 %, graine 0, départ de l'état initial résolu. Écarts au contrôle apparié de même configuration. Tour n = pas n − 1.
+- **E** : effort net permanent, en points de PIB, défini au § 2. E > 0 est une relance.
+- **Dénominateur commun** : |x − x attendu| / max(|x attendu| ; 0,01), pour toutes les séries, montants compris (P710, P714). Une grandeur nulle par construction se juge en absolu (P66). Sont déclarées nulles ici, avant l'essai, à l'état de référence : T^rap, T^cou, E^CB, réserves, B_H et B_CB.
+- **Exigence ou mesure.** Exigence manquée : verdict « non tenue » publié (P134), aucun seuil déplacé, **arrêt et retour au mainteneur** (feuille de route, § 1). Mesure : la valeur est publiée ; un écart à l'attendu s'explique avant le visa, il n'arrête rien.
+- **« Non mesurable »** n'est ni « tenu » ni « manqué », et revient au mainteneur pour une exigence. Un choc qui n'a pas eu lieu fait refuser l'essai (M48).
+- **Outil nouveau** : `outils/rappel_de_dette.py`, **à écrire** avec le code, sur le modèle d'`outils/epargne_et_borne_du_taux.py`. Il mesure le moteur réel. Les outils des fiches T2 et T3 restent à φ_b = 0 (ADR 0015, point 9) et ne disent donc rien du moteur après le code.
+
+### 11.2 Les critères
+
+| N° | En une phrase | Nature |
+|---|---|---|
+| 1 | Sans choc, rien ne bouge, même si le pays ne part pas des réglages de référence | exigence |
+| 2 | Le moteur fait ce que la fiche a mesuré, et rien d'autre ne change | exigence |
+| 3 | L'économie reste stable | exigence |
+| 4 | Elle arrive où le calcul le dit, quelles que soient les vitesses | exigence |
+| 5 | Elle revient d'un petit écart au départ | exigence |
+| 6 | Les choix budgétaires d'usage gardent une arrivée | exigence (a), (b) ; mesure (c) |
+| 7 | Les transferts marchent aussi | exigence |
+| 8 | Coût d'une désinflation | mesure, borne publiée « non tenue » |
+| 9 | Plages des leviers | mesure, publication exigée |
+| 10 | Spécification, comptes et temps de calcul | exigence |
+| 11 | La dette visée suit la cible d'inflation, et elle seule | exigence |
+| 12 | Le rappel reste continu quand l'État n'a plus de dette | exigence |
+| 13 | Ce que le joueur voit du rappel | mesure |
+
+#### Critère 1. État sans choc — exigence
+
+- **(a) État de référence.** π\* ∈ {0 ; 2 ; 10 %}, 720 pas.
+  - Chaque grandeur d'A2 du test zéro : |x_t/x̄ − 1| ≤ 1e−12, x̄ étant la valeur résolue portée sur le sentier. Grandeurs nulles : ≤ 1e−12 en absolu, rapportées au PIB nominal du pas pour un flux, à S^CB pour E^CB et les réserves.
+  - État initial résolu et θ_G : égaux à ceux d'avant le code à 1e−12 près ; attendu, identiques au bit.
+  - Test zéro tenu à ses propres seuils, inchangés (1e−9 pour A2). Le seuil de 1e−12 se lit sur les valeurs qu'il publie.
+- **(b) Départ hors référence.** π\* = 2 %, 720 pas, un seul réglage changé, θ_G résolue : τ_H = 22 % ; θ_Tr = 2 % ; τ_F = 10 %.
+  - Rappel non nul : |T^rap|/PIB ≥ 1e−4 au tour 1, de signe +, + et − respectivement.
+  - État quand même stationnaire : A2 tenu à 1e−9, seuil du test zéro.
+- **Commandes** : `uv run pytest -q tests/invariants/test_zero.py` ; `uv run python outils/regenerer_references.py --comparer tests/references/test_zero.json` et `--controler-script` ; (b) : outil nouveau.
+- **Déjà connu** : (a) maquette de la fiche, écart d'au plus 1,6e−14 (§ 3) ; écart actuel d'au plus 2,0e−13, sur r̂\* à 10 % [S, `architect`]. (b) Sans rappel, la dette consolidée de ces trois pays vaut 0,383, 0,376 et 0,331 année de production potentielle, pour 0,354 visés : d'où les signes.
+- **Si manqué** : arrêt. Un écart en (b) seul désigne l'état initial, non la règle au pas.
+
+#### Critère 2. Fidélité à la fiche — exigence
+
+- **(a) Trajectoires.** Neuf essais de 120 tours : contrôle ; dépense, E = ±1 ; barème, E = ±1 ; taux, ±1 point aux tours 1 à 12 ; cible, ±1 point dès le tour 1. Le moteur réel rend les séries de S0 × V3 × Dette-2 à 1e−12 près, dénominateur commun, sur toutes les séries communes. T^rap est comparé à celui de la composition.
+  - *Pour la marche de cible*, la composition doit recevoir b̄(π\*) du tour (argument `dette_visee` d'`outils/blocs_des_options.py`). `poids_du_taux.py` ne le fait pas : ses marches gardent b̄ constante. Ces deux marches sont les seules de ce critère qui éprouvent b̄(π\*).
+  - *Témoin* : la composition se pose sur le bloc réel à φ_b = 0, sinon le rappel compterait deux fois.
+- **(b) Rappel neutralisé.** À φ_b = 0, montants identiques **au bit** à ceux d'avant le code, sur les huit bancs (précédent : P707).
+- **(c) Arrivées.** Trois cibles, trois leviers, E de −3 à +3 au pas de 1 (transferts : E ≥ 0) : r̂\*, D_c/(n_a PIB), C/PIB, I/PIB, G/PIB et T^rap/PIB du résolveur égaux à ceux de (FB), écrits par une autre voie, à 1e−9 près.
+- **Commandes** : (a) et (c), outil nouveau ; (b) `uv run python outils/empreintes_des_bancs.py --phi-b 0 --comparer outils/empreintes_des_bancs_91c70ed.json`, **option `--phi-b` à écrire** sur le modèle de `--eta-D`.
+- **Déjà connu** : les trajectoires elles-mêmes, hors marche de cible à b̄ mobile.
+- **Si manqué** : erreur d'écriture jusqu'à preuve du contraire ; `coder` corrige, sans toucher au seuil. Non résolu : arrêt.
+
+#### Critère 3. Stabilité, critère S1 (J3) — exigence
+
+- **Grandeur** : rayon spectral hors racines déclarées, pire des deux régimes de l'emploi, sans dimension ; < 1 au sens de l'outil (ρ < 1 − 1e−6), à π\* ∈ {0 ; 2 ; 10 %}.
+  - Grille G du critère S1 (J3), 31 branches, au centre des coefficients.
+  - Grille croisée φ_b ∈ {0,025 ; 0,05 ; 0,10} × η_D ∈ {1,25 ; 2,5 ; 5}, autres réglages au centre : neuf points.
+  - Gain statique de la demande au taux réel strictement négatif, aux neuf points.
+- **Racine non attribuable** (#243, P690) : la lecture est « non mesurable », jamais comptée tenue ; le critère l'est aussi, sauf si une autre lecture le fait manquer.
+- **Publiés sans seuil** : pire branche, demi-vies, périodes ; marge conjointe de β, a_π et η_r ; limite de a_π seul (P709). Si l'un d'eux ne vaut plus, les nouveaux points sont fixés d'avance sur la maquette **avec rappel**, par la même méthode. Les nouvelles valeurs s'ajoutent, dans #322, aux valeurs déclarées déjà connues (P709) ; 1,90 et 1,38 restent publiées. Une marge que l'outil refuse de lire est publiée « non mesurable », sans arrêt.
+- **Commande** : `uv run pytest -q tests/invariants/test_stabilite_lineaire.py`, grille croisée à y ajouter.
+- **Déjà connu** (PT) : 0 lecture refusée ; pire rayon 0,9977 (a_I × 0,5, à 0 et 10 %) ; grille « un coefficient à la fois » tenue, gain de −1,07 à −0,43. **Non connus** : les quatre coins de la grille croisée, la marge conjointe (1,90 avant Dette-2) et la limite de a_π (1,38 avant).
+- **Si manqué ou non mesurable** : arrêt, sauf pour les mesures publiées sans seuil.
+
+#### Critère 4. Arrivée — exigence
+
+- **(a) Critère S2 (J3)**, texte, chocs et seuils inchangés : 1e−6 entre branches, 1e−3 contre la forme fermée pour le choc permanent de dépense ; verdict à 2 %. Le taux tenu (E-8b) est rejoué avec le même outil.
+  - Les horizons déclarés (`H_DECLARES`, et ceux d'E-8b) sont **relus avant l'essai**, par la règle en vigueur (20 ou 24 demi-vies) : ce sont des constantes, non un critère déplacé.
+- **(b) Exigence 3 (a) de la fiche, relue sur le moteur** (texte de B1, fiche T3). Arrivées admises de E = −3 à +3 au pas de 0,25, trois cibles, trois leviers ; huit vitesses et quatre gains × 0,5 et × 2. Aucune arrivée perdue ; résidu d'un pas ≤ 1e−6 en relatif ; coefficient de richesse des ménages positif. φ_b n'est pas une vitesse de cette liste : il déplace l'arrivée, défaut déclaré (M53, D3 ; critère 3 (c) de la fiche).
+- **Commandes** : (a) `uv run python outils/mesures_longues.py --strict` ; (b) outil nouveau.
+- **Déjà connu** : demi-vie au centre de 267 tours avant, 222 après à 2 % (PT) ; celle de 3 %, qui fixe l'horizon à 2 %, reste à lire. En (b), S0 × V3 sans Dette-2 est tenu (178 arrivées, résidu 3,7e−15). Le « manqué » du § 3.I vient de l'ancienne forme de « Taux » (richesse visée, H3), non de celle du moteur (H4).
+- **Si manqué** : arrêt. « Non concluant (horizon) » : règle de validité de l'outil, inchangée.
+
+#### Critère 5. Retour au sentier, critère F2 (J3) — exigence
+
+- **Texte du critère F2 (J3) inchangé** : perturbations de 0,1 % et de 0,0005 par an, graines 1 à 10, 720 pas ; bandes B1 à B26 et clause d'attraction tenues à **chaque** graine.
+- **Commande** : `uv run pytest -q tests/invariants/test_attraction_f2.py`.
+- **Déjà connu** : tenu avant Dette-2 ; **jamais mesuré avec elle**.
+- **Si manqué** : arrêt, **non échec attendu**. Le compte rendu donne les graines, les bandes ou la clause manquées, et le même essai à φ_b = 0, pour dire si le rappel est en cause.
+
+#### Critère 6. Choix budgétaires d'usage
+
+- **(a) Exigence 1 (a) de la fiche, au résolveur du moteur.** Neuf cas, trois leviers × trois cibles : pour tout E de −3 à +3 au pas de 0,25 (transferts : 0 à +3), arrivée existante, unique, admise par C51, |Δϱ_L| ≤ 10 points. **Exigence** : les six cas acceptés par M53 restent tenus, soit les neuf, moins la rigueur à 0 % par la dépense et par le barème, et la baisse du barème à 10 % (fiche, § 8). Ce sont les transferts aux trois cibles, la dépense à 2 et 10 %, le barème à 2 %. **Attendu** : 9 sur 9 ; un compte moindre s'explique avant le visa.
+  - L'unicité se contrôle en comptant les racines de −5 à 100 % : que `marge_d_unicite` suffise avec le rappel est une hypothèse de l'ADR 0015 (point 8).
+  - Le verdict de M53, « non tenue », 6 sur 9, reste publié : le nouveau compte ne le révise pas.
+- **(b) Exigence 4 (a) de la fiche.** Étendue du taux réel neutre r̄ sur π\* ∈ {0 ; 1 ; 2 ; 3 ; 4 ; 6 ; 10 %}, θ_G et normes tenues à leurs valeurs de 2 %, b̄ de chaque cible : **au plus 0,479 point** (étendue du statu quo de la fiche, 0,379, + 0,1). Publiée « tenue par construction ».
+- **(c) Mesure.** Δr̂\* à l'arrivée pour E = ±1, et points de base par point de dette consolidée.
+- **Commande** : outil nouveau ; (b) recoupé, aux cibles communes, par `uv run python outils/etat_stationnaire.py` (mesure de #80).
+- **Déjà connu** (FB) : (a) 9 sur 9 pour Dette-2 + Taux, 8 pour Dette-2 seule ; à ζ = 4, 3 sur 9 (annotation en tête de fiche) ; (b) 0,217 point ; (c) +1,57 (dépense) et +1,49 (barème) à 2 %, soit 15,8 et 14,1 points de base par point de dette. Unicité : une seule racine dans tous les cas (FB).
+- **Si manqué** : (a) ou (b), arrêt. La sensibilité à ζ n'est **pas** remesurée ici : elle relève de #347.
+
+#### Critère 7. Transferts — exigence
+
+- **(a) Arrivée.** Transferts portés à E = +1 puis +3, permanents, π\* = 2 %. Horizon H = max(720 ; 20 demi-vies).
+  - **« Arrivée rejointe »** : au dernier tour de H, les douze grandeurs du critère 5 (b) de la fiche (r̂\*, i_CB, glissement, dette consolidée, I, C, G, production, utilisation, capital, T^cou et T^rap) et Tr/PIB sont à 1e−3 près de la forme fermée, dénominateur commun, sans arrêt du moteur.
+- **(b) Plafond de caisse (E6).** Publiés : tours où Tr < Tr visé, et part non versée.
+  - Jamais actif : rien à ajouter. Actif en chemin seulement : l'arrivée se juge quand même, avec la mention « transferts servis en partie aux tours … ». Actif dans les 12 derniers tours : non tenu. Actif dès le tour 1 : choc non injecté, essai refusé.
+- **(c) Place du rappel** (D10). Sur un pas où le plafond est actif et T^rap ≠ 0, Tr = max(0 ; M^G + T_H − intérêts − G^plan), T_H **rappel compris**, à 1e−12 près. Un plafond qui lirait l'impôt avant le rappel doit faire échouer ce test.
+- **Commandes** : (a) et (b), outil nouveau ; (c) test unitaire à écrire dans `tests/unitaires/test_finances_publiques.py`.
+- **Déjà connu** : arrivées (FB) : r̂\* = 2,46 et 5,78 %. Plafond attendu inactif : au tour 1, la caisse laisse 25 % du PIB du mois pour 3 % demandés (calcul à la main). Trajectoires **jamais mesurées**.
+- **Si manqué** : arrêt.
+
+#### Critère 8. Coût d'une désinflation — mesure, « non tenue » jusqu'au recalage
+
+- **Grandeur** : SR_Y^Ball, en % d'une année de production par point d'inflation, baisse permanente de la cible de 2 à 1 %, lecture C, λ_e = 2,5. Borne : 2,92 au plus (M37). Contrôles R0 à R4 de l'outil tenus, sinon « non mesurable ».
+- **Publiés avec** : lectures B et D ; creux de production et son tour ; production perdue aux tours 1 à 120 et sur tout l'horizon ; courbe et verdict de la règle de choix de λ_e.
+- **Commandes** : `uv run python outils/ratio_de_sacrifice.py`, puis avec `--grille`.
+- **Déjà connu** : **3,1809** (PT ; ici b̄ suit la cible, par `fermeture_complements.py`) pour 2,92 au plus, contre 2,86 aujourd'hui. Règle de M37 : **non concluante**, la courbe remontant à λ_e = 0,3 et 0,4 (fiche T3, § 6.3, [S]) ; creux de production de −0,94 % au tour 9 (§ 5.7, ancienne forme de « Taux »). Un écart de plus de 0,001 à 3,1809 s'explique avant le visa.
+- **Conduite** : borne publiée « non tenue » et règle « non concluante », sans arrêt : P688 a renvoyé le recalage après #322.
+  - Les clauses concernées passent en **échec attendu strict, renvoi à #322** (ouverte ; #163 est fermée). Chaque clause qui échoue est séparée des autres : grille complète, λ_e égal dans la table et dans le script, points finis restent des tests ordinaires. Toute valeur autre que celle mesurée échoue hors de la marque.
+    - `test_lambda_e_de_la_table_tient_la_borne_sur_la_courbe_publiee` : borne et absence de remontée ;
+    - `test_lambda_e_de_la_table_retenu_par_la_regle_de_choix`, déjà marqué : motif **et valeur admise (2,4)** à récrire sur la mesure ;
+    - `test_courbe_publiee_sur_la_grille_sans_remontee_point_retenu_dans_g_prime` : absence de remontée et point retenu ;
+    - `test_courbe_de_la_regle_de_choix_remesuree_autour_de_la_borne` (invariants) : passage de la borne entre 2,3 et 2,4. L'égalité à la courbe publiée y reste une exigence, sur la courbe republiée.
+    - dans le premier et le troisième, l'égalité « λ retenu = premier point qui tient la borne » est aussi une clause attendue en échec : à λ_e = 0,2 et 0,3 le ratio est négatif, donc sous la borne (fiche T3, § 6.3, [S]).
+  - **Aucune valeur de λ_e n'est tirée de cette courbe**, même si la règle concluait (P688).
+- T1, T2′ et T3 de `tests/invariants/test_ratio_de_sacrifice.py` restent des exigences.
+
+#### Critère 9. Plages des leviers — mesure, publication exigée
+
+- **(a) Arrivées**, par cible et par levier : bornes de la plage d'usage, motif de chacune (domaine garanti, |Δϱ_L| ≤ 10 points ; ou C51, r̂\* > −5 %) (P712, P748), et seuil où le taux d'arrivée devient négatif (#338, critère 9 ; M58). **Le motif « dette éteinte » ne ferme plus rien** (M57).
+- **(b) En chemin** : plus forte rigueur, au centième de point. **CS-1 rejoué en entier** (P751) : trois cibles, dépense et barème, choc permanent et choc de 12 tours, 120 et 720 tours ; sans taux négatif, sans taux sous −0,75 % (repère, non limite), sans |Δϱ_L| > 10 points. La publication est exigée ; les valeurs sont des mesures.
+- **Commandes** : `uv run python outils/plage_des_leviers.py` ; `uv run python outils/rigueur_et_taux_negatif.py`.
+- **Déjà connu.** Rigueur permanente, 120 tours, **avant** Dette-2 (fiche T5, § 9.1) : −1,43 (dépense) et −1,56 (barème) à 2 % ; −0,48 et −0,53 à 0 % ; −4,73 et −5,11 à 10 %. À l'arrivée, **avec** elle (FB) : −2,17 et −2,41 à 2 % ; −0,76 et −0,82 à 0 %.
+- **Prédiction** : aucune plage **budgétaire** ne se resserre. Un démenti s'explique avant le visa.
+- La condition de `monnaie` qui bornait la rigueur à la plage sans taux négatif est **sans objet** depuis M58 ; ses chiffres (−1,09 ; −1,24 ; −0,38 ; −0,43), mesurés sans « Taux », ne servent plus.
+
+#### Critère 10. Concordance, comptes et coût — exigence
+
+- **Concordance** : deux labels et deux balises de plus, `eq:finances_publiques-rappel-dette` et `eq:moteur-dette-visee` ; E3 (`eq:finances_publiques-impot-menages`) modifiée (ADR 0014, annotation du 01/01/2027, points 4 et 7). Aucune ligne de flux, aucune phase, aucune variable d'état de plus ; version du schéma inchangée.
+- **Comptes** : identités du noyau tenues sur toutes les trajectoires de cette liste.
+- **Coût**, sur la plateforme de référence : au plus 52/12 = 4,33 ms par pays-pas pour le socle complet ; au plus 0,48 ms pour le bloc 9. Coût de b̄ en phase 0 publié à part : il n'entre dans la part d'aucun bloc. Noyau seul publié en regard de 0,5 ms, sans bloquer.
+- **Commandes** : `uv run python outils/concordance_spec_moteur.py --strict` ; `uv run python outils/verifier_matrices.py --strict` ; `uv run pytest -q tests/invariants/test_budget.py`.
+- **Déjà connu** : bloc 9, 0,0485 ms ; noyau seul, 0,4717 ms (fiche T5, § 9.1, hors plateforme de référence) ; b̄, environ 0,03 ms [S, `architect`]. **Le noyau seul peut passer au-dessus de 0,5** : le publier, ce n'est pas un échec.
+
+#### Critère 11. La dette visée — exigence
+
+- **(a) Valeur.** À π\* ∈ {0 ; 1 ; 2 ; 3 ; 4 ; 6 ; 10 %}, b̄ calculée en phase 0 égale D_c/(n_a p y^pot) de l'état résolu à cette cible et aux leviers de référence, à 1e−12 près en relatif. Années de production potentielle.
+- **(b) Insensibilité.** π\* = 2 %, 12 tours : b̄ identique **au bit** quand on change, un à la fois dès le tour 1, la dépense, le barème, les transferts, τ_F, l'écart de taux, φ et θ_CB. Chaque changement est contrôlé sur un montant exécuté.
+- **(c) Cible.** Cible changée à l'ouverture du tour n : b̄ vaut celle de la nouvelle cible dès ce tour, et T^rap change le même tour. T^rap monte si la cible baisse, et l'inverse. Cible rendue : b̄ retrouve sa valeur au bit.
+- **Commande** : test à écrire dans `tests/invariants/`. Fautes à détecter : leviers en vigueur lus à la place des leviers de référence ; cible de départ gardée.
+- **Déjà connu** : 0,20426249 ; 0,28858503 ; 0,35369638 ; 0,40552561 ; 0,44779565 ; 0,51270940 ; 0,59712175. De 2 à 1 %, le rappel monte de 0,33 point de production potentielle ; de 2 à 3 %, il baisse de 0,26.
+- **Si manqué** : erreur d'écriture, à corriger ; sinon arrêt.
+
+#### Critère 12. Rappel sur la dette consolidée — exigence
+
+- **Essai** : TR8 de la fiche T5 (rigueur de 3 points, π\* = 0, 1 200 tours), par la dépense puis par le barème. La dette brute doit s'éteindre pendant l'essai ; sinon, essai refusé.
+- **(a)** À chaque tour, T^rap recalculé hors du bloc, D_c = B − M^G − E^CB étant lu à la clôture précédente : écart d'au plus 1e−12 S^G, S^G étant l'échelle du bilan de l'État.
+- **(b) Continuité.** D'un tour au suivant, T^rap varie de (φ_b/n_a) × (déficit exécuté du tour − variation de D̄), à 1e−12 S^G près, **y compris aux tours où la dette brute atteint zéro**.
+- **Commande** : test à écrire dans `tests/invariants/test_titres_publics.py`, qui porte déjà ces trajectoires. Faute à détecter : un rappel qui lit la dette brute.
+- **Déjà connu** : sur la maquette, la dette s'éteint entre les tours 155 et 181 (§ 5.5).
+- **Si manqué** : erreur d'écriture, à corriger ; sinon arrêt.
+
+#### Critère 13. Ce que le joueur voit du rappel — mesure
+
+Tours 12, 24, 60 et 120, π\* = 2 %.
+
+- **(a) Levier de taux** : écart de ±1 point tenu, ou retiré au tour 13. T^rap, en % du PIB du mois ; premier tour où |T^rap| atteint 0,1 % ; part du rappel dans l'écart cumulé de « dont impôt payé » ; signe comparé à celui de l'écart de « Dette publique ».
+- **(b) Leviers budgétaires** : E = ±1, essais du critère 2 (a). T^rap/PIB rapporté à E : part de l'effort reprise par le rappel.
+- **Commande** : outil nouveau.
+- **Attendu** : (a) moins de 0,1 % du PIB, environ 0,04 (calcul à la main) ; (b) environ un cinquième au tour 120 par le barème (0,58 point pour E = 3, fiche, § 7.3, mesuré avant « Taux »).
+- **Usage** : aucun arrêt. Un signe contraire à « Dette publique » alors que les deux écarts atteignent 0,1, ou une part reprise de plus de la moitié au tour 120, est transmis à `jeu` pour l'affichage et les bornes de la branche 7. « Plus de la moitié » est un choix de conception, sans source.
+
+### 11.3 Critères antérieurs à rejouer
+
+Textes et seuils inchangés, hors la règle du message de retrait, nouvelle (sous le tableau). Tous se lisent sur le moteur réel, **b̄ suivant la cible**.
+
+| Critère | Seuil | Commande | Déjà connu | Si manqué |
+|---|---|---|---|---|
+| **A3**, cible à contresens (condition 6 de T3) | ≤ 0,1 % et ≤ 0,1 point, tours 1 à 24 ; consommation ≤ 0,1 %, tours 1 et 2 | outil nouveau | 0 avant Dette-2. **Avec elle, tenu seulement en sonde**, sans dire si b̄ suivait la cible. À la main : le rappel agit dans le sens de la marche | arrêt |
+| **A3 bis**, cible suivie | 0,1 point au tour 24 ; 0,5 au tour 120 | outil nouveau | 0,97 et 0,98 au tour 120, avant | arrêt |
+| **A5**, écart d'inflation, E = ±1 | au plus 1,306 et 0,944 (E = +1) ; 1,255 et 0,937 (E = −1), tours 60 et 120 | outil nouveau | 0,695 et 0,402 ; 0,687 et 0,432 (PT) | arrêt |
+| **B3 (a) et borne de saisie** | aucun refus ; règle du § 2.5 de T3. **Publié avec, sans seuil** : plus bas taux directeur à π\* = 2 %, hausses de 3, 4 et 5 points, seule, répétée un an plus tard, et en série (douze calendriers, fiche T3, § 3.7). Avant : 0,62, 0,26 et 0,21 % à +4 | outil nouveau | règle : 5 points avant, **4 avec Dette-2** [S] | règle ≥ 4 : borne d'usage de 4 points maintenue (P702) ; < 4 : arrêt ; un taux négatif à +4 sous une hausse répétée ou en série revient aussi au mainteneur : le motif de P702 ne tiendrait plus |
+| **B4**, consommation | < 0, tours 1 à 12 | outil nouveau | −0,79 % avant | arrêt |
+| **B5**, poids du taux | 1/2 ≤ R ≤ 2, relu au titre de M54 (fiche T3, § 5.5, condition 5) ; **ce n'est pas le verdict de P733**. A doit être une baisse et B une hausse, P1 et P2 tenus ; sinon « non lu », qui ne vaut pas « tenu » | outil nouveau | 0,7396 (PT) | arrêt ; aucun coefficient choisi d'après R |
+| **B7**, rebond au retrait | < 1 en une fois ; ≤ 1/2 par quarts ; dans les deux sens | outil nouveau | 0,82 et 0,29 avant ; 0,81 et 0,28 avec [S] | arrêt |
+| **Critère 15** (P740) | P1 et P2, (A) et (B), φ = 1, cinq configurations, admission des deux DETTE ÉLEVÉE comprise | `uv run python outils/critere_15.py` ; publié avec : `uv run python outils/ecart_de_taux_maintenu.py` | tenus à CIBLE 2 seulement (PT) ; **les quatre autres, jamais mesurées** | arrêt (P730) |
+| **Phrase du message de retrait**, « un tiers ou plus » | m = plus petite part du plus grand écart de prix effacée douze mois après un retrait total ; retraits aux tours 2 à 120 ; écarts +4, +1, +0,25, −0,25, −1, −3 points. Texte selon m, ci-dessous | outil nouveau, m publiée ; `uv run pytest -q tests/unitaires/test_comparaison_appariee.py`, avec −0,25 ajouté | 33,5 % (écart −0,25, tour 120) : **marge presque nulle** | le texte suit la règle ; aucun arrêt |
+| **Critère 13** de la fiche 8 (#80) | 0,1 point | `uv run python outils/etat_stationnaire.py` | non tenu ; attendu non tenu | republié ; échec attendu existant, #80 |
+
+**Règle du message de retrait**, arrêtée avant l'essai. m ≥ 1/3 : texte inchangé. 1/4 ≤ m < 1/3 : « un tiers ou plus » devient « un quart ou plus ». 0 < m < 1/4 : la phrase devient « Un an après, une partie du plus grand effet sur les prix est effacée. » m ≤ 0 : la phrase est retirée. Le même texte vaut pour une hausse et pour une baisse ; m n'est pas arrondie avant la comparaison ; le seuil du test suit le texte. La règle se réapplique à chaque rejeu demandé par P740, dans les deux sens.
+
+**Autres mots fixes des messages** (« au bout d'un an environ » ; retrait par quarts qui « affaiblit » le rebond ou la chute), suivis par `test_les_mots_fixes_des_messages_restent_vrais` : si le test échoue, la phrase fausse est retirée ou corrigée avec `jeu`, sans arrêt ni seuil déplacé.
+
+Déjà couverts plus haut : S1, S2, E-8b et F2 (critères 3 à 5), coût de désinflation (8), CS-1 et plage des leviers (9), marge de stabilité et a_π (3). Le banc de #247, les critères CT de la fiche T5, la sauvegarde et la reprise restent dans les batteries : un test qui y change sans être nommé ici est une ligne à expliquer au tableau avant / après.
+
+### 11.4 Conditions des experts : où elles en sont
+
+| Condition | Sort |
+|---|---|
+| Source de ζ relue avant de coder (D7) | **Faite** : 8 « contestée » (P755) ; suite, #347, avant #322 |
+| #148 et #223 tranchées | **Faites** : M57, M58. Borne de rigueur de `monnaie` **sans objet** ; remplacée par la publication du critère 9 et, en branche 7, par l'alerte de rigueur (J3, P751) |
+| Le rappel lit la dette consolidée (T5, § 6) | Critère 12 |
+| Rappel avant le plafond de E6 (D10) | Critère 7 (c) |
+| b̄ jamais relue après un choc | Critère 11 (b) |
+| λ_e recalé une seule fois, après #322 | **Maintenue**. Avant : règle du creux de M37 corrigée par une décision à part (M54, condition 10). Aucune valeur fixée |
+| Ne pas passer φ_b à 0,10 au vu du résultat | **Maintenue** : φ_b ∈ {0,025 ; 0,10} n'est lu que pour la stabilité |
+| Pas de levier de suspension du rappel | **Maintenue** |
+| Ligne d'impôt propre (« dont part liée à la dette »), barème du joueur affiché inchangé, montant du tour suivant, dette visée et φ_b affichés, bornes par cible et leur motif | **Branche 7** (P758) ; feuille de route, § 2, à compléter : dette visée, φ_b et motif des bornes y manquent ; une phrase du rapport ici (§ 11.5) |
+| Dire au joueur que la dépense publique n'a qu'un effet de demande, tant que #37 est ouverte | **Maintenue**, branche 7, à l'ouverture du levier de dépense ; à porter à la feuille de route, § 2 |
+| Annoncer changement d'impôt **et** creux de production avant le levier de cible | **Maintenue**, avec ce levier (#54) ; à porter à la feuille de route, rang « 7, en dernier » |
+| Aller-retour de la cible (critère 16 amendé, P697, P699) | **Non rejoué ici** : les verdicts A4 publiés valent avant Dette-2. À rejuger avant le levier de cible (#54), le rappel ajoutant une baisse d'impôt à toute hausse de cible |
+| Avertir avant la sortie du domaine (#321) | **Maintenue**, branche 7. Le cas cité, E = +3 par la dépense au tour 202, ne se produit plus : 720 tours sans sortie, \|Δϱ_L\| de 6,8 points au plus (PT) |
+| Plancher du taux à réexaminer si le taux reste très négatif (T5, § 5) | **Après #322 et λ_e**, non ici |
+| Leviers de référence par archétype | Cadrage du J5 (P757) |
+
+### 11.5 Phrase du rapport
+
+Texte et place de `jeu`, acceptés par `macro` :
+
+> « L'impôt des ménages comprend un supplément quand la dette publique, caisse de l'État déduite, dépasse un niveau calculé par le modèle, ou une réduction quand elle est au-dessous : 5 % de l'écart par an. »
+
+- **Place** : partie 6, « Pour lire ce rapport », paragraphe à part, juste après celui qui dit « Les impôts et les dépenses publiques suivent ici leur règle ». L'en-tête reste inchangé.
+- **5 %** est lu sur φ_b, jamais écrit en dur (P439). La phrase est absente si φ_b = 0.
+- Elle ne dit pas que la dette **revient** au niveau visé : ce serait faux.
+- Elle dit que la dette lue est nette de la caisse de l'État, mais ne donne aucun niveau : 35,3 et 37,6 % du PIB, côte à côte, se liraient comme une erreur. Les deux dettes et leur différence s'affichent avec la ligne d'impôt, en branche 7.
+- **Ne pas écrire « rappel »** au joueur, ici comme en branche 7 : ce mot titre déjà les messages du taux. Libellé affiché : « dont part liée à la dette » (`jeu`, corrigeant la condition 1 du § 7.6) ; « rappel de dette » reste le terme du modèle.
+- **Contrôles** : taux lu sur φ_b ; phrase absente à φ_b = 0 ; sur un rapport de référence, T^rap est positif quand D_c dépasse D̄, négatif sinon ; E^CB nul à 1e−12 près, sans quoi « caisse de l'État déduite » serait inexact. Revue de `jeu` et d'`app-review`.
+
+### 11.6 À choisir par le mainteneur
+
+| N° | Question | Avis de `macro` | `monnaie` | `jeu` |
+|---|---|---|---|---|
+| 1 | Critère 6 (a) : exiger les **six** cas de M53, ou les **neuf** attendus ? | **Six**, neuf étant l'attendu. Exiger neuf, c'est poser un seuil d'après un résultat connu, alors que ζ sera rejugée (#347) ; le critère 2 (c) verrait déjà une erreur de calcul | d'accord | aucun avis contraire |
+| 2 | Critère 8 : la règle de M37 sera « non concluante ». Sa lettre demande un arrêt ; continuer quand même ? | **Oui, pour cette branche seulement.** L'arrêt protège le choix de λ_e ; ici aucun λ_e n'est choisi (P688). La règle se rejoue au rang 6, une fois la règle du creux corrigée | d'accord ; motif et limite repris de son avis | aucun avis contraire |
+| 3 | Critère 5 : si F2 est manqué, arrêt ou échec attendu ? | **Arrêt** : F2 est un acquis du J3, jamais mesuré avec Dette-2 | d'accord | aucun avis contraire |
+| 4 | Critère 3 : juger aussi les quatre coins φ_b × η_D ? | **Oui, en exigence** : douze lectures de plus, seul point de stabilité encore inconnu sur ces coefficients | d'accord ; coin à surveiller : φ_b = 0,025 et η_D = 1,25 | aucun avis contraire |
+| 5 | Ajouter le **critère 13**, ce que le joueur voit du rappel, en mesure ? | **Oui** : presque aucun essai de plus, et aucun arrêt possible | non consulté | le demande |
+| 6 | Arrêter d'avance la **règle du message de retrait** (§ 11.3) ? | **Oui** : la phrase « un tiers ou plus » n'a presque pas de marge ; le texte suivra la mesure, sans nouvelle question | non consulté | la demande |
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -1190,3 +1425,4 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 | 29/12/2026 | **Décision M53** : Dette-2, par dérogation (exigence 1 (a) manquée, 6 cas sur 9), citant M33, M37 et M38 ; λ_e recalé une seule fois après #322 (P688) ; taux directeur ouvert d'abord (P689) ; lecture « non mesurable » de « Capital » maintenue (P690). § 8 et § 9 rédigés | mainteneur ; `architect` |
 | 01/01/2027 | Annotation en tête de fiche : comptes du critère 1 (a) relus après M57 et P748 (#148), à titre prospectif ; M53 et textes d'origine inchangés | mainteneur (visa) ; `macro` ; `docwriter` |
 | 01/01/2027 | ζ relue, D7 levée : Dette-2 codée à ζ = 8 « contestée », #347 ensuite (P755) ; forme de b̄ et leviers de référence arrêtés (P756, P757) ; coquille de b̄(1 %) annotée. Critères et décision M53 inchangés | `macro-approfondi` ; mainteneur ; `architect` |
+| 01/01/2027 | § 11 : critères de #338 récrits avant tout essai, **proposés** au mainteneur | `macro-approfondi` ; avis de `monnaie-approfondi` et de `jeu-approfondi` |
