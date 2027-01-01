@@ -1250,6 +1250,23 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 - **Déjà connu** : demi-vie au centre de 267 tours avant, 222 après à 2 % (PT) ; celle de 3 %, qui fixe l'horizon à 2 %, reste à lire. En (b), S0 × V3 sans Dette-2 est tenu (178 arrivées, résidu 3,7e−15). Le « manqué » du § 3.I vient de l'ancienne forme de « Taux » (richesse visée, H3), non de celle du moteur (H4).
 - **Si manqué** : arrêt. « Non concluant (horizon) » : règle de validité de l'outil, inchangée.
 
+> *Annotation du 01/01/2027 (`architect` ; #338 ; **P767**, amendant P544, P552 et, pour ce critère, la liste fermée de P759).* Décision du mainteneur sur le critère 4 (a) : « **Allonger l'essai, double contrôle (Recommended)** ». Elle a été posée en disant que l'issue probable était déjà connue par un essai plus long, hors règle. Le texte du critère ci-dessus ne change pas. Règle, texte qui fait foi :
+>
+> **Horizon du critère S2 (J3), complément prospectif** (#338 ; texte commun de `macro` et `monnaie`, 01/01/2027). Écrit **après** l'essai qui l'a motivé : l'issue est connue (diagnostic hors règle, 276 statuts « tenu » sur 276). Le résultat « arrêt, aucun verdict » (3 322 « tenu », 276 « arrêt sans verdict ») reste publié. Chocs, grandeurs, seuils, t½, P, ℓ, D, W, marge 2 et κ_min = 0,7 : inchangés.
+>
+> 1. **Horizon d'arrivée** : H₀ = max(720 ; ⌈k t½⌉) pas, k = 20 pour (G), (π^e) et (Gp), k = 24 pour (π\*). C'est l'horizon en vigueur (P544, P552).
+> 2. **Horizon exécuté** : si les lectures qui fixent t½ contiennent une paire complexe, H = max(H₀ ; D + W + ℓ + 24) pas, avec D = ⌈5 t½⌉, ℓ = ⌈t½⌉, W = max(D ; ⌈P⌉) ; t½ et P en pas, non arrondis avant ⌈·⌉. Les 24 pas : 12 parce que les grandeurs sur douze tours ne sont relevées qu'à partir du pas 11, 12 de marge sur la lecture de P. Sans paire complexe, H = H₀.
+> 3. **Double lecture**, quand H > H₀ : une grandeur est « tenue » si son écart est sous le seuil au pas H − 1 **et** au pas H₀ − 1, le comparateur étant lu au même rang : à son propre H − 1 pour la première lecture, à son propre H₀ − 1 pour la seconde ; une forme fermée est la même aux deux lectures. Sous le seuil à H − 1 seulement : « non concluant (horizon) », retour au mainteneur. Au-dessus à H − 1 : règle de validité en vigueur. La clause « en au plus 20 demi-vies » de (Gp) (C36) reste donc jugée à 20 demi-vies.
+> 4. **Plafond** : si H dépasse 100 t½, la branche n'est pas exécutée au-delà de H₀ ; elle est « non mesurable » et revient au mainteneur. Garde de calcul, sans source : P tend vers l'infini quand deux racines lentes se confondent.
+> 5. **Constantes** : chaque H est déclaré avant l'essai ; l'outil relit t½ et P et refuse un H > H₀ qui s'écarte de plus d'un pas du calcul. Le contrôle de H₀ ne change pas.
+> 6. **Portée** : S2 aux trois cibles (verdict à 2 % seulement), et #88 avec k = 25, où elle ne change rien aujourd'hui. E-8b n'est pas visé : racine réelle, sans période ; si sa racine devenait complexe, l'essai s'arrête et revient au mainteneur. Aucun verdict antérieur n'est rejugé.
+> 7. **Motif de la fenêtre** : la fenêtre d'une période entière est gardée. Une demi-période suffirait, l'écart |x_s − x_{s−ℓ}|, ramené au pas t, se répétant toutes les demi-périodes ; la raccourcir après l'essai serait un assouplissement et n'éviterait pas l'allongement (vitesses × 0,5 : 6 661 pas nécessaires, pour 4 243). Une fenêtre de cinq demi-vies ne suffirait pas : sur cette branche, elle peut sous-estimer le reste d'un facteur 3,2, plus que la marge de 2.
+>
+> | H (pas) | 2 % : (G), (π^e), (Gp) | 2 % : (π\*) | 0 % | 10 % |
+> |---|---|---|---|---|
+> | λ_ti × 0,5 | 4 822 → 7 050 | 5 786 → 7 050 | 5 060 → 6 154 | 5 468 → 7 252 |
+> | vitesses × 0,5 | 4 243 → 12 023 | 5 091 → 12 023 | 4 653 → 7 024 | 4 978 → 8 917 |
+
 #### Critère 5. Retour au sentier, critère F2 (J3) — exigence
 
 - **Texte du critère F2 (J3) inchangé** : perturbations de 0,1 % et de 0,0005 par an, graines 1 à 10, 720 pas ; bandes B1 à B26 et clause d'attraction tenues à **chaque** graine.
@@ -1437,3 +1454,4 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 01/01/2027 | ζ relue, D7 levée : Dette-2 codée à ζ = 8 « contestée », #347 ensuite (P755) ; forme de b̄ et leviers de référence arrêtés (P756, P757) ; coquille de b̄(1 %) annotée. Critères et décision M53 inchangés | `macro-approfondi` ; mainteneur ; `architect` |
 | 01/01/2027 | § 11 : critères de #338 récrits avant tout essai, **proposés** au mainteneur | `macro-approfondi` ; avis de `monnaie-approfondi` et de `jeu-approfondi` |
 | 01/01/2027 | § 11 : treize critères **validés, liste fermée** (P759 à P762) ; réponses au § 11.6, annotation du § 9.2. Texte des critères inchangé | mainteneur ; `architect` |
+| 01/01/2027 | § 11, critère 4 (a) : arrêt sans verdict au premier essai (3 322 « tenu », 276 « arrêt sans verdict », 0 manqué), publié ; règle d'horizon complétée, essai allongé et double lecture (P767), écrite après cet essai. Texte d'origine et seuils inchangés | mainteneur ; `macro`, `monnaie` ; `architect` |

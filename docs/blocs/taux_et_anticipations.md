@@ -710,6 +710,8 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 
 *Annotation du 31/12/2026 (#242 ; revue finale de la PR #344).* L'avertissement de retrait tolère un cran de saisie (0,01 point) : un quart arrondi au centième, par exemple 0,38 pour un écart de 1,5 point, n'avertit plus ; sous un écart de quelques centièmes, un retrait un peu trop rapide n'est donc plus signalé. Messages ajoutés ou précisés : plein emploi, quand le chômage est nul (mois de début et de fin) ; alerte de hausse depuis un écart négatif, « de −2,00 à +3,00 points par rapport à la règle » ; effacement, sans chiffre quand l'effet sur le taux s'arrondit à zéro.
 
+*Annotation du 01/01/2027 (#338 ; `monnaie` ; règle P762, appliquée au rejeu de P740).* Avec le rappel de dette, la plus petite part du plus grand écart de prix effacée douze mois après un retrait total vaut 0,313 (écart de −0,25 point, retrait au tour 120 ; 0,335 avant). Le texte passe de « un tiers ou plus » à « **un quart ou plus** », pour une hausse comme pour une baisse (`2c0f519`). Par écart : 0,332 (+4), 0,335 (+1), 0,336 (+0,25), 0,313 (−0,25), 0,314 (−1), 0,317 (−3). Cause : après un écart long, la dette accumulée agit encore par l'impôt, et l'effet sur les prix dure un peu plus (`uv run python outils/rappel_de_dette.py`).
+
 ### 7.5 Les phrases (A10)
 
 | Lecture ou voie | Verdict | Phrase proposée |
@@ -899,3 +901,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 31/12/2026 | Alerte dès 3 points (P728) ; critère d'équilibre entre leviers, § 9.5 (P733) | mainteneur ; `monnaie`, `macro`, `jeu` |
 | 31/12/2026 | Annotation au § 4 : mesures d'EM-R sous choc de taux refaites par le levier `ecart_taux` ; cinq grandeurs bougent au dernier chiffre, aucun verdict changé (#56, D2, P739) ; compte des séries du critère 2 de #340 (P738) | `monnaie` ; mainteneur (visa) |
 | 31/12/2026 | Textes du joueur corrigés au premier rapport : retrait d'un coup (§ 7.4), mécanisme et deux taux réels (§ 7.5) (#242) | `jeu`, `monnaie` |
+| 01/01/2027 | Message de retrait : « un quart ou plus » au lieu d'« un tiers ou plus » (§ 7.4 ; P762, #338) | `monnaie` ; `architect` |

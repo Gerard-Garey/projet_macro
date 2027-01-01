@@ -1,6 +1,6 @@
 # Règles permanentes du projet
 
-> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 01/01/2027, jusqu'à P766 et M58. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
+> Tenu par `architect` (#320 ; M51, P664, P665 ; ADR 0021). État au 01/01/2027, jusqu'à P767 et M58. La **partie 1** est à lire ; les parties 2 à 4 disent seulement où est rangé chaque numéro.
 
 Le registre porte les règles de **conduite, de méthode et de critère** nées d'une décision du mainteneur. Les règles posées directement dans `CLAUDE.md`, les fiches d'agents ou `docs/agents/` n'y sont pas recopiées ; s'il en contredit une, c'est un défaut à signaler, pas un choix à faire.
 
@@ -10,7 +10,7 @@ Le registre porte les règles de **conduite, de méthode et de critère** nées 
 - **contrat** : choix technique en vigueur, qui se lit dans son ADR, la spécification, une fiche ou le code → partie 3 ;
 - **cas** : point réglé une fois → partie 4.
 
-**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M58, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737, P744, P747 à P750, P756, P757, P764 et P766. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
+**Tenue.** Toute décision du mainteneur reçoit un numéro P (ou M) et dit si elle crée une règle ou règle un cas. `architect` la consigne dans la feuille de route, § 4, et range son numéro ici **dans le même commit**, dans une seule partie (une décision qui mêle règle et cas est rangée en règle). Une règle amendée garde sa ligne, avec le nouveau numéro ; une règle supprimée passe en partie 2. Une décision étiquetée *règle* dont l'objet est technique se range en contrat : c'est le cas de M45, M46, M49, M53 à M58, P697, P699, P702, P708, P711 à P713, P715, P718, P719, P727 à P732, P734 à P737, P744, P747 à P750, P756, P757, P764, P766 et P767. **La dernière décision P et la dernière décision M restent toujours dans la feuille de route, § 4** : le test y lit le plus grand numéro à ranger.
 
 **Lire le texte d'une décision.** P1 à P659 et le texte de M1 à M38 : index en tête de `docs/feuille-de-route-historique.md`, figé. M39 et suivantes, P660 et suivantes : `docs/feuille-de-route.md`, § 4 ; un numéro qui n'y est plus se lit dans git (`git log -S'**P660**' -- docs/feuille-de-route.md`). `D-n` : inventaire de la revue de version 1 (`git show 5bf7538:docs/revue-de-version.md`, rubrique 2). `A:…`, D1 à D13, G1, F2, S1, S2 : décisions sans numéro, historique, partie A, § 4.
 
@@ -161,6 +161,7 @@ Ils s'appliquent, mais se lisent dans le texte indiqué, qui fait foi. Un numér
 | `docs/blocs/banque_centrale.md` | P78, P108 | — |
 | `docs/blocs/banque_centrale.md`, § 9.6 | P730 à P732 | — |
 | `docs/blocs/calibration.md` | P148, P205, P213, P215, P216, P218 | — |
+| `docs/blocs/fermeture_budgetaire.md`, § 11, critère 4 : horizon du critère S2 (J3), amende P544 et P552 (`sec:calibration`) | P767 | — |
 | `docs/blocs/finances_publiques.md` | P2, P578, P579 | — |
 | `docs/blocs/production.md` | P73 | — |
 | `docs/blocs/taux_et_anticipations.md`, § 2.6 | P697, P699 | — |

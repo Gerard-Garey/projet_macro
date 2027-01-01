@@ -320,5 +320,6 @@ Par `architect`, avant le code ; en vigueur au commit `code:` du rang 5 de la li
 3. **Levier de cible**, s'il s'ouvre (#54) : la dette visée suit la cible en vigueur, donc l'impôt change au tour où la cible change (réserve D12 de la fiche T2), à annoncer au joueur avant d'ouvrir le levier.
 4. **Pas de levier de suspension du rappel** (fiche T2, § 7.6).
 5. **Rapport** (P758). Cette branche ajoute **une phrase** ; `observation/` en tire les faits de `T_rap` et des tables, l'interface la met en mots, sans calcul ni chiffre écrit en dur (P439). En branche 7 : ligne d'impôt détaillée, montant du tour suivant, bornes des leviers.
+   *[Annotation du 01/01/2027, après le code (`2c0f519`) : la partie 6 du rapport porte une phrase sur l'impôt et la dette, dont le taux est lu dans le champ `part_de_la_dette` de `Comparaison` (100 φ_b, en % par an) ; elle est absente si φ_b = 0.]*
 
 Issues : #323 (objet) ; #135, #338, #340, #324, #56, #155, #223, #242, #247 (liées).
