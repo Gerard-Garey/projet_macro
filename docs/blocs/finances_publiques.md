@@ -2024,7 +2024,7 @@ Les conditions 1 à 9 de `jeu` (§ 7) sont reprises telles quelles. Leur mise en
 | × 0,6, tours 1 à 60, π\* = 2 % | dette, 8,2 % | 69,7 % |
 | × 0,8, tours 1 à 120, π\* = 2 % | dette, 8,0 % | 92,5 % |
 
-Dans le premier cas, contre le moteur d'avant : production +2,57 % au tour 82, puis −1,72 % au tour 96. Première ligne : `91c70ed` et `outils/releve_titres.py`. Seconde ligne : sonde hors dépôt remesurée par `docwriter` le 01/01/2027, fonction `derouler` du même outil ; à porter dans un outil avant de fonder une règle.
+Dans le premier cas, contre le moteur d'avant : production +2,57 % au tour 82, puis −1,72 % au tour 96. Première ligne : `91c70ed` et `outils/releve_titres.py`. Deuxième et troisième lignes : sondes hors dépôt, remesurées le 01/01/2027 par la fonction `derouler` du même outil ; à porter dans un outil avant de fonder une règle.
 
 ### 9.6 Tests prévus au J3, puis au J4
 
