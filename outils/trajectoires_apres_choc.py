@@ -132,8 +132,8 @@ ZETAS = (8.0, 4.0)
 FACTEURS_DE_BRANCHE = {8.0: (), 4.0: (("zeta", 0.5),)}  # facteurs de la table (ζ = 8 × 0,5 = 4)
 NOMS_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta ×0.5"}  # noms de la maquette (ceux de `NATURE_NON_ROBUSTE` de S1)
 LIBELLES_DE_BRANCHE = {8.0: "calibration", 4.0: "zeta × 0,5"}  # noms publiés
-# Règle des précisions de #88, § 6, t½ relue sous l'épargne sensible au taux (#340) : 25 t½ = 6 881,75 et 6 894,06.
-H_DECLARES_88 = {8.0: 6882, 4.0: 6895}
+# Règle des précisions de #88, § 6, t½ relue sous le rappel de dette (#338) : 25 t½ = 5 544,18 et 6 279,17 (6 881,75 et 6 894,06 avant).
+H_DECLARES_88 = {8.0: 5545, 4.0: 6280}
 # H − 1 de S2 (§ 1) à la publication de `PUBLIES_S2` : pas et valeurs se republient ensemble.
 PAS_NON_REGRESSION = 5505
 PUBLIES_S2 = {"r̂* − r̄ (point)": "0,66035769", "T^cou/PIB (%)": "0,2684922"}  # spécification, verdict de S2

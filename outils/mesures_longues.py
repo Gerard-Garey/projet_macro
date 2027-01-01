@@ -4,7 +4,8 @@
 **Sources, écrites avant l'essai et approuvées par le mainteneur le 18/12/2026** (PR #265) :
 précisions de S2 de `macro` (commentaire 7850363566) ; correction prospective de E-8b de `monnaie`
 (7850243128) ; consultations croisées et décisions (7850883812 : choc permanent (Gp), P542 ; règle
-commune de la racine, P544 ; E-8b à H = 7 943, P545) ; règle de validité amendée (7851801540) ;
+commune de la racine, P544 ; E-8b à H = 7 943, P545, relu sous #338) ; règle de validité amendée
+(7851801540) ;
 décisions finales (7852923628 : enveloppe « fenêtre » pour toutes les branches, colonne des H du
 choc (π*) à 24 demi-vies). En cas d'écart, le texte le plus récent prévaut. Le moteur est inchangé :
 les chocs sont composés hors de `src/` (F1), comme `outils/ratio_de_sacrifice.py` et les tests de
@@ -73,10 +74,10 @@ d < 1e−3 ; décision 2) ; lignes 2 et 14 : écarts après 720 et 1 440 pas, sa
 
 **E-8b** (correction prospective, #211 ; P545, P547 ; ordre de la règle, point 8) : banc de
 `test_i1_fiches_7_et_8.py` (sous-classe du bloc 8 à taux tenu i_CB,0 − 0,01, BC2 hors de la boucle,
-K2 ; contrôle apparié), e_t = g_t − g_{t,c}, g = P_t/P_{t−12} − 1 ; t½ = 397,115 pas (racine réelle,
-W = D = 1 986, ℓ = 398), H = 7 943, H′ = 5 957 ; classement (`classer_e8b`) sur les fenêtres
-[H − 120 ; H − 60[ et [H − 60 ; H[, « retour » sur e_{H−1} ; contrôle d'arrivée à H′ (même classe et
-|ē(H) − ē(H′)| ≤ 1e−6) ; statut (`statut_e8b`).
+K2 ; contrôle apparié), e_t = g_t − g_{t,c}, g = P_t/P_{t−12} − 1 ; t½ = 397,678 pas (racine réelle,
+W = D = 1 989, ℓ = 398), H = 7 954, H′ = 5 965 (397,115, 7 943 et 5 957 avant #338) ; classement
+(`classer_e8b`) sur les fenêtres [H − 120 ; H − 60[ et [H − 60 ; H[, « retour » sur e_{H−1} ; contrôle
+d'arrivée à H′ (même classe et |ē(H) − ē(H′)| ≤ 1e−6) ; statut (`statut_e8b`).
 
 **Publiés** (point 6 de la règle) : pour chaque quintuple (π̄, branche, choc, grandeur, comparateur),
 x_b(T), x_c(T) (ou la forme fermée), den, d(T), d(T′), d(T)/d(T′), E_b/den à T et T′, κ_b, les
@@ -160,42 +161,45 @@ LIGNE_14 = (("lambda_H",), ("B11",), True)
 
 # Horizons déclarés (P546 ; 7850363566, § 2 ; 7852923628), constantes : π̄ → branche → H. À 2 %,
 # (H à 20 t½, H à 24 t½) ; à 0 et 10 %, H à 20 t½ (lecture à π̄). Recalculés par la même règle sous l'épargne des
-# ménages sensible au taux (#340, M54), t½ relue sur le moteur ; à 2 %, elle vient désormais de la lecture à 3 %.
+# ménages sensible au taux (#340, M54), puis sous le rappel de dette (#338, M53), t½ relue sur le moteur avant l'essai ; à 2 %, elle
+# vient de la lecture à 2 %, sauf à « λ_ti ×0,5 » et « vitesses ×0,5 » (3 %).
 H_DECLARES: dict[float, dict[str, object]] = {
     0.02: {
-        "calibration": (5506, 6607), "lambda_v ×0.5": (5507, 6608), "lambda_v ×2": (5505, 6606),
-        "lambda_IN ×0.5": (5508, 6609), "lambda_IN ×2": (5505, 6606), "lambda_w ×0.5": (5506, 6607),
-        "lambda_w ×2": (5507, 6608), "lambda_N ×0.5": (5506, 6607), "lambda_N ×2": (5506, 6607),
-        "lambda_mu ×0.5": (5506, 6607), "lambda_mu ×2": (5506, 6607), "lambda_H ×0.5": (5316, 6379),
-        "lambda_H ×2": (5622, 6747), "lambda_ti ×0.5": (8536, 10243), "lambda_ti ×2": (4643, 5572),
-        "lambda_e ×0.5": (5507, 6609), "lambda_e ×2": (5506, 6607), "a_I ×0.5": (6926, 8311),
-        "a_I ×2": (4531, 5437), "a_pi ×0.5": (5483, 6580), "a_pi ×2": (5539, 6647),
-        "psi_xi ×0.5": (5505, 6606), "psi_xi ×2": (5507, 6609), "beta ×0.5": (5510, 6612),
-        "beta ×2": (5506, 6607), "vitesses ×0.5": (8440, 10128), "vitesses ×2": (4596, 5515)},
+        "calibration": (4436, 5323), "lambda_v ×0.5": (4436, 5323), "lambda_v ×2": (4436, 5323),
+        "lambda_IN ×0.5": (4436, 5323), "lambda_IN ×2": (4436, 5323), "lambda_w ×0.5": (4383, 5260),
+        "lambda_w ×2": (4460, 5352), "lambda_N ×0.5": (4436, 5323), "lambda_N ×2": (4436, 5323),
+        "lambda_mu ×0.5": (4436, 5323), "lambda_mu ×2": (4436, 5323), "lambda_H ×0.5": (4118, 4941),
+        "lambda_H ×2": (4600, 5520), "lambda_ti ×0.5": (4822, 5786), "lambda_ti ×2": (4034, 4840),
+        "lambda_e ×0.5": (4415, 5298), "lambda_e ×2": (4446, 5335), "a_I ×0.5": (5888, 7065),
+        "a_I ×2": (3449, 4139), "a_pi ×0.5": (4395, 5274), "a_pi ×2": (4502, 5402),
+        "psi_xi ×0.5": (4436, 5323), "psi_xi ×2": (4436, 5323), "beta ×0.5": (4385, 5262),
+        "beta ×2": (4460, 5352), "vitesses ×0.5": (4243, 5091), "vitesses ×2": (4280, 5136)},
     0.0: {
-        "calibration": 5350, "lambda_v ×0.5": 5352, "lambda_v ×2": 5349, "lambda_IN ×0.5": 5353,
-        "lambda_IN ×2": 5349, "lambda_w ×0.5": 5387, "lambda_w ×2": 5332, "lambda_N ×0.5": 5350,
-        "lambda_N ×2": 5350, "lambda_mu ×0.5": 5350, "lambda_mu ×2": 5350, "lambda_H ×0.5": 4957,
-        "lambda_H ×2": 5564, "lambda_ti ×0.5": 7187, "lambda_ti ×2": 4792, "lambda_e ×0.5": 5368,
-        "lambda_e ×2": 5342, "a_I ×0.5": 6994, "a_I ×2": 4308, "a_pi ×0.5": 5329, "a_pi ×2": 5375,
-        "psi_xi ×0.5": 5349, "psi_xi ×2": 5352, "beta ×0.5": 5394, "beta ×2": 5331,
-        "vitesses ×0.5": 7089, "vitesses ×2": 4834},
+        "calibration": 4595, "lambda_v ×0.5": 4595, "lambda_v ×2": 4595, "lambda_IN ×0.5": 4595,
+        "lambda_IN ×2": 4595, "lambda_w ×0.5": 4543, "lambda_w ×2": 4620, "lambda_N ×0.5": 4595,
+        "lambda_N ×2": 4595, "lambda_mu ×0.5": 4595, "lambda_mu ×2": 4595, "lambda_H ×0.5": 4293,
+        "lambda_H ×2": 4750, "lambda_ti ×0.5": 5060, "lambda_ti ×2": 4150, "lambda_e ×0.5": 4574,
+        "lambda_e ×2": 4606, "a_I ×0.5": 6063, "a_I ×2": 3568, "a_pi ×0.5": 4564, "a_pi ×2": 4643,
+        "psi_xi ×0.5": 4595, "psi_xi ×2": 4595, "beta ×0.5": 4543, "beta ×2": 4620,
+        "vitesses ×0.5": 4653, "vitesses ×2": 4397},
     0.10: {
-        "calibration": 6563, "lambda_v ×0.5": 6564, "lambda_v ×2": 6562, "lambda_IN ×0.5": 6564,
-        "lambda_IN ×2": 6562, "lambda_w ×0.5": 6562, "lambda_w ×2": 6563, "lambda_N ×0.5": 6563,
-        "lambda_N ×2": 6563, "lambda_mu ×0.5": 6563, "lambda_mu ×2": 6563, "lambda_H ×0.5": 6380,
-        "lambda_H ×2": 6662, "lambda_ti ×0.5": 10239, "lambda_ti ×2": 4712, "lambda_e ×0.5": 6564,
-        "lambda_e ×2": 6563, "a_I ×0.5": 7908, "a_I ×2": 5556, "a_pi ×0.5": 6568, "a_pi ×2": 6543,
-        "psi_xi ×0.5": 6562, "psi_xi ×2": 6564, "beta ×0.5": 6565, "beta ×2": 6563,
-        "vitesses ×0.5": 10119, "vitesses ×2": 4659},
+        "calibration": 4648, "lambda_v ×0.5": 4648, "lambda_v ×2": 4648, "lambda_IN ×0.5": 4648,
+        "lambda_IN ×2": 4648, "lambda_w ×0.5": 4597, "lambda_w ×2": 4672, "lambda_N ×0.5": 4648,
+        "lambda_N ×2": 4648, "lambda_mu ×0.5": 4648, "lambda_mu ×2": 4648, "lambda_H ×0.5": 4355,
+        "lambda_H ×2": 4800, "lambda_ti ×0.5": 5468, "lambda_ti ×2": 4014, "lambda_e ×0.5": 4627,
+        "lambda_e ×2": 4658, "a_I ×0.5": 6052, "a_I ×2": 3728, "a_pi ×0.5": 4607, "a_pi ×2": 4717,
+        "psi_xi ×0.5": 4648, "psi_xi ×2": 4648, "beta ×0.5": 4598, "beta ×2": 4672,
+        "vitesses ×0.5": 4978, "vitesses ×2": 4221},
 }
 # Lectures de la racine par π̄ de la colonne (P546 : à 2 %, max des lectures à 2 % et 3 %).
 PI_DES_LECTURES = {0.0: (0.0,), 0.02: (0.02, 0.03), 0.10: (0.10,)}
 
 # E-8b (P545, P547 ; règle, point 8).
-T_DEMI_E8B = 397.115  # pas, racine réelle, plus lente des lectures (7850883812)
-H_E8B = 7943
-H_PRIME_E8B = 5957
+# Relue avant l'essai sous le rappel de dette (#338), par la règle de 7850243128 : plus lente des lectures sur [1 800 ; 2 400[
+# (rapport des accroissements des moyennes de e par 60 pas), au millième. 397,115 avant.
+T_DEMI_E8B = 397.678  # pas, racine réelle
+H_E8B = 7954
+H_PRIME_E8B = 5965
 LARGEUR_E8B = 60  # fenêtres W1 = [H − 120 ; H − 60[, W2 = [H − 60 ; H[
 SEUIL_PALIER = 1e-3
 SEUIL_PLAT = 1e-5
