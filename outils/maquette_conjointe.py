@@ -604,10 +604,19 @@ VOLUMES = ("ve", "IN_vol", "K_vol", "y_m1")
 TAUX = ("U_m1", "ti", "i_L", "i_D", "r_hat", "pi_e")
 
 
+def etat_endette(par) -> dict:
+    """État résolu d'`etat_stationnaire`, refusé si la dette est éteinte : les cartes sont écrites sans la borne du rachat (E9 à
+    E11, M57), autour d'une dette positive, et un État sans dette n'est pas leur point fixe (P748, #148)."""
+    e = es.etat_stationnaire(par)
+    if not e["B"] > 0:
+        raise es.HorsDomaine(f"B = {e['B']!r} : dette brute > 0 attendue, les cartes n'ont pas la borne du rachat (M57)")
+    return e
+
+
 @lru_cache(maxsize=None)
 def etat_socle(par) -> tuple[dict, dict]:
     """État résolu d'`etat_stationnaire` et ouverture du pas 0 (`ouverture`), pour `par`."""
-    e = es.etat_stationnaire(par)
+    e = etat_endette(par)
     return e, es.ouverture(e, par)
 
 
@@ -654,7 +663,7 @@ def parametres_etat(par, financement: str = "F"):
     levier, depots_ventes = ecritures_financement(financement)
     if financement == "F":
         return par
-    e = es.etat_stationnaire(par)
+    e = etat_endette(par)
     c = _cadre(par)
     etat = par
     if levier is not None:
@@ -1273,9 +1282,10 @@ def variantes_F() -> tuple[dict[str, object], ...]:
 # Instabilité 18 (`tab:instabilites` ; `sec:ecartees`) : mesures des chiffres republiés (#280 ; P617 amendée par P636).
 # Seuils en λ_w et λ_H (par an) où la lecture (c) du levier sur p K^vol passe 1 au socle, dans la seule écriture
 # L^cible = lv*·p̂·K^vol d'ouverture, celle de la fiche. Aucun seuil en ν_H : l'état stationnaire y a une dette
-# publique brute négative, hors domaine (P636). Chaque borne de la plage est mesurée dans la configuration qui
-# l'atteint, (paramètre, taux, facteur de λ_ti, régime) ; un test la compare à toutes les autres, et vérifie que le
-# passage de 1 est unique sur l'intervalle (deux contrôles trop longs pour chaque exécution).
+# publique brute négative, hors domaine (P636) ; B = 0 depuis P748, que `etat_endette` refuse. Chaque borne de la plage
+# est mesurée dans la configuration qui l'atteint, (paramètre, taux, facteur de λ_ti, régime) ; un test la compare à
+# toutes les autres, et vérifie que le passage de 1 est unique sur l'intervalle (deux contrôles trop longs pour chaque
+# exécution).
 LEVIER_18 = "levier_pK.p_hat.ouverture"
 INTERVALLES_18 = {"lambda_w": (0.18, 1.0), "lambda_H": (0.1, 0.4)}
 SEUILS_18 = {

@@ -221,10 +221,10 @@ class EtatStationnaire(NamedTuple):
     G: float  # dépense publique, u.m. par pas
     theta_G: float  # θ_G, part de la dépense publique résolue, fraction de la production potentielle
     a: float  # |i_CB|/(n_a Γ̄), par pas (E8, forme RD : branche sur le signe de i_CB)
-    X: float  # paiements hors terme proportionnel à l'encaisse, u.m. par pas
+    X: float  # paiements hors terme proportionnel à l'encaisse, avant le rachat borné, u.m. par pas
     D2: float  # existence de l'encaisse, sans dimension
-    M_G: float  # compte du Trésor, u.m. d'ouverture
-    M_G_star: float  # compte du Trésor visé, u.m.
+    M_G: float  # compte du Trésor, u.m. d'ouverture ; −D_c si B = 0 (épargne de l'État)
+    M_G_star: float  # compte du Trésor visé, u.m. ; Γ̄ M^G si B > 0
     B: float  # dette brute, u.m. d'ouverture
     PB: float  # paiements dus de E8 (forme RD), u.m. par pas
     B_CB: float  # titres de la banque centrale, u.m. d'ouverture
@@ -239,7 +239,7 @@ class EtatStationnaire(NamedTuple):
     pi_e: float  # π^e, par an
     existence_Bk_montant: float  # n_a Π^Bk − n_a γ̄ E^Bk, u.m. par an
     existence_Bk: float  # existence rapportée à L, par an (NaN si L = 0)
-    marge_E1_montant: float  # ν_G PB − Γ̄ G, u.m. par pas
+    marge_E1_montant: float  # Γ̄ (M^G − G), soit ν_G PB − Γ̄ G si B > 0, u.m. par pas
 
 
 class Ouverture(NamedTuple):
@@ -319,7 +319,7 @@ CONDITIONS_D_EXISTENCE: tuple[tuple[str, str, str], ...] = (
     ("existence_dividende_banque", "n_a Π^Bk − n_a γ̄ E^Bk ≥ 0", "sec:banque-stationnaire"),
     ("Div_F", "Div_F ≥ 0", "sec:investissement-conditions"),
     ("theta_G", "θ_G > 0", "sec:finances_publiques-conditions"),
-    ("marge_plafond_E1", "ν_G PB − Γ̄ G > 0", "sec:finances_publiques-conditions"),
+    ("marge_plafond_E1", "Γ̄ (M^G − G) > 0, soit ν_G PB − Γ̄ G > 0 si B > 0", "sec:finances_publiques-conditions"),
     ("B", "B ≥ 0", "sec:finances_publiques-conditions"),
     ("B_Bk", "B_Bk ≥ 0", "sec:finances_publiques-conditions"),
     ("B_CB", "B_CB ≥ 0", "sec:finances_publiques-conditions"),
@@ -405,12 +405,19 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     ϱ̄_L = `taux(entrees, r̄).rho_L` (Δϱ = 0) et ϱ̄_D = `taux(entrees, r̄).rho_D`. Hors de la norme, la
     richesse d'arrivée vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu de Haig-Simons (M54). Aucune condition d'existence n'est jugée ici (`relever_conditions`),
     sauf un pôle exact (D1 = 0 ou D2 = 0), où les formes ne sont pas définies :
-    `EtatStationnaireInexistant`. Em ≤ 0 n'est pas une condition : Em = γ̄ B a le signe de γ̄.
+    `EtatStationnaireInexistant`. Em ≤ 0 n'est pas une condition : Em = γ̄ B a le signe de γ̄, nul si
+    B = 0.
+
+    **État sans dette** (M57, P748, #148 ; ADR 0015, annotation du 31/12/2026). M^G° étant l'encaisse visée
+    de la forme, si D_c + M^G° < 0, l'État n'a plus de titres et garde l'excédent : B = 0, M^G = −D_c et
+    Em = 0. Sous D2 > 0, M^G > M^G° équivaut à Γ̄ M^G > M^{G*} : E9 est alors borné à zéro et l'épargne
+    croît de Γ̄ par pas, au-dessus de l'encaisse visée ; à D_c + M^G° = 0, les deux formes coïncident.
 
     **L'appel direct, sans `relever_conditions`, ne garantit pas l'existence de l'état rendu** (#226) :
-    les formes supposent toute borne inactive et ne le vérifient pas. En particulier, les deux branches
-    de l'encaisse supposent B > 0 et M^G > 0, acquis seulement sous θ_G > 0, D2 > 0 et B ≥ 0, que
-    relève `relever_conditions` ; sans ce relevé, l'état rendu peut porter M^G ≤ 0 ou B < 0.
+    les formes supposent toute borne inactive, hors celle du rachat (E9), et ne le vérifient pas. En
+    particulier, la forme de l'encaisse suppose M^G > 0 et celle de l'État sans dette D2 > 0, acquis
+    seulement sous θ_G > 0 et D2 > 0, que relève `relever_conditions` ; sans ce relevé, l'état rendu peut
+    porter M^G ≤ 0.
     """
     n = entrees.pas_par_an
     f = facteurs(n, entrees.g_pr, entrees.g_N, entrees.pi_etoile)
@@ -490,7 +497,7 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     # 7. Dette (bloc 9, C42) : forme fermée linéaire de l'encaisse.
     # sec:finances_publiques-stationnaire, sec:banque_centrale-stationnaire
     # E8, forme RD (M36) : PB = G + Tr + max(0 ; i_CB B/n_a) + max(0 ; −Π^CB), parts non payées
-    # nulles. À l'état stationnaire B > 0 et M^G > 0 : i_CB B/n_a et Π^CB = i_CB M^G/n_a ont le
+    # nulles. À l'état stationnaire B ≥ 0 et M^G > 0 : i_CB B/n_a et Π^CB = i_CB M^G/n_a ont le
     # signe de i_CB, d'où deux branches sans itération. i_CB ≥ 0 : PB = G + Tr + i_CB B/n_a
     # (arithmétique de la forme antérieure, au bit) ; i_CB < 0 : PB = G + Tr − i_CB M^G/n_a.
     # Dans les deux, a = |i_CB|/(n_a Γ̄) et D2 = 1 − ν_G |i_CB|/(n_a Γ̄).
@@ -506,6 +513,10 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
         raise EtatStationnaireInexistant(anterieures + (_violee("D2", D2),))
     M_G = entrees.nu_G * X / (Gam * D2)
     B = D_c + M_G  # E^CB = 0
+    # Rachat borné (E9, M57) : sans dette, l'excédent reste au compte du Trésor (P748).
+    sans_dette = B < 0
+    if sans_dette:
+        M_G, B = -D_c, 0.0
     PB = G + Tr + i_CB * B / n if i_CB >= 0 else G + Tr - i_CB * M_G / n
     B_CB = entrees.theta_CB * B
     L_CB = max(M_G - B_CB, 0.0)
@@ -513,14 +524,15 @@ def etat_stationnaire(entrees: EntreesStationnaires, r_neutre: float, rho_bar_L:
     B_Bk = B - B_CB
     Pi_CB = i_CB * M_G / n
     interets = i_CB * B / n
-    Em = G + Tr + interets - T_H - T_F - Pi_CB + entrees.nu_G * PB - M_G
+    Em = 0.0 if sans_dette else G + Tr + interets - T_H - T_F - Pi_CB + entrees.nu_G * PB - M_G
     # Conditions des formes fermées, écrites en montants (aucune division par un encours qui peut être nul).
     # Existence du dividende de la banque : n_a Π^Bk − n_a γ̄ E^Bk ≥ 0 ; la marge publiée la rapporte à L
     # (« par an », sec:banque-stationnaire), sans objet si L = 0 (lv* = 0, domaine fermé).
     existence_montant = n * Pi_Bk - n * gam * E_Bk
     existence = existence_montant / L if L != 0 else math.nan
-    # Plafond de E1 : ν_G PB − Γ̄ G > 0, soit une marge 1 − Γ̄ (G/PB)/ν_G > 0 quand PB > 0.
-    marge_E1_montant = entrees.nu_G * PB - Gam * G
+    # Plafond de E1, Γ̄ (M^G − G) > 0 : avec une dette, Γ̄ M^G = ν_G PB, d'où ν_G PB − Γ̄ G > 0, soit une
+    # marge 1 − Γ̄ (G/PB)/ν_G > 0 quand PB > 0 ; sans dette, M^G dépasse l'encaisse visée.
+    marge_E1_montant = Gam * (M_G - G) if sans_dette else entrees.nu_G * PB - Gam * G
     return EtatStationnaire(
         g=f.g, Gr=f.Gr, Pp=f.Pp, Gam=f.Gam, gam=f.gam, pis=f.pis,
         r_neutre=r, i_CB=i_CB, i_ref=i_ref, i_L=i_L, i_D=i_D, rho_L=rho_L, rho_bar_L=rho_bar, d_rho=d_rho,
@@ -545,8 +557,8 @@ def relever_conditions(etat: EtatStationnaire) -> tuple[ConditionViolee, ...]:
 
     Rend un n-uplet vide si l'état existe. Aucune condition n'est écartée ici : les deux exceptions
     du script (E1 à ν_G = 1, caisse de la phase 4 hors de n_a = 12) sont chez lui.
-    B_Bk ≥ 0, B_CB ≥ 0 et B_H = 0 sont inatteignables sous θ_CB ∈ [0 ; 1] et B ≥ 0 : ils gardent les
-    formes contre une modification ultérieure de l'ordre triangulaire.
+    B ≥ 0 (depuis P748), B_Bk ≥ 0, B_CB ≥ 0 et B_H = 0 sont inatteignables sous θ_CB ∈ [0 ; 1] : ils
+    gardent les formes contre une modification ultérieure de l'ordre triangulaire.
 
     Les six dernières (#226) : aucune borne du pas n'est contraignante (budget des ménages, H5 ;
     transferts, E6), chaque variable est dans son domaine (I^vol > 0, d'où ti > 0 ; K > 0) et les

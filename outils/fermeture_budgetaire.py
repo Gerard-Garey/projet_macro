@@ -81,6 +81,8 @@ TOL_STATU_QUO, TOL_B_BAR, TOL = 1e-10, 1e-8, 1e-12
 VITESSES = ("lambda_v", "lambda_IN", "lambda_w", "lambda_N", "lambda_mu", "lambda_H", "lambda_ti", "lambda_e")
 GAINS = ("a_I", "a_pi", "beta", "psi_xi")
 
+COMPTES_PROSPECTIFS = ("Comptes prospectifs, un État sans dette étant admis (M57, P748) ; les comptes et le verdict « non tenue » de la "
+                       "décision M53 restent publiés.")  # exigence 1 (a), ici et dans `fermeture_trajectoires.py`
 MOTIF_POLE = "pôle dans le balayage"
 MOTIF_LAMBDA_H = "hors du domaine ν λ_H < 1"
 MOTIF_GARANTI = "Δϱ_L hors de ±10 points"
@@ -316,7 +318,7 @@ class Fermeture:
         if not abs(e.theta_G - self.theta / s) <= es.TOL_F:
             raise ControleNonTenu(f"{ou} : résidu de la fermeture {e.theta_G - self.theta / s!r}")
         violees = [c.identifiant for c in resolveur.relever_conditions(e)][:1]
-        motifs = [pdl.MOTIFS_DU_RESOLVEUR.get(nom, f"condition {nom} du résolveur") for nom in violees]
+        motifs = [pdl.motif_du_resolveur(nom) for nom in violees]
         if not r > pdl.BORNE_C51:
             motifs.append(pdl.MOTIF_C51)
         dtheta = (self.ecart(self.termes(r + PAS_DERIVEE)) - self.ecart(self.termes(r - PAS_DERIVEE))) / (
@@ -594,7 +596,7 @@ def fermetures_du_critere_3(conf: Configuration) -> list[tuple[Fermeture, Arrive
 
 def points_eprouves(fermetures) -> tuple[list[tuple[Fermeture, Solution]], list[tuple[Fermeture, Solution]]]:
     """(solutions à chaque racine du domaine ν λ_H < 1, celles que le résolveur accepte). Les règles ne sont éprouvées
-    qu'aux secondes : un état refusé (B < 0) n'est pas une arrivée."""
+    qu'aux secondes : un état refusé n'est pas une arrivée ; un État sans dette en est une (B = 0, M57 et P748)."""
     points = [(f, f.solution(r)) for f, a in fermetures for r in a.racines]
     return points, [(f, s) for f, s in points if not resolveur.relever_conditions(s.etat)]
 
@@ -835,6 +837,7 @@ def _critere_1() -> str:
         "(a) : pour tout E de −3 à +3 points de PIB (transferts : 0 à +3), arrivée unique, acceptée par le résolveur et par "
         "C51, |Δϱ_L| ≤ 10 points ; efforts au pas de 0,25, bissection au changement. Plage entière : domaine garanti non "
         "exigé. i_CB lu aux efforts admis de [−3 ; +3].",
+        COMPTES_PROSPECTIFS,
         _tableau(("configuration", "π*", "levier", "(a)", "première condition manquée", "plage entière",
                   "plage où i_CB ≥ 0", "à E = ±5 (r̂* en %)", "mentions"), lignes),
         "Racines trouvées dans [−60 % ; 100 %] (r̂* en % par an), configurations dont la fermeture n'est pas linéaire en u. "
@@ -1032,6 +1035,7 @@ def _tri() -> str:
     return _section(
         "8. Tri après l'étape 1",
         "Exigences au centre des coefficients (fiche, § 3.0.3) ; une exigence non mesurable n'est pas tenue.",
+        COMPTES_PROSPECTIFS,
         _tableau(("configuration", "1 (a)", "3 (a)", "3 (b)", "4 (a)", "pire cas du critère 2", "tri"), lignes),
         _tableau(("famille", "formes en lice", "ordre d'essai à l'étape 3"), ordres))
 

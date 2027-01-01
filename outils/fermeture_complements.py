@@ -12,7 +12,7 @@ et aucun coefficient ne se choisit d'après ces mesures.
 2. λ_e que la règle C3 de M37 retiendrait, même grille et même borne.
 3. b̄ constante, et b̄ qui rejoint b̄(π*) à la vitesse λ_b : b̄_t = b̄_{t−1} + (λ_b/12)(b̄(π*) − b̄_{t−1}), écrite sous sa
    forme résolue, fonction de t et de π* seuls.
-4. Critère 1 (a) relu sous une autre hypothèse sur les titres négatifs ou sur le taux directeur.
+4. Critère 1 (a) relu sous une autre hypothèse sur le taux directeur.
 5. Rapport R du critère 8 selon les gains a_π et a_I de la règle de taux.
 
 **Contrôle d'arrêt** : le statu quo rend les valeurs publiées du ratio de sacrifice ; sinon rien n'est publié.
@@ -68,7 +68,6 @@ VITESSES_DE_B_BAR = (0.05, 0.2, 1.0)  # λ_b, par an
 PLANCHERS = (0.0, -0.0075)  # taux directeur, par an
 A_PI = (0.125, 0.25, 0.5, 1.0, 1.45)
 A_I = (0.0625, 0.125, 0.25, 0.5, 1.0)
-CONDITIONS_DES_TITRES = frozenset({"B", "B_Bk"})  # identifiants du résolveur : B ≥ 0 et B_Bk ≥ 0
 SR_PUBLIES = {"C": "2,8748", "D": "2,8346", "SR_U": "2,58", "SR_Y": "2,86"}  # statu quo, λ_e = 2,5
 # Courbe SR_Y^Ball(λ_e) du statu quo, publiée le 11/12/2026 (#244), avant l'épargne sensible au taux (#340) : celle de la
 # fiche T2, qui ne suit pas les republications de `ratio_de_sacrifice.py`.
@@ -255,22 +254,12 @@ def _lambda_e() -> str:
 # --- Critère 1 (a) sous une autre hypothèse -----------------------------------------
 
 
-def admise_sans_titres(a) -> bool:
-    """Exigence 1 (a) sans les conditions B ≥ 0 et B_Bk ≥ 0 ; toutes les autres sont relues, et non la première violée. À
-    B < 0, l'état est la forme fermée prolongée, pas exactement un état stationnaire des règles (E8, #148)."""
-    if a.solution is None or a.poles:
-        return False
-    etat = a.solution.etat
-    autres = {c.identifiant for c in fb.resolveur.relever_conditions(etat)} - CONDITIONS_DES_TITRES
-    return not autres and a.solution.r > fb.pdl.BORNE_C51 and abs(etat.d_rho) <= fb.DOMAINE_GARANTI
-
-
 def admise_sous_plancher(a, plancher: float) -> bool:
     """Exigence 1 (a), et taux directeur d'arrivée au plancher ou au-dessus."""
     return a.manque is None and a.solution.etat.i_CB >= plancher
 
 
-HYPOTHESES = (("lettre du critère", lambda a: a.manque is None), ("sans B < 0 ni B_Bk < 0", admise_sans_titres),
+HYPOTHESES = (("lettre du critère", lambda a: a.manque is None),
               *((f"plancher de i_CB à {_n(100 * x, 2)} %", lambda a, x=x: admise_sous_plancher(a, x)) for x in PLANCHERS))
 
 
@@ -290,9 +279,8 @@ def _critere_1_autrement() -> str:
     return _section(
         "4. Critère 1 (a) sous une autre hypothèse",
         "Cas tenus sur neuf (trois cibles, trois leviers), E de −3 à +3.",
-        "Sans B < 0 ni B_Bk < 0 : l'état jugé est la forme fermée prolongée aux titres négatifs. Ce n'est pas exactement un "
-        "état stationnaire des règles, rejouées une fois : l'encaisse visée (E8) y compte des intérêts que la forme fermée "
-        "omet. Le critère exige B ≥ 0 : ces cas restent manqués, et leur sort dépend de #148.",
+        "Lettre du critère : un État sans dette, qui garde une épargne au compte du Trésor, est une arrivée à B = 0 (décisions "
+        "M57 et P748, #148). Ces comptes sont prospectifs ; ceux de la décision M53 restent publiés.",
         "Plancher de i_CB : l'arrivée ne change pas. Le plancher n'est pas dans la règle de taux, il dit seulement quelles "
         "arrivées il interdirait.",
         _tableau(("configuration", "hypothèse", "cas tenus", "lesquels"), lignes))
