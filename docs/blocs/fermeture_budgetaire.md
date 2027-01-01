@@ -1158,6 +1158,7 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 - **Paramètres** : φ_b = 0,05 par an, taux de flux, « choix de conception » (P208). b̄(π\*) n'est pas un paramètre : fonction déclarée de la cible, aux leviers de **référence**, jamais relue après un choc.
 - **Demanderaient une nouvelle décision du mainteneur** : une autre valeur de φ_b (motif indépendant et nouvel essai, § 5.5), une autre fonction b̄, un rappel qui remplace la couverture. Pas de levier de suspension à la première version (§ 7.6).
 - *[Annotation du 01/01/2027 (`architect` ; P756, P757).]* Leviers de référence complétés : τ_F = 0, avec τ_H = 25 % et θ_Tr = 0. « Point de forme à régler », ci-dessous, réglé : b̄ est calculée à l'ouverture de chaque tour, par une formule unique dans un module commun au moteur et à l'état initial (ADR 0014 et 0015, annotations du 01/01/2027). De la restitution, seule une phrase du rapport est faite avec le code ; le reste va en branche 7 (P758).
+- *[Annotation du 01/01/2027 (`architect` ; #338).]* **Deux** équations nouvelles, et non une : le rappel, `eq:finances_publiques-rappel-dette`, et la dette visée, `eq:moteur-dette-visee`, chacune avec sa balise (ADR 0014, annotation du 01/01/2027, points 4 et 7). Les « critères 1 à 10 » cités plus bas sont remplacés par les treize du § 11 (P759).
 - **Interfaces** : lectures d'ouverture en phase 2, ligne 7 en phase 6 ; aucune ligne de flux, aucun état, aucune phase de plus. Le rappel est placé **avant** le plafond de E6 (D10).
 - **Point de forme à régler avant le code** (`architect`) : où calculer b̄(π\*). Sa forme fermée est dans `src/nations/scenarios/stationnaire.py`, qu'un bloc n'importe pas (ADR 0002) ; il faut éviter une seconde écriture de la même formule.
 - **Tests** : critères 1 à 10 de #338, à valider par le mainteneur avant le code.
@@ -1173,7 +1174,7 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 
 ## 11. Critères de #338, écrits avant l'essai
 
-*`macro`, 01/01/2027, avant tout code du rappel. **Statut : proposés, à valider par le mainteneur ; une fois validée, la liste est fermée (P262).** Ils remplacent le tableau du corps de #338. Les avis de `monnaie` et de `jeu` du même jour y sont reportés. Décisions d'appui : M53, M54, M57, P755 à P758 ; forme du code : ADR 0014 et 0015, annotations du 01/01/2027.*
+*`macro`, 01/01/2027, avant tout code du rappel. **Statut : validés par le mainteneur le 01/01/2027, liste fermée (P262 ; P759 à P762).** Ils remplacent le tableau du corps de #338. Les avis de `monnaie` et de `jeu` du même jour y sont reportés. Décisions d'appui : M53, M54, M57, P755 à P758 ; forme du code : ADR 0014 et 0015, annotations du 01/01/2027.*
 
 *Aucune mesure nouvelle du rappel n'a été faite pour les écrire. Les valeurs « déjà connues » viennent d'outils du dépôt relancés le 01/01/2027 : **(PT)** `outils/poids_du_taux.py`, configuration S0 × V3 × Dette-2 (sortie SHA-256 `5a755a00…`) ; **(FB)** `outils/fermeture_budgetaire.py`, configuration « Dette-2 + Taux » ; ou de sondes hors dépôt, notées **[S]**.*
 
@@ -1397,6 +1398,15 @@ Texte et place de `jeu`, acceptés par `macro` :
 
 ### 11.6 À choisir par le mainteneur
 
+**Réponses du mainteneur, 01/01/2027** (questions de la session, réponses citées par leur libellé ; feuille de route, § 4) :
+
+- **Questions 4 et 5, et liste entière** : « Valider les 13 critères (Recommended) ». Liste fermée, les quatre coins φ_b × η_D en exigence et le critère 13 en mesure compris ; une exigence manquée arrête le travail et revient au mainteneur (P759).
+- **Question 1** : « Les six acceptés (Recommended) ». Six cas exigés, neuf attendus ; un compte moindre s'explique avant le visa (P760).
+- **Questions 2 et 3** : « Coût : continuer ; F2 : arrêter (Recommended) ». Le coût est publié « non tenu », avec renvoi à #322 ; la dérogation à l'arrêt de la règle de M37 vaut pour cette seule branche, et aucun λ_e n'est choisi (P688). F2 manqué arrête (P761).
+- **Question 6** : « Oui, règle d'avance (Recommended) ». La règle du § 11.3 est permanente, réappliquée à chaque réglage du taux (P740 ; P762).
+
+Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont portés depuis le 01/01/2027. Questions et avis, tels que soumis :
+
 | N° | Question | Avis de `macro` | `monnaie` | `jeu` |
 |---|---|---|---|---|
 | 1 | Critère 6 (a) : exiger les **six** cas de M53, ou les **neuf** attendus ? | **Six**, neuf étant l'attendu. Exiger neuf, c'est poser un seuil d'après un résultat connu, alors que ζ sera rejugée (#347) ; le critère 2 (c) verrait déjà une erreur de calcul | d'accord | aucun avis contraire |
@@ -1426,3 +1436,4 @@ Texte et place de `jeu`, acceptés par `macro` :
 | 01/01/2027 | Annotation en tête de fiche : comptes du critère 1 (a) relus après M57 et P748 (#148), à titre prospectif ; M53 et textes d'origine inchangés | mainteneur (visa) ; `macro` ; `docwriter` |
 | 01/01/2027 | ζ relue, D7 levée : Dette-2 codée à ζ = 8 « contestée », #347 ensuite (P755) ; forme de b̄ et leviers de référence arrêtés (P756, P757) ; coquille de b̄(1 %) annotée. Critères et décision M53 inchangés | `macro-approfondi` ; mainteneur ; `architect` |
 | 01/01/2027 | § 11 : critères de #338 récrits avant tout essai, **proposés** au mainteneur | `macro-approfondi` ; avis de `monnaie-approfondi` et de `jeu-approfondi` |
+| 01/01/2027 | § 11 : treize critères **validés, liste fermée** (P759 à P762) ; réponses au § 11.6, annotation du § 9.2. Texte des critères inchangé | mainteneur ; `architect` |
