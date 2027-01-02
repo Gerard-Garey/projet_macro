@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 02/01/2027 (`architect`), sources de la ligne 27 lues, décisions P778 à P781. `main` = `b0fafec` (fusion de la PR #346, cinq travaux de CI verts) ; branche de travail `claude/calibration-sur-sources`, à `5d5b6cf` (§ 1).
+**Dernière mise à jour** : 02/01/2027 (`architect`), sources de la ligne 27 lues, décisions P778 à P781 ; tableau prédit rendu (session), visa attendu. `main` = `b0fafec` (fusion de la PR #346, cinq travaux de CI verts) ; branche de travail `claude/calibration-sur-sources`, à `b27655d` (§ 1).
 
 **Lignes sorties** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md`). **État avant le dernier allègement (02/01/2027) : `git show 5d5b6cf:docs/feuille-de-route.md`** ; avant celui de l'ouverture de la ligne 27, même commande à `b0fafec`, dont la tête donne les SHA des allègements antérieurs. `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -18,7 +18,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 |---|---|---|---|
 | 1, **fait** | #343, avant tout rejeu : `b84f563`, `7f1236a`. **#343 reste ouverte jusqu'à la republication** (rang 7) : réserve (c) du critère S1 (J3), minimum 7,5e−4 rendu par aucune commande, 57 chiffres comparés au lieu de 59 | `coder`, `audit` | visa si une valeur publiée change |
 | 2, **fait** | Protocole écrit avant lecture, puis lecture des sources (fiche T1, § 8 ; P774 à P781) ; dividende de #164 : § 8.9.3 | `macro-approfondi`, `monnaie` | règles de P771 et P775 ; pour ζ, P774 |
-| 3, **en cours** | Table proposée (ci-dessous) et tableau avant / après prédit, dans la fiche ; contraintes à l'état stationnaire (§ 8.9.7) | `macro-approfondi` ; `jeu` | **arrêt : visa du tableau prédit par le mainteneur avant tout changement de valeur** (P772, P668) |
+| 3, **fait, visa attendu** | Tableau prédit et avis (fiche T1, § 9). État stationnaire et contraintes tenus ; **critère 6 (a) de la fiche T2 manqué, 3 cas exigés sur 6, par ζ** ; −0,44 % sous des hausses de 4 points en série (P702) | `macro-approfondi`, `monnaie-approfondi`, `jeu-approfondi` | **arrêt : quatre décisions du mainteneur, fiche T1, § 9.12**, avant tout changement de valeur (P772, P668) |
 | 4 | Code, un commit par issue et par lot : niveaux (δ, κ, σ, t̄u, lv\*, ν_F), puis ζ, puis vitesses et sensibilités | `coder`, `audit` | prédiction retrouvée à 10⁻⁹ près (P668) ; test zéro, identités, critères S1, S2 et F2 (J3) ; distribution dans [0,2 ; 0,9] (#55) |
 | 5 | Rejeu sur la table finale (liste au § 2, « À rejouer ») | `coder`, `audit`, experts | seuils de la fiche T2, § 11, inchangés ; **visa du tableau mesuré** ; références régénérées |
 | 6 | #272 : bande à prix figé ; écho sur le moteur complet ; lignes 5, 7 et 11 de I1, la 11 impôts compris | `macro`, `jeu`, `coder` | critère d'écho écrit avant, soumis au mainteneur ; n'arrête rien (M43) |

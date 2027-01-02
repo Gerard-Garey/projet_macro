@@ -3352,3 +3352,286 @@ Zéro estimation admise contre deux exigées : **b = 1, θ = 1**. La littératur
   - Best et al. concluent à des réponses « broadly symmetric » (note 4, p. 7).
 - **Règle 8.** 3,1 respecte η_r ≥ 1,005 et le domaine [0 ; 20]. Aucun effet sur l'état stationnaire attendu de la forme de S3 (facteur égal à 1 à la norme) ; **non mesuré**.
 - **Pour `jeu`.** Un point de taux réel retrancherait 3,05 % au plan au lieu de 1,98 % : levier plus perceptible la première année.
+
+## 9. Table calibrée et tableau prédit (rang 3, 02/01/2027)
+
+> *Rédigé par l'agent macro (IA).*
+
+*Table figée par P775 à P781, non retouchée au vu des résultats. Mesures sur la tête `b27655d`, `src/`, `outils/` et `tests/` identiques à `5d5b6cf` ; aucun fichier du dépôt modifié. Ce sont des résultats du modèle, non des faits.*
+
+### 9.1 En bref
+
+- **L'état stationnaire existe** aux 18 points de la grille, et toutes les contraintes de la règle 8 (§ 8.3) sont tenues.
+- **L'économie reste stable** : S1, F2, test zéro et stationnarité tenus.
+- **Une exigence tombe** : le critère 6 (a) de la fiche T2, « choix budgétaires d'usage ». Trois des six cas exigés par M53 sont manqués. **Cause : ζ = 3, seul.** C'est un cas d'arrêt.
+- **Un motif de décision ne tient plus** : sous des hausses de 4 points en série, le taux directeur descend à −0,44 % (il restait à +0,10 %). P702 prévoit un retour au mainteneur.
+- **Un verdict s'améliore en apparence seulement** : le coût d'une désinflation passerait de « non tenu » (3,18) à « tenu » (0,95), parce que la mesure s'arrête à un autre creux. La production perdue sur tout l'horizon ne change pas (2,94 → 2,98).
+- **Deux phrases destinées au joueur deviennent fausses** (§ 9.6).
+
+### 9.2 Table et méthode
+
+| Paramètre | En vigueur | Proposée | Lot |
+|---|---|---|---|
+| δ, par an | 0,05 | 0,082 | niveaux |
+| κ, années | 1,6 | 1,5 | niveaux |
+| σ, stock visé, années | 1,4/12 | 1,6/12 | niveaux |
+| lv\* | 0,40 | 0,47 | niveaux |
+| ν_F, années | 1/6 | 0,17 | niveaux |
+| ζ | 8 | 3 | ζ |
+| η_r | 2 | 3,1 | vitesses et sensibilités |
+| λ_μ, par an | 1,2 | 0,70 | vitesses et sensibilités |
+| λ_v, par an | 3 | 1,7 | vitesses et sensibilités |
+
+Gardés : t̄u 0,80 ; λ_IN 1,5 ; ψ_ξ 0,5 ; λ_ti 0,02.
+
+**Méthode.** Les littéraux des tables du moteur et du script sont remplacés en mémoire, au chargement du module ; outils et tests du dépôt tournent ensuite sans changement. Contrôles :
+- sans surcharge, le script rend `tests/references/etat_stationnaire.txt` à l'identique et 453 valeurs publiées « égal » sur 453 ;
+- avec la table, l'état résolu par le moteur égale celui du script au bit, sur onze postes et θ_G, aux trois cibles ; plus grand résidu du script : 6,7e−15.
+
+**Référence du contrôle à 1e−9 (P668)** : `prediction.json` (non versé ; scripts pour le régénérer à l'identique : PR #350, commentaire 8309574852), pleine précision, 18 points (π̄ × n_a × ν_G ∈ {1 ; 1,15}), valeurs du script et niveaux d'ouverture, aux quatre états « avant », « après les niveaux », « après ζ », « après les vitesses ». SHA-256 : `d072279a34b31c7e7e8b6bcee938a64c4ae214389504fd5feec52c84693f0d39`.
+
+### 9.3 Existence et contraintes (ν_G = 1,15)
+
+Les seize conditions de l'ADR 0015 sont tenues aux neuf points π̄ × n_a, et aux neuf points de référence ν_G = 1.
+
+| Contrainte | Valeur après, pire point | Limite | Verdict |
+|---|---|---|---|
+| Distribution, Δϱ = 0 | 0,660 (10 %) à 0,873 (0 %) | [0,2 ; 0,9] | tenue |
+| Distribution, taux durablement à ±2 points | 0,645 à 0,877 | même bande | tenue ; en vigueur, +2 points à 0 % en sortait (0,903) |
+| ν_F contre la durée minimale de dépôts, n_a = 4 | 0,1523 (0 %) ; 0,0508 à n_a = 12 | ν_F = 0,17 | tenue |
+| η_r | 3,1 | ≥ 1,005 | tenue |
+| λ_ti doublée, rayon à 0 / 2 / 10 % | 0,99747 / 0,99745 / 0,99751 | < 1 | tenue |
+| Dividende de la banque, marge par an | 0,0281 | ≥ 0 | tenue |
+| D1 ; D2 | 0,9871 ; 0,9690 | > 0 | tenues |
+| Marge du plafond de E1 | 0,133 | > 0 | tenue |
+| Dette visée b̄, à 0 / 2 / 10 % | 0,0961 / 0,2174 / 0,4584 an (avant : 0,2043 / 0,3537 / 0,5971) | > 0 | tenue, environ 40 % plus basse à 2 % |
+
+### 9.4 État stationnaire, n_a = 12, ν_G = 1,15 sauf mention
+
+| Grandeur | En vigueur, 0 / 2 / 10 % | Après, 0 / 2 / 10 % | Cause |
+|---|---|---|---|
+| Capital (a), volume, années | 2,0000 / 2,0000 / 2,0000 | 1,8750 / 1,8750 / 1,8750 | κ : 1,6/0,8 → 1,5/0,8 |
+| Capital (b), prix courant (B12) | 2,00173 / 1,99887 / 1,98817 | 1,87685 / 1,87379 / 1,86237 | κ ; σ (ΔIN dans le PIB), négligeable |
+| Capital (c), comptable | 2,00173 / 1,55635 / 0,83790 | 1,87685 / 1,56806 / 0,95931 | κ baisse ; δ plus fort relève ρ̄_K dès que π̄ > 0 |
+| Stock sur ventes, mois (B1) | 1,4 / 1,4 / 1,4 | 1,6 / 1,6 / 1,6 | σ, par définition |
+| Utilisation (B2) | 0,80 / 0,80 / 0,80 | 0,80 / 0,80 / 0,80 | t̄u gardé |
+| Part salariale (B4) | 0,625541 / 0,624645 / 0,621303 | 0,625618 / 0,624596 / 0,620789 | σ seul, par ΔIN ; μ̄ inchangé |
+| θ_G | 0,219575 / 0,220584 / 0,220187 | 0,205668 / 0,206506 / 0,206587 | δ (−0,0169 à 2 %), κ (+0,0036), lv* (−0,0007), ν_F et σ (< 0,0001) |
+| G/PIB, % | 21,977 / 22,046 / 21,888 | 20,587 / 20,637 / 20,520 | comme θ_G |
+| T_H/PIB, % | 21,776 / 21,711 / 21,611 | 20,493 / 20,431 / 20,307 | comme θ_G, moins d'intérêts |
+| I/PIB, % (B13) | 13,976 / 13,956 / 13,881 | 19,110 / 19,079 / 18,962 | δ (+6,40 à 2 %), κ (−1,27) |
+| Masse monétaire (B16) | 0,88503 / 0,88265 / 0,87848 | 0,84598 / 0,84368 / 0,83854 | δ (−0,053 : revenu des ménages plus bas), κ (+0,010), ν_F (+0,003) |
+| Dette consolidée (B21) | 0,20444 / 0,35350 / 0,59359 | 0,09618 / 0,21724 / 0,45530 | à 2 % : δ −0,092, κ +0,046, lv* −0,093, ν_F +0,003 |
+| Dette brute (B20) | 0,22568 / 0,37564 / 0,62091 | 0,11598 / 0,23764 / 0,47983 | idem |
+| Dette brute, ν_G = 1 | 0,22291 / 0,37274 / 0,61731 | 0,11340 / 0,23497 / 0,47660 | idem |
+| Dette brute affichée, % | 22,81 / 38,38 / 66,05 | 11,72 / 24,28 / 51,04 | à 2 % : δ −9,64, κ +4,73, lv* −9,49, σ −0,04, ν_F +0,34 |
+| Déficit, % du PIB (B22) | 0,4052 / 1,4023 / 6,8659 | 0,1906 / 0,8618 / 5,2663 | n_a γ̄ fois la dette consolidée |
+| Solde primaire, % du PIB | −0,2007 / −0,3348 / −0,2770 | −0,0944 / −0,2057 / −0,2125 | (i_CB/n_a − γ̄) fois la dette consolidée |
+| Levier L/K (B14) | 0,40 / 0,40 / 0,40 | 0,47 / 0,47 / 0,47 | lv*, par définition |
+| Dépôts des entreprises (B15) | 0,16643 / 0,16619 / 0,16530 | 0,16972 / 0,16944 / 0,16841 | ν_F ; σ négligeable |
+| Encaisse de l'État (B19) | 0,021242 / 0,022141 / 0,027318 | 0,019808 / 0,020398 / 0,024532 | paiements bruts plus faibles : δ, lv* ; κ en sens contraire |
+| Crédits/PIB | 0,80069 / 0,62254 / 0,33516 | 0,88212 / 0,73699 / 0,45088 | lv* (+0,110 à 2 %), δ (+0,047), κ (−0,042) |
+| Distribution des entreprises | 0,88598 / 0,82751 / 0,72390 | 0,87255 / 0,79849 / 0,66094 | δ (−0,064), κ (+0,023), lv* (+0,015) à 2 % |
+| Div_F/ventes, % | 22,213 / 22,378 / 22,597 | 16,957 / 17,084 / 17,246 | amortissement plus lourd : δ |
+| Rendement des fonds propres de la banque, % | 21,70 / 25,81 / 41,91 | 20,73 / 23,99 / 36,83 | moins de dette publique à l'actif : δ, lv* |
+| Canal rentier, % | 0,3129 / 0,5311 / 0,8284 | 0,1564 / 0,3469 / 0,6762 | proportionnel à la dette consolidée |
+
+**Inchangées à 1e−13 près** : inflation (B7), taux directeur, taux réel restitué (B9), ϱ_L, r̄, hausse des prix par pas, B3, B5, B6, B8, B10, B11, B17, B18, B24, B25, B26.
+
+**Par lot, dans l'ordre des commits :**
+1. **Niveaux** (δ, κ, σ, t̄u, lv\*, ν_F) : tout le déplacement ci-dessus. La colonne « Cause » le décompose dans cet ordre ; t̄u, inchangé, ne déplace rien.
+2. **ζ : aucune valeur ne change, au bit**, sur toute la grille. À la référence, Δϱ = 0.
+3. **η_r, λ_μ, λ_v : aucune valeur ne change, au bit.** L'attente des § 8.10.1 et 8.13.7 est vérifiée.
+
+**Littéral à changer avec les niveaux** : θ_G de la table des finances publiques, 0,22058388898746367 → **0,20650589347458415**.
+
+**Mesure de #80** (critère 13 de la fiche 8) : « non tenu » avant et après. Écart de taux neutre 0,176 → 0,190 point ; étendue de C/PIB 0,559 → 0,645 point (seuil 0,1).
+
+#### Vraisemblance, à π̄ = 2 %
+
+Dans le modèle, PIB et valeur ajoutée se confondent. Sources : § 1, § 8.9.3 et § 7.13.
+
+| Grandeur, % | En vigueur | Après | Observé, zone euro | Lecture |
+|---|---|---|---|---|
+| Amortissement | 10,0 | 15,4 | 14,5 (hors branche L) à 15,3 | plus proche, au plafond |
+| Part salariale | 62,46 | 62,46 | 62,4 | inchangée |
+| Dividendes des entreprises | 22,3 | 17,0 | 10,5 versés ; 6,3 nets | plus proche, encore trop haut |
+| Dette des entreprises | 62 | 74 | 83 (61 à 98) | plus proche |
+| Investissement | 14,0 | 19,1 | 17,6, déduit : 15,3 + 1,24 % × 1,843 | dépassement expliqué par la croissance réelle (2 % contre 1,24 %) |
+| Dépôts des entreprises | 16,6 | 16,9 | 21,8 (16,7 à 27,3) | bas de la fourchette |
+| Dette publique affichée | 38,4 | 24,3 | 81,8, non comparable | **s'éloigne** |
+
+La dette publique n'est pas une cible. Elle baisse surtout parce que lv\* et δ relèvent le crédit aux entreprises, donc la part de l'épargne des ménages que les titres publics n'ont plus à absorber (C42).
+
+### 9.5 Critères dynamiques
+
+| Critère | En vigueur | Après | Seuil | Verdict avant → après |
+|---|---|---|---|---|
+| S1, pire rayon, 31 branches × 3 cibles | 0,99772 (a_I × 0,5) | **0,99934** (λ_ti × 0,5) | < 1 | tenu → tenu |
+| S1, référence à 2 % | 0,996879, paire complexe, demi-vie 222 tours | **0,998667, racine réelle, demi-vie 520 tours** | < 1 | tenu → tenu |
+| S1, neuf points φ_b × η_D ; gain statique | 0,99752 ; −1,26 à −0,40 | 0,99874 ; −0,75 à −0,22 | < 1 ; < 0 | tenu → tenu |
+| F2, dix graines | dix sur dix | dix sur dix | — | tenu → tenu |
+| Test zéro, 60 ans, pire écart à 0 / 2 / 10 % | 1,4 / 2,0 / 4,6 e−13 | 2,1 / 1,8 / 3,8 e−13 | 1e−9 ; 1e−12 (T2) | tenu → tenu |
+| Stationnarité du socle complet | tenue | tenue, 3,8e−13 au plus | 1e−9 | tenu → tenu |
+| **6 (a), choix d'usage, six cas exigés** | 6 sur 6 (9 sur 9 en tout) | **3 sur 6** (3 sur 9) | 6 | tenu → **non tenu** |
+| 6 (b), étendue du taux neutre | 0,217 point | 0,321 | ≤ 0,479 | tenu → tenu |
+| 1 (b), 2 (a), 2 (c), 4 (b), 7 | tenus | tenus (170 arrivées au lieu de 189) | § 11 | tenu → tenu |
+| A3, A3 bis | tenus | contresens nul ; 1,04 point au tour 120 | 0,1 ; 0,5 | tenu → tenu |
+| A5, E = −1 puis +1, tours 60 ; 120 | 0,69 ; 0,43 puis 0,70 ; 0,40 | 0,51 ; 0,35 puis 0,53 ; 0,34 | 1,255 ; 0,937 puis 1,306 ; 0,944 | tenu → tenu |
+| B3 (a), borne de saisie | 4 points | 4 points | ≥ 4 | tenu → tenu |
+| **Plus bas taux, +4 points : seule / répétée / en série** | 0,60 / 0,22 / 0,10 % | **0,04 / 0,04 / −0,44 %** | < 0 : retour au mainteneur | **déclenché** |
+| B4, consommation, tours 1 à 12 | −0,79 % | −0,96 % | < 0 | tenu → tenu |
+| B5, poids du taux | 0,74 | 0,91 | 0,5 à 2 | tenu → tenu |
+| B7, rebond, hausse : en une fois ; par quarts | 0,81 ; 0,28 | **0,91 ; 0,48** | < 1 ; ≤ 0,5 | tenu → tenu, marge mince |
+| Critère 15, cinq configurations | tenu | tenu | P1, P2 | tenu → tenu |
+| **Coût d'une désinflation, SR_Y^Ball** | 3,18 | **0,95** | ≤ 2,92 | non tenu → **« tenu » en apparence** (§ 9.6) |
+| CT-9 (fiche T5) | 0,697 | 1 | = 1 | non tenu → tenu |
+| a_π maximal tenant S1, à 0 / 2 / 10 % | 1,386 / 1,390 / 1,390 | **1,188 / 1,190 / 1,192** | publié | a_π en vigueur : 0,5 |
+| Marge conjointe de β, a_π, η_r, 2 % | 1,906 | **1,579** | publié | — |
+| S2, 27 branches, 2 % | tenu | 3 628 statuts sur 3 628 (horizons recalculés par la règle P767, 25 127 tours au plus ; référence comptée quatre fois) | 1e−6 ; 1e−3 | tenu → tenu |
+
+Seuils de A5 : ce sont les seuils publiés. L'outil les recalcule sur l'ancien statu quo et refuse de juger s'ils s'en écartent ; recalculés, ils vaudraient 0,992 ; 0,736 ; 1,029 ; 0,767, et A5 serait aussi tenu.
+
+**CS-1, plus forte rigueur permanente sans taux négatif**, en points de PIB (dépense ; barème) :
+
+| π\* | 120 tours, en vigueur | 120 tours, après | 720 tours, en vigueur | 720 tours, après |
+|---|---|---|---|---|
+| 0 % | −0,58 ; −0,65 | −0,66 ; −0,75 | −0,44 ; −0,48 | −0,43 ; −0,46 |
+| 2 % | −1,65 ; −1,87 | −1,92 ; −2,17 | −1,23 ; −1,33 | −1,22 ; −1,33 |
+| 10 % | −5,26 ; −5,86 | −6,21 ; −7,09 | −3,49 ; −3,85 | −3,79 ; −4,39 |
+
+**Plage d'usage des leviers, à l'arrivée** (bornes : r̂\* ≤ −5 %, condition C51, ou |Δϱ_L| > 10 points) :
+
+| π\* | Dépense, multiplicateur, en vigueur | Après | Barème τ_H, %, en vigueur | Après | Transferts, % au plus, en vigueur | Après |
+|---|---|---|---|---|---|---|
+| 0 % | 0,755 à 1,254 | 0,880 à 1,180 | 18,6 à 32,3 | 20,4 à 28,3 | 6,07 | 4,03 |
+| 2 % | 0,779 à 1,232 | 0,887 à 1,170 | 19,1 à 31,6 | 20,6 à 28,2 | 5,58 | 3,84 |
+| 10 % | 0,820 à 1,195 | 0,903 à 1,149 | 20,1 à 30,3 | 21,2 à 27,7 | 4,65 | 3,35 |
+
+Les plages se resserrent, à l'inverse de la ligne 26. À 2 %, la plus forte coupe de dépense admise passe de 4,9 à 2,3 points de PIB, et le taux d'arrivée devient négatif dès 1,1 point au lieu de 2,2.
+
+**Écart de taux d'un point maintenu** (φ = 1, 2 %) : hausse effective de 0,504 point au tour 12 (0,514), 0,189 au tour 120 (0,274) ; prix −3,00 % au tour 120 (−2,68), même arrivée, −3,85 %. Sans couverture des intérêts (φ = 0) à 10 %, le moteur s'arrête au pas 3 372 au lieu de 962.
+
+### 9.6 Ce qui change, et pourquoi
+
+Causes établies en retirant un changement à la fois de la table, et en ajoutant les lots un à un.
+
+| Table | 6 (a), sur 9 | Plus bas taux, +4 en série, % | B7 par quarts, hausse | m (message de retrait) | SR_Y^Ball ; tour du creux | Demi-vie à 2 %, tours | a_π maximal à 2 % |
+|---|---|---|---|---|---|---|---|
+| En vigueur | 9 | +0,10 | 0,28 | 0,313 | 3,18 ; 84 | 222 | 1,39 |
+| Niveaux | 9 | −0,20 | 0,26 | 0,303 | 3,24 ; 87 | 165 | 1,34 |
+| Niveaux et ζ | 3 | −0,04 | 0,27 | 0,320 | 3,23 ; 86 | 348 | 1,34 |
+| **Table entière** | **3** | **−0,44** | **0,48** | **0,173** | **0,95 ; 20** | **520** | **1,19** |
+| sans ζ | **9** | −0,58 | 0,48 | 0,171 | 0,95 ; 20 | 178 | 1,19 |
+| sans η_r | 3 | **+0,03** | 0,48 | 0,140 | **3,11 ; 103** | 348 | 1,39 |
+| sans λ_μ | 3 | −1,25 | 0,37 | **0,385** | 0,40 ; 18 | 520 | 0,99 |
+| sans λ_v | 3 | **+0,11** | 0,36 | 0,182 | **3,05 ; 76** | 520 | 1,37 |
+| sans δ | 2 | **+0,11** | 0,44 | 0,187 | **2,87 ; 82** | 510 | 1,37 |
+| sans κ | 3 | −0,58 | 0,49 | 0,171 | 0,95 ; 20 | 520 | 1,16 |
+| sans σ | 3 | −0,68 | 0,47 | 0,231 | 0,78 ; 20 | 520 | 1,12 |
+| sans lv\* | 3 | −0,34 | 0,48 | 0,176 | 0,95 ; 20 | 520 | 1,22 |
+| sans ν_F | 3 | −0,46 | 0,48 | 0,173 | 0,95 ; 20 | 520 | 1,18 |
+
+1. **Critère 6 (a) : ζ seul.** Équation en jeu : `eq:investissement-utilisation-visee`, tu\* = t̄u e^{ζΔϱ}, avec ζ = 3 et t̄u = 0,8 effectifs. Le taux d'arrivée r̂\* est celui qui rend la demande égale à l'offre potentielle. Le capital répondant moins au taux, il faut un plus grand mouvement du taux pour absorber le même effort : −2,64 points au lieu de −1,44 pour une rigueur d'un point par la dépense à 2 % (+2,74 au lieu de +1,57 pour une relance). La borne C51 (r̂\* ≤ −5 %) est atteinte plus tôt.
+   - Cas exigés manqués, avec le premier effort refusé au pas de 0,25 : dépense à 2 % (−2,50), dépense à 10 % (−2,00), barème à 2 % (−2,75).
+   - Cas attendus seulement, manqués aussi : dépense et barème à 0 % (−2,50 ; −2,75), barème à 10 % (−2,25).
+   - Tenus : les transferts, aux trois cibles. Les relances passent toutes.
+2. **Plus bas taux sous des hausses en série.** Les niveaux suffisent à passer sous zéro (−0,20) ; η_r, λ_v et δ creusent l'écart : sans l'un des trois, le taux reste positif, mais au plus à 0,11 %.
+3. **Coût d'une désinflation.** La règle de M37 s'arrête au premier creux local de l'inflation tendancielle. η_r, λ_v et δ font apparaître un creux au tour 20 ; l'ancien, plus bas, existe toujours au tour 98 environ. Le numérateur ne compte alors que 33 tours. Le chômage cumulé (2,58 années-point par point) et la production perdue sur tout l'horizon (2,98 %) sont inchangés ou presque. **Ce « tenu » ne dit pas que la désinflation coûte moins.** C'est le défaut de la règle du creux que M54 (condition 10) demande déjà de corriger.
+4. **Retour plus lent.** La racine dominante devient réelle avec ζ = 3 (aucun cycle lent), et sa demi-vie passe de 18,5 à 43 ans. Elle s'allonge quand η_r monte ou quand ζ et λ_ti baissent. Conséquences :
+   - la liste « nature non robuste » du test S1, fondée sur « seules les racines réelles sont signalées », perd son sens : λ\* est réelle dans les 93 lectures ;
+   - l'horizon de S2 monte à 24 × 1 047 = 25 127 tours au plus long, contre 12 023 ;
+   - après un choc sur le taux neutre, le niveau des prix ne dépasse plus son arrivée : la propriété P2 de #236 tombe (test #131, C1).
+5. **Cycle court plus ample.** Après une hausse d'un point pendant un an, la production baisse de 1,61 % au tour 9 (1,21 au tour 8), puis **dépasse** le contrôle de 1,77 % au tour 23 : le rebond est plus fort que la baisse. Quatre ans après le retrait (tour 60), l'inflation en garde +0,21 point, au lieu de +0,02, signalé à `jeu` par l'outil.
+6. **Messages au joueur.**
+   - « Un quart ou plus » : m = 0,173 ; la règle P762 impose « Un an après, une partie du plus grand effet sur les prix est effacée. » Cause : λ_μ (sans lui, 0,385).
+   - « Si la hausse est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond » : faux après six mois (0,68 contre 0,66 point d'un coup), vrai après un an (0,61 contre 1,13). Même chose pour une baisse. À corriger avec `jeu` (§ 11.3, sans arrêt).
+
+### 9.7 Voies possibles pour le mainteneur (sans choix)
+
+**Critère 6 (a)**
+- **Poser la table, publier « non tenu »**, et borner l'usage de la rigueur à la plage mesurée. Cela rouvre la condition de M53 sur les six cas.
+- **Poser la table et rouvrir la fermeture budgétaire** (φ_b, η_D ou la forme) dans une fiche à part : M53 et M54, hors du périmètre de la branche. Effet non mesuré.
+- **Revoir la borne C51** (r̂\* > −5 %), domaine déclaré et non limite économique. C'est un changement de critère, prospectif seulement ; l'ancien verdict reste publié.
+- **Poser la table sans ζ**, et laisser #347 ouverte. Mesuré : 9 sur 9, mais les points 2, 3, 5 et 6 du § 9.6 demeurent ; P780 est rouverte.
+
+**Hausses en série (P702)**
+- Ramener la borne de saisie à 3 points : plus bas taux mesuré en série, +0,30 %.
+- Garder 4 points et admettre un taux légèrement négatif, que M58 permet.
+
+**Coût d'une désinflation**
+- Publier la valeur comme « non concluante : changement de creux », sans compter le succès, jusqu'à la correction de la règle (branche 7).
+- Ou corriger la règle du creux dès maintenant, par une décision à part.
+
+### 9.8 Surface des valeurs publiées
+
+| Où | Ce qui change |
+|---|---|
+| Spécification, valeurs liées au script d'état stationnaire | 330 sur 453 en écart, une refusée (minimum de Δr̄_α en ζ) : banque 86, finances publiques 52, investissement 44, banque centrale 43, `tab:etat-stationnaire` 39, émission 18, production 15, autres 34, la refusée comprise |
+| Spécification, valeurs liées aux tests d'invariants | 51 erreurs « à republier », dans 9 fichiers |
+| `outils/mesures_publiees.txt` | 1 059 lignes sur 2 715, 245 titres sur 426 |
+| `tests/references/` | les deux fichiers (`etat_stationnaire.txt` : 609 lignes sur 1 267 ; `test_zero.json`) |
+| Empreintes des bancs | toutes (129 lignes d'écart) : nouveau fichier de référence |
+| `tests/unitaires` | 155 échecs et 36 erreurs, 27 fichiers ; les plus touchés : `test_plage_des_leviers` 41, `test_etat_stationnaire` 33, `test_maquette_conjointe` 28 |
+| `tests/invariants` | 37 échecs, 12 fichiers, dont 2 succès inattendus (borne de M37, CT-9) |
+
+**Outils qui s'arrêtent sous la table, à adapter avec le code** :
+- `etat_stationnaire.py` : `ENTREES_D_ORIGINE` doit rétablir aussi les anciennes valeurs de δ, κ, σ, lv\*, ν_F, η_r, λ_μ et λ_v ; sinon la contre-épreuve (μ̄ = 0,25, δ = 0,082) est refusée, Div_F < 0. Ce n'est pas l'état proposé qui est refusé.
+- `plage_des_leviers.py` : grille de la dépense à étendre au-delà de × 3.
+- `rappel_de_dette.py` : contrôle des seuils de A5, recalculés sur l'ancien statu quo.
+- `maquette_conjointe.py` : frontière de λ_ti à deux ou trois ans de capital, disparue ; plusieurs tables figées.
+- `mesures_longues.py` : tables d'horizons à relire.
+- Trois témoins de tests ne provoquent plus le fait qu'ils surveillent (#247, #248, CT-10 sous TR6).
+
+### 9.9 Statut
+
+- **Vérifié** : tout ce qui porte un chiffre aux § 9.3 à 9.6, et les décomptes du § 9.8.
+- **Hypothèses** : correspondance entre grandeurs du modèle et des comptes (§ 9.4, vraisemblance) ; déduction de l'investissement observé.
+- **Non mesuré** : S2 à 0 et 10 %, sans verdict, et le taux tenu en niveau (E-8b) ; courbe de λ_e sur la grille (sans objet avant la branche 7) ; chiffres de la maquette liés à la spécification, l'outil s'arrêtant ; coût de calcul (aucun calcul ajouté) ; effet d'une autre fermeture budgétaire.
+- **Volontairement non fait** : chercher quelle valeur de ζ tiendrait le critère 6 (a).
+
+### 9.10 Avis de `monnaie` (02/01/2027)
+
+> *Compte rendu de l'agent monnaie (IA), versé et condensé par la session. (M) : mesuré par l'agent, table en mémoire.*
+
+**Rien n'interdit de coder la table**, si le mainteneur accepte par décision le critère 6 (a) manqué.
+
+1. **Critère 6 (a).** Plage d'usage voulue, non un fait. Resserrement normal : la production d'arrivée étant fixée par l'emploi, un capital moins sensible demande un plus grand mouvement du taux (I/PIB × ζ : 1,12 → 0,57). C51 est un domaine, non une limite économique : sans elle, les neuf cas ont une arrivée unique, à |Δϱ_L| ≤ 10 points (M) ; mais la déplacer maintenant effacerait l'échec sans rien corriger. « Sans ζ » reviendrait à choisir un paramètre d'après le résultat : à écarter. **Recommandation** : poser la table, publier « non tenu », instruire la fermeture budgétaire à part, avant les leviers budgétaires. Coût : dérogation à M53 ; rigueur durable à 2 % limitée à 2,25 points de PIB (dépense) et 2,5 (barème), au pas de 0,25.
+2. **Hausses en série.** Garder **4 points** et admettre le taux négatif (M58) : la règle écrite d'avance rend toujours 4, avec 0,04 point de marge. Trois points ne garantissent pas un taux positif (−0,11 % avec un point de dépense en moins). Coût : motif de P702 à réécrire ; −0,83 % à 4 points avec cette même coupe, sous le repère de −0,75 %.
+3. **Désinflation.** Ne pas avancer la règle du creux. Publier « **non tenu jusqu'au recalage (P770) ; 0,95 à la lettre, non probant : changement de creux** », avec 2,98 et 2,58 sur tout l'horizon. Au tour 32, fin de la fenêtre, la production est encore 0,48 % sous le contrôle (M), alors que Ball la suppose revenue à sa tendance. L'échec attendu strict de la borne réussira : ne pas en faire un test « tenu ».
+4. **#322.** S1 essaie a_π × 2 : **a_π ne pourra dépasser environ 0,59** (0,69 en vigueur), pour 0,5. À 0,60, le rayon de cette branche vaut 1,0006 à 2 % (M). À déclarer déjà connus avant l'essai : 1,19, 0,59 et 1,58 ; ajouter un critère d'amortissement (rebond rapporté à la baisse).
+
+**Compléments au § 9.6.** Point 1 : « plus tôt » se lit en taille d'effort, non en temps. Point 4 : la demi-vie suit à peu près ln 2 ÷ (λ_ti t̄u ζ/η_r), soit 347 tours pour 348 mesurés (niveaux et ζ) et 537 pour 520 (table entière) ; λ_ti, sans source, commande donc aussi ces 43 ans. Point 5 : d'après B7 par quarts, la cause est λ_v et λ_μ, puis δ, non η_r (déduit pour le rebond de la production).
+
+### 9.11 Avis de `jeu` (02/01/2027)
+
+> *Compte rendu de l'agent jeu (IA), versé et condensé par la session. Sondes de 120 tours à π\* = 2 %, table en mémoire.*
+
+**Table acceptable pour le jeu, sous trois conditions** : plages expliquées, hausse ramenée à 3 points, messages corrigés.
+
+1. **Plages budgétaires** : assez de jeu. Poser la table, publier 6 (a) « non tenu », garder C51. Texte pour la branche des leviers, valeurs lues sur le modèle : « Couper durablement plus de 1,1 point de PIB de dépense mène un jour le taux directeur sous zéro ; au-delà de 1,9 point, pendant la partie. Au-delà de 2,3 points, le modèle n'est plus jugé fiable à long terme. »
+2. **Borne de saisie : 3 points.** Les calendriers du § 9.5 s'arrêtent à 12 mois de hausse tenue ; au-delà, le taux descend plus bas, et une seule hausse suffit à +4 :
+
+   | Plus bas taux | +3 | +4 |
+   |---|---|---|
+   | Une hausse, 18 mois, retirée d'un coup | 0,55 % | −0,25 % |
+   | En série, 18 mois tenus, 12 de retrait | −0,005 % | −0,79 %, 20 mois négatifs |
+   | Une hausse, 12 mois, retirée par quarts | 2,16 % | 1,90 % |
+
+   Pire cas sondé à +3 : −0,02 %. Le quatrième point n'apporte pas de choix utile (à +3, chômage déjà en hausse de 4,0 points). Quatre points restent défendables, le taux négatif étant annoncé.
+3. **Rebond** : lisible, non dominant sur les programmes essayés, mais le dernier mois devient trompeur : hausse d'un point posée au mois 97, retirée au 109, production du mois 120 à +1,71 % (+0,66 avant) ; à +4, +5,26 % (+2,65 avant). À verser à #89 : un score ne doit jamais lire le seul dernier mois.
+4. **Messages**, après la tête inchangée :
+   - hausse : « Tout relâcher d'un coup fait rebondir l'inflation. Un an après, une partie du plus grand effet sur les prix est effacée. Si la hausse est restée à ce niveau un an ou plus, en retirer un quart tous les six mois affaiblit ce rebond. »
+   - baisse : « Tout relâcher d'un coup fait retomber l'inflation. Un an après, une partie du plus grand effet sur les prix est effacée. Si la baisse est restée à ce niveau un an ou plus, en retirer un quart tous les six mois affaiblit cette chute. »
+   - alerte, si 4 points sont gardés : « Une hausse de cette taille, relâchée d'un coup, répétée ou suivie d'un autre choc, peut conduire à un taux négatif. »
+   - dans `test_les_mots_fixes_des_messages_restent_vrais`, les cas tenus six mois passent à douze ; le cas de six mois devient le témoin de l'ancienne phrase.
+5. **Demi-vie de 43 ans** : imperceptible (15 % effacés en 120 tours, 31 % avant). Ne jamais promettre un retour à l'équilibre pendant la partie.
+
+### 9.12 À décider par le mainteneur
+
+| Point | `macro` | `monnaie` | `jeu` |
+|---|---|---|---|
+| Visa du tableau prédit | soumis | favorable | acceptable, sous conditions |
+| Critère 6 (a) « non tenu » (M53) | voies, sans choix | poser la table, instruire la fermeture à part | même voie, sans retoucher ζ |
+| Borne de hausse du taux (P702) | voies, sans choix | **4 points** | **3 points** |
+| Coût de désinflation | voies, sans choix | « non tenu » jusqu'au recalage, 0,95 non probant | — |
