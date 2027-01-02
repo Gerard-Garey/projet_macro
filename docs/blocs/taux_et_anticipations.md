@@ -4,7 +4,7 @@ module: aucun module nouveau ; src/nations/blocs/menages.py et src/nations/etat/
 expert pilote: macro
 experts consultés: monnaie (règle de taux, anticipations, bornes de la hausse saisie) ; jeu
 statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; **implémentée** (`24ac60e`, 30/12/2026 ; #340, PR #341)
-décision: M54 (30/12/2026), S0 pour #263 et V3 à ε = 2,5 pour #337 ; suites P702, P703
+décision: M54 (30/12/2026), S0 pour #263 et V3 à ε = 2,5 pour #337 ; suites P702 (amendée par P784), P703
 issue: #263 (question A) ; #337 (question B)
 ---
 
@@ -780,6 +780,7 @@ Pour une baisse du taux, les textes s'inversent : son retrait fait reculer la co
 - **La règle du § 2.5 rend 5 points, et ce résultat reste publié** (§ 3.7). Aucun critère n'est déplacé : 4 est une prudence d'usage.
 - Elle vaut pour la première tranche, à π\* = 2 % seulement ; elle est provisoire et se rejoue à chaque pièce ajoutée et à toute autre cible (condition 3). À la baisse, le § 2.5 est inchangé : taux décidé ≥ 0.
 - *Point de lecture, non tranché.* La réponse dit « dès 3 » ; les § 5.5 et § 7.6 disent « au-delà de 3 ». Seul le cas d'une hausse de 3 points exactement en dépend. La lettre de la réponse est retenue ici : l'alerte se déclenche à 3. *(Tranché le 31/12/2026, P728 : alerte dès 3 points, sauf si le joueur réduit un écart déjà en place.)*
+- *[Annotation du 02/01/2027 (`architect` ; **P784**, amendant P702).]* Avec la table calibrée de la ligne 27, la borne passe à **3 points**, à π\* = 2 %, toujours provisoire. Avis de `jeu` ; `monnaie` recommandait 4 (fiche T1, § 9.10 et 9.11). La règle du § 2.5 rend alors 4 (§ 9.5 de la même fiche), et ce résultat reste publié : 3 est une prudence d'usage. Elle ne garantit pas un taux positif. Le seuil d'alerte, non redécidé, reste « dès 3 » : seul un écart de 3 points exactement le déclenche (à confirmer). Contrat : ADR 0022, annotation du 02/01/2027.
 
 **Place du code (P703).** « **Branche suivante (Recommended)** » : première branche de la version 2, avec #323, avant la première tranche. La branche de cette fiche se termine par la décision et par une section « décidée, non codée » de la spécification. La création de l'issue de code a été acceptée avec cette option.
 
@@ -902,3 +903,4 @@ Sur la présente branche, un encadré « section proposée », sans label (P703)
 | 31/12/2026 | Annotation au § 4 : mesures d'EM-R sous choc de taux refaites par le levier `ecart_taux` ; cinq grandeurs bougent au dernier chiffre, aucun verdict changé (#56, D2, P739) ; compte des séries du critère 2 de #340 (P738) | `monnaie` ; mainteneur (visa) |
 | 31/12/2026 | Textes du joueur corrigés au premier rapport : retrait d'un coup (§ 7.4), mécanisme et deux taux réels (§ 7.5) (#242) | `jeu`, `monnaie` |
 | 01/01/2027 | Message de retrait : « un quart ou plus » au lieu d'« un tiers ou plus » (§ 7.4 ; P762, #338) | `monnaie` ; `architect` |
+| 02/01/2027 | Borne de saisie ramenée à 3 points (P784, amendant P702), alerte inchangée ; annotation au § 8 | mainteneur ; `jeu`, `monnaie` ; `architect` |

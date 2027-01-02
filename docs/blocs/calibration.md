@@ -3,8 +3,8 @@ bloc: calibration du socle (fiche transverse T1)
 module: transverse : valeurs et sources des tables de src/nations/moteur/parametres/ ; défauts d'outils/etat_stationnaire.py
 expert pilote: macro (#92, #55, #62, #45) | monnaie (#130 ; #143 avec macro)
 experts consultés: monnaie (#55, #45) ; macro (#130) ; jeu
-statut: décidée (M34)
-décision: M34 (17/11/2026) ; λ_e : M37 et M38 ; recalage de treize paramètres : règles P771 et P774 à P777, table à décider (§ 8)
+statut: décidée (M34) ; § 9, table visée avant le code (P782, 02/01/2027)
+décision: M34 (17/11/2026) ; λ_e : M37 et M38 ; recalage de treize paramètres : règles P771 et P774 à P777, valeurs P778 à P781, visa du tableau prédit P782 (§ 9.12)
 issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes) ; #318, #164, #347 (§ 8)
 ---
 
@@ -3635,3 +3635,12 @@ Causes établies en retirant un changement à la fois de la table, et en ajoutan
 | Critère 6 (a) « non tenu » (M53) | voies, sans choix | poser la table, instruire la fermeture à part | même voie, sans retoucher ζ |
 | Borne de hausse du taux (P702) | voies, sans choix | **4 points** | **3 points** |
 | Coût de désinflation | voies, sans choix | « non tenu » jusqu'au recalage, 0,95 non probant | — |
+
+**Décisions du mainteneur, 02/01/2027** (consignées par `architect` ; texte et citations : `docs/feuille-de-route.md`, § 4). Le reste du § 9 n'est pas réécrit.
+
+| Point | Décision |
+|---|---|
+| Visa du tableau prédit | **P782**, accordé au titre de P668, pour trois lots de code ; second visa sur le tableau mesuré |
+| Critère 6 (a) | **P783**, publié « non tenu » par dérogation à M53 ; fermeture budgétaire instruite à part avant les leviers budgétaires (#351) |
+| Borne de hausse du taux | **P784**, 3 points, amendant P702 ; alerte inchangée, dès 3, à confirmer |
+| Coût de désinflation | **P785**, publié « non tenu jusqu'au recalage de λ_e ; 0,95 à la lettre, non probant : changement de creux », avec la production perdue sur tout l'horizon ; n'arrête pas les travaux |

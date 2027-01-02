@@ -4,7 +4,7 @@ module: aucun module nouveau ; selon la décision, src/nations/blocs/finances_pu
 expert pilote: macro
 experts consultés: monnaie (taux réel neutre, règle de taux, placement de la dette) ; jeu
 statut: décidée (M53, 29/12/2026 ; critères du § 2 validés par le mainteneur le 28/12/2026, P683, liste fermée) ; **implémentée** (`e25dd76`, 01/01/2027 ; #338), critères du § 11, verdicts au § 11.7
-décision: M53 (29/12/2026), par dérogation à la règle de verdict du § 2 ; suites P688, P689
+décision: M53 (29/12/2026), par dérogation à la règle de verdict du § 2 ; suites P688, P689 ; critère 6 (a) du § 11, seconde dérogation P783 (02/01/2027)
 issue: #317
 ---
 
@@ -1112,6 +1112,8 @@ Avec les seuils du critère 7, cet échange serait « gratuit » dans les huit c
 - **Ordre des travaux (P689)** : « **Ouvrir le taux tôt (Recommended)** », ordre du § 5.8, repris au § 9.
 - **Conditions et réserves** : celles des § 5.4, 6.4, 6.6, 7.6 et 7.7 ; réserves D1 à D12 du § 5.3. **Coût d'un choix « gratuit » après la partie** (critère 7, D6 ; mention exigée par le § 2) : il viendra de #37, et se mesurera avec #89.
 
+> **Annotation du 02/01/2027** (`architect` ; **P783**, dérogeant à M53 ; #347, #351). Avec ζ = 3 (P780, tableau prédit visé par P782), le critère 6 (a) du § 11 passera de « tenu » à « **non tenu** » : trois des six cas acceptés par M53 sont manqués, la rigueur durable par la dépense à 2 et 10 % de cible et par le barème à 2 % (fiche T1, § 9.5 et § 9.6). Le mainteneur pose la table et fait publier l'échec. Critère, seuil, borne C51, φ_b et η_D ne bougent pas ; les verdicts du § 11.7, à ζ = 8, restent publiés. La fermeture budgétaire est instruite à part, avant les leviers budgétaires (branche 8).
+
 **Ce qui est écarté, et pourquoi**
 
 | Écarté | Motif |
@@ -1494,3 +1496,4 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 01/01/2027 | § 11, critère 4 (a) : arrêt sans verdict au premier essai (3 322 « tenu », 276 « arrêt sans verdict », 0 manqué), publié ; règle d'horizon complétée, essai allongé et double lecture (P767), écrite après cet essai. Texte d'origine et seuils inchangés | mainteneur ; `macro`, `monnaie` ; `architect` |
 | 02/01/2027 | § 11.7 : résultats des treize critères et des critères antérieurs rejoués ; en-tête, « implémentée » (`e25dd76`) | `docwriter` ; validé par `macro` et `monnaie` le même jour |
 | 02/01/2027 | § 11.7 : annotation sur le coût du noyau seul ; aucun verdict changé | `architect` |
+| 02/01/2027 | Critère 6 (a) : « non tenu » à publier avec ζ = 3, par dérogation à M53 (P783) ; fermeture à instruire à part (#351). Annotation au § 8 ; critères et verdicts d'origine inchangés | mainteneur ; `architect` |
