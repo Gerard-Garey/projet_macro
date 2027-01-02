@@ -817,6 +817,8 @@ CAS_DU_CHOIX = {
     "tenue": (lambda o: _courbe_franchissant_en(o, 2.5), "λ retenu 2.5 : tenu", "[tenu] règle de choix : λ_e de la table 2.5 = "),
     "non tenue": (lambda o: _courbe_franchissant_en(o, 2.4), "λ retenu 2.4 : non tenu",
                   "[NON TENU] règle de choix : λ_e de la table 2.5 = "),
+    "non tenue, à 4 exactement": (lambda o: _courbe_franchissant_en(o, 4.0), "λ retenu 4 : non tenu",
+                                  "[NON TENU] règle de choix : λ_e de la table 2.5 = "),
     "non concluante, une remontée": (
         lambda o: ((0.1, -9.0), *_courbe_franchissant_en(o, 2.5)),
         "λ retenu aucun : non concluante (la courbe publiée remonte à λ_e = 0.2)",

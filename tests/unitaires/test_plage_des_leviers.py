@@ -90,7 +90,6 @@ RECHERCHE = {
     (0.10, "theta_G"): ((0.8204, C51), (2.814, FIN)),
     (0.10, "theta_Tr"): ((0.0, DOMAINE), (81.266, FIN)),
 }
-BORNES_338 = BORNES  # celles que lit le critère 9 : avec le rappel de dette
 
 
 # Bornes d'avant le rappel de dette (φ_b = 0), figées : `BORNES` les porte jusqu'à sa republication, et non après.
@@ -105,8 +104,8 @@ BORNES_SANS_RAPPEL = {
 
 def test_plages_d_usage_elargies_par_le_rappel():
     """Critère 9 de #338, prédiction : aucune plage budgétaire ne se resserre ; bornes hautes strictement plus hautes."""
-    assert set(BORNES_338) == set(BORNES_SANS_RAPPEL)
-    for cle, bornes in BORNES_338.items():
+    assert set(BORNES) == set(BORNES_SANS_RAPPEL)
+    for cle, bornes in BORNES.items():
         basse, haute, basse_taux, haute_taux = (valeur for valeur, _ in bornes)
         avant = BORNES_SANS_RAPPEL[cle]
         assert basse <= avant[0] and haute > avant[1] and basse_taux <= avant[2] and haute_taux > avant[3], cle
