@@ -44,8 +44,8 @@ class EntreesStationnaires:
 
     Champs obligatoires, sans valeur par défaut : le type ne porte aucune valeur de référence
     (celles du moteur restent dans les tables, celles du script dans ses `Parametres`). Aucune
-    vitesse, aucun gain, aucune entrée de scénario n'y figure : une vitesse d'ajustement ne
-    détermine pas l'état d'arrivée. ζ, η_r et η_D sont des sensibilités de niveau, sans effet quand
+    vitesse, aucun gain hors φ_b, aucune entrée de scénario n'y figure : une vitesse d'ajustement ne
+    détermine pas l'état d'arrivée ; φ_b, gain du rappel de dette, le déplace (M53). ζ, η_r et η_D sont des sensibilités de niveau, sans effet quand
     le taux réel qu'elles lisent est à sa norme. Les entrées de scénario ς_L et ς_B n'y figurent pas : ς_L = ς_B = 0 est une
     hypothèse structurelle des formes (placement réussi). Le domaine est plus large que celui des tables (n_a ≠ 12, ν_G = 1) : seul n_a, entier
     ≥ 1, est contrôlé ici ; les domaines de définition restent ceux des tables (moteur) et de
