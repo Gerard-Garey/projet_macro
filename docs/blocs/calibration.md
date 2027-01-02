@@ -2967,6 +2967,121 @@ Ils ne s'appliquent pas à la présente lecture et ne déplacent aucune de ses v
 - Contraintes de la règle 8 : domaines de la table respectés pour les six valeurs. **Non vérifiées ici**, car elles demandent l'état stationnaire : distribution dans [0,2 ; 0,9] et durée minimale de dépôts, qui dépendent des valeurs jointes.
 - La valeur retenue de δ entre dans ζ, dans la transposition (ii) de η_r et dans celle de λ_ti.
 
+### 8.10 Lecture des vitesses et sensibilités (λ_v, λ_IN, λ_μ, ψ_ξ, λ_ti)
+
+> *Rédigé par l'agent macro (IA).*
+>
+> *Auteurs : `macro`, expert pilote (lecture et rédaction) ; `monnaie`, expert consulté (contrôle du 02/01/2027 : preuves du § 8.10.4, réserves ajoutées aux § 8.10.2 et 8.10.3).*
+
+*Lecture du 02/01/2027, sous le protocole `af66716` (§ 8.2 à 8.4, 8.6, 8.7 ; P774 à P777). Aucun critère changé, aucun essai du modèle, aucun effet sur un verdict regardé.*
+
+**Méthode.** Les textes ont été lus d'abord avec leurs décimales masquées ; le motif d'admission a été écrit, puis le chiffre relevé. Trois exceptions : les équations de prix et de stocks de l'AWM (motif et chiffres vus ensemble), le coefficient de stocks de FRB/US (resté lisible malgré le masque) et le tableau 6 de Ramey et West (image ; simple contrôle). Les pages sont celles imprimées, sauf mention « PDF ». « a » est une fraction corrigée par trimestre, sauf mention ; λ = 12[1 − (1 − a)^{1/3}].
+
+#### 8.10.1 Résultat
+
+| Paramètre | En vigueur | Fourchette | Voix | Verdict (P771) | Valeur |
+|---|---|---|---|---|---|
+| λ_μ | 1,2 | [0,18 ; 0,70] | 7 D | hors fourchette : borne la plus proche | **0,70** |
+| λ_IN | 1,5 | [0,18 ; 6,1] | 4 D | dans la fourchette, « large, peu discriminante » | **1,5** |
+| λ_v | 3 | [1,31 ; 1,79], intervalle à 95 % | 1 D | hors fourchette : borne la plus proche | **1,7** |
+| ψ_ξ | 0,5 | aucune | 0 (une T incomplète) | sans source | **0,5** |
+| λ_ti | 0,02 | aucune | 0 | sans source | **0,02** |
+
+Aucune borne ne viole une contrainte de la règle 8. Ces cinq paramètres n'entrent pas dans l'état d'arrivée (déduit des équations : au point fixe, l'écart que chacun multiplie est nul ; non mesuré).
+
+#### 8.10.2 λ_μ : vitesse de la marge
+
+Correspondance D : coefficient de correction d'erreur du prix sur sa cible, proportionnelle au coût salarial unitaire (élasticité de long terme 1).
+
+| Source | Zone, fenêtre | a (t) | λ_μ | Référence |
+|---|---|---|---|---|
+| Fagan, Henry, Mestre (2001), BCE, WP 42 | zone euro, 1972T3-1997T4 | 0,045 (−3,32) | 0,183 | p. 17 ; éq. C.6, p. 38-39 |
+| Vetlov, Warmedinger (2006), BCE, WP 654 | Allemagne, 1980T1-2004T4 | 0,051 (−1,51) | 0,208 | p. 19 |
+| Angelini, D'Agostino, McAdam (2006), BCE, WP 660 | Italie, 1980T1-2003T4 | 0,06 (−1,7) | 0,245 | p. 17 ; fenêtre p. 12-13 |
+| Brayton, Roberts, Williams (1999), FEDS 1999-49 | États-Unis, secteur marchand non agricole, 1955T1-1998T4 | 0,26 en rythme annuel, soit 0,065 (4,1) | 0,266 | tableau A5, colonne NFB, p. 35 |
+| Barlet et al. (2012), *Économie et statistique* 451-453 (MZE) | zone euro, 1980T4-2008T2 | 0,09 (−3,14) | 0,371 | annexe 2, p. 169 |
+| Boissay, Villetelle (2005), BCE, WP 456 | France, 1980T1-2003T3 | 0,101 (−2,70) | 0,418 | p. 19 |
+| Angelini, Boissay, Ciccarelli (2006), BCE, WP 646 | Pays-Bas, 1980T1-2002T4 | 0,165 (−2,90) | 0,700 | p. 19 |
+
+- *Calcul de la borne* : 12[1 − 0,835^{1/3}] = 0,7000, soit 0,70. Maximum/minimum = 3,8.
+- *États-Unis* : l'inflation est en points annualisés (annexe, p. 36) ; la marge est lue en pour cent, comme le chômage. Cette unité est **déduite** de l'ordre de grandeur, la source ne l'écrit pas dans le tableau. Sans cette voix, la fourchette ne change pas.
+- *MZE* : la marge visée y dépend du taux d'utilisation, comme la nôtre dépend des stocks ; le coût est le salaire rapporté à une productivité de tendance (pgf/α).
+- *Fragilité* : le maximum vient d'une seule étude (Pays-Bas). Sans elle, il serait de 0,42. Le verdict « hors fourchette » n'en dépend pas ; la valeur, si. Deux coefficients (Allemagne, Italie) ne sont pas significatifs à 5 %.
+- *Écart de forme* : les équations lues et la nôtre s'écrivent Δp = θ·ΔUC − a·(marge − cible), où a est la fraction corrigée. Chez nous θ = 1 ; dans les sources θ < 1, ou la variation du coût est omise (Pays-Bas). Le terme a garde le même sens : la marge suit −a·(marge − cible) − (1 − θ)·ΔUC, et θ n'ajoute qu'une perturbation. Omettre ΔUC peut en revanche biaiser a.
+- *Lecture écartée* : traiter ces coefficients comme de simples analogies, parce que θ ≠ 1. Il ne resterait alors aucune voix D et une seule T (BIS), donc aucune fourchette, et λ_μ serait gardée à 1,2. Elle est écartée parce que le § 8.4, écrit avant la lecture, range nommément ce coefficient en D.
+- *Incertitude de la voix qui fixe la borne* (Pays-Bas) : a = 0,165, écart type 0,057 déduit de t ; son intervalle à 95 %, [0,22 ; 1,23], contient 1,2. Selon la règle 5, seules les valeurs centrales comptent quand il y a deux voix ou plus : cet intervalle ne change pas le verdict.
+- *Contrôles (T), sans voix* : BIS Bulletin 75, annexe, tableau A1, p. 2, autorégression de la marge elle-même. La plus grande racine donne λ = 0,61 (zone euro, 1970-2022) et 0,95 (1985-2022) ; 0,19 (États-Unis, 1970-2022, non significatif) et 1,97 (2005-2022, significatif à 10 %). Ces vitesses contiennent aussi l'ajustement des salaires, distinct chez nous. Cet ensemble, de 0,19 à 1,97, encadre 1,2 : le contrôle ne confirme donc pas que 1,2 soit trop élevé.
+
+*Rejetées.* WP 149, Espagne : dynamique « calibrated » par les auteurs (p. 29) et prix étrangers dans la cible. WP 306, Bowdler et Jansen : cible en coût salarial et matières premières ; l'homogénéité au seul coût salarial est « rejected by the data ». FRB/US (1996) : cible en salaires (0,98) et énergie (0,02), et auteurs communs avec FEDS 1999-49 ; son coefficient, 0,10 par trimestre (p. 22), donnerait 0,41. Mésange, INSEE G2010/17, p. 48 : coût composite avec capital et consommations intermédiaires (0,14 et 0,06 par trimestre, soit 0,59 et 0,25). IFDP 530, de Brouwer et Ericsson, et BIS WP 283 : marge sur coûts intérieurs **et** importés. FEDS 2015-42 et ECB-BASE (WP 2315) : délai de répercussion, courbe de Phillips. INSEE, note de conjoncture de décembre 2017 : taux de marge (EBE/valeur ajoutée) par branche, non un prix sur coût salarial. *Inaccessibles* : Banerjee, Cockerell et Russell (Dundee, refus réseau).
+
+#### 8.10.3 λ_IN : vitesse de correction des stocks
+
+| Source | Zone, fenêtre | Fraction corrigée | λ_IN | Référence |
+|---|---|---|---|---|
+| Fagan, Henry, Mestre (2001), BCE, WP 42 | zone euro, 1971T2-1997T4 | 0,0447 par trimestre (t = −9,5) | 0,182 | éq. D.6, p. 43 |
+| Vetlov, Warmedinger (2006), BCE, WP 654 | Allemagne, 1980T1-2004T4 | 0,176 par trimestre (t = −1,28) | 0,750 | p. 26 |
+| *A Guide to FRB/US* (1996), FEDS 1996-42 | États-Unis, industrie et commerce, 1962T3-1994T4 | 0,23 par trimestre | 1,001 | tableau 5, p. 20 |
+| McCarthy, Zakrajšek (2003), FEDS 2003-26 | États-Unis, 19 branches manufacturières, 1984:1-2000:12 | 0,51 **par mois** (médiane) | 6,12 | tableaux 1a et 1b, p. 29-30 |
+
+- *McCarthy et Zakrajšek* : médiane des 57 coefficients (trois stades de stocks, P777), choisie avant lecture. Les auteurs citent une demi-vie de 0,7 mois pour les produits finis des biens durables (p. 21), soit λ = 7,5 : même verdict. La cible y est une moyenne mobile du rapport stocks/ventes, ce qui accélère la correction mesurée.
+- *Unité incertaine de la voix allemande* : l'équation imprimée porte l'écart LSR − LSRSTAR en niveau, alors que la variable expliquée est en logarithme. Lu en logarithme, comme ici et comme la cible de long terme, il donne 0,75 ; lu en niveau, le coefficient ne se convertit pas. Sans effet : les deux bornes viennent d'autres voix.
+- *Contradiction interne à l'AWM* : le corps du texte (p. 15) imprime −0,0016, l'annexe −0,044745 avec son écart type. L'annexe, qui est la sortie de régression, est retenue ; l'autre valeur abaisserait le minimum à 0,006, sans changer le verdict.
+- *Lecture stricte* : dans trois sources, le stock visé dépend du **PIB ou de la production marchande**, non des ventes. Si on les écarte, il reste une voix sans intervalle publié pour la médiane : aucune fourchette, valeur gardée. Même verdict.
+- *Contrôles* : Ramey et West (1997), NBER 6315, p. 37 : 10 à 20 % de l'écart par trimestre, soit 0,41 à 0,86 ; tableau 6 : autocorrélation de 0,95 par trimestre aux États-Unis.
+
+*Rejetées.* WP 456, 660, 646 (France, Italie, Pays-Bas) et 149 (Espagne) : équations en flux, sans écart au stock visé. Schuh, FEDS 1996-46 : 1985:01-1993:08, moins de 10 ans. Blinder, NBER 1257 et 1913 : échantillon arrêté en mars 1981. McCarthy et Zakrajšek, NY Fed SR 54 : fonction d'ajustement non linéaire, sans vitesse publiée. Maccini, Moore et Schaller (AEA 2009, brouillon « do not quote ») : coûts structurels. Blinder et Maccini, NBER 3408 : recension. *Inaccessibles* : Benito (Banque d'Espagne 0226), Guariglia et Mateut (Nottingham), Maccini et al. (MIT 03-04 ; page de vérification sur l'hôte ouvert, non contournée). *Non recherchée au-delà d'un extrait* : Lovell (1961), fenêtre antérieure à 1985.
+
+#### 8.10.4 λ_v : vitesse des ventes anticipées
+
+Seule source estimant ce coefficient sur des prévisions de ventes d'entreprises : Tito (2017), FEDS 2017-27, entreprises italiennes (enquête de la Banque d'Italie), 24 500 observations annuelles, 1996-2015. Équation (1), p. 5 : la prévision pour t + 1 dépend des ventes de t (β₁ ≈ 0,99) et de l'erreur de prévision de t (β₂). C'est `eq:production-ventes-anticipees` si l'erreur vaut ventes moins prévision et si β₂ < 0 : −β₂ est alors le poids gardé par l'ancienne prévision, et a = 1 + β₂ par an.
+
+Voix fixée au journal avant le chiffre : ventes intérieures, tableau 3 (moindres carrés, tableau principal, p. 15), médiane des colonnes 2 à 7. β₂ = −0,1975, écart type 0,027. D'où a = 0,80 par an, λ_v = 12(1 − 0,1975^{1/12}) = 1,517 ; intervalle à 95 % [1,31 ; 1,79]. La valeur 3 est au-dessus : λ_v est portée à la borne, arrondie vers l'intérieur, **1,7**.
+
+**Signe de l'erreur de prévision.** Les notes des tableaux 3 à 6 la disent égale à la prévision moins les ventes, ce qui n'aurait pas d'équivalent dans le modèle (a ≈ 1,2). Le reste de l'étude dit l'inverse, et ses chiffres tranchent : c'est **ventes moins prévision**.
+1. *Définitions.* Texte et équation (1), p. 5 ; équation (2), p. 9 ; commentaire de la figure 3, p. 4 (« the difference between realized and expected sales ») ; tableau A1, p. 26 : « difference between log-sales and log-expectations », moyenne −0,02. La figure 3, p. 13, montre des prévisions au-dessus des ventes chaque année : la moyenne négative n'est possible qu'avec cette définition.
+2. *Arithmétique du tableau 3* (argument de `monnaie`, recalculé par `macro`). Entre les colonnes 1 et 2, même échantillon, ajouter l'erreur porte le coefficient des ventes de 0,989 à 0,996, avec β₂ = −0,167. La pente de l'erreur sur les ventes vaut donc 0,007/0,167 = +0,042 (0,036 à 0,048 avec les arrondis). Les écarts types du tableau A1 (1,61 ; 1,61 ; 0,41) prédisent +0,032 pour ventes moins prévision (0,026 à 0,039) et l'opposé, −0,032, pour prévision moins ventes. Sans même utiliser l'écart type de l'erreur, cette seconde définition ne peut dépasser +0,006 (Cauchy-Schwarz, arrondis compris). Le tableau 5 donne aussi une pente positive.
+3. *Interprétation de l'auteur*, p. 6 : « firms tend to soften their expectations if current results exceed past projections », soit β₂ < 0 avec ventes moins prévision.
+
+La définition est donc identifiée au sens de la règle 1. Une première lecture de `macro` avait conclu le contraire et proposé de garder 3 : elle avait manqué le tableau A1 et cette vérification. Elle est retirée.
+
+**Réserves.**
+- Une seule étude, italienne et annuelle ; l'intervalle mesure l'erreur d'échantillonnage, non l'écart entre pays.
+- Avec effets fixes d'entreprise (tableau 5, p. 17), la médiane donne 2,36 et l'intervalle [1,98 ; 3,07], qui contient 3. Le choix du tableau 3 décide donc du verdict ; il était fixé avant le chiffre.
+- Le contrôle tiré de la Banque d'Angleterre donne 4,8, de l'autre côté de 3 (ci-dessous).
+
+*Rejetées.* NBER 26830 : autocorrélation des erreurs, sans formule prévue. Altig et al., NBER 25956 : enquête lancée en 2014, moins de 10 ans. Bloom et al., NBER 33384, et Bachmann et al., NBER 29430 : précision et incertitude des prévisions. Minton et Monnery, FEDS 2026-53 : prévisions de coûts. Coibion et Gorodnichenko, NBER 16537 : prévisionnistes professionnels ; NBER 21092 : inflation (classes exclues).
+
+*Complément du même jour, après ouverture de nouveaux hôtes ; aucune voix nouvelle.*
+- **Alati, Fischer, Froemel et Ozturk (2024), Banque d'Angleterre, document 1087 : rejeté.** Motif écrit avant les chiffres : la fenêtre est trop courte. « Since 2016Q3, the DMP surveys firms' expectations » (p. 7) ; « the effective sample of sales growth surprises spans 2017q3 - 2023q2 » (p. 16, note 13), soit 6 ans contre 10 exigés. L'enquête est continue : l'exception des enquêtes ponctuelles ne joue pas. Second motif : le « gain » (équation 3, p. 22) relie la révision de la **croissance** attendue à un an à l'erreur passée, entreprise par entreprise, et n'est publié qu'en histogramme, sans valeur moyenne. Le texte dit seulement « The average and median gain is negative » (p. 22).
+- *Contrôle tiré de cette étude* : l'erreur suit la révision avec un coefficient de 0,28 (0,04) (tableau B.5, p. 40). Selon la relation de Coibion et Gorodnichenko, la prévision garderait 0,28/1,28 = 0,22 de son ancienne valeur par trimestre, soit λ_v ≈ 4,8. Ce contrôle porte sur une croissance attendue et non sur un niveau ; il est au-dessus de 3, la valeur retenue en dessous.
+- Chen, Senga, Sun et Zhang (2020), CESifo 8468 : erreurs autocorrélées, sans coefficient d'anticipation ; filiales japonaises dans 96 pays, émergents compris. Botsis, Görtz et Sakellaris (2024), CESifo 11013, version ultérieure de CESifo 8148 : quantification d'une enquête qualitative grecque. Triebs et Tumlinson (2016), CESifo 6260 : réponses qualitatives. Enders, Hünnekes et Müller (2019), CESifo 7623 : effets des anticipations, non leur formation.
+
+*Inaccessibles* : Born et al. (ifo, WP 400 ; page de vérification, non contournée) ; Gaboury et al. (Banque du Canada, 2025 ; idem sur econstor), dont la notice annonce 2021-2024, donc hors fenêtre ; Bachmann et Elstner (2015), texte non trouvé sur les hôtes ouverts.
+
+#### 8.10.5 ψ_ξ : sensibilité de la marge visée aux stocks
+
+Sans source D. Une seule approche de T : Mehrotra, Oh et Ortiz (2025), IFDP 1424, tableau 1, p. 16 (détail et gros américains, 2008T1-2025T1). Une hausse de 1 % du rapport stocks/ventes y abaisse la marge brute de 0,58 % sur un trimestre et de 0,79 % sur deux (variable instrumentale QSPC), de 0,14 % et 0,12 % par moindres carrés. Le **signe** est celui du modèle. La valeur ne se transpose pas : la réponse est trimestrielle, non mensuelle, et porte sur la marge brute elle-même, non sur ln(1 + μ) ; il manque la part de la marge dans le prix, que la source ne donne pas. Même complète, une seule voix T n'établirait aucune fourchette (P775). Valeur gardée, **0,5**, « choix de conception, source non trouvée ».
+
+*Rejetées.* Bils et Kahn, NBER 7310 et NY Fed SR 92 : lien entre marge et stocks imposé par la théorie, non estimé. Kryvtsov et Midrigan, NBER 14651 : modèle calibré. Zettelmeyer et al., NBER 12177 : automobile, 4 ans. Cavallo et Kryvtsov, NBER 29209 : ruptures de stock, sur la période de la pandémie. Copeland et Kahn (AEA 2012, préliminaire) : effet inverse, de la marge sur les stocks. Nekarda et Ramey, NBER 19099 : cyclicité. *Inaccessible* : Aguirregabiria (1999) ; 29 mois de données d'après NBER 14651, donc hors fenêtre.
+
+#### 8.10.6 λ_ti : vitesse de la part d'investissement
+
+Sans source admissible.
+- **Fagan, Henry, Mestre (2001)**, éq. B.8, p. 35-36, a presque la forme de `eq:investissement-part-visee` : la variation du logarithme de I/Y dépend de βY/K moins le coût d'usage (0,535 par trimestre, t = 1,74, 1979T1-1997T4). Motif du rejet : investissement et capital **totaux**, logement compris, et passage au taux d'utilisation non écrit d'avance, qui demande un niveau de Y/K que la source ne publie pas. *Variante, sans effet sur la valeur* : pour un taux réel trimestriel de 0 à 1 %, λ_ti vaudrait 0,05 à 0,08, avec un intervalle à 95 % de −0,01 à 0,11 ou 0,17. Il contient 0,02 : l'admettre donnerait le même verdict.
+- **Guillemette et al. (2018)**, OCDE, WP 1461, tableau 3, p. 26 : retour du rapport capital/PIB potentiel de 0,3 % par an. Rejet : 42 pays, émergents compris, et capital total. Contrôle.
+- **Lewis et al. (2014)**, OCDE, WP 1168 : l'écart de production y explique l'investissement par un accélérateur, exclu.
+- **Nikiforos, Santetti et von Arnim (2021)**, Levy Institute, WP 993 (lu en complément) : VAR et fonctions de réponse, sans régression de la variation de la part sur l'écart d'utilisation. Rejet. L'étude **conteste le mécanisme** : aux États-Unis, « the investment share leads the rate of utilization » (résumé), alors que `eq:investissement-part-visee` suppose l'inverse. Elle cite Haluska, Braga et Summa pour un ajustement « slow » (p. 3), sans chiffre.
+- *Inaccessibles* : Haluska, Braga et Summa (2021 ; UFRJ, TD 024/2019), **source la plus proche de notre équation** ; Girardi et Pariboni (2020) ; Gallo et Barbieri Góes (IPE 116) ; McQuinn et Whelan (2006), dont la notice annonce environ 7 % par an pour le rapport capital-production, au-delà de la limite de 3,5 % de la forme (notice seule, non admise) ; Trofimov (MPRA 81655) ; FMI, rapport 14/183.
+
+#### 8.10.7 Ambiguïtés du protocole
+
+1. **Définition contradictoire dans une source** (λ_v) : la règle 1 exige une définition « identifiée » sans prévoir ce cas. Il a été résolu par les chiffres de l'étude elle-même (§ 8.10.4), sans nouvelle règle.
+2. **« Ce stock dépend des ventes »** (λ_IN) : PIB admis ou non. Sans effet sur le verdict.
+3. **« Investissement productif »** (λ_ti) : investissement total admis ou non. Sans effet sur le verdict.
+4. **Élasticité « égale à 1 »** (λ_μ) : prise au sens strict. L'assouplir ajouterait des valeurs de 0,25 à 0,59, à l'intérieur de la fourchette. Sans effet.
+5. **Réponse trimestrielle** (ψ_ξ) : la formule écrite suppose un coefficient mensuel. Sans effet, faute d'une seconde voix.
+6. **Coefficient D quand θ ≠ 1** (λ_μ) : pris tel que le § 8.4 le nomme. La lecture « analogie » garderait 1,2 (§ 8.10.2).
+
 ### 8.11 ζ : liste close et classement figé avant relevé (02/01/2027)
 
 > *Rédigé par la session principale (IA), d'après les classements séparés des agents `macro` et `monnaie`.*
