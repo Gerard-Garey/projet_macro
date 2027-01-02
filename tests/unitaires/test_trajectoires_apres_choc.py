@@ -41,7 +41,7 @@ def _charger(nom, chemin):
     return module
 
 
-# g_119 − π* de E-8b avec le rappel de dette (#338), point ; 0,4028 publié, sous l'épargne sensible au taux (#340, M54). Les essais
+# g_119 − π* de E-8b avec le rappel de dette (#338), point ; 0,4028 publié avant lui, sous l'épargne sensible au taux (#340, M54). Les essais
 # courts prennent cette valeur, que leur contrôle de composition (ii) juge.
 E8B_MESURE, E8B_PUBLIE = "0,5232", "0,5232"
 

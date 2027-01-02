@@ -2106,7 +2106,6 @@ ANCIENNES_M34_62 = {
 }
 ANCIENNES_M34 = ANCIENNES_M34_55 | ANCIENNES_M34_92 | ANCIENNES_M34_130 | ANCIENNES_M34_62
 # Valeurs publiées avant le rappel de dette (#338, M53), remplacées par sa republication : à φ_b = 0, comme sous `ENTREES_D_ORIGINE`.
-# Vide jusqu'à cette republication, qui y écrit les valeurs qu'elle remplace.
 ANCIENNES_338: dict[tuple[str, str], str] = {
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 0 %, %"): "1,254",
     ("sec:banque_centrale-conditions ; fiche 9 § 3.Q", "r̄_α à π* = 1 %, %"): "1,103",

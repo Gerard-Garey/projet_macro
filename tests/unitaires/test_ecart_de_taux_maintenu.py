@@ -3,7 +3,8 @@
 Les parcours longs sont échantillonnés : sous φ = 1, l'arrivée est lue au tour 3 000 et non 6 000, à π* = 2 % seulement. Fautes non
 détectées, déclarées : un défaut commun au choc et à son contrôle ; une erreur propre à π* = 0 %, ou à π* = 10 % sous φ = 1.
 
-Valeurs encore publiées, déplacées par le rappel de dette (#338) : en échec attendu, avec la mesure (`tests/republication.py`)."""
+Valeurs republiées avec le rappel de dette (#338), jugées à leur précision publiée ; `mesure`, plus fine, n'est lue que si l'une s'en
+écarte (`tests/republication.py`)."""
 
 import pytest
 import republication as rep
@@ -33,8 +34,8 @@ def test_hausse_effective_au_tour_12(outil):
 
 
 def test_l_ecart_maintenu_sans_couverture(outil):
-    """φ = 0. Publié : à 2 %, la hausse effective du taux grandit, puis le moteur s'arrête au pas 2 815 ; à 10 %, il s'arrête au
-    pas 588. Avec le rappel de dette : à 2 %, elle s'efface et aucun arrêt n'a lieu en 2 900 pas ; à 10 %, arrêt au pas 962."""
+    """φ = 0. Avant le rappel de dette (#338) : à 2 %, la hausse effective du taux grandissait, puis le moteur s'arrêtait au pas
+    2 815 ; à 10 %, il s'arrêtait au pas 588. Avec lui : à 2 %, elle s'efface et aucun arrêt n'a lieu en 2 900 pas ; à 10 %, arrêt au pas 962."""
     m, a_10 = outil.maintien(outil.CIBLE_2, 0.0, 2900), outil.maintien(outil.CONFIGURATIONS[2], 0.0, 1000)["pas"]
     assert (m["tours"][2900] == (None,) * 3) == bool(m["arrets"]) == (m["pas"] < 2900)
     rep.comparer(([m["tours"][t][0] for t in (120, 1200)], m["pas"], a_10), publie=(pytest.approx([0.52, -0.09], abs=0.005), 2900, 962),

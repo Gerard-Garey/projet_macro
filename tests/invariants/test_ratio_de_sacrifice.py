@@ -119,9 +119,9 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 
 # Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
 # commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
-# dans `VALEURS_PUBLIEES` → mesure (None : aucune valeur, l'inflation tendancielle n'a plus de pic strict avant
-# son creux). Déplacées par le rappel de dette (#338) ; vide hors d'une republication en cours.
-_REPUBLIEES: dict[int, str | None] = {}
+# dans `VALEURS_PUBLIEES` → (issue, mesure) (mesure None : aucune valeur, l'inflation tendancielle n'a plus de pic
+# strict avant son creux). Vide hors d'une republication en cours.
+_REPUBLIEES: dict[int, tuple[str, str | None]] = {}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
@@ -149,7 +149,7 @@ def mesures_par_lambda(outil, mesure):
 
 @pytest.mark.parametrize("indice", [
     pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-        f"#338 : valeur à republier (M53) ; mesuré : {_REPUBLIEES[i] or 'aucune valeur'}"))]
+        f"{_REPUBLIEES[i][0]} : valeur à republier ; mesuré : {_REPUBLIEES[i][1] or 'aucune valeur'}"))]
                  if i in _REPUBLIEES else [])
     for i in range(NB_VALEURS_LIEES)], ids=IDS_DES_VALEURS_LIEES)
 def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, indice):
@@ -161,7 +161,7 @@ def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, i
     valeur = fonction(mesure if lam is None else mesures_par_lambda(lam))
     ecart, seuil, ok = outil.comparer(publie, valeur)
     if indice in _REPUBLIEES and not ok:
-        attendue = _REPUBLIEES[indice]
+        _, attendue = _REPUBLIEES[indice]
         if not (math.isnan(valeur) if attendue is None else outil.comparer(attendue, valeur)[2]):
             pytest.fail(f"{grandeur} : mesuré {valeur!r}, {attendue!r} attendu avant republication")
     assert ok and (math.isfinite(valeur) or publie == outil.SANS_VALEUR_D), (grandeur, publie, valeur, ecart, seuil)

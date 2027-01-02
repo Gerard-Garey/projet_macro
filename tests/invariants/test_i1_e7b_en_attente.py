@@ -1,4 +1,4 @@
-"""E-7b (fiche 7) : pas du retour de la consommation au-dessus du contrôle, en attente de republication (#338).
+"""E-7b (fiche 7) : pas du retour de la consommation au-dessus du contrôle, republié avec le rappel de dette (#338).
 
 Hors de `test_i1_fiches_7_et_8.py` : ce module est chargé par des outils (`outils/mesures_longues.py`), où `republication`, que seul
 `tests/conftest.py` charge, n'existe pas (`tests/unitaires/test_outils_sans_pytest.py`).

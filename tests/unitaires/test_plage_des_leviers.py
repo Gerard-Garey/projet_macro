@@ -2,9 +2,8 @@
 
 Bornes et motifs de la plage d'usage des leviers budgétaires (domaine garanti, #340) et de la recherche élargie, taux
 directeur nul, sensibilités de long terme : valeurs mesurées par l'outil, tenues à la précision affichée. Le texte
-(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte celles d'avant le rappel de dette (#338) jusqu'à sa republication : ici
-`BORNES`, `RECHERCHE`, `SENSIBILITES`, `ILLUSTRATION`, `DECOMPOSITION` et `LIGNES`, chacune suivie des valeurs mesurées avec lui,
-`…_338`, et en échec attendu qui vise cet écart (`tests/republication.py`) ; le lien au texte (valeurs lues
+(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes, avec le rappel de dette (#338) : ici `BORNES`, `RECHERCHE`,
+`SENSIBILITES`, `ILLUSTRATION`, `DECOMPOSITION` et `LIGNES` ; le lien au texte (valeurs lues
 hors de `\\barre{…}`) reste à écrire. Les propriétés (signes, ordre, croissance de la
 fermeture en r̂*, linéarité à η_D = 0) et la seconde route (balayage d'`outils/etat_stationnaire.py`) ne dépendent pas de ces valeurs.
 """
@@ -15,7 +14,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import republication as rep
 
 RACINE = Path(__file__).resolve().parents[2]
 ETEINTE = "dette publique éteinte (B = 0)"
@@ -92,28 +90,7 @@ RECHERCHE = {
     (0.10, "theta_G"): ((0.8204, C51), (2.814, FIN)),
     (0.10, "theta_Tr"): ((0.0, DOMAINE), (81.266, FIN)),
 }
-BORNES_338 = {
-    (0.0, "tau_H"): ((18.584, GARANTI), (32.255, C51), (18.584, GARANTI), (25.941, TAUX)),
-    (0.0, "theta_G"): ((0.7549, C51), (1.2537, GARANTI), (0.9656, TAUX), (1.2537, GARANTI)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (6.074, GARANTI), (0.0, DOMAINE), (6.074, GARANTI)),
-    (0.02, "tau_H"): ((19.103, GARANTI), (31.581, C51), (19.103, GARANTI), (27.772, TAUX)),
-    (0.02, "theta_G"): ((0.7793, C51), (1.2321, GARANTI), (0.9018, TAUX), (1.2321, GARANTI)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (5.581, GARANTI), (0.0, DOMAINE), (5.581, GARANTI)),
-    (0.10, "tau_H"): ((20.112, GARANTI), (30.344, C51), (20.112, GARANTI), (30.344, C51)),
-    (0.10, "theta_G"): ((0.8204, C51), (1.1945, GARANTI), (0.8204, C51), (1.1945, GARANTI)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (4.647, GARANTI), (0.0, DOMAINE), (4.647, GARANTI)),
-}
-RECHERCHE_338 = {
-    (0.0, "tau_H"): ((0.0, DOMAINE), (32.255, C51)),
-    (0.0, "theta_G"): ((0.7549, C51), (2.9187, FIN)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (88.443, FIN)),
-    (0.02, "tau_H"): ((0.0, DOMAINE), (31.581, C51)),
-    (0.02, "theta_G"): ((0.7793, C51), (2.8862, FIN)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (87.182, FIN)),
-    (0.10, "tau_H"): ((0.0, DOMAINE), (30.344, C51)),
-    (0.10, "theta_G"): ((0.8204, C51), (2.814, FIN)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (81.266, FIN)),
-}
+BORNES_338 = BORNES  # celles que lit le critère 9 : avec le rappel de dette
 
 
 # Bornes d'avant le rappel de dette (φ_b = 0), figées : `BORNES` les porte jusqu'à sa republication, et non après.
@@ -143,8 +120,7 @@ def test_bornes_et_motifs(plages, cle):
     def publiees(*bornes):
         return tuple((round(echelle * b.valeur, decimales), b.motif) for b in bornes)
 
-    rep.comparer((publiees(*p.usage, *p.usage_taux), publiees(p.basse, p.haute)), publie=(BORNES[cle], RECHERCHE[cle]),
-                 mesure=(BORNES_338[cle], RECHERCHE_338[cle]))
+    assert (publiees(*p.usage, *p.usage_taux), publiees(p.basse, p.haute)) == (BORNES[cle], RECHERCHE[cle])
 
 
 def test_motifs_et_ordre_des_bornes(outil, plages, references_sans_substitution):
@@ -207,21 +183,6 @@ SENSIBILITES = {
     (0.10, "θ_G × 1,01"): (0.4074, 0.4482, 1.92, -0.45, 0.23, 0.22),
     (0.10, "θ_Tr + 1 point"): (1.799, 1.9789, 9.37, -1.86, 1.86, 0.0),
 }
-SENSIBILITES_338 = {
-    (0.0, "τ_H − 1 point"): (1.1646, 1.1646, 9.67, -1.24, 1.24, 0.0),
-    (0.0, "θ_G × 1,01"): (0.3026, 0.3026, 2.32, -0.33, 0.11, 0.22),
-    (0.0, "θ_Tr + 1 point"): (1.3258, 1.3258, 10.96, -1.41, 1.41, 0.0),
-    (0.02, "τ_H − 1 point"): (1.2836, 1.3093, 9.14, -1.36, 1.36, 0.0),
-    (0.02, "τ_H + 1 point"): (-1.1601, -1.1833, -8.72, 1.36, -1.36, 0.0),
-    (0.02, "θ_G × 1,01"): (0.3344, 0.3411, 2.18, -0.37, 0.15, 0.22),
-    (0.02, "θ_G × 0,99"): (-0.3277, -0.3343, -2.17, 0.37, -0.15, -0.22),
-    (0.02, "θ_G + 1 point"): (1.5727, 1.6042, 9.96, -1.65, 0.65, 1.0),
-    (0.02, "θ_G − 1 point"): (-1.4355, -1.4642, -9.78, 1.7, -0.7, -1.0),
-    (0.02, "θ_Tr + 1 point"): (1.4617, 1.4909, 10.37, -1.54, 1.54, 0.0),
-    (0.10, "τ_H − 1 point"): (1.5868, 1.7455, 8.29, -1.65, 1.65, 0.0),
-    (0.10, "θ_G × 1,01"): (0.4074, 0.4482, 1.92, -0.45, 0.23, 0.22),
-    (0.10, "θ_Tr + 1 point"): (1.799, 1.9789, 9.37, -1.86, 1.86, 0.0),
-}
 
 
 def test_sensibilites(outil, references):
@@ -231,7 +192,7 @@ def test_sensibilites(outil, references):
             _, d = outil.sensibilite(ref, levier, valeur)
             obtenu[pi, libelle] = (*(round(d[k], 4) for k in ("r", "i_CB")),
                                    *(round(d[k], 2) + 0.0 for k in ("dette", "I", "C", "G")))
-    rep.comparer({cle: obtenu[cle] for cle in SENSIBILITES}, publie=SENSIBILITES, mesure=SENSIBILITES_338)
+    assert {cle: obtenu[cle] for cle in SENSIBILITES} == SENSIBILITES
 
 
 def test_signes_et_bouclage(outil, references):
@@ -254,16 +215,11 @@ def test_point_publie_theta_g(outil, references):
     η_D = 0, publié avant #340 ; `test_statu_quo_sans_substitution`)."""
     a = outil.arrivee(references[0.02], "theta_G", 1.01)
     assert a.motifs == ()
-    rep.comparer((round(100 * a.r, 4), round(100 * (a.r - 0.01), 7)), publie=(1.3344, 0.3344139), mesure=(1.3344, 0.3344139))
+    assert (round(100 * a.r, 4), round(100 * (a.r - 0.01), 7)) == (1.3344, 0.3344139)
 
 
 # (π*, levier, valeur) : r̂* et I/PIB en %, à 2 décimales, et état publié.
 ILLUSTRATION = {
-    (0.02, "tau_H", 0.24): (2.28, 12.59, "admis"), (0.02, "tau_H", 0.23): (3.71, 11.24, "admis"),
-    (0.02, "tau_H", 0.22): (5.30, 9.90, "admis"), (0.02, "tau_H", 0.21): (7.07, 8.59, "admis"),
-    (0.10, "tau_H", 0.21): (8.72, 7.49, "admis"),
-}
-ILLUSTRATION_338 = {
     (0.02, "tau_H", 0.24): (2.28, 12.59, "admis"), (0.02, "tau_H", 0.23): (3.71, 11.24, "admis"),
     (0.02, "tau_H", 0.22): (5.30, 9.90, "admis"), (0.02, "tau_H", 0.21): (7.07, 8.59, "admis"),
     (0.10, "tau_H", 0.21): (8.72, 7.49, "admis"),
@@ -276,17 +232,11 @@ def test_points_d_illustration(outil, references, cle):
     pi, levier, x = cle
     assert x in outil.POINTS_D_ILLUSTRATION[levier]
     a = outil.arrivee(references[pi], levier, x)
-    rep.comparer((round(100 * a.r, 2), round(100 * a.etat.I / a.etat.PIB, 2), outil.mention(a)), publie=ILLUSTRATION[cle],
-                 mesure=ILLUSTRATION_338[cle])
+    assert (round(100 * a.r, 2), round(100 * a.etat.I / a.etat.PIB, 2), outil.mention(a)) == ILLUSTRATION[cle]
 
 
 # (π*, pas) : ΔV_H, −Δ(L − D_F), ΔE^Bk, ΔD_c (dette consolidée) en points de PIB annuel ; part du crédit net en %.
 DECOMPOSITION = {
-    (0.0, "τ_H − 1 point"): (3.61, 7.12, -1.07, 9.67, 74), (0.0, "θ_G + 1 point"): (3.26, 8.63, -1.3, 10.6, 81),
-    (0.02, "τ_H − 1 point"): (3.97, 6.08, -0.91, 9.14, 66), (0.02, "θ_G + 1 point"): (3.7, 7.36, -1.1, 9.96, 74),
-    (0.10, "τ_H − 1 point"): (4.89, 4.0, -0.6, 8.29, 48), (0.10, "θ_G + 1 point"): (4.78, 4.79, -0.72, 8.86, 54),
-}
-DECOMPOSITION_338 = {
     (0.0, "τ_H − 1 point"): (3.61, 7.12, -1.07, 9.67, 74), (0.0, "θ_G + 1 point"): (3.26, 8.63, -1.3, 10.6, 81),
     (0.02, "τ_H − 1 point"): (3.97, 6.08, -0.91, 9.14, 66), (0.02, "θ_G + 1 point"): (3.7, 7.36, -1.1, 9.96, 74),
     (0.10, "τ_H − 1 point"): (4.89, 4.0, -0.6, 8.29, 48), (0.10, "θ_G + 1 point"): (4.78, 4.79, -0.72, 8.86, 54),
@@ -305,7 +255,7 @@ def test_decomposition_de_la_dette(outil, references):
             assert abs(d["V_H"] + d["credit_net"] + d["E_Bk"] - d["dette"]) <= 1e-10
             assert d["V_H"] / d["dette"] > 0.25, (pi, libelle)
             obtenu[pi, libelle] = (*(round(x, 2) for x in d.values()), round(100 * d["credit_net"] / d["dette"]))
-    rep.comparer({cle: obtenu[cle] for cle in DECOMPOSITION}, publie=DECOMPOSITION, mesure=DECOMPOSITION_338)
+    assert {cle: obtenu[cle] for cle in DECOMPOSITION} == DECOMPOSITION
 
 
 def test_reference_retrouvee(outil, references):
@@ -486,17 +436,9 @@ LIGNES = (
 )
 
 
-# Rang dans `LIGNES` → ligne de la sortie avec le rappel de dette (#338) ; la troisième n'a plus lieu par le barème : la recherche
-# s'y ferme sur un impôt nul.
-LIGNES_338 = {}
-
-
 @pytest.mark.parametrize("rang", range(len(LIGNES)))
 def test_lignes_de_la_sortie(sortie, rang):
-    compter = sortie.splitlines().count
-    if rang in LIGNES_338:
-        rep.comparer((compter(LIGNES[rang]), compter(LIGNES_338[rang])), publie=(1, 0), mesure=(0, 1))
-    assert compter(LIGNES[rang]) == 1
+    assert sortie.splitlines().count(LIGNES[rang]) == 1
 
 
 def test_deficit_et_dette_de_la_reference(outil, references):
