@@ -3,9 +3,9 @@ bloc: calibration du socle (fiche transverse T1)
 module: transverse : valeurs et sources des tables de src/nations/moteur/parametres/ ; défauts d'outils/etat_stationnaire.py
 expert pilote: macro (#92, #55, #62, #45) | monnaie (#130 ; #143 avec macro)
 experts consultés: monnaie (#55, #45) ; macro (#130) ; jeu
-statut: décidée (M34) ; § 9, table visée avant le code (P782, 02/01/2027)
-décision: M34 (17/11/2026) ; λ_e : M37 et M38 ; recalage de treize paramètres : règles P771 et P774 à P777, valeurs P778 à P781, visa du tableau prédit P782 (§ 9.12)
-issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes) ; #318, #164, #347 (§ 8)
+statut: décidée (M34) ; § 9, table visée avant le code (P782, 02/01/2027) ; § 10, critère d'écho et boucles de I1, écrits avant l'essai
+décision: M34 (17/11/2026) ; λ_e : M37 et M38 ; recalage de treize paramètres : règles P771 et P774 à P777, valeurs P778 à P781, visa du tableau prédit P782 (§ 9.12) ; écho et boucles P786 à P788 (§ 10)
+issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes) ; #318, #164, #347 (§ 8) ; #272 (§ 10)
 ---
 
 # Fiche transverse — calibration du socle
@@ -3642,5 +3642,109 @@ Causes établies en retirant un changement à la fois de la table, et en ajoutan
 |---|---|
 | Visa du tableau prédit | **P782**, accordé au titre de P668, pour trois lots de code ; second visa sur le tableau mesuré |
 | Critère 6 (a) | **P783**, publié « non tenu » par dérogation à M53 ; fermeture budgétaire instruite à part avant les leviers budgétaires (#351) |
-| Borne de hausse du taux | **P784**, 3 points, amendant P702 ; alerte inchangée, dès 3, à confirmer |
+| Borne de hausse du taux | **P784**, 3 points, amendant P702 ; alerte inchangée, dès 3, **confirmée par P789** avec un nouveau texte (ADR 0022, annotation du 02/01/2027) |
 | Coût de désinflation | **P785**, publié « non tenu jusqu'au recalage de λ_e ; 0,95 à la lettre, non probant : changement de creux », avec la production perdue sur tout l'horizon ; n'arrête pas les travaux |
+
+## 10. Critère d'écho et boucles de I1, écrits avant l'essai (rang 6, 02/01/2027)
+
+> *Critère proposé par l'agent macro (IA), modifié par l'agent jeu (IA), accepté par le mainteneur le 02/01/2027 (P786 à P788) ; versé par `architect`. Aucune mesure de l'écho ni des lignes 5, 7, 11 et 17 n'a été faite sur la table calibrée au moment où ce texte est écrit, hors la contamination déclarée au § 10.5.*
+
+Issue #272. Aucun verdict de ce paragraphe n'arrête la branche (M43), et aucun paramètre n'est retouché au vu d'un résultat. L'ancien critère, période du cycle des stocks à prix figé dans la bande de 36 à 96 tours (ligne 4 de I1 ; fiche 3, critère 5 (c)), reste jugé et publié.
+
+### 10.1 Essai de l'écho
+
+| Élément | Définition |
+|---|---|
+| Configuration | moteur complet, table calibrée (§ 9), prix et taux endogènes, écart de taux nul, π\* = 2 %, n_a = 12, ν_G = 1,15, φ = 1 |
+| Départ et durée | état initial résolu ; 120 tours |
+| Choc | dépense publique accrue de 1 point de PIB aux tours 1 à 12, puis retour exact à sa valeur d'origine |
+| Témoin | même état de départ, sans choc ; ses grandeurs sont marquées ° |
+
+| Grandeur | Définition | Unité | Fenêtre |
+|---|---|---|---|
+| Écart de production e_n | 100 (y_n/y°_n − 1), y production en volume du tour n | % de la production du témoin au même tour | le tour |
+| Pic | plus grand e_n | % | tours 1 à 24 |
+| Creux | plus petit e_n (minimum global) | % | du tour qui suit le pic au tour 120 |
+| Délai | nombre de tours du pic au creux | tours | — |
+| Profondeur | −creux/pic | sans dimension | — |
+
+### 10.2 Verdict de l'écho (P786)
+
+Trois clauses, toutes exigées :
+- **(a) visible** : creux ≤ −0,1 %, seuil `SEUIL_VISIBLE` de `observation/comparaison_appariee.py` ;
+- **(b) contrecoup plus petit que la relance** : profondeur < 1. La profondeur est publiée avec le verdict. L'amortissement du modèle est jugé par S1, non ici ;
+- **(c) différé** : délai de 13 à 47 tours, traduction de la bande de période de 36 à 96 tours par la maquette de la fiche 2 (`production.md`, § 9.5).
+
+| Verdict | Condition |
+|---|---|
+| **Tenu** | (a), (b) et (c) satisfaites |
+| **Non tenu** | une clause manque, et elle est nommée ; si (a) manque, « aucun écho visible », (b) et (c) étant sans objet |
+| **Non mesurable** | arrêt du programme ; choc mal injecté ; dépense non servie ; plein emploi ; pic au tour 24, ou nul ; témoin écarté de plus de 1e−9 |
+
+« Tenu » ne vaut que pour la dépense. Le résultat du taux (+1 point, 12 tours ; profondeur 1,10 et délai 14 déjà connus) est cité dans la même phrase que le verdict.
+
+### 10.3 Signal précurseur des stocks, verdict séparé (P787)
+
+Sans effet sur (a), (b) et (c). **Grandeur** : stocks en mois de ventes, dans la définition de la fiche 2, § 9.5, point 2 (stock de clôture rapporté à la moyenne mensuelle des ventes des 12 derniers tours), en écart au témoin du même tour ; unité : mois.
+- **Présent** : l'écart atteint +0,01 mois (une unité de la deuxième décimale) au moins 6 tours avant le creux. Les 6 tours sont une convention de `jeu`.
+- **Absent** : sinon.
+- **Sans objet** : (a) manque.
+
+Publiés : premier tour où l'écart atteint +0,01 mois, plus grand écart et sa date.
+
+### 10.4 Publiés sans verdict
+
+- π\* = 0 et 10 % ;
+- choc opposé ; impulsion d'un seul tour ;
+- taux directeur +1 point pendant 12 tours ;
+- λ_v et λ_IN divisées et multipliées par 2 ;
+- seconde bosse ;
+- premier creux local d'au moins 0,1 %, s'il précède le minimum global, avec sa date (leçon de P785) ;
+- cumul de l'écart de production aux tours 12, 24, 60 et 120.
+
+### 10.5 Contamination déclarée
+
+Valeurs de l'écart de production déjà connues quand le critère a été écrit ; elles ne sont pas des résultats de l'essai :
+- **table calibrée**, taux +1 point pendant un an : −1,61 % au tour 9, +1,77 % au tour 23, soit une profondeur de 1,10 et un délai de 14 tours (§ 9.6, point 5) ;
+- **ancienne table**, dépense publique accrue de 1 % (de la dépense, non du PIB) : pic de 0,34 % au tour 8, −0,16 % au tour 24.
+
+### 10.6 Suites selon le verdict
+
+- **Tenu** : test ordinaire. Si la bande de la ligne 4 reste non tenue, proposer au mainteneur de la retirer pour l'avenir, l'ancien verdict restant publié.
+- **Non tenu** : publié, en échec attendu strict renvoyant à #272 (P134) ; l'option d'emploi symétrique est renvoyée à la branche 6.
+- **Non mesurable** : publié ainsi, essai à corriger.
+- **Pour le joueur** (`jeu`) : si (b) manque, avertissement avant validation à prévoir en branche 8 ; affichage des stocks en mois de ventes à rattacher au J4, avant les leviers budgétaires.
+
+### 10.7 Lignes 5, 7, 11 et 17 de I1 sur le moteur
+
+Seuils d'origine des fiches (`prix.md`, § 9.6, critères 5 (e) et 5 (f) ; `menages.md`, § 9.6 ; `investissement.md`, § 9.6), lus comme le critère S1 (J3). Jusqu'ici, les lignes 5, 7 et 11 sont « jugées sur maquette et déduites de S1, non mesurées sur le moteur » (M48). Grandeur : module des valeurs propres de la carte d'un tour linéarisée autour de l'état résolu, sans dimension, par tour.
+
+| Ligne | Boucle | Composition |
+|---|---|---|
+| 5 et 11, même composition | salaires – prix ; conjointe avec les ménages | bloc 8 d'essai (π^e, cible et taux sur le sentier) ; plan d'investissement tenu ; blocs 2, 3, 4, 5, 7 et 9 réels, impôts compris |
+| 7 | prix – stocks – demande | la même, salaire tenu sur le sentier |
+| 17, jointe (P788) | investissement – demande | prix et taux exogènes, propension effective : composition de la ligne 4 |
+
+Lecture de `macro` : la ligne 5 demande la propension effective, donc les ménages et l'État réels ; d'où la même composition que la ligne 11.
+
+**Lignes 5, 7 et 11**, dans les deux régimes de l'emploi, à π = 2 %, aux pas 1e−6, 1e−5 et 1e−7 :
+- **exigence** : hors racines déclarées (niveau des prix, valeur nette de la banque centrale), plus grand module < 1 − 1e−6 ; « indéterminé » à ±1e−6 de 1 ;
+- lignes 5 et 11 : racine du niveau des prix à 1e−8 près de 1 ;
+- toute autre racine à 1e−8 de 1 : « non mesurable (continuum) ».
+
+Publiés sans verdict : π = 0 et 10 % ; vitesses divisées et multipliées par 2. Un échec est publié « non tenu » et n'arrête rien.
+
+**Ligne 17**, dans les deux régimes de l'emploi :
+- **exigence** : module < 1 à la table et à toutes les vitesses divisées et multipliées par 2, dont λ_w, λ_H et λ_ti, et toutes ensemble ; A > 0, A étant la demande autonome ;
+- « non tenu » est publié et signalé, sans arrêt ;
+- déjà connu : 0,997294 sur l'ancienne table ; 1,0003 en maquette pour λ_ti multipliée par 2, à m = 0,8.
+
+### 10.8 Décisions du mainteneur, 02/01/2027
+
+| Point | Options | Décision |
+|---|---|---|
+| Critère d'écho | A : (a), (b) et (c) à 13–47 tours (`macro`, `jeu`) ; B : délai de 18 à 48 ; C : (a) et (b) seulement, délai publié ; D : tout publier sans verdict | **P786** : A, avec les modifications de `jeu` |
+| Signal des stocks | verdict séparé, ou aucun verdict | **P787** : verdict séparé |
+| Ligne 17 de I1 | jointe ou non aux mesures | **P788** : jointe |
+
+Questions et réponses citées : `docs/feuille-de-route.md`, § 4.

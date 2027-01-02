@@ -906,7 +906,7 @@ La question est donc : chaque grandeur affichée a-t-elle un sens, une cause que
    - **C'est souhaitable** : une décision a un écho différé, émergent, explicable par les stocks au-dessus de la normale. Le joueur qui relance à nouveau dans le creux apprend la procyclicité à ses dépens, ce qui est de bon jeu.
    - Deux conditions :
      - la période reste dans la bande de 3 à 8 ans et amortie ; un cycle plus court qu'un an serait du bruit, un cycle explosif un piège ;
-     - le signal précurseur du creux (stocks au-dessus de leur niveau normal) est affiché. Pour G +1 % il est minuscule (+0,008 mois), donc seuls les leviers d'un point de PIB et plus produisent un écho visible.
+     - le signal précurseur du creux (stocks au-dessus de leur niveau normal) est affiché. Pour G +1 % il est minuscule (+0,008 mois), donc seuls les leviers d'un point de PIB et plus produisent un écho visible. *[Annotation du 02/01/2027 : écho et signal des stocks, jugés sur le moteur complet (#272, P786 à P788) : critère écrit avant l'essai, fiche T1 (`calibration.md`), § 10.]*
    - Le cycle propre ne doit jamais apparaître **sans impulsion**. C'est le cas sous C, puisque l'état initial est résolu.
 5. **Rationnement et signal de pénurie.**
    - **Proportionnel, préféré pour le socle.** La dépense publique est elle aussi rationnée, et le joueur reçoit la sanction directe de la pénurie sur son propre levier : « votre dépense n'a été exécutée qu'à 91 % ». Restitution demandée : dépense publique demandée / exécutée, en u.m.
