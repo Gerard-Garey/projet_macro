@@ -1,74 +1,41 @@
-# Handoff — claude/dette-2 (1er janvier 2027, cours de branche)
+# Handoff — claude/dette-2 (2 janvier 2027, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `9f2db37` (dernier commit avant celui-ci), CI à cinq travaux verts ; seule annotation, la dépréciation connue de Node.js 20 (#332). Aucun agent ni commande en arrière-plan. Fable : 0 sur 3.
->
-> **La republication du rang 6 est prête, vérifiée et NON commitée : sept grandeurs changées sont hors du tableau V2, donc hors du visa.** Elle est déposée dans la PR #346 (rubrique 2). Batteries sur `9f2db37` plus ce travail : unitaires 4 264 passés, 2 sautés, 13 échecs attendus ; invariants 1 279 passés, 4 échecs attendus ; coût, joué seul, 4 passés, 3 sautés ; concordance et matrices sans écart.
+> *Rédigé par la session principale (IA).* État mesuré : tête `1d4cd13` (dernier commit avant celui-ci) ; CI à cinq travaux verts sur cette tête, batteries comprises. Annotations : dépréciation de Node.js 20 (#332) et coût du noyau seul, 0,5209 ms par pas pour un repère de 0,5, non bloquant (rubrique 2). Aucun agent ni commande en arrière-plan. Fable : 0 sur 3.
 
 ## 1. Suite prévue
 
-1. **Demander au mainteneur son accord** sur les sept grandeurs hors du tableau V2 : [liste, commentaire de la PR #346](https://github.com/Gerard-Garey/projet_macro/pull/346#issuecomment-8293265154). Les faire relire d'abord par `macro` (mémoire du taux neutre, chômage, marge du domaine, #88, #195) : `docwriter` les a lues dans les sorties des outils, aucun expert ne les a relues.
-2. Accord donné : reconstituer le paquet (rubrique 2), faire relire par `audit` le diff d'`outils/` et de `tests/`, puis un seul commit `docs: republication des valeurs sous le rappel de dette (#338)`, texte, littéraux et tests ensemble.
-3. **Régénérer `tests/references/etat_stationnaire.txt`**, à pousser à la suite : la sortie du script imprime les valeurs publiées, donc change. Lancer la CI à la main (`workflow_dispatch` de `ci.yml`), écrire depuis le journal du travail « Tests » (`regenerer_references.py --ecrire-reference`), commit `tests:`. D'ici là, l'étape « Sortie du script d'état stationnaire » est rouge, ce qui est attendu. SHA-256 de la nouvelle sortie, déjà cité dans le texte : `360e1e14…` ; s'il diffère, corriger le texte.
-4. Rang 7 : étape 2 de `docwriter` (rubrique 2), PDF, validation du diff de la spécification par `macro` et `monnaie`.
-5. Rang 8 : revue finale complète, `/code-review`, handoff de fin de branche, sortie du brouillon ; après la fusion, point à mi-budget (P704).
+1. **Fusion de la PR #346 par le mainteneur** (commit de fusion). Vérifier ensuite que #338 et #348 sont fermées, et elles seules.
+2. **Point à mi-budget** (P704) avec le mainteneur : `architect-approfondi` prépare le point d'étape, clôt la ligne 26 dans la feuille de route et cadre la branche 5 (calibration : #318, #322, #347 proposée ; feuille de route, § 2). La feuille est à 23 octets de son plafond de 60 000 : l'alléger d'abord.
+3. Ouvrir la branche 5 sur commande du mainteneur.
 
 ## 2. En cours, et pourquoi
 
-**Reconstituer la republication**, sur `9f2db37` suivi de ce seul handoff (reconstitution vérifiée à l'octet) :
+Rien d'engagé. À savoir :
 
-```bash
-d="$(mktemp -d)"   # hors du dépôt
-for i in 8293265406 8293265696 8293265954 8293266205 8293266437; do
-  gh api repos/gerard-garey/projet_macro/issues/comments/$i --jq .body | tr -d '\r' \
-    | sed -n '/^```repub-b64$/,/^```$/p' | grep -v '^```'
-done | tr -d '\n' | base64 -d > "$d/p.tar.xz"
-sha256sum "$d/p.tar.xz"   # 49fe324373b55ad22962e34a8f350b7d170212c124f87a2574dde30a80982df8
-tar -C "$d" -xJf "$d/p.tar.xz" && git apply "$d/republication.patch"
-```
-
-Le paquet contient aussi `textes_macro.md`, `textes_monnaie.md` (textes des experts pour la spécification et les fiches) et `plan_republication.md`. Si le conteneur est le même, l'arbre porte déjà ce travail.
-
-**Écarts au simple littéral dans le paquet**, à juger avec l'étape 2 de la rubrique 1 :
-- un chiffre sans objet (3,1204) retiré du relevé de la maquette, comme à la republication de #340 ; entrées d'`EXCLUS` alignées sur le texte ; deux motifs de `valeurs_liees.py` réécrits ;
-- quatre fiches touchées (`finances_publiques`, `calibration`, `banque_centrale`, `investissement`), au lieu de la seule ligne C62 : les tests lisent ces lignes.
-
-**À vérifier par les experts dans le texte republié** :
-- `macro` : à 10 % et φ = 0, la méthode des racines ne corrobore plus le classement de la trajectoire ; seuil nouveau en λ_H (0,10 à 0,11 par an, régime de baisse) ;
-- `monnaie` : S2 sous P767, coût de désinflation, T2 et T2′, CT-9.
-
-**Étape 2 de `docwriter`, non commencée** :
-- encadré de portée du bloc 9, `sec:finances_publiques-stationnaire`, mentions « non codé » ou « à venir », résolveur et dette visée, table de calibration, exemptions de conversion, phrase du rapport et message « un quart ou plus », règle d'horizon P767, pistes écartées, `sec:changements-v3x`, décomptes ;
-- README : l. 65 (maison des formes stationnaires) et liste des outils (`rappel_de_dette.py`) ;
-- fiches : T2, § 11 (résultats) ; annotations de `monnaie` (fiches `finances_publiques` et `banque_centrale`) ; `finances_publiques`, fin du § 7, annotation du 30/12/2026 aux chiffres périmés ;
-- PDF versionné : non recompilé. Le texte du paquet compile (XeLaTeX, code 0, 563 pages, relevé de `docwriter` avant l'ajout de l'empreinte de #88).
-
-**Relevé, écrit nulle part ailleurs** :
-- les derniers tests préparés (`2150a86` : gardes du critère 8, double lecture, bornes figées des plages) corrigent un constat majeur d'`audit`, mais n'ont pas été relus par lui ;
-- `ratio_de_sacrifice.py --strict` affiche « λ retenu 3.3 : non tenu » sans dire que la règle est non concluante : libellé à corriger, commit `code:` à part ; 3,3 n'est pas un candidat (P688) ;
-- l'en-tête de `test_plage_des_leviers.py` parle encore d'un échec attendu ;
-- le noyau seul a été mesuré à 0,3461 puis 0,5225 ms en CI sur deux machines, code inchangé (repère 0,5, non bloquant) ;
-- la feuille de route est à 24 octets de son plafond de 60 000 : tout ajout demande un allègement ;
-- non remesurés avec le rappel : tableau V2, § 6, et quelques sondes hors dépôt (l. 3877, 4409, 4589, 4867, 4927 et 4953 du texte à `9f2db37`), à dater « avant le rappel de dette ».
+- **Coût du noyau seul au-dessus du repère** : 0,3461 et 0,5225 ms en CI le 01/01/2027, 0,5209 ms le 02/01/2027. Aucun fichier de `src/nations/noyau/` ne change sur la branche ; l'écart est attribué à la machine de la CI (supposé, non démontré). À surveiller au point d'étape.
+- **Arrêt du moteur à barème d'impôt très bas** : trouvé en revue finale, antérieur à la branche, hors de tout levier ouvert. Déclaré dans la spécification (`sec:finances_publiques-transferts`, « Intérêts impayables »), non corrigé : toute correction change une équation (M33, M36).
+- **Laissé en l'état** : une ligne de docstring de plus de 140 caractères (`src/nations/moteur/formes_stationnaires.py:49`).
+- **Ligne 18 du tableau des instabilités** : le seuil en λ_H sous la règle de taux y est dit sans chiffre ; l'écrire demande deux entrées d'`EXCLUS` dans `outils/maquette_conjointe.py`.
+- **Non relu à la source** : la définition de la durée d'un épisode chez Ball, « du pic au creux » (#264).
 
 ## 3. En attente du mainteneur
 
-- **Accord sur les sept grandeurs hors du tableau V2.** En clair : en republiant, on a trouvé sept autres chiffres périmés par le même mécanisme, que le tableau visé n'avait pas relevés. Aucun ne change un verdict, d'après `docwriter` (supposé, à confirmer par `macro`).
-- Branche de #347 (rejuger ζ) : au point à mi-budget ; la branche 5 est proposée.
-- #89 : épargne au-delà d'une dette nulle dans un score ; branche distante `claude/bold-maxwell-ptoa7q` à supprimer (P663) ; autres points : feuille de route, § 4.
+- **Fusion de la PR #346.**
+- **Accord pour créer une issue et deux commentaires** (#194, #322), textes prêts : [commentaire de la PR #346](https://github.com/Gerard-Garey/projet_macro/pull/346#issuecomment-8305620155). L'issue est à traiter avant d'ouvrir le barème, la dépense ou la cible. Une fois créée, ajouter son numéro à la spécification, « Intérêts impayables ».
+- **Avec #82**, avant d'ouvrir le levier de couverture des intérêts : rejuger P563 et le libellé « dominance budgétaire » (feuille de route, § 2).
+- Branche distante `claude/bold-maxwell-ptoa7q` à supprimer (P663) ; autres points : feuille de route, § 4.
 
-Les décisions prises en séance sont consignées : P765 à P768.
+Les décisions prises en séance sont consignées, P769 comprise.
 
 ## 4. Renvois
 
-- **PR #346** : rangs, escalades, tableaux V1 et V2, paquet de la republication, bilan du journal des agents.
-- **Fiche T2**, `docs/blocs/fermeture_budgetaire.md`, § 11 : critères, règle d'horizon P767.
-- **Commits** : rang 5, `e25dd76` à `f5c7b80` ; rang 6, `f418061` à `7d836b6` ; visas, `18844fb` et `9f2db37`.
-- **Issues** : #338 et #348 (périmètre), #322 (λ_e, critère 8), #347, #80, #89, #266.
-- Un hook de fin de tour demande de commiter tout travail en cours : sans accord sur les sept grandeurs, `CLAUDE.md` l'interdit.
+- **PR #346** : rangs, escalades, constats de la revue finale, tableaux V1, V2 et complément visé (commentaire 8304464224).
+- **Fiche T2**, `docs/blocs/fermeture_budgetaire.md`, § 11 : critères, et § 11.7, résultats.
+- **Commits** : rappel de dette `e25dd76` ; #348 `fcbcede` ; republication `a0dbcbe` ; référence `54f86c6` ; spécification `078b8c2`, `20113d0` et `1d4cd13`.
+- **Décisions** : P755 à P769, feuille de route, § 4 (le texte sorti se lit aux SHA qu'elle cite).
+- **Non tenus et publiés** : critère 8, coût de désinflation (à reprendre avec λ_e, #322) ; #80 ; CT-9.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `macro-approfondi` : les sept grandeurs, puis le diff de la spécification avec `monnaie-approfondi`.
-- `audit` : diff de la republication et `2150a86` ; puis revue finale, avec `/code-review`, `app-review` et `jeu`.
-- `architect` : consigner l'accord, tenir la feuille de route.
-- `docwriter` et le skill `compiler-doc` : étape 2.
+- `architect-approfondi` : point à mi-budget et plan de la branche 5.
+- `macro-approfondi` et `monnaie-approfondi` : sources de ζ (#347), réglages de la règle de taux (#322).
