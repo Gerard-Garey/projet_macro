@@ -967,23 +967,23 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] sec:banque-conditions — déficit de Domar dû à E^Bk à 2 %, % du PIB : publié 0,370 ; script 0.370448154 ; écart +0.000448 (seuil 0.0005) : égal
 - [A] sec:banque-conditions — déficit de Domar dû à E^Bk à 10 %, % du PIB : publié 0,582 ; script 0.581502378 ; écart -0.000498 (seuil 0.0005) : égal
 - [A] sec:banque-conditions — couplage −ϑ lv* : publié -0,06 ; script -0.06 ; écart +0 (seuil 0.005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,254 ; script 1.10771947 ; écart -0.146 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,103 ; script 1.0449605 ; écart -0.058 (seuil 0.0005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 0 %, % : publié 1,108 ; script 1.10771947 ; écart -0.000281 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 1 %, % : publié 1,045 ; script 1.0449605 ; écart -3.95e-05 (seuil 0.0005) : égal
 - [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 2 %, % : publié 1,000 ; script 1 ; écart +8.88e-16 (seuil 0.0005) : égal
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,936 ; script 0.971460525 ; écart +0.0355 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,904 ; script 0.958346428 ; écart +0.0543 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,925 ; script 0.975722564 ; écart +0.0507 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,260 ; script 1.17576135 ; écart -0.0842 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié -0,007 ; script -0.068041881 ; écart -0.061 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,356 ; script 0.217414927 ; écart -0.139 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,06 ; script -0.0285394747 ; écart +0.0315 (seuil 0.005) : écart
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 3 %, % : publié 0,971 ; script 0.971460525 ; écart +0.000461 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 4 %, % : publié 0,958 ; script 0.958346428 ; écart +0.000346 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 6 %, % : publié 0,976 ; script 0.975722564 ; écart -0.000277 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 9 § 3.Q — r̄_α à π* = 10 %, % : publié 1,176 ; script 1.17576135 ; écart -0.000239 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — r̄_α(0) − r̄_α(10 %), point : publié -0,068 ; script -0.068041881 ; écart -4.19e-05 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — écart maximal de r̄_α sur le profil, point : publié 0,217 ; script 0.217414927 ; écart +0.000415 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 %, point : publié -0,03 ; script -0.0285394747 ; écart +0.00146 (seuil 0.005) : égal
 - [D] sec:finances_publiques-impots — racine parasite à 0 %, % : publié aucune ; script aucune ; égal
 - [D] sec:finances_publiques-impots — racine parasite à 2 %, % : publié aucune ; script aucune ; égal
 - [D] sec:finances_publiques-impots — racine parasite à 10 %, % : publié aucune ; script aucune ; égal
 - [D] fiche 9 § 6.3 — (β) : écart de θ_G entre 0, 2 et 10 %, point : publié 0,101 ; script 0.100845192 ; écart -0.000155 (seuil 0.0005) : égal
-- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,415 ; script 0.254686359 ; écart -0.16 (seuil 0.0005) : écart
-- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,211 ; script -0.304100855 ; écart -0.0931 (seuil 0.0005) : écart
-- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,626 ; script 0.558787214 ; écart -0.0672 (seuil 0.0005) : écart
+- [D] fiche 9 § 3.C — (α) : C/PIB à 0 % moins à 2 %, point : publié 0,255 ; script 0.254686359 ; écart -0.000314 (seuil 0.0005) : égal
+- [D] fiche 9 § 3.C — (α) : C/PIB à 10 % moins à 2 %, point : publié -0,304 ; script -0.304100855 ; écart -0.000101 (seuil 0.0005) : égal
+- [D] fiche 9 § 6.3 — (α) : max − min de C/PIB, point : publié 0,559 ; script 0.558787214 ; écart -0.000213 (seuil 0.0005) : égal
 - [B-2] sec:banque-stationnaire — masse monétaire M à 0 % : publié 0,88503 ; script 0.885028109 ; écart -1.89e-06 (seuil 5e-06) : égal
 - [B-2] sec:banque-stationnaire — masse monétaire M à 2 % : publié 0,88265 ; script 0.882653754 ; écart +3.75e-06 (seuil 5e-06) : égal
 - [B-2] sec:banque-stationnaire — masse monétaire M à 10 % : publié 0,87848 ; script 0.878475765 ; écart -4.24e-06 (seuil 5e-06) : égal
@@ -1069,28 +1069,28 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] sec:banque_centrale-restitution — refinancement restitué à 10 % : publié 0,02906 ; script 0.0290596561 ; écart -3.44e-07 (seuil 5e-06) : égal
 - [A] sec:banque_centrale-stationnaire — dθ_G/dr̄ à 0 %, point par point : publié -0,151 ; script -0.151103648 ; écart -0.000104 (seuil 0.0005) : égal
 - [A] sec:banque_centrale-stationnaire — dθ_G/dr̄ à 10 %, point par point : publié -0,488 ; script -0.487963617 ; écart +3.64e-05 (seuil 0.0005) : égal
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point : publié 0,182 ; script 0.386311139 ; écart +0.204 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point : publié 0,342 ; script 0.666324871 ; écart +0.324 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point : publié -0,085 ; script 0.133386683 ; écart +0.218 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point : publié 0,075 ; script 0.413400503 ; écart +0.338 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point : publié +0,179 ; script 0.382464381 ; écart +0.203 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point : publié +0,330 ; script 0.646631373 ; écart +0.317 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point : publié -0,123 ; script 0.0981933079 ; écart +0.221 (seuil 0.0005) : écart
-- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point : publié 0,009 ; script 0.345827867 ; écart +0.337 (seuil 0.0005) : écart
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 4, point par point : publié 0,386 ; script 0.386311139 ; écart +0.000311 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 1, ζ = 8, point par point : publié 0,666 ; script 0.666324871 ; écart +0.000325 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 4, point par point : publié 0,133 ; script 0.133386683 ; écart +0.000387 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — dθ_G/dr̂, norme et i^ref tenus, φ = 0, ζ = 8, point par point : publié 0,413 ; script 0.413400503 ; écart +0.000401 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 4, point : publié +0,382 ; script 0.382464381 ; écart +0.000464 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 1, ζ = 8, point : publié +0,647 ; script 0.646631373 ; écart -0.000369 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 4, point : publié +0,098 ; script 0.0981933079 ; écart +0.000193 (seuil 0.0005) : égal
+- [A] sec:banque_centrale-stationnaire — θ_G(r̄ + 1 point) − θ_G(r̄), norme et i^ref tenus, φ = 0, ζ = 8, point : publié +0,346 ; script 0.345827867 ; écart -0.000172 (seuil 0.0005) : égal
 - [A] sec:banque_centrale-stationnaire — L^CB_0 à 2 %, ν_G = 1,15, u.m. : publié 0,252554 ; script 0.252553598 ; écart -4.02e-07 (seuil 5e-07) : égal
-- [D] sec:banque_centrale-conditions — Δr̄_α, verdict (ζ = 8), point : publié 0,260 ; script 0.175761355 ; écart -0.0842 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — (α) : écart de C/Y_o, point : publié 0,821 ; script 0.721938802 ; écart -0.0991 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — (α) : écart de ti, point : publié 0,243 ; script 0.12256528 ; écart -0.12 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — (α) : écart de tu, point : publié 1,897 ; script 0.945933768 ; écart -0.951 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 2, point : publié 0,940 ; script 0.367963963 ; écart -0.572 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 8, point : publié 0,260 ; script 0.175761355 ; écart -0.0842 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 68, point : publié 0,1598 ; script 0.166605609 ; écart +0.00681 (seuil 5e-05) : écart
-- [D] sec:banque_centrale-conditions — Δr̄_α au minimum en ζ sur [2 ; 200], point : publié 0,1582 ; script 0.151748684 ; écart -0.00645 (seuil 5e-05) : écart
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 2, point : publié -0,26 ; script -0.108486478 ; écart +0.152 (seuil 0.005) : écart
-- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 8, point : publié -0,06 ; script -0.0285394747 ; écart +0.0315 (seuil 0.005) : écart
-- [D] sec:banque_centrale-conditions — canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point : publié 0,163 ; script 0.127129596 ; écart -0.0359 (seuil 0.0005) : écart
-- [D] sec:banque_centrale-conditions ; fiche 8 § 9.6 — r̄_α(3 %) à ζ = 4, % : publié 0,8623 ; script 0.937298821 ; écart +0.075 (seuil 5e-05) : écart
-- [D] fiche 8 § 9.6 — r̄_α(3 %) à ζ = 8, % : publié 0,9357 ; script 0.971460525 ; écart +0.0358 (seuil 5e-05) : écart
+- [D] sec:banque_centrale-conditions — Δr̄_α, verdict (ζ = 8), point : publié 0,176 ; script 0.175761355 ; écart -0.000239 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — (α) : écart de C/Y_o, point : publié 0,722 ; script 0.721938802 ; écart -6.12e-05 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — (α) : écart de ti, point : publié 0,123 ; script 0.12256528 ; écart -0.000435 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — (α) : écart de tu, point : publié 0,946 ; script 0.945933768 ; écart -6.62e-05 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 2, point : publié 0,368 ; script 0.367963963 ; écart -3.6e-05 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 8, point : publié 0,176 ; script 0.175761355 ; écart -0.000239 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions — Δr̄_α à ζ = 68, point : publié 0,1666 ; script 0.166605609 ; écart +5.61e-06 (seuil 5e-05) : égal
+- [D] sec:banque_centrale-conditions — Δr̄_α au minimum en ζ sur [2 ; 200], point : publié 0,1517 ; script 0.151748684 ; écart +4.87e-05 (seuil 5e-05) : égal
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 2, point : publié -0,11 ; script -0.108486478 ; écart +0.00151 (seuil 0.005) : égal
+- [D] sec:banque_centrale-conditions — marche de cible de 2 à 3 % à ζ = 8, point : publié -0,03 ; script -0.0285394747 ; écart +0.00146 (seuil 0.005) : égal
+- [D] sec:banque_centrale-conditions — canal des écarts nominaux sur r̄_α(10 %) − r̄_α(0), point : publié 0,127 ; script 0.127129596 ; écart +0.00013 (seuil 0.0005) : égal
+- [D] sec:banque_centrale-conditions ; fiche 8 § 9.6 — r̄_α(3 %) à ζ = 4, % : publié 0,9373 ; script 0.937298821 ; écart -1.18e-06 (seuil 5e-05) : égal
+- [D] fiche 8 § 9.6 — r̄_α(3 %) à ζ = 8, % : publié 0,9715 ; script 0.971460525 ; écart -3.95e-05 (seuil 5e-05) : égal
 - [A] sec:finances_publiques-stationnaire — dette brute à 0 %, ν_G = 1,15 : publié 0,22568 ; script 0.225681406 ; écart +1.41e-06 (seuil 5e-06) : égal
 - [A] sec:finances_publiques-stationnaire — dette brute à 2 %, ν_G = 1,15 : publié 0,37564 ; script 0.37563695 ; écart -3.05e-06 (seuil 5e-06) : égal
 - [A] sec:finances_publiques-stationnaire — dette brute à 10 %, ν_G = 1,15 : publié 0,62091 ; script 0.620907968 ; écart -2.03e-06 (seuil 5e-06) : égal
@@ -1180,7 +1180,7 @@ Plus grand résidu de la grille : 6.65e-15 (tenu).
 - [A] tab:etat-stationnaire — solde primaire, % du PIB à 2 % : publié -0,3348 ; script -0.334784599 ; écart +1.54e-05 (seuil 5e-05) : égal
 - [A] tab:etat-stationnaire — solde primaire, % du PIB à 10 % : publié -0,2770 ; script -0.277010628 ; écart -1.06e-05 (seuil 5e-05) : égal
 
-Bilan : 453 valeurs comparées, 400 égales sur l'état résolu, 20 égales en arithmétique de la spécification (catégorie S, sans état résolu), 33 écarts (publiés avec leur explication ; aucun n'est masqué).
+Bilan : 453 valeurs comparées, 433 égales sur l'état résolu, 20 égales en arithmétique de la spécification (catégorie S, sans état résolu), aucun écart.
 
 ## Contre-épreuve : valeurs barrées reproduites sous leurs entrées d'origine (illustration du bloc 7, publication au commit 54edad8 ; ν_G non retenu), hors du bilan des valeurs en vigueur
 - [B-1] sec:banque-stationnaire — illustration : masse monétaire M à 0 % : publié 0,86636 ; script 0.866358941 ; écart -1.06e-06 (seuil 5e-06) : égal

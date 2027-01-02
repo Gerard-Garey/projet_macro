@@ -1,13 +1,13 @@
 {
  "format": "nations/references/1",
  "metadonnees": {
-  "commit": "4e37046f1bc3b107237d85d4a9d5effc2494e489",
+  "commit": "546d6c5453cb922a991b460659503d40d93e6d0a",
   "plateforme": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "image": "ubuntu26 20261220.41.1",
-  "processeur": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "processeur": "AMD EPYC 9V74 80-Core Processor",
   "python": "3.12.14",
   "numpy": "2.5.3",
-  "execution": "53188078107"
+  "execution": "53284534883"
  },
  "version_du_schema": 6,
  "seuil_relatif": 1e-10,
@@ -1460,7 +1460,7 @@
  "etat_perturbe": {
   "etiquette": "état perturbé",
   "metadonnees": {
-   "commit": "4e37046f1bc3b107237d85d4a9d5effc2494e489"
+   "commit": "546d6c5453cb922a991b460659503d40d93e6d0a"
   },
   "pi_etoile": 0.02,
   "amplitudes": {
