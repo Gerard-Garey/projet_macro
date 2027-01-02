@@ -33,16 +33,23 @@ du pas, définitions de `mesures_longues`) :
 - écart de module |λ*| − |z|, z paire complexe de plus grand module des valeurs propres restantes
   (`Lecture.restantes`, |Im z| > 1e−12), aux dix cas de la réserve (c) d'avant l'épargne sensible au
   taux (`CAS_DE_LA_RESERVE`, liste figée ici : celle du module de S1, `NATURE_NON_ROBUSTE`, suit le
-  moteur), deux régimes ; minimum et maximum sur les huit cas d'origine (hors de `CAS_AJOUTES`),
-  valeurs des deux cas ajoutés (λ_ti ×2 à 2 et 10 %) ; nombre de lectures où λ* est réelle positive ;
+  moteur), deux régimes, **là où λ* est réelle** (`ecart_sous_racine_reelle`, #343) : où λ* est
+  complexe, la paire z est λ* elle-même et l'écart, nul par construction, n'est pas lu. Maximum sur
+  les huit cas d'origine (hors de `CAS_AJOUTES`) ; minimum et son cas en lignes d'information (« à
+  publier, #343 », non comparées : le texte publie le minimum des six cas en vigueur, dont ζ ×0,5 à
+  10 %, hors de la liste figée) ; aux deux cas ajoutés (λ_ti ×2 à 2 et 10 %), nature de λ*, publiée
+  complexe (« la paire est de nouveau dominante ») ; nombre de lectures où λ* est réelle positive ;
   contrôle de la racine suivante (R1 de `monnaie`, reprise de #270) :
   aucune racine réelle de module entre celui de la paire et celui de λ*, faute de quoi la paire
-  n'est pas « juste sous » λ* (ligne « non reproduit » avec les exceptions nommées, code 1) ;
+  n'est pas « juste sous » λ* (ligne « non reproduit » avec les exceptions nommées, code 1) ; les
+  lectures où λ* est complexe y satisfont par construction ; le décompte sur les seules lectures où
+  λ* est réelle suit, en ligne d'information (#343) ;
 - à la référence et à π̄ = 2 %, dans chaque régime, racine dominante Λ : facteurs de participation
   |g_i v_i|/|g·v| (g, v vecteurs propres à gauche et à droite de la jacobienne mise à l'échelle,
   schéma de `mesures_de_linearisation.parts_de_participation`) et vecteur propre à droite rapporté à
   sa plus grande composante en module ; à 0 et 10 %, les deux premiers participants ; aux dix cas,
-  ti et r̂* parmi les quatre premiers participants de la paire z ;
+  ti et r̂* parmi les quatre premiers participants de la paire z (λ* elle-même où λ* est complexe : rien n'y est
+  acquis par construction), puis, en ligne d'information, là où λ* est réelle (#343) ;
 - poids du capital (critère de `macro`, décision D2 du 20/12/2026, écrit avant l'essai) : aux cas
   η_r ×2 et ζ ×0,5, la somme des participations de K et de K^vol dans z dépasse celle de Λ à la
   référence, même π̄, même régime (« tenu » ou « non tenu », avec les deux sommes) ;
@@ -122,11 +129,12 @@ PUBLIE_ECART_FERME = ("3,0", -8)  # 3,0·10⁻⁸, mantisse et exposant
 PUBLIE_PIRE_CAS = "r̂* à 10 %"
 PUBLIE_ECART_U = ("1,6", -11)
 # (b), réserve (c) du critère S1 (J3).
-PUBLIE_ECART_MIN = ("0,0", -5)
-PUBLIE_CAS_MIN = "a_I ×2 à 0 %"
 PUBLIE_ECART_MAX = ("2,1", -3)
 PUBLIE_CAS_MAX = "eta_r ×2 à 2 %"
-PUBLIES_CAS_AJOUTES = {0.02: ("0,0", -4), 0.10: ("0,0", -4)}
+PUBLIE_NATURE_CAS_AJOUTES = "complexe, paire dominante"  # λ_ti ×2, à 2 et 10 %
+EXPOSANT_ECART_MIN = -4  # écriture du minimum, ligne d'information
+A_PUBLIER_343 = "à publier, #343"
+SANS_OBJET = "sans objet, λ* complexe"
 PUBLIE_REELLES = "10 lectures sur 20"
 PUBLIE_TI_ET_R = "20 lectures sur 20"
 # (b), « Nature de la paire ».
@@ -146,12 +154,12 @@ PUBLIES_ELASTICITES = (
 # λ_e = 2,5, sauf celles de la liste (décision D1 du mainteneur, 20/12/2026).
 LAMBDA_E_ANCIEN = 2.7
 PUBLIE_SIGMA_ETA_R_2_7 = "0,47"
-# Énoncé en vigueur (spécification, « Nature de la paire », corrigé au commit 3d3a396, #270, D1) :
-# « sauf les élasticités de l'amortissement σ_Λ et de l'amortissement relatif ξ_Λ à η_r ».
+# Énoncé en vigueur (spécification, « Nature de la paire ») : mêmes valeurs à deux décimales, « sauf
+# celle de σ_Λ à a_I ».
 PUBLIE_SAUF_2_7 = "σ_Λ à a_I"
 INFORMATIONS_2_7 = (("lambda_e", "σ"), ("lambda_e", "ω"))  # à publier, D1 : trois décimales
-# Énoncé en vigueur de la réserve (c), corrigé au commit 3d3a396 (lecture A, décision du
-# 20/12/2026) : la paire est la racine suivante en module dans 16 lectures sur 20, exceptions nommées.
+# Racine suivante (lecture A, décision du 20/12/2026) : aucune racine réelle entre λ* et la paire, en
+# module, dans les 20 lectures des dix cas (tableau des révisions de la spécification).
 PUBLIE_RACINE_SUIVANTE = "20 lectures sur 20"
 # Critère de `macro` (D2, écrit avant l'essai) : « poids du capital croissant avec η_r et
 # décroissant avec ζ » — somme des participations de K et de K^vol dans la paire z sous λ* aux cas
@@ -270,6 +278,11 @@ def chiffre_information(libelle: str, publie: str, x: float) -> Chiffre:
         raise MesureRefusee(f"{libelle} : valeur non finie ({x!r})")
     return Chiffre(libelle, publie, _a_la_francaise(x, 7, False), _a_la_francaise(x, 3, False),
                    True, True, compare=False)
+
+
+def en_information(chiffre: Chiffre, publie: str) -> Chiffre:
+    """`chiffre` en ligne d'information (`publie` : « à publier, … »), hors du décompte."""
+    return dataclasses.replace(chiffre, publie=publie, reproduit=True, compare=False)
 
 
 def chiffre_invariant(libelle: str, ecart: float, nom: str = "étendue") -> Chiffre:
@@ -468,6 +481,14 @@ def paire_sous_la_racine(restantes) -> complex:
     return complex(z.real, abs(z.imag))
 
 
+def ecart_sous_racine_reelle(racine: complex, restantes) -> float | None:
+    """|λ*| − |z|, z paire de `paire_sous_la_racine`, si λ* est réelle (|Im| ≤ 1e−12) ; None si λ* est
+    complexe : z est alors λ* elle-même, et l'écart est nul par construction (#343)."""
+    if abs(complex(racine).imag) > SEUIL_PARTIE_IMAGINAIRE:
+        return None
+    return abs(racine) - abs(paire_sous_la_racine(restantes))
+
+
 def facteurs_de_participation(jac: np.ndarray, valeur: complex) -> tuple[np.ndarray, np.ndarray]:
     """(facteurs |g_i v_i|/|g·v|, |v_i|/max |v|) du mode de `jac` le plus proche de `valeur` ; g ligne
     de V⁻¹ (g·v = 1), schéma de `mesures_de_linearisation.parts_de_participation`."""
@@ -504,68 +525,124 @@ def racine_dominante_complexe(lecture, regime: str) -> complex:
     return complex(z.real, abs(z.imag))
 
 
+def chiffres_des_ecarts(ecarts: dict, regimes) -> list[Chiffre]:
+    """Lignes de l'écart de module, `ecarts` : (nom, π̄, régime) → écart, None où λ* est complexe.
+    Aucun None n'entre dans un extrême ni ne vaut un écart nul : si λ* est complexe dans toutes les
+    lectures des huit cas d'origine, les lignes sont « sans objet » et celles du maximum « non
+    reproduit ». `MesureRefusee` si un écart n'est pas fini."""
+    for (nom, pi, r), e in ecarts.items():
+        if e is not None and not math.isfinite(e):
+            raise MesureRefusee(f"écart de module non fini ({e!r}) : {nom} à {nom_de_cible(pi)}, {r}")
+    huit = {k: e for k, e in ecarts.items() if (k[0], k[1]) not in CAS_AJOUTES}
+    reels = {k: e for k, e in huit.items() if e is not None}
+    k_min = min(reels, key=lambda k: (reels[k], k), default=None)
+    k_max = max(reels, key=lambda k: (reels[k], k), default=None)
+    etendue = (f"sur les huit cas et les deux régimes, là où λ* est réelle ({len(reels)} lectures sur "
+               f"{len(huit)})")
+
+    def ligne(libelle, publie, ecart):
+        if ecart is None:
+            return chiffre_texte(libelle, f"{publie[0]}e{publie[1]}".replace("-", "−"), SANS_OBJET, lapack=True)
+        return chiffre_scientifique(libelle, publie, ecart, lapack=True)
+
+    def nom_du_cas(k):
+        return SANS_OBJET if k is None else f"{k[0]} à {nom_de_cible(k[1])}"
+
+    rendus = [
+        en_information(ligne(f"(b) écart de module de la paire sous λ*, min {etendue}",
+                             ("0,0", EXPOSANT_ECART_MIN), reels.get(k_min)), A_PUBLIER_343),
+        en_information(chiffre_texte("(b) cas de ce minimum", "", nom_du_cas(k_min), lapack=True),
+                       A_PUBLIER_343),
+        ligne(f"(b) écart de module de la paire sous λ*, max {etendue}", PUBLIE_ECART_MAX,
+              reels.get(k_max)),
+        chiffre_texte("(b) cas de ce maximum", PUBLIE_CAS_MAX, nom_du_cas(k_max), lapack=True),
+    ]
+    cas_max = PUBLIE_CAS_MAX if k_max is None else nom_du_cas(k_max)
+    for r in regimes:
+        ecart = None if k_max is None else ecarts[(k_max[0], k_max[1], r)]
+        rendus.append(ligne(f"(b) écart de module, {cas_max}, régime de {r}", PUBLIE_ECART_MAX, ecart))
+    for nom, pi in sorted(CAS_AJOUTES):
+        for r in regimes:
+            nature = PUBLIE_NATURE_CAS_AJOUTES if ecarts[(nom, pi, r)] is None else "réelle, paire sous λ*"
+            rendus.append(chiffre_texte(f"(b) nature de λ*, {nom} à {nom_de_cible(pi)}, régime de {r}",
+                                        PUBLIE_NATURE_CAS_AJOUTES, nature, lapack=True))
+    return rendus
+
+
+@dataclass(frozen=True)
+class Releve:
+    """Relevé d'une lecture de la réserve (c) : écart de module (None où λ* est complexe), λ* réelle
+    positive, ti et r̂* parmi les quatre premiers participants de la paire, racine réelle intercalée
+    entre λ* et la paire."""
+
+    ecart: float | None
+    reelle_positive: bool
+    en_tete: bool
+    intercalee: bool
+
+
+def relever(lu, participants) -> Releve:
+    """Relevé de la lecture `lu` (`racine`, `restantes`, `nature`) ; `participants` : noms classés de
+    la paire."""
+    z = paire_sous_la_racine(lu.restantes)
+    return Releve(ecart_sous_racine_reelle(lu.racine, lu.restantes), lu.nature == "réelle positive",
+                  {"ti", "r̂*"} <= set(participants[:4]),
+                  bool(racines_reelles_intercalees(lu.restantes, lu.racine, z)))
+
+
+def chiffres_des_decomptes(releves: dict) -> list[Chiffre]:
+    """Lignes des décomptes, `releves` : (nom, π̄, régime) → `Releve` ; participants et racine
+    suivante sur toutes les lectures (comparés au texte), puis là où λ* est réelle (information)."""
+    lectures = len(releves)
+    sous_reelle = {k for k, x in releves.items() if x.ecart is not None}
+    en_tete = {k for k, x in releves.items() if x.en_tete}
+    intercalees = {k for k, x in releves.items() if x.intercalee}
+
+    def la_ou_reelle(libelle, retenues):
+        mesure = f"{len(retenues)} lectures sur {len(sous_reelle)}" if sous_reelle else SANS_OBJET
+        return en_information(chiffre_texte(libelle + "là où λ* est réelle", "", mesure, lapack=True),
+                              A_PUBLIER_343)
+
+    participants = "(b) ti et r̂* parmi les quatre premiers participants de la paire sous λ*, "
+    suivante = "(b) contrôle de la racine suivante : aucune racine réelle entre λ* et la paire, en module, "
+    mesure = f"{lectures - len(intercalees)} lectures sur {lectures}"
+    if intercalees:
+        mesure += f" ; exceptions : {texte_des_exceptions(intercalees)}"
+    return [
+        chiffre_texte("(b) λ* réelle positive, dix cas × deux régimes", PUBLIE_REELLES,
+                      f"{sum(x.reelle_positive for x in releves.values())} lectures sur {lectures}",
+                      lapack=True),
+        chiffre_texte(participants + "dix cas × deux régimes", PUBLIE_TI_ET_R,
+                      f"{len(en_tete)} lectures sur {lectures}", lapack=True),
+        la_ou_reelle(participants, sous_reelle & en_tete),
+        chiffre_texte(suivante + "dix cas × deux régimes", PUBLIE_RACINE_SUIVANTE, mesure, lapack=True),
+        la_ou_reelle(suivante, sous_reelle - intercalees),
+    ]
+
+
 def chiffres_des_cas_non_robustes() -> list[Chiffre]:
     """Écarts de module des cas de `CAS_DE_LA_RESERVE` (réserve (c)), nature de λ* et participants
-    de la paire sous λ*."""
+    de la paire sous λ* (λ* elle-même où λ* est complexe)."""
     m = modules()
     mq = m.rs._charger("maquette_conjointe", OUTILS / "maquette_conjointe.py")
     branches = dict(mq.branches_grille() + mq.branches_ajoutees())
-    cas = sorted(CAS_DE_LA_RESERVE)
-    ecarts, reelles, participants, intercalees, capital = {}, 0, 0, [], []
-    for nom, pi in cas:
+    releves, capital = {}, []
+    for nom, pi in sorted(CAS_DE_LA_RESERVE):
         lec = lecture_de(pi, branches[nom])
+        noms = lec.linearisation.noms
         for r in m.lin.REGIMES:
             lu = lec.lectures[r]
-            z = paire_sous_la_racine(lu.restantes)
-            ecarts[(nom, pi, r)] = abs(lu.racine) - abs(z)
-            reelles += lu.nature == "réelle positive"
-            if racines_reelles_intercalees(lu.restantes, lu.racine, z):
-                intercalees.append((nom, pi, r))
-            facteurs, _ = facteurs_de_participation(lec.linearisation.jacobienne(r), z)
-            participants += {"ti", "r̂*"} <= set(classement(facteurs, lec.linearisation.noms)[:4])
+            facteurs, _ = facteurs_de_participation(lec.linearisation.jacobienne(r),
+                                                    paire_sous_la_racine(lu.restantes))
+            releves[(nom, pi, r)] = relever(lu, classement(facteurs, noms))
             if nom in CAS_DU_CAPITAL:
                 ref = lecture_de(pi)
                 f_ref, _ = facteurs_de_participation(ref.linearisation.jacobienne(r),
                                                      complex(ref.lectures[r].racine))
-                capital.append((nom, pi, r, poids_du_capital(facteurs, lec.linearisation.noms),
-                                poids_du_capital(f_ref, ref.linearisation.noms)))
-    huit = {k: e for k, e in ecarts.items() if (k[0], k[1]) not in CAS_AJOUTES}
-    k_min = min(huit, key=lambda k: (huit[k], k))
-    k_max = max(huit, key=lambda k: (huit[k], k))
-    rendus = [
-        chiffre_scientifique("(b) écart de module de la paire sous λ*, min sur les huit cas et les deux "
-                             "régimes", PUBLIE_ECART_MIN, huit[k_min], lapack=True),
-        chiffre_texte("(b) cas de ce minimum", PUBLIE_CAS_MIN,
-                      f"{k_min[0]} à {nom_de_cible(k_min[1])}", lapack=True),
-        chiffre_scientifique("(b) écart de module de la paire sous λ*, max sur les huit cas et les deux "
-                             "régimes", PUBLIE_ECART_MAX, huit[k_max], lapack=True),
-        chiffre_texte("(b) cas de ce maximum", PUBLIE_CAS_MAX,
-                      f"{k_max[0]} à {nom_de_cible(k_max[1])}", lapack=True),
-    ]
-    for r in m.lin.REGIMES:
-        rendus.append(chiffre_scientifique(f"(b) écart de module, {k_max[0]} à {nom_de_cible(k_max[1])}, "
-                                           f"régime de {r}", PUBLIE_ECART_MAX,
-                                           ecarts[(k_max[0], k_max[1], r)], lapack=True))
-    for nom, pi in sorted(CAS_AJOUTES):
-        for r in m.lin.REGIMES:
-            rendus.append(chiffre_scientifique(f"(b) écart de module, {nom} à {nom_de_cible(pi)}, régime "
-                                               f"de {r}", PUBLIES_CAS_AJOUTES[pi], ecarts[(nom, pi, r)],
-                                               lapack=True))
-    lectures = 2 * len(cas)
-    rendus.append(chiffre_texte("(b) λ* réelle positive, dix cas × deux régimes", PUBLIE_REELLES,
-                                f"{reelles} lectures sur {lectures}", lapack=True))
-    rendus.append(chiffre_texte("(b) ti et r̂* parmi les quatre premiers participants de la paire sous "
-                                "λ*, dix cas × deux régimes", PUBLIE_TI_ET_R,
-                                f"{participants} lectures sur {lectures}", lapack=True))
-    mesure = f"{lectures - len(intercalees)} lectures sur {lectures}"
-    if intercalees:
-        mesure += f" ; exceptions : {texte_des_exceptions(intercalees)}"
-    rendus.append(chiffre_texte("(b) contrôle de la racine suivante : aucune racine réelle entre λ* et la "
-                                "paire, en module, dix cas × deux régimes", PUBLIE_RACINE_SUIVANTE, mesure,
-                                lapack=True))
-    for nom, pi, r, k_z, k_ref in capital:
-        rendus.append(chiffre_capital(nom, pi, r, k_z, k_ref))
-    return rendus
+                capital.append(chiffre_capital(nom, pi, r, poids_du_capital(facteurs, noms),
+                                               poids_du_capital(f_ref, ref.linearisation.noms)))
+    ecarts = {k: x.ecart for k, x in releves.items()}
+    return chiffres_des_ecarts(ecarts, m.lin.REGIMES) + chiffres_des_decomptes(releves) + capital
 
 
 def chiffre_capital(nom: str, pi: float, regime: str, k_z: float, k_ref: float) -> Chiffre:

@@ -3,9 +3,9 @@ bloc: calibration du socle (fiche transverse T1)
 module: transverse : valeurs et sources des tables de src/nations/moteur/parametres/ ; défauts d'outils/etat_stationnaire.py
 expert pilote: macro (#92, #55, #62, #45) | monnaie (#130 ; #143 avec macro)
 experts consultés: monnaie (#55, #45) ; macro (#130) ; jeu
-statut: décidée (M34)
-décision: M34 (17/11/2026) ; λ_e : M37 et M38
-issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes)
+statut: décidée (M34) ; § 9, table visée avant le code (P782, 02/01/2027) ; § 10, critère d'écho et boucles de I1, écrits avant l'essai
+décision: M34 (17/11/2026) ; λ_e : M37 et M38 ; recalage de treize paramètres : règles P771 et P774 à P777, valeurs P778 à P781, visa du tableau prédit P782 (§ 9.12) ; écho et boucles P786 à P788 (§ 10)
+issue: #92, #55, #130, #62, #45 ; #143 (instruction, sans Closes) ; #318, #164, #347 (§ 8) ; #272 (§ 10)
 ---
 
 # Fiche transverse — calibration du socle
@@ -2533,3 +2533,1297 @@ Distribution des entreprises (#55), identique à T1 et T0 : 0,88598 / 0,82751 / 
 - **C62 (§ 7.7) : conforme.** ζ_c à π̄ = 0 vérifié (3,6605 à T1, 2,4926 à T0, 1,7656 à ϑ = 0,10) ; concordance avec l'annulation de dθ_G/dr̄ vérifiée. Hypothèse : une seule traversée sous ζ = 4 (deux points de grille seulement). Retouche proposée : « stable, quasi neutre (demi-vie ≈ 125 ans) » à π̄ = 0 (0,999538), à soumettre à `jeu`.
 - **À ajouter aux questions de M34** : (a) réécrire, avant l'essai et avant le commit de λ_w, le critère des deux tests C62 à 720 pas, puisque « arrêt au pas 543 » disparaît (précision prospective) ; (b) publication du ROE comme « brut, sans charges » ; (c) hypothèse à mesurer au rang 8 : le canal rentier monte de 0,43 à 0,53 de T0 à T1 en même temps que le rayon sous φ = 0 à 2 % (1,000490 → 1,000891 [30/11/2026 : sous la forme (A) de BC2 ; 1,000866 à T1 sous (L), § 7.7, annotation du 30/11/2026]), avec la coupe du § 3.13.6.
 
+## 8. #318, #164, #347 — Protocole de lecture des sources (écrit avant lecture)
+
+> *Rédigé par l'agent macro (IA).*
+>
+> *Auteurs du protocole : `macro`, expert pilote (rédaction), et `monnaie`, expert consulté (relecture du 02/01/2027, corrections C1 à C10, intégrées ou amendées ci-dessous).*
+
+*Écrit le 02/01/2027, à `32861f9`, avant toute lecture de source pour cette branche. Douze paramètres suivent P771 ; ζ a sa règle propre (§ 8.5). Aucun critère ci-dessous ne change après l'ouverture de la première source ; une correction serait prospective et déclarée.*
+
+### 8.1 Ce qui était déjà connu, et le biais que cela crée
+
+Valeurs présentes dans le dépôt, vues avant d'écrire :
+
+| Paramètre | Valeurs déjà connues | Conséquence |
+|---|---|---|
+| κ, par x = K^vol/(n_a y) | 1,676 an (PIB) et 1,871 an (valeur ajoutée au prix de base), Eurostat (§ 3.2), contre x = 2 | le choix du dénominateur n'est pas aveugle : question 3 |
+| σ (stock visé) | 1,36 à 1,39 mois de ventes brutes, extraits non lus (fiche 2, § 3.N-12) | dénominateur écarté au § 8.4, pour un motif de définition |
+| t̄u | 79,4 % en moyenne, extrait non lu (même endroit) | valeur en vigueur très proche |
+| λ_μ | 9 à 12 % de prix révisés par mois, résumé lu | classée « analogie » (§ 8.2) |
+| ψ_ξ | signe contesté, aucune valeur | aucune |
+| ζ | élasticités de 0,24 à 1,05 (§ 3.2, #347) | § 8.5.6 |
+| δ, λ_v, λ_IN, λ_ti, η_r, lv\*, ν_F | pour lv\* et ν_F, le capital des sociétés non financières (0,989 an de PIB en 2019, § 3.2), sans dette ni dépôts ; pour les autres, aucune valeur de source dans les textes lus. Seule exception : pour η_r, le résumé de Gilchrist et Zakrajšek (50 à 75 points de base de taux d'investissement par point de coût d'usage) | biais faible |
+
+**Effet de ζ sur le budget, vu par accident.** Je n'ai lu ni la fiche T2 (§ 11 et suivants), ni la PR #346. Le § 3 de la présente fiche et la fiche 6 montrent en revanche des effets antérieurs à Dette-2 :
+- sous φ = 0, la boucle de la dette est moins explosive quand ζ monte à π̄ = 2 et 10 %, plus proche de l'explosion à π̄ = 0 ;
+- la caisse de l'État s'arrête plus tôt à ζ = 8 qu'à ζ = 4 (π̄ = 0, +20 points) ;
+- l'effet de la dette sur le taux réel d'équilibre varie comme 1/ζ.
+
+La feuille de route montre aussi une marge de Dette-2 (0,10 point), sans lien écrit avec ζ. Aucun de ces faits n'entre dans la règle du § 8.5.
+
+### 8.2 Trois classes de correspondance
+
+- **Directe (D)** : la source mesure la même grandeur que le paramètre. Seules restent des conversions d'unité, de fréquence ou de dénominateur.
+- **Transposition (T)** : on passe de la source au paramètre par une forme fermée, dont chaque terme vient de la source ou de la table. La formule est écrite ici, avant la lecture.
+- **Analogie (A)** : grandeur voisine, sans formule, ou dont le passage demande un essai du modèle. Elle ne fonde rien et se cite en note.
+
+### 8.3 Règles communes
+
+1. **Admission.** Une source compte si :
+   - son texte est lu ; un résumé, une notice ou un extrait de recherche ne suffit pas ;
+   - la définition, l'unité, la zone et la fenêtre sont identifiées ;
+   - l'élasticité ou la vitesse est **estimée**, non imposée ni calibrée.
+
+   L'admission se juge sur la définition, **avant** de relever le chiffre.
+2. **Zone.**
+   - Niveaux (δ, κ, σ, t̄u, lv\*, ν_F) : zone euro en agrégat ; à défaut, au moins deux économies avancées.
+   - « Avancée » : classée ainsi par le FMI dans l'édition des *Perspectives de l'économie mondiale* en vigueur à la lecture. Une étude sur une autre économie est un contrôle, jamais une voix.
+   - Comportements (λ, η_r, ψ_ξ, ζ) : toute économie avancée, sans priorité.
+3. **Fenêtre.**
+   - Niveaux : la plus longue disponible depuis 1995, d'au moins 10 ans, sans année de prévision.
+   - Comportements : échantillon d'au moins 10 ans, finissant en 1985 ou après. Une enquête ponctuelle est admise et signalée.
+4. **Une étude, une voix** : l'estimation que les auteurs disent préférer ; à défaut, la médiane du tableau principal. Mêmes auteurs et mêmes données : une seule voix. Une recension ou une méta-analyse n'est pas une voix : elle sert de contrôle.
+5. **Fourchette (P771).**
+   - Les sources D la fixent seules ; les T servent alors de contrôle.
+   - Sans source D, les T la fixent : une seule suffit pour un niveau, deux voix au moins pour un comportement (question 2).
+   - Pour un niveau, la zone (règle 2) passe avant la classe : une source D hors zone euro ne l'emporte pas sur une source T de la zone euro, et devient un contrôle.
+   - Deux voix ou plus : minimum et maximum des valeurs centrales.
+   - Une seule voix : intervalle à 95 % publié pour une estimation ; minimum et maximum des moyennes glissantes sur 10 ans pour une série. Sans dispersion publiée, aucune fourchette n'est établie : valeur gardée, écart publié.
+   - Si le maximum dépasse quatre fois le minimum : « fourchette large, peu discriminante », P771 s'applique quand même.
+6. **Valeur portée à une borne** : deux chiffres significatifs, arrondie vers l'intérieur de la fourchette.
+7. **Sans source** : rien d'admissible en D ou T, une fois la liste du § 8.7 et une recherche complémentaire épuisées (pour ζ, cette recherche précède le premier relevé de chiffre, § 8.5.3). Valeur gardée, « choix de conception, source non trouvée » (P208, P771). Une source inaccessible compte comme non trouvée, et l'issue le dit.
+8. **Conflit avec le modèle.** Si la borne sort du domaine de la table ou viole une contrainte déclarée, on n'ajuste rien : **arrêt et retour au mainteneur**. Contraintes visées : distribution dans [0,2 ; 0,9], η_r ≥ 1,005, stabilité de λ_ti doublée, λ_v < n_a, 0 ≤ lv\* < 1, 0 ≤ ζ ≤ 20, et ν_F au-dessus de la durée minimale de dépôts du contrôle de caisse (`sec:cadre-caisse`).
+9. **Journal.** Toute source ouverte y figure, rejetées comprises, avec le motif écrit avant le chiffre.
+
+**Conversions de fréquence.** Une vitesse λ par an agit par λ/12 chaque mois.
+- Fraction a corrigée en m mois : λ = 12 [1 − (1 − a)^{1/m}], avec m = 3 pour un trimestre et 12 pour un an.
+- Demi-vie h en mois : λ = 12 (1 − 2^{−1/h}).
+- λ ≤ 12 par construction. a ≥ 1 n'a pas d'équivalent.
+
+### 8.4 Les douze paramètres de P771
+
+#### Niveaux
+
+**δ = 0,05 par an** (`eq:production-capital-volume`, `eq:investissement-amortissement`, `eq:investissement-demande-credit`).
+- *Modèle* : part du capital détruite, δ/12 par mois, appliquée au stock d'ouverture. Un seul δ pour le volume et la valeur comptable.
+- *Empirique* : consommation de capital fixe hors logements, rapportée au stock net moyen hors logements, tous deux au coût de remplacement courant, économie totale, capital public et propriété intellectuelle compris.
+- *Conversion* : directe si le dénominateur est le stock moyen de l'année. Stock de début d'année : diviser par 1 + g_K/2 ; de fin d'année : multiplier par 1 + g_K/2, g_K étant la croissance annuelle du stock. Taux géométrique annuel d : δ = 12 [1 − (1 − d)^{1/12}].
+- *D* : comptes nationaux, même champ au numérateur et au dénominateur. *T* : taux logements compris, si la source permet de retirer le logement ; consommation totale moins celle des services immobiliers.
+- *Exclus* : amortissement fiscal ou comptable (durées légales, coût historique) ; taux d'un seul type d'actif, sans pondération.
+
+**κ = 1,6 an** (`eq:production-capacite`).
+- *Modèle* : κ = t̄u · x, avec x = K^vol/(n_a y) = 2 ans.
+- *Empirique* : on lit **x**, capital net hors logements au coût de remplacement courant rapporté à la valeur ajoutée annuelle, économie totale.
+- *Dénominateur* : valeur ajoutée brute au prix de base, toutes branches, **commune à μ̄, κ, ν_F et aux ventes finales de σ** (question 3). Le rapport au PIB aux prix du marché est publié comme contrôle, et le rapport sans les services de logement comme variante.
+- *Conversion* : fourchette de κ = t̄u retenu × fourchette de x. Stock d'ouverture contre stock moyen : écart de l'ordre de g/2, négligé et déclaré.
+- *Source* : la même que pour δ si possible, et le produit δ·x est comparé à la consommation de capital observée rapportée à la valeur ajoutée. Les valeurs d'Eurostat lues le 16/11/2026 restent admises.
+- *Exclus* : capital logements compris ; brut ; au coût historique ; sociétés non financières seules, puisque le modèle fait tout produire par les entreprises.
+
+**σ = 1,4/12 an, stock visé** (`eq:production-stock-cible` ; à ne pas confondre avec l'élasticité de substitution).
+- *Modèle* : stock cible en volume rapporté aux ventes **finales** annuelles anticipées.
+- *Empirique* : stocks de l'économie (comptes de patrimoine, prix courants) rapportés aux ventes finales : valeur ajoutée brute au prix de base, toutes branches, moins la variation des stocks. Champ : question 4.
+- *D* : stocks et ventes évalués aux prix courants de vente. *T* : stocks évalués au coût. Le rapport se multiplie alors par un facteur compris entre 1 et (1 + μ̄)/ρ̄_IN = 1,606, et l'intervalle entier est gardé, car la marge de la source n'est pas celle du modèle.
+- *Exclus* : stocks rapportés au **chiffre d'affaires brut** de l'industrie et du commerce. Ce dénominateur compte les ventes entre entreprises, que le modèle consolide. C'est le cas de l'ordre de grandeur de 1,4 mois d'où vient la valeur.
+
+**t̄u = 0,8** (`eq:investissement-utilisation-visee`).
+- *Modèle* : production rapportée à la capacité normale, au taux réel de référence.
+- *Empirique* : moyenne longue du taux d'utilisation des capacités.
+- *Portée* : à x donné, t̄u n'agit que par le produit λ_ti·t̄u et par l'affichage (tu = t̄u · x n_a y/K^vol). Une erreur coûte donc peu.
+- *D* : enquêtes et statistiques officielles, même limitées à l'industrie ; champ déclaré. *T* : aucune prévue.
+- *Exclus* : mesures dont la moyenne vaut 100 ou 0 par construction, écart de production, durée d'utilisation des machines.
+
+**lv\* = 0,4** (`eq:investissement-demande-credit`).
+- *Modèle* : crédits rapportés au capital **comptable**, au coût historique net.
+- *Empirique* : dette portant intérêt des sociétés non financières (crédits de tous prêteurs et titres de créance, consolidée des prêts entre sociétés résidentes), rapportée au capital net hors logements de **l'économie totale**, celui de κ.
+- *Motif du dénominateur* : le modèle fait porter tout ce capital aux entreprises. Le ratio des seules sociétés, appliqué à tout le capital, gonflerait le crédit rapporté au PIB d'environ 1,68 (1,662/0,989 en 2019, § 3.2). ν_F suit la même logique.
+- *D* : capital au coût historique. *T* : capital au coût de remplacement, lv\* = rapport/ρ̄_K, avec ρ̄_K = 0,7786 à δ = 5 % et π̄ = 2 %, à recalculer au δ retenu.
+- *Exclus* : dette rapportée au total de l'actif, aux fonds propres ou à la valeur de marché ; dette nette des dépôts, puisque ν_F les compte à part ; passif commercial.
+- *Variantes publiées, sans effet sur la valeur* : crédits bancaires seuls ; dette et actifs des seules sociétés. Contrôle : dette rapportée à la valeur ajoutée.
+
+**ν_F = 1/6 an** (`eq:investissement-depots-vises`).
+- *Modèle* : dépôts visés des entreprises rapportés aux ventes finales annuelles.
+- *Empirique* : numéraire et dépôts, à vue et à terme (F.2), des sociétés non financières, rapportés à la valeur ajoutée annuelle au prix de base, toutes branches. Rapport au PIB en contrôle ; variante avec les parts de fonds monétaires.
+- *Écarts* : valeur ajoutée et ventes diffèrent d'environ 0,2 % dans le modèle, négligé. Dans les données, PIB et valeur ajoutée au prix de base diffèrent de 11,6 % (§ 3.2), ce qui n'est pas négligeable.
+- *D* : comptes financiers. *T* : agrégat monétaire détenu par les sociétés non financières, rapporté à la même valeur ajoutée, si son contenu est déclaré.
+- *Exclus* : liquidités rapportées au chiffre d'affaires brut ou au total de l'actif (panels d'entreprises) ; placements financiers autres que les dépôts, hors la variante ci-dessus.
+
+#### Vitesses et sensibilités
+
+**λ_v = 3 par an** (`eq:production-ventes-anticipees`).
+- *Modèle* : part de l'écart entre demande et ventes anticipées corrigée chaque mois (λ_v/12), autour de la tendance.
+- *D* : coefficient d'anticipation adaptative des ventes ou de la demande, estimé sur des prévisions d'entreprises. *T* : rigidité d'information estimée sur des révisions de prévisions ; si la prévision garde une part ρ de son ancienne valeur par trimestre, a = 1 − ρ.
+- *Exclus* : anticipations d'inflation ; prévisions d'économistes professionnels ; coefficient supposé dans un modèle.
+
+**λ_IN = 1,5 par an** (`eq:production-visee`).
+- *Modèle* : part de l'écart au stock cible corrigée chaque mois (λ_IN/12) par la production.
+- *D* : vitesse d'ajustement partiel vers un stock désiré, estimée dans un modèle où ce stock dépend des ventes. *T* : demi-vie de l'écart du rapport stocks/ventes à sa tendance.
+- *Exclus* : coûts d'ajustement structurels sans vitesse déduite ; autocorrélation brute des stocks.
+
+**λ_μ = 1,2 par an** (`eq:prix-marge`).
+- *Modèle* : vitesse de retour de la marge, en logarithme, vers sa cible. Le coût passe **immédiatement et entièrement** dans le prix : λ_μ n'est pas un délai de répercussion des coûts.
+- *D* : coefficient de correction d'erreur du prix sur la marge de long terme par rapport au coût salarial unitaire, à élasticité de long terme égale à 1. *T* : demi-vie d'un écart de marge.
+- *A, donc exclu* : fréquence de révision des prix ; pente d'une courbe de Phillips ; délai de répercussion des coûts.
+
+**ψ_ξ = 0,5** (`eq:prix-marge`).
+- *Modèle* : hausse de la marge **visée**, en logarithme, par unité d'insuffisance relative des stocks ξ = 1 − IN/IN\*.
+- *D* : élasticité de long terme de la marge au rapport stocks/ventes, signe changé. *T* : coefficient mensuel d'impact b, d'où ψ_ξ = 12 b/λ_μ.
+- *Exclus* : cyclicité de la marge par rapport au PIB ou à l'emploi, car le passage à ξ demande un essai du modèle.
+- *Signe* : une estimation admise de signe contraire entre dans la fourchette. Si la borne la plus proche est négative, le domaine ψ_ξ ≥ 0 est violé : arrêt (règle 8).
+
+**λ_ti = 0,02 par an** (`eq:investissement-part-visee`).
+- *Modèle* : variation annuelle du logarithme de la part d'investissement, par unité d'écart du taux d'utilisation à sa cible, en fraction.
+- *D* : régression de la variation de la part d'investissement productif sur l'écart d'utilisation. Utilisation en points : multiplier le coefficient par 100. Part en niveau : diviser par sa moyenne.
+- *T* : vitesse annuelle s de retour du rapport capital-production. Linéarisation du couple capital–part visée : **λ_ti = s (g + δ − s)/[(g + δ) t̄u]**, g étant ici 12[(1+g)^{1/12} − 1], valable pour s ≤ (g + δ)/2, soit 3,5 % par an à δ = 5 %. Au-delà, aucune valeur de λ_ti ne reproduit s : source consignée comme **limite de la forme**, sans fourchette.
+- *Contrôle fait* : ces racines redonnent les modules publiés 0,99793, 0,99923 et 0,9971.
+- *Exclus* : accélérateur (le modèle n'en a pas) ; vitesse d'ajustement d'une firme à production donnée, sans passage à la part agrégée.
+
+**η_r = 2 par unité de taux réel annuel** (`eq:investissement-plan`).
+- *Modèle* : baisse en pourcentage du plan d'investissement, **à production donnée**, pour un point de taux réel du crédit, la première année.
+- *D* : semi-élasticité de l'investissement productif au taux réel d'emprunt, production tenue constante, moyenne des quatre premiers trimestres ; enquête, seulement si elle donne la baisse moyenne des plans sur toutes les entreprises, réponses nulles comprises (sinon, analogie).
+- *T* :
+  - (i) effet du coût d'usage sur I/K, divisé par le I/K moyen de la source, puis multiplié par la variation du coût d'usage de la source pour un point de taux ;
+  - (ii) élasticité de première année de I au coût d'usage, multipliée par θ (§ 8.5.4) et divisée par ϱ̄_L + δ ; une élasticité du **capital** est d'abord divisée par I/K ;
+  - (iii) réponse moyenne de l'investissement sur quatre trimestres, moins celle de la production, divisée par la variation moyenne du **taux du crédit** sur les mêmes trimestres.
+- *Taux* : réel dans la source ; à défaut nominal, et c'est déclaré.
+- *Un coefficient, un paramètre* : une étude peut servir à ζ et à η_r par deux coefficients distincts, jamais par le même.
+- *Négligé et déclaré* : la part de ζ qui agit dès la première année, λ_ti t̄u ζ/2, soit environ 3 % de η_r aux valeurs en vigueur.
+- *Exclus* : élasticités de long terme (elles vont à ζ) ; investissement en logements ; réponse totale sans correction de la production.
+
+### 8.5 ζ (#347)
+
+#### 8.5.1 Définition et lien vérifié
+
+ζ = 8 par unité de taux réel annuel (`eq:investissement-utilisation-visee`). S2 et la capacité normale donnent ln[K^vol/(n_a y)] = ln(κ/t̄u) − ζ(ϱ_L − ϱ̄_L). ζ est donc la baisse de long terme du rapport capital-production par unité de taux réel du crédit. Elle est sans effet à l'état de référence.
+
+**Lien ζ = ε/(ϱ̄_L + δ) : présent dans la spécification** (`tab:calibration`, ligne ζ), qui le dit approché et fondé sur une hypothèse. Trois précisions :
+- ε y est l'élasticité du **rapport capital-production au coût d'usage**, et non directement l'élasticité de substitution. Les deux sont égales sous une technique CES quand le coût d'usage se lit relativement au coût marginal. Dans le modèle, le prix suit le seul coût salarial. Une CES y donnerait σ(1 − s_K), où s_K, part du capital dans le coût, vaut environ 0,20, soit une élasticité environ 20 % plus basse. Je retiens ε = σ, conforme à la spécification, et publie l'autre lecture en sensibilité.
+- Le lien est local. Pour ε = 1 et +2 points, le logarithme du capital baisse de 0,224 sous CES et de 0,251 dans le modèle.
+- Il suppose un coût d'usage ϱ_L + δ, sans impôt ni prix relatif du capital, ce qui est vrai dans le modèle.
+
+À ϱ̄_L = 2,961 % et δ = 5 % : ζ = 12,56 ε. Au rang 3, δ est celui qui aura été retenu.
+
+#### 8.5.2 Ce que mesure chaque type d'estimation
+
+| Rang | Type | Ce qu'il mesure | Usage |
+|---|---|---|---|
+| 1 | Élasticité de long terme du capital, ou du capital rapporté à la production, au coût d'usage, production contrôlée : cointégration, différences longues, correction d'erreur, ou somme des coefficients d'un modèle à retards échelonnés que les auteurs présentent comme l'effet de long terme | ε, la grandeur cherchée | voix de rang 1 |
+| 2 | Élasticité de substitution agrégée ou sectorielle, par la condition du capital ou un système normalisé ; élasticité de rang 1 estimée sur un seul type d'actif (équipement ou bâtiments) | σ, égale à ε sous l'hypothèse ci-dessus ; pour un seul type d'actif, égale à ε seulement si les autres types ont la même | voix de rang 2 |
+| 3 | Élasticité tirée de la seule condition du travail ; recensions et méta-analyses | σ sous plus d'hypothèses, ou synthèse d'études déjà comptées | contrôle |
+| exclu | Élasticité imposée ou calibrée ; effet à court terme ; effet d'équilibre général | autre grandeur | η_r pour le court terme |
+
+Limite déclarée : une estimation par firme ignore les réallocations entre firmes, que contient l'élasticité agrégée du modèle. Une série agrégée souffre plutôt de la simultanéité entre taux et investissement. Aucun des deux biais n'est corrigé.
+
+#### 8.5.3 Deux règles défendables
+
+**Règle A, « garder si compatible »** : celle de P771. ζ = 8 est gardé si ε = 8(ϱ̄_L + δ), au δ retenu (0,64 à δ = 5 %), est dans la fourchette. Simple et uniforme. Mais les élasticités déjà citées vont de 0,24 à 1,05 : la règle garderait ζ = 8 presque quoi qu'on lise. Elle ne peut pas vraiment échouer.
+
+**Règle B, « médiane des études », recommandée** :
+1. **Liste fermée.** Les études candidates sont celles du § 8.7. Une étude ne s'y ajoute qu'avant le premier relevé de chiffre, sur sa méthode et sa zone. La liste est alors figée, et toute étude non obtenue y est notée.
+2. **Échantillon.** Voix de rang 1 si elles sont au moins cinq ; sinon rangs 1 et 2 réunis. Moins de trois voix en tout : ζ = 8 gardé, « contesté, non rejugé ». S'il y a trois ou quatre voix de rang 1, leur médiane seule est publiée à côté ; si elle donne un autre entier, ζ est « contesté » et les deux valeurs vont au mainteneur (§ 8.5.5).
+3. ε\* = médiane des voix (moyenne arithmétique des deux valeurs centrales si leur nombre est pair), chaque voix étant d'abord corrigée par θ si le § 8.5.4 le demande.
+4. ζ\* = ε\*/(ϱ̄_L + δ), δ étant celui qui est retenu, arrondi à l'entier le plus proche, un demi exact vers le haut. La valeur non arrondie est publiée. Si ζ\* = 8, rien ne change.
+5. **Fragilité publiée, sans effet sur la valeur** : plus petite et plus grande valeur de ζ\* quand on retire une voix à la fois. Si une seule voix change l'entier, son nom est donné.
+6. Fourchette publiée : quartiles à partir de cinq voix, sinon minimum et maximum.
+
+**Pourquoi cinq voix.** Le rang 1 mesure la grandeur cherchée, mais ses études de firmes ignorent les réallocations ; le rang 2 a d'autres biais (simultanéité, hypothèse ε = σ). Une médiane de trois ou quatre études du même type est trop fragile pour s'en contenter.
+
+**Motif de la règle B** : P771 protège des valeurs pour lesquelles on a peu d'information. Pour ζ, les études sont nombreuses et la valeur est contestée parce que l'échantillon de M34 était partiel. Il faut une règle que la lecture puisse faire changer d'avis.
+
+#### 8.5.4 Part du coût du capital qui suit le taux du crédit
+
+On note θ cette part. Elle dépend de la façon dont la source construit le coût d'usage :
+- **coût financier = taux d'emprunt ou d'obligation appliqué à tout le capital** : θ = 1. Le coefficient estimé contient déjà la réponse imparfaite des fonds propres ;
+- **coût moyen pondéré avec fonds propres, ou élasticité identifiée par l'impôt ou le prix des équipements** : θ = ω_L + (1 − ω_L) b, avec :
+  - ω_L = lv\*·ρ̄_K, part du capital au coût de remplacement financée par crédit (0,31 à π̄ = 2 % aux valeurs en vigueur), recalculée à lv\* et δ retenus ;
+  - b, part d'une variation **durable** du taux d'emprunt transmise au coût des fonds propres.
+
+b n'est changé que sur deux estimations admises au moins (§ 8.3), à un horizon de plusieurs années : ni effet d'annonce, ni niveau de prime. Sinon b = 1, donc θ = 1, hypothèse déclarée. Motif : le modèle n'a pas de coût des fonds propres, et tous ses taux suivent le taux directeur un pour un, à écarts constants (`src/nations/blocs/banque.py:69-78`). Le cas b = 0, qui multiplie ζ par 0,31, est publié en sensibilité seulement. La même correction θ vaut pour la transposition (ii) de η_r.
+
+#### 8.5.5 Sources qui se contredisent
+
+La valeur reste celle de la règle : aucune source n'est retirée ni ajoutée après le calcul. Si la médiane du rang 1 et celle du rang 2 diffèrent d'un facteur supérieur à 1,5, ou si une méta-analyse tombe hors de la fourchette, ζ est déclaré « contesté ». Les deux valeurs sont alors présentées au mainteneur au rang 3, avant tout code.
+
+**Critère « estimée ou imposée », pour toutes les études.** Une voix est une estimation ponctuelle que les données pouvaient placer ailleurs.
+- Élasticité imposée par la forme fonctionnelle ou par une restriction : pas une voix.
+- Restriction testée et non rejetée : la voix est l'estimation **sans** la restriction ; si elle n'est pas publiée, l'étude est un contrôle.
+
+Le classement (rang, zone, imposée ou estimée) est fait séparément par `macro` et par `monnaie`, sur la section de méthode, et figé avant le relevé des chiffres. En cas de désaccord, les deux médianes sont présentées au mainteneur. Limite déclarée : pour les études déjà citées dans le dépôt, les deux agents connaissent le chiffre avant de classer.
+
+**Zone.** La règle 2 du § 8.3 s'applique à la lettre. Coulibaly et Millar (Afrique du Sud, économie non classée « avancée ») est donc un contrôle, pas une voix.
+
+#### 8.5.6 Ce que nous savons déjà du résultat
+
+Essai de la règle B sur les seules valeurs citées dans le dépôt, à δ = 5 %. La plupart viennent de résumés, de notices ou d'un tableau de recension : aucune n'est encore une voix.
+- **Rang 1** : environ 0,25 (Chirinko, Fazzari et Meyer) ; 0,40 (Chirinko et Mallick) ; 1,0 (Gilchrist et Zakrajšek).
+- **Rang 2** : 0,7 (Klump et al., zone euro) ; 1,0 (Willman) ; Bolt et van Els, entre 0,24 et 1 selon le pays, valeur centrale non relevée.
+
+| Tri | Médiane ε\* | ζ\* |
+|---|---|---|
+| Rang 1 seul | 0,40 | 5 |
+| Rang 1 seul, si l'étude sud-africaine (0,9) était une voix | 0,65 | 8 |
+| Rangs 1 et 2, sans Bolt et van Els | 0,70 | 9 |
+| Rangs 1 et 2, avec Bolt et van Els | 0,55 à 0,85 | 7 à 11 |
+| Rangs 1 et 2, sans Gilchrist et Zakrajšek | 0,40 à 0,70 | 5 à 9 |
+
+**Trois choix peuvent donc décider du résultat, et nous le savions en écrivant** : la zone, le tri « estimée ou imposée » et le seuil de cinq voix de rang 1. Avec trois voix connues, ce seuil impose de réunir les deux rangs, ce qui relève ζ\*. Leurs motifs sont indépendants du résultat : lettre de la règle de zone, une valeur imposée n'est pas une mesure, fragilité d'une petite médiane.
+
+### 8.6 Dépendances et ordre
+
+| Calcul | Dépend de |
+|---|---|
+| κ | t̄u, x |
+| lv\* (transposition) | ρ̄_K, donc δ |
+| ζ | δ ; lv\* et ρ̄_K si θ ≠ 1 ; r̄ et ϖ_L, inchangés |
+| η_r (transposition ii) | δ ; θ, donc lv\* et ρ̄_K si θ ≠ 1 |
+| λ_ti (transposition) | δ, t̄u |
+| ψ_ξ (transposition) | λ_μ |
+| δ, t̄u, σ, ν_F, λ_v, λ_IN, λ_μ | aucun autre paramètre de la liste |
+
+**Ordre de lecture** : δ et x ; t̄u, avancé parce que κ en dépend ; ζ ; lv\*, σ, ν_F ; η_r ; λ_ti ; λ_v, λ_IN ; λ_μ, puis ψ_ξ. C'est l'ordre de la feuille de route, t̄u excepté. **Ordre de calcul** : tous les niveaux, puis ζ, puis les vitesses et sensibilités. Les fourchettes sont figées avant tout calcul sur le modèle.
+
+### 8.7 Sources candidates — **toutes de mémoire, à vérifier**
+
+Existence, titre, année et contenu sont à contrôler ; aucune n'est une preuve tant qu'elle n'est pas lue.
+
+| Paramètre | Candidates |
+|---|---|
+| δ, κ | OCDE, *Measuring Capital* (2009) et comptes nationaux annuels (actifs fixes, consommation de capital fixe) ; INSEE, comptes de patrimoine ; Réserve fédérale, comptes financiers Z.1 ; Fraumeni (1997), taux d'amortissement des comptes américains ; Feenstra, Inklaar et Timmer (2015), Penn World Table, AEA ; Eurostat, valeurs déjà lues (§ 3.2) |
+| t̄u | Réserve fédérale, G.17 ; enquête de conjoncture de la Commission européenne, par le portail de données de la BCE ; INSEE, enquête dans l'industrie ; OCDE, indicateurs de conjoncture |
+| σ | INSEE et OCDE, comptes de patrimoine (stocks) ; Réserve fédérale, Z.1 ; Ramey et West (1999), « Inventories », NBER |
+| lv\* | BCE, comptes trimestriels des secteurs ; Réserve fédérale, Z.1 (bilan des sociétés non financières, postes au coût historique) ; base BACH ; OCDE, comptes de patrimoine financier |
+| ν_F | BCE, comptes trimestriels des secteurs et statistiques monétaires par secteur ; OCDE ; INSEE ; Réserve fédérale, Z.1 |
+| ζ | Chirinko, Fazzari et Meyer (1999) et leur document de travail ; Chirinko (2008) ; Chirinko et Mallick (2017) ; Gilchrist et Zakrajšek (2007) ; Klump, McAdam et Willman (2007 ; 2011) ; Willman (2002) ; Bolt et van Els (2000) ; Caballero (1994) ; Schaller (2006) ; Dwenger (2014) ; Smith (2008) ; Oberfield et Raval. Contrôle : Coulibaly et Millar (2007), hors zone ; Gechert et al. (2022) ; Knoblach, Rößler et Zwerschke (2020) |
+| θ et b | Duarte et Rosa (prime de risque des actions, Fed de New York) ; Caballero, Farhi et Gourinchas (2017) ; Gormsen et Huber (taux d'actualisation des entreprises) |
+| η_r | Chirinko (1993) ; Chatelain et al. (2001), BCE ; Angeloni, Kashyap et Mojon (2003) ; van Els et al. (2001), BCE ; Gilchrist et Zakrajšek (2007) ; Sharpe et Suarez (enquête, Réserve fédérale) |
+| λ_ti | Haluska, Braga et Summa (2021) ; Girardi et Pariboni (2020) ; Nikiforos (utilisation normale) ; Freitas et Serrano (2015), pour la forme |
+| λ_v | Coibion et Gorodnichenko (rigidité d'information) ; études sur les prévisions de ventes des enquêtes Ifo, INSEE, Banque d'Angleterre et Fed d'Atlanta ; Bachmann et Elstner |
+| λ_IN | Blinder et Maccini (1991), AEA ; Ramey et West (1999) ; Lovell (1961) ; Schuh (1996) |
+| λ_μ | Fagan, Henry et Mestre (2001), modèle de zone de la BCE ; de Brouwer et Ericsson (Réserve fédérale) ; Banerjee, Cockerell et Russell (inflation et marge) |
+| ψ_ξ | Bils et Kahn (2000), AEA et NBER ; Kryvtsov et Midrigan (2013) ; Aguirregabiria (1999) |
+
+### 8.8 Questions au mainteneur avant la lecture, et ses réponses
+
+**Réponses du 02/01/2027, données avant toute lecture de source** (P774 à P777, `docs/feuille-de-route.md`, § 4) : question 1, **B, médiane des études** (P774) ; question 2, **oui, sous conditions** : une source pour un niveau, deux pour un comportement (P775) ; question 3, **(a), valeur ajoutée totale** (P776) ; question 4, **(a), tous les stocks** (P777). Les mentions « question n » et « recommandée » des § 8.3 à 8.5 se lisent avec ces réponses. Texte des questions, tel que rédigé avant elles :
+
+`macro` et `monnaie` n'ont plus de désaccord ouvert. Ces quatre points restent à décider parce qu'ils pèsent sur le résultat.
+
+1. **Règle de ζ.** A (garder si compatible) ou B (médiane des études, seuil de cinq voix de rang 1) ? *Avis : B, seule règle que la lecture puisse contredire.* **Effet connu** : A garderait ζ = 8 presque à coup sûr. B donnerait de 5 à 11 sur les valeurs déjà citées. Le rang 1 seul donnerait 5 ; le seuil de cinq voix fait entrer le rang 2, qui relève ζ.
+2. **Transposition seule.** Sans source directe, une fourchette obtenue par formule peut-elle déplacer une valeur sous P771 ? *Avis : oui pour un niveau ; pour un comportement, avec deux voix au moins.* Autre réponse possible : jamais, et ces paramètres sont « sans source ». **Effet connu** : aucun.
+3. **Dénominateur de x.** (a) Valeur ajoutée au prix de base, toutes branches ; (b) la même, sans les services de logement, puisque le numérateur exclut les logements ; (c) PIB. *Avis : (a).* `macro` proposait d'abord (b) et se range à (a) : μ̄ est calé sur cette valeur ajoutée, loyers compris, et la décomposition en salaires, amortissement, intérêts et profits n'a de sens que sur un dénominateur commun. Passer à (b) demanderait de recaler aussi μ̄, hors du périmètre. Limite déclarée : le dénominateur contient des loyers que le numérateur ignore, ce qui abaisse x. **Effet connu** : (a) fait presque sûrement baisser κ, vers 1,5 (x = 1,871 en moyenne, à t̄u = 0,8) ; (b) relève x et favorise le maintien de κ ; (c) l'abaisse le plus et, avec x = 1,676, sort la distribution de sa bande à π̄ = 0 (§ 3.3).
+4. **Champ du stock visé σ.** La spécification dit « stock de produits finis », mais le modèle n'a qu'un secteur consolidé et porte toute la variation des stocks dans le PIB. (a) Tous les stocks ; (b) produits finis seuls. *Avis de `macro` : (a) ; (b) publiée en variante. `monnaie` : accord sur (a).* **Effet connu** : (b) donne par construction un σ plus bas ; aucun chiffre lu.
+
+### 8.9 Lecture des niveaux (rang 2, première partie)
+
+> *Rédigé par l'agent macro (IA).*
+>
+> *Auteurs : `macro`, expert pilote (lecture, calculs, rédaction), et `monnaie`, expert consulté (contrôle du 02/01/2027 : chiffres retrouvés par un calcul indépendant ; corrections et secondes lectures de δ et de σ intégrées ci-dessous).*
+
+*Lecture et extraction du 02/01/2027, après le commit du protocole (`af66716`). Aucun essai du modèle ; aucun critère du § 8 modifié. Zone euro à 20 pays (EA20) ; la composition à 21 pays (EA21) sert de contrôle.*
+
+#### 8.9.1 Résultat
+
+| Paramètre | En vigueur | Classe | Fourchette (moyennes glissantes de 10 ans) | Verdict P771 | Valeur |
+|---|---|---|---|---|---|
+| δ, par an | 5 % | T, zone euro | 8,17 % (2001–2010) à 8,72 % (2014–2023) | portée à la borne basse | **8,2 %** (même champ) ou 7,7 % (lettre du § 8.4) |
+| x, en années | 2 | D, zone euro | 1,788 (2001–2010) à 1,896 (2009–2018) | sert à κ | 1,875 |
+| t̄u | 0,80 | D, zone euro | 0,795 (2008–2017) à 0,822 (1998–2007) | gardée | **0,80** |
+| κ = t̄u·x, en années | 1,6 | D, zone euro | 1,431 à 1,517 | portée à la borne haute | **1,5** |
+| lv\* | 0,40 | T, zone euro | 0,464 (2000–2009) à 0,517 (2012–2021), à ρ̄_K = 0,8368 | portée à la borne basse | **0,47** |
+| ν_F, en années | 1/6 = 0,1667 | D, zone euro | 0,1669 (1999–2008) à 0,2727 (2016–2025) | portée à la borne basse, **au seuil** | **0,17** |
+| σ, stock visé, en mois | 1,4 | D, économies avancées | 1,55 à 6,83 (B) ; 1,89 à 6,83 (B, zone) ; 3,017 à 3,021 (A) | portée à la borne basse dans les trois lectures | **1,6** (B), 1,9 (B, zone) ou 3,0 (A) |
+
+**Décisions du mainteneur, 02/01/2027 : δ = 8,2 % (P778) et σ = 1,6 mois (P779)**, visa du tableau avant / après réservé. Texte soumis avant ces décisions :
+
+**À trancher par le mainteneur : σ et δ.** Le verdict est le même dans toutes les lectures (valeur en vigueur hors fourchette), seule la valeur d'arrivée change (§ 8.9.4). lv\* et ν_F ne demandent pas de décision.
+
+#### 8.9.2 Jeux de données
+
+Base Eurostat : `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/` ; base BCE : `https://data-api.ecb.europa.eu/service/data/` ; base OCDE : `https://sdmx.oecd.org/public/rest/data/`. Ajouter `?format=JSON&lang=EN` (Eurostat) ou `?format=csvdata` (BCE). Unité : millions d'euros courants, sauf mention.
+
+| Grandeur | Jeu et filtres | Mise à jour | Fenêtre |
+|---|---|---|---|
+| Stock net d'actifs fixes, clôture, coût de remplacement courant | `nama_10_nfa_st` ; `unit=CRC_MEUR` ; `nace_r2=TOTAL, L` ; `asset10=N11N, N111N` ; `geo=EA20, EA21` | 11/12/2026 | 2000–2023 |
+| Valeur ajoutée brute au prix de base, consommation de capital fixe (CCF) | `nama_10_a64` ; `unit=CP_MEUR` ; `nace_r2=TOTAL, L, L68, L68A` ; `na_item=B1G, P51C` | 18/12/2026 | 1995–2025 |
+| PIB, valeur ajoutée, variation des stocks | `nama_10_gdp` ; `unit=CP_MEUR` ; `na_item=B1GQ, B1G, P52` | 23/12/2026 | 1995–2025 |
+| Utilisation des capacités, industrie | `ei_bsin_q_r2` ; `indic=BS-ICU-PC` ; `s_adj=SA` ; en % | 27/11/2026 | 1995–2025 |
+| Utilisation des capacités, services | `ei_bsse_q_r2` ; `indic=BS-QP-PC` ; `s_adj=SA` ; en % | 27/11/2026 | 2012–2025 |
+| Stocks, clôture, économie totale | `nama_10_nfa_bs` ; `unit=CP_MEUR` ; `sector=S1` ; `asset10=N12N` ; par pays | 17/12/2026 | 2012–2023 en commun |
+| Crédits des sociétés non financières (S11), consolidés | BCE, `QSA/Q.N.I9.W0.S11.S1.C.L.LE.F4.T._Z.XDC._T.S.V.N._T` | — | 1999–2025 |
+| Dépôts et numéraire de S11 | BCE, `QSA/Q.N.I9.W0.S11.S1.N.A.LE.F2.T._Z.XDC._T.S.V.N._T` | — | 1999–2025 |
+| Titres de créance de S11, consolidés ; mêmes postes que la BCE, pour comparaison | `nasa_10_f_bs` ; `unit=MIO_EUR` ; `sector=S11` ; `co_nco=CO, NCO` ; `na_item=F2, F3, F4` | 27/11/2026 | 1995 ou 2001–2025 |
+| Dividendes | `nasa_10_nf_tr` ; `unit=CP_MEUR` ; `sector=S11` ; `na_item=D42, D43, B1G, P51C, B8N` ; EA21 | 16/11/2026 | 1999–2025 |
+| Stocks, hors zone euro (lecture B) | Eurostat, même jeu (DK, SE, CZ) ; OCDE, `OECD.SDD.NAD,DSD_NASEC10@DF_TABLE9B,1.1/A..S1....N12N......?startPeriod=1995` ; valeur ajoutée : `OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE6,2.0/A.USA+JPN+GBR+CAN+AUS+KOR+DEU...B1G.......?startPeriod=1995` ; pour IL, `DSD_NAMAIN10@DF_TABLE1_OUTPUT,2.0` ; variation des stocks : `DSD_NAMAIN10@DF_TABLE1_EXPENDITURE,2.0`, `P52` | — | 1996–2025 |
+
+**Convention de date**, fixée avant le calcul pour δ et x : stock moyen de l'année (moyenne de deux clôtures). Le modèle rapporte le stock d'ouverture du mois au flux du mois ; sur douze mois, c'est un stock moyen.
+
+#### 8.9.3 Calculs et contrôles
+
+**δ.** Aucune source ouverte ne publie la CCF par type d'actif pour la zone euro : pas de classe D. Transposition du § 8.4 : CCF totale moins CCF de la branche L (services immobiliers). **Défaut du protocole, déclaré** : il n'écrit que ce numérateur, pas le dénominateur. Deux lectures :
+
+| Lecture | Dénominateur (stock net moyen) | Fourchette, zone euro | Moyenne | δ | Pays contrôlé, moyenne |
+|---|---|---|---|---|---|
+| Même champ | branches hors L | 8,169 à 8,721 % | 8,42 % | **8,2 %** | 11,21 % |
+| Lettre de la définition « Empirique » | stock hors logements, toutes branches (celui de x) | 7,696 (2005–2014) à 8,100 % (2014–2023) | 7,89 % | **7,7 %** | 9,43 % |
+| *Mesure exacte* (Insee, tableau 8.211) | *stock hors logements* | — | — | — | *10,07 %* |
+
+- **Les deux lectures encadrent la mesure exacte** : +11 % et −6 % dans ce pays. La première écarte des bâtiments de la branche L à longue durée de vie (8,3 % du stock hors logements), ce qui relève le taux. La seconde garde ces bâtiments au dénominateur mais pas leur consommation au numérateur, ce qui l'abaisse.
+- Capital public et propriété intellectuelle sont compris dans les deux. Première lecture : il reste 2,1 % de logements dans le stock. EA21 : 8,13 à 8,66 % et 7,70 à 8,09 %.
+- Croissance du stock hors logements : 1,24 % en volume, 3,52 % en valeur.
+
+| Contrôle de δ, sans voix | Fourchette | Moyenne |
+|---|---|---|
+| Inventaire permanent hors logements (investissement moins variation de volume du stock), zone euro | 7,79 à 8,31 % | 8,09 % |
+| CCF totale moins CCF des logements tirée du même inventaire (2,27 %), zone euro | 8,04 à 8,55 % | 8,28 % |
+| Taux de la BCE par type d'actif (2006 : 3 % autres constructions, 14 % équipements, 24 % « autres produits »), pondérés par la composition d'Eurostat ; hors protocole | 7,36 à 7,73 % | 7,54 % |
+| Insee, tableau 8.211, CCF hors logements par type d'actif (un seul pays, champ exact) | 9,89 à 10,35 % | 10,07 % |
+
+Le contrôle aux taux de la BCE est fragile : 24 % est le taux de 2005, appliqué ici à toutes les années et à une catégorie qui contient aujourd'hui la recherche, absente de l'ancien système. Le plus bas de ces contrôles est à 7,36 % : 5 % est exclu dans tous les cas. À titre de repère, le taux **logements compris** vaut 5,39 % en moyenne (5,26 à 5,54 %) : la valeur en vigueur correspond à ce champ, pas à celui du modèle.
+
+**Position de `macro` : 8,2 %.** La lecture « même champ » était écrite au journal avant le calcul ; c'est aussi l'exigence que le § 8.4 pose pour la classe D. De plus, 7,7 % est sous toutes les fenêtres des deux contrôles par inventaire (7,79 et 8,04 % au plus bas). Réserve : la vraie borne basse est sans doute entre les deux, vers 7,8 à 8,0 %.
+
+**x et κ.** x = (N11N − N111N)/VAB, toutes branches. Moyenne 1,843. Au stock de clôture, lecture du § 3.2 : 1,871, retrouvé ; κ irait alors de 1,447 à 1,532, et vaudrait aussi 1,5. Publiés sans effet : rapport au PIB 1,651 (stock moyen) ou 1,676 (clôture, retrouvé) ; sans les loyers imputés 1,968 ; sans la branche immobilière 2,079.
+
+**Produit δ·x contre la CCF observée** (en % de la valeur ajoutée, 2001–2023).
+
+| Grandeur | % |
+|---|---|
+| Valeurs en vigueur : 0,05 × 2 | 10,0 |
+| Valeurs lues : 0,082 × 1,875 | 15,4 |
+| Seconde lecture de δ : 0,077 × 1,875 | 14,4 |
+| Observée, hors branche L | 14,5 |
+| Observée, totale moins logements estimés | 15,3 |
+| Observée, totale, logements compris | 19,1 |
+
+**t̄u.** Industrie manufacturière, moyennes annuelles de quatre trimestres, 1995–2025 : 80,7 % en moyenne. Contrôle hors zone : Réserve fédérale, G.17, 79,4 % en moyenne 1972–2025 (76,7 % en novembre 2026, soit « 2.7 percentage points below its long-run (1972–2025) average »). Services, depuis 2012 : 88,8 à 89,5 % (§ 8.9.4).
+
+**lv\*.** (Crédits consolidés + titres de créance consolidés)/stock net hors logements de l'économie totale, en clôture : 0,389 à 0,432. ρ̄_K = 0,8368 à δ = 8,2 %, g = π̄ = 2 %. À δ = 7,7 %, lv\* reste à 0,47 ; à δ = 5 %, la fourchette serait 0,499 à 0,555.
+- Consolidation : note de la BCE, « Debt of non-financial corporations » (octobre 2019), note 2 du tableau : dans l'agrégat de la zone, les prêts entre sociétés de deux pays différents de la zone sont aussi retirés. Eurostat ne consolide que pays par pays (métadonnées de `nasa_10_f` : « Intra-EU and intra-euro area asset and liability positions are not eliminated »).
+- Dette rapportée à la valeur ajoutée, contrôle (Eurostat, consolidé) : 0,83 en moyenne, 0,61 à 0,98.
+- Variantes sans effet : crédits des institutions financières monétaires seuls (`BSI/M.U2.N.A.A20.A.1.U2.2240.Z01.E`, zone à composition variable), 0,27 à 0,32 ; dette et capital des seules sociétés (Eurostat, 2012–2023), 0,82 avant division par ρ̄_K, soit 0,98.
+- Contrôle au coût historique (classe D, hors zone, sociétés seules) : Réserve fédérale, Z.1, tableau S.11.1.b, 1995–2025 : 0,76 (0,72 à 0,80).
+
+**ν_F.** F.2 de S11, moyenne des quatre trimestres, rapporté à la valeur ajoutée, 1999–2025 : 0,218 en moyenne. Le rapport a presque doublé (0,15 en 1999, 0,28 en 2025, en clôture) : la borne basse est celle du début de période. Rapport au PIB (Eurostat, clôture) : 0,203. Avec les parts de fonds monétaires (Eurostat, clôture) : 0,191 à 0,293. Contrôle T, dépôts auprès des institutions financières monétaires (`BSI/M.U2.N.A.L20.A.1.U2.2240.Z01.E`) : 0,140 à 0,251.
+
+**σ.** Eurostat ne publie pas d'agrégat de la zone : trois pays manquent, dont le plus grand. Les 17 autres pèsent 67 % de la valeur ajoutée (2019). Valorisation : SEC 2010, § 7.46 et 7.47, prix du jour du bilan ; produits finis et en-cours au prix de base, matières au prix d'acquisition. Classe D, avec cette réserve. Stock moyen de l'année rapporté à la valeur ajoutée moins la variation des stocks, moyenne de chaque série (11 à 30 ans), en mois :
+
+| Pays de la zone, 17 (Eurostat) | Hors zone, 10 |
+|---|---|
+| NL 1,89 ; MT 2,58 ; EL 2,72 ; BE 2,73 ; FR 2,77 ; ES 2,80 ; CY 2,84 ; EE 2,96 ; IT 3,05 ; LT 3,37 ; LV 3,64 ; HR 3,89 ; SK 4,13 ; AT 4,25 ; PT 4,96 ; FI 5,20 ; SI 6,83 | Eurostat : DK 2,10 ; SE 4,65 ; CZ 5,59. OCDE : JP 1,55 ; AU 1,61 ; US 1,73 ; GB 1,80 ; IL 1,82 ; CA 1,96 ; KR 2,59 |
+
+Médianes, pour repère : 3,05 mois dans la zone, 2,80 pour les 27 économies. Les pays ne figurent ici que comme sources statistiques. DK, SE, CZ et IL manquaient à la première version ; aucun ne change une borne. Le classement « avancée » (FMI, règle 2) est donné de mémoire : **non relu**. Sous-ensembles à fenêtre longue de la zone : 2,88 à 3,01 mois (six pays, 45 %, 2006–2024) ; 2,51 à 2,86 mois (trois pays, 29 %, 1996–2024). Variante « produits finis seuls » : non trouvée dans les sources ouvertes.
+
+**Pour #164, dividendes des sociétés non financières** (EA21, 1999–2025) : versés, 10,5 % de la valeur ajoutée totale et 18,2 % de celle des sociétés ; nets des dividendes reçus, 6,3 % et 11,1 %. En ajoutant les bénéfices réinvestis d'investissement direct, nets (D.43) : 11,3 % de la valeur ajoutée des sociétés. Information seulement.
+
+#### 8.9.4 Points où le protocole admet deux lectures
+
+**À trancher.**
+
+1. **δ, dénominateur de la transposition** : 8,2 % ou 7,7 % (§ 8.9.3).
+2. **σ, repli sans agrégat (règle 2).** Dans toutes les lectures, 1,4 est sous la fourchette.
+
+| Lecture | Fourchette, mois | σ, mois | Pour | Contre |
+|---|---|---|---|---|
+| B : toute économie avancée, une voix chacune (27) | 1,55 à 6,83 | 1,6 | lettre de la règle 2 (« à défaut, au moins deux économies avancées ») ; *avis de `monnaie`* | « fourchette large, peu discriminante » (rapport 4,4) ; la borne est celle d'un seul pays et s'écarte quand on en ajoute |
+| B restreinte à la zone (17) | 1,89 à 6,83 | 1,9 | priorité à la zone | restriction que la règle 2 n'écrit pas |
+| A : 17 pays additionnés, une voix | 3,017 à 3,021 | 3,02 si « vers l'intérieur » prime ; 3,0 sinon | mesure la plus proche de la zone ; fixée avant le calcul ; *premier avis de `macro`* | 67 % de la valeur ajoutée, plus grand pays absent ; dispersion fictive |
+
+   Défaut déclaré de A : sa fenêtre commune compte 11 années. Deux moyennes de 10 ans qui partagent neuf années ne mesurent pas une dispersion. Si les stocks étaient comptés « au coût » (classe T), A donnerait 3,0 à 4,9.
+
+   **Position de `macro` : A n'est pas maintenue comme lecture du protocole.** Une somme qui couvre 67 % de la zone sans son plus grand pays n'est pas « la zone euro en agrégat » : le repli s'applique, et les comptes de chaque pays, établis par des instituts différents, sont des voix distinctes (règle 4). La lettre donne B, donc **1,6**. A reste publiée comme meilleure mesure centrale de la zone, appuyée par la médiane des 17 pays (3,05) : à 1,6, le stock visé serait proche de celui de l'économie la plus basse, non d'une économie moyenne. C'est la conséquence de la règle P771, qui garde la valeur la plus proche de celle en vigueur.
+
+**Réglés par la lettre, sans décision à prendre.**
+
+3. **lv\*, consolidation : 0,47.** Le SEC 2010 (§ 19.05) traite la zone euro comme une seule entité : la résidence s'entend par rapport à la zone, comme dans la note de la BCE. La consolidation pays par pays (Eurostat) donnerait 0,446 à 0,488 avant division, soit 0,54. **Changement d'avis déclaré** : le journal notait d'abord Eurostat ; `macro` est passé à la BCE après avoir vu les deux chiffres, et la note qui le fonde a été lue ensuite.
+4. **ν_F, fenêtre et date : 0,17.** La règle 3 demande la fenêtre la plus longue : la série F.2 publiée la plus longue commence en 1999 (BCE). Date : moyenne de l'année, comme pour δ et x. **Verdict fragile** : la borne (0,16686) ne dépasse 1/6 que de 0,12 %. En clôture, ν_F vaudrait 0,18 ; en remontant à 1995 par des composantes incomplètes (un pays et le numéraire manquent), la fourchette irait de 0,131 à 0,285 et 1/6 serait gardé. Passer de 1/6 à 0,17 change la valeur de 2 %. Série et date choisies après lecture des chiffres.
+5. **t̄u, services : non admis.** Questionnaire non lu (site refusé), définition non identifiée : la règle 1 n'est pas remplie. Libellé d'Eurostat : « Possibility to increase the volume of activity with present resources ». Comptés comme voix, ils donneraient 0,807 à 0,891, donc 0,81 ; κ resterait à 1,5.
+
+#### 8.9.5 Journal des sources
+
+| Source | Décision | Motif |
+|---|---|---|
+| Eurostat, comptes nationaux, comptes de secteurs et enquêtes (§ 8.9.2) | admise | définition, unité, zone et fenêtre identifiées |
+| BCE, comptes trimestriels des secteurs | admise | même chose ; zone à 20 pays, composition fixe |
+| BCE, note sur la dette des sociétés (2019) | définition seulement | aucun chiffre tiré |
+| CCF totale sur stock total ; CCF hors L sur stock total hors logements | rejetées | logements compris ; champs différents |
+| BCE, *Bulletin mensuel*, mai 2006, encadré 4 (1980–2005) : 4,6 % par an au total ; logements 2 %, autres constructions 3 %, équipements 14 %, autres produits 24 % en 2005 | rejetée, contrôle | logements compris, et la source ne donne pas leur part exacte ; ancien système de comptes, à prix constants. **Chiffre de 4,6 % vu dans un résumé de recherche avant d'écrire le motif.** En retirant les logements avec leur part actuelle (48 %) : 7,01 % ; comptée comme voix, elle porterait δ à 7,1 % (arrondi vers l'intérieur) |
+| Insee, tableau 8.211 (base 2020) | contrôle | champ exact, mais un seul pays |
+| OCDE, tableau 9B (sept pays hors zone) | lecture B de σ seulement | pour la zone, mêmes données nationales : pas une voix de plus |
+| Réserve fédérale, G.17 et Z.1 | contrôles | hors zone euro |
+| Eurostat, utilisation des capacités dans les services | rejetée | questionnaire non lu, définition non identifiée |
+| Guide des enquêtes de la Commission | non lue | accès refusé |
+| Fraumeni (1997), Penn World Table, BACH, Ramey et West (1999), OCDE *Measuring Capital* | non ouvertes | un agrégat de la zone ou un repli par pays existait ; aucune ne peut être une voix de la zone en agrégat |
+
+#### 8.9.6 Amendements prospectifs du protocole proposés
+
+Ils ne s'appliquent pas à la présente lecture et ne déplacent aucune de ses valeurs ; ils attendent l'accord du mainteneur.
+
+- **Fenêtre minimale (règle 5).** N'employer le minimum et le maximum des moyennes glissantes sur 10 ans que si la série compte au moins 20 ans, soit deux fenêtres disjointes. En deçà : fourchette « non établie ».
+- **Arrondi (règle 6).** Si aucun nombre à deux chiffres significatifs ne tombe dans la fourchette, prendre le premier à trois chiffres qui y tombe.
+- **Date du stock.** Écrire pour chaque rapport de stock à flux : stock moyen de l'année, tiré des trimestres quand ils existent, sinon de deux clôtures.
+- **Formule entière des transpositions.** Écrire le numérateur **et** le dénominateur, avec le champ de chacun.
+- **Repli sans agrégat (règle 2).** Dire quelles économies comptent, et si une somme partielle de la zone est admise, avec sa couverture minimale.
+
+#### 8.9.7 À reprendre au rang 3
+
+- Contraintes de la règle 8 : domaines de la table respectés pour les six valeurs. **Non vérifiées ici**, car elles demandent l'état stationnaire : distribution dans [0,2 ; 0,9] et durée minimale de dépôts, qui dépendent des valeurs jointes.
+- La valeur retenue de δ entre dans ζ, dans la transposition (ii) de η_r et dans celle de λ_ti.
+
+### 8.10 Lecture des vitesses et sensibilités (λ_v, λ_IN, λ_μ, ψ_ξ, λ_ti)
+
+> *Rédigé par l'agent macro (IA).*
+>
+> *Auteurs : `macro`, expert pilote (lecture et rédaction) ; `monnaie`, expert consulté (contrôle du 02/01/2027 : preuves du § 8.10.4, réserves ajoutées aux § 8.10.2 et 8.10.3).*
+
+*Lecture du 02/01/2027, sous le protocole `af66716` (§ 8.2 à 8.4, 8.6, 8.7 ; P774 à P777). Aucun critère changé, aucun essai du modèle, aucun effet sur un verdict regardé.*
+
+**Méthode.** Les textes ont été lus d'abord avec leurs décimales masquées ; le motif d'admission a été écrit, puis le chiffre relevé. Trois exceptions : les équations de prix et de stocks de l'AWM (motif et chiffres vus ensemble), le coefficient de stocks de FRB/US (resté lisible malgré le masque) et le tableau 6 de Ramey et West (image ; simple contrôle). Les pages sont celles imprimées, sauf mention « PDF ». « a » est une fraction corrigée par trimestre, sauf mention ; λ = 12[1 − (1 − a)^{1/3}].
+
+#### 8.10.1 Résultat
+
+| Paramètre | En vigueur | Fourchette | Voix | Verdict (P771) | Valeur |
+|---|---|---|---|---|---|
+| λ_μ | 1,2 | [0,18 ; 0,70] | 7 D | hors fourchette : borne la plus proche | **0,70** |
+| λ_IN | 1,5 | [0,18 ; 6,1] | 4 D | dans la fourchette, « large, peu discriminante » | **1,5** |
+| λ_v | 3 | [1,31 ; 1,79], intervalle à 95 % | 1 D | hors fourchette : borne la plus proche | **1,7** |
+| ψ_ξ | 0,5 | aucune | 0 (une T incomplète) | sans source | **0,5** |
+| λ_ti | 0,02 | aucune | 0 | sans source | **0,02** |
+
+Aucune borne ne viole une contrainte de la règle 8. Ces cinq paramètres n'entrent pas dans l'état d'arrivée (déduit des équations : au point fixe, l'écart que chacun multiplie est nul ; non mesuré).
+
+#### 8.10.2 λ_μ : vitesse de la marge
+
+Correspondance D : coefficient de correction d'erreur du prix sur sa cible, proportionnelle au coût salarial unitaire (élasticité de long terme 1).
+
+| Source | Zone, fenêtre | a (t) | λ_μ | Référence |
+|---|---|---|---|---|
+| Fagan, Henry, Mestre (2001), BCE, WP 42 | zone euro, 1972T3-1997T4 | 0,045 (−3,32) | 0,183 | p. 17 ; éq. C.6, p. 38-39 |
+| Vetlov, Warmedinger (2006), BCE, WP 654 | Allemagne, 1980T1-2004T4 | 0,051 (−1,51) | 0,208 | p. 19 |
+| Angelini, D'Agostino, McAdam (2006), BCE, WP 660 | Italie, 1980T1-2003T4 | 0,06 (−1,7) | 0,245 | p. 17 ; fenêtre p. 12-13 |
+| Brayton, Roberts, Williams (1999), FEDS 1999-49 | États-Unis, secteur marchand non agricole, 1955T1-1998T4 | 0,26 en rythme annuel, soit 0,065 (4,1) | 0,266 | tableau A5, colonne NFB, p. 35 |
+| Barlet et al. (2012), *Économie et statistique* 451-453 (MZE) | zone euro, 1980T4-2008T2 | 0,09 (−3,14) | 0,371 | annexe 2, p. 169 |
+| Boissay, Villetelle (2005), BCE, WP 456 | France, 1980T1-2003T3 | 0,101 (−2,70) | 0,418 | p. 19 |
+| Angelini, Boissay, Ciccarelli (2006), BCE, WP 646 | Pays-Bas, 1980T1-2002T4 | 0,165 (−2,90) | 0,700 | p. 19 |
+
+- *Calcul de la borne* : 12[1 − 0,835^{1/3}] = 0,7000, soit 0,70. Maximum/minimum = 3,8.
+- *États-Unis* : l'inflation est en points annualisés (annexe, p. 36) ; la marge est lue en pour cent, comme le chômage. Cette unité est **déduite** de l'ordre de grandeur, la source ne l'écrit pas dans le tableau. Sans cette voix, la fourchette ne change pas.
+- *MZE* : la marge visée y dépend du taux d'utilisation, comme la nôtre dépend des stocks ; le coût est le salaire rapporté à une productivité de tendance (pgf/α).
+- *Fragilité* : le maximum vient d'une seule étude (Pays-Bas). Sans elle, il serait de 0,42. Le verdict « hors fourchette » n'en dépend pas ; la valeur, si. Deux coefficients (Allemagne, Italie) ne sont pas significatifs à 5 %.
+- *Écart de forme* : les équations lues et la nôtre s'écrivent Δp = θ·ΔUC − a·(marge − cible), où a est la fraction corrigée. Chez nous θ = 1 ; dans les sources θ < 1, ou la variation du coût est omise (Pays-Bas). Le terme a garde le même sens : la marge suit −a·(marge − cible) − (1 − θ)·ΔUC, et θ n'ajoute qu'une perturbation. Omettre ΔUC peut en revanche biaiser a.
+- *Lecture écartée* : traiter ces coefficients comme de simples analogies, parce que θ ≠ 1. Il ne resterait alors aucune voix D et une seule T (BIS), donc aucune fourchette, et λ_μ serait gardée à 1,2. Elle est écartée parce que le § 8.4, écrit avant la lecture, range nommément ce coefficient en D.
+- *Incertitude de la voix qui fixe la borne* (Pays-Bas) : a = 0,165, écart type 0,057 déduit de t ; son intervalle à 95 %, [0,22 ; 1,23], contient 1,2. Selon la règle 5, seules les valeurs centrales comptent quand il y a deux voix ou plus : cet intervalle ne change pas le verdict.
+- *Contrôles (T), sans voix* : BIS Bulletin 75, annexe, tableau A1, p. 2, autorégression de la marge elle-même. La plus grande racine donne λ = 0,61 (zone euro, 1970-2022) et 0,95 (1985-2022) ; 0,19 (États-Unis, 1970-2022, non significatif) et 1,97 (2005-2022, significatif à 10 %). Ces vitesses contiennent aussi l'ajustement des salaires, distinct chez nous. Cet ensemble, de 0,19 à 1,97, encadre 1,2 : le contrôle ne confirme donc pas que 1,2 soit trop élevé.
+
+*Rejetées.* WP 149, Espagne : dynamique « calibrated » par les auteurs (p. 29) et prix étrangers dans la cible. WP 306, Bowdler et Jansen : cible en coût salarial et matières premières ; l'homogénéité au seul coût salarial est « rejected by the data ». FRB/US (1996) : cible en salaires (0,98) et énergie (0,02), et auteurs communs avec FEDS 1999-49 ; son coefficient, 0,10 par trimestre (p. 22), donnerait 0,41. Mésange, INSEE G2010/17, p. 48 : coût composite avec capital et consommations intermédiaires (0,14 et 0,06 par trimestre, soit 0,59 et 0,25). IFDP 530, de Brouwer et Ericsson, et BIS WP 283 : marge sur coûts intérieurs **et** importés. FEDS 2015-42 et ECB-BASE (WP 2315) : délai de répercussion, courbe de Phillips. INSEE, note de conjoncture de décembre 2017 : taux de marge (EBE/valeur ajoutée) par branche, non un prix sur coût salarial. *Inaccessibles* : Banerjee, Cockerell et Russell (Dundee, refus réseau).
+
+#### 8.10.3 λ_IN : vitesse de correction des stocks
+
+| Source | Zone, fenêtre | Fraction corrigée | λ_IN | Référence |
+|---|---|---|---|---|
+| Fagan, Henry, Mestre (2001), BCE, WP 42 | zone euro, 1971T2-1997T4 | 0,0447 par trimestre (t = −9,5) | 0,182 | éq. D.6, p. 43 |
+| Vetlov, Warmedinger (2006), BCE, WP 654 | Allemagne, 1980T1-2004T4 | 0,176 par trimestre (t = −1,28) | 0,750 | p. 26 |
+| *A Guide to FRB/US* (1996), FEDS 1996-42 | États-Unis, industrie et commerce, 1962T3-1994T4 | 0,23 par trimestre | 1,001 | tableau 5, p. 20 |
+| McCarthy, Zakrajšek (2003), FEDS 2003-26 | États-Unis, 19 branches manufacturières, 1984:1-2000:12 | 0,51 **par mois** (médiane) | 6,12 | tableaux 1a et 1b, p. 29-30 |
+
+- *McCarthy et Zakrajšek* : médiane des 57 coefficients (trois stades de stocks, P777), choisie avant lecture. Les auteurs citent une demi-vie de 0,7 mois pour les produits finis des biens durables (p. 21), soit λ = 7,5 : même verdict. La cible y est une moyenne mobile du rapport stocks/ventes, ce qui accélère la correction mesurée.
+- *Unité incertaine de la voix allemande* : l'équation imprimée porte l'écart LSR − LSRSTAR en niveau, alors que la variable expliquée est en logarithme. Lu en logarithme, comme ici et comme la cible de long terme, il donne 0,75 ; lu en niveau, le coefficient ne se convertit pas. Sans effet : les deux bornes viennent d'autres voix.
+- *Contradiction interne à l'AWM* : le corps du texte (p. 15) imprime −0,0016, l'annexe −0,044745 avec son écart type. L'annexe, qui est la sortie de régression, est retenue ; l'autre valeur abaisserait le minimum à 0,006, sans changer le verdict.
+- *Lecture stricte* : dans trois sources, le stock visé dépend du **PIB ou de la production marchande**, non des ventes. Si on les écarte, il reste une voix sans intervalle publié pour la médiane : aucune fourchette, valeur gardée. Même verdict.
+- *Contrôles* : Ramey et West (1997), NBER 6315, p. 37 : 10 à 20 % de l'écart par trimestre, soit 0,41 à 0,86 ; tableau 6 : autocorrélation de 0,95 par trimestre aux États-Unis.
+
+*Rejetées.* WP 456, 660, 646 (France, Italie, Pays-Bas) et 149 (Espagne) : équations en flux, sans écart au stock visé. Schuh, FEDS 1996-46 : 1985:01-1993:08, moins de 10 ans. Blinder, NBER 1257 et 1913 : échantillon arrêté en mars 1981. McCarthy et Zakrajšek, NY Fed SR 54 : fonction d'ajustement non linéaire, sans vitesse publiée. Maccini, Moore et Schaller (AEA 2009, brouillon « do not quote ») : coûts structurels. Blinder et Maccini, NBER 3408 : recension. *Inaccessibles* : Benito (Banque d'Espagne 0226), Guariglia et Mateut (Nottingham), Maccini et al. (MIT 03-04 ; page de vérification sur l'hôte ouvert, non contournée). *Non recherchée au-delà d'un extrait* : Lovell (1961), fenêtre antérieure à 1985.
+
+#### 8.10.4 λ_v : vitesse des ventes anticipées
+
+Seule source estimant ce coefficient sur des prévisions de ventes d'entreprises : Tito (2017), FEDS 2017-27, entreprises italiennes (enquête de la Banque d'Italie), 24 500 observations annuelles, 1996-2015. Équation (1), p. 5 : la prévision pour t + 1 dépend des ventes de t (β₁ ≈ 0,99) et de l'erreur de prévision de t (β₂). C'est `eq:production-ventes-anticipees` si l'erreur vaut ventes moins prévision et si β₂ < 0 : −β₂ est alors le poids gardé par l'ancienne prévision, et a = 1 + β₂ par an.
+
+Voix fixée au journal avant le chiffre : ventes intérieures, tableau 3 (moindres carrés, tableau principal, p. 15), médiane des colonnes 2 à 7. β₂ = −0,1975, écart type 0,027. D'où a = 0,80 par an, λ_v = 12(1 − 0,1975^{1/12}) = 1,517 ; intervalle à 95 % [1,31 ; 1,79]. La valeur 3 est au-dessus : λ_v est portée à la borne, arrondie vers l'intérieur, **1,7**.
+
+**Signe de l'erreur de prévision.** Les notes des tableaux 3 à 6 la disent égale à la prévision moins les ventes, ce qui n'aurait pas d'équivalent dans le modèle (a ≈ 1,2). Le reste de l'étude dit l'inverse, et ses chiffres tranchent : c'est **ventes moins prévision**.
+1. *Définitions.* Texte et équation (1), p. 5 ; équation (2), p. 9 ; commentaire de la figure 3, p. 4 (« the difference between realized and expected sales ») ; tableau A1, p. 26 : « difference between log-sales and log-expectations », moyenne −0,02. La figure 3, p. 13, montre des prévisions au-dessus des ventes chaque année : la moyenne négative n'est possible qu'avec cette définition.
+2. *Arithmétique du tableau 3* (argument de `monnaie`, recalculé par `macro`). Entre les colonnes 1 et 2, même échantillon, ajouter l'erreur porte le coefficient des ventes de 0,989 à 0,996, avec β₂ = −0,167. La pente de l'erreur sur les ventes vaut donc 0,007/0,167 = +0,042 (0,036 à 0,048 avec les arrondis). Les écarts types du tableau A1 (1,61 ; 1,61 ; 0,41) prédisent +0,032 pour ventes moins prévision (0,026 à 0,039) et l'opposé, −0,032, pour prévision moins ventes. Sans même utiliser l'écart type de l'erreur, cette seconde définition ne peut dépasser +0,006 (Cauchy-Schwarz, arrondis compris). Le tableau 5 donne aussi une pente positive.
+3. *Interprétation de l'auteur*, p. 6 : « firms tend to soften their expectations if current results exceed past projections », soit β₂ < 0 avec ventes moins prévision.
+
+La définition est donc identifiée au sens de la règle 1. Une première lecture de `macro` avait conclu le contraire et proposé de garder 3 : elle avait manqué le tableau A1 et cette vérification. Elle est retirée.
+
+**Réserves.**
+- Une seule étude, italienne et annuelle ; l'intervalle mesure l'erreur d'échantillonnage, non l'écart entre pays.
+- Avec effets fixes d'entreprise (tableau 5, p. 17), la médiane donne 2,36 et l'intervalle [1,98 ; 3,07], qui contient 3. Le choix du tableau 3 décide donc du verdict ; il était fixé avant le chiffre.
+- Le contrôle tiré de la Banque d'Angleterre donne 4,8, de l'autre côté de 3 (ci-dessous).
+
+*Rejetées.* NBER 26830 : autocorrélation des erreurs, sans formule prévue. Altig et al., NBER 25956 : enquête lancée en 2014, moins de 10 ans. Bloom et al., NBER 33384, et Bachmann et al., NBER 29430 : précision et incertitude des prévisions. Minton et Monnery, FEDS 2026-53 : prévisions de coûts. Coibion et Gorodnichenko, NBER 16537 : prévisionnistes professionnels ; NBER 21092 : inflation (classes exclues).
+
+*Complément du même jour, après ouverture de nouveaux hôtes ; aucune voix nouvelle.*
+- **Alati, Fischer, Froemel et Ozturk (2024), Banque d'Angleterre, document 1087 : rejeté.** Motif écrit avant les chiffres : la fenêtre est trop courte. « Since 2016Q3, the DMP surveys firms' expectations » (p. 7) ; « the effective sample of sales growth surprises spans 2017q3 - 2023q2 » (p. 16, note 13), soit 6 ans contre 10 exigés. L'enquête est continue : l'exception des enquêtes ponctuelles ne joue pas. Second motif : le « gain » (équation 3, p. 22) relie la révision de la **croissance** attendue à un an à l'erreur passée, entreprise par entreprise, et n'est publié qu'en histogramme, sans valeur moyenne. Le texte dit seulement « The average and median gain is negative » (p. 22).
+- *Contrôle tiré de cette étude* : l'erreur suit la révision avec un coefficient de 0,28 (0,04) (tableau B.5, p. 40). Selon la relation de Coibion et Gorodnichenko, la prévision garderait 0,28/1,28 = 0,22 de son ancienne valeur par trimestre, soit λ_v ≈ 4,8. Ce contrôle porte sur une croissance attendue et non sur un niveau ; il est au-dessus de 3, la valeur retenue en dessous.
+- Chen, Senga, Sun et Zhang (2020), CESifo 8468 : erreurs autocorrélées, sans coefficient d'anticipation ; filiales japonaises dans 96 pays, émergents compris. Botsis, Görtz et Sakellaris (2024), CESifo 11013, version ultérieure de CESifo 8148 : quantification d'une enquête qualitative grecque. Triebs et Tumlinson (2016), CESifo 6260 : réponses qualitatives. Enders, Hünnekes et Müller (2019), CESifo 7623 : effets des anticipations, non leur formation.
+
+*Inaccessibles* : Born et al. (ifo, WP 400 ; page de vérification, non contournée) ; Gaboury et al. (Banque du Canada, 2025 ; idem sur econstor), dont la notice annonce 2021-2024, donc hors fenêtre ; Bachmann et Elstner (2015), texte non trouvé sur les hôtes ouverts.
+
+#### 8.10.5 ψ_ξ : sensibilité de la marge visée aux stocks
+
+Sans source D. Une seule approche de T : Mehrotra, Oh et Ortiz (2025), IFDP 1424, tableau 1, p. 16 (détail et gros américains, 2008T1-2025T1). Une hausse de 1 % du rapport stocks/ventes y abaisse la marge brute de 0,58 % sur un trimestre et de 0,79 % sur deux (variable instrumentale QSPC), de 0,14 % et 0,12 % par moindres carrés. Le **signe** est celui du modèle. La valeur ne se transpose pas : la réponse est trimestrielle, non mensuelle, et porte sur la marge brute elle-même, non sur ln(1 + μ) ; il manque la part de la marge dans le prix, que la source ne donne pas. Même complète, une seule voix T n'établirait aucune fourchette (P775). Valeur gardée, **0,5**, « choix de conception, source non trouvée ».
+
+*Rejetées.* Bils et Kahn, NBER 7310 et NY Fed SR 92 : lien entre marge et stocks imposé par la théorie, non estimé. Kryvtsov et Midrigan, NBER 14651 : modèle calibré. Zettelmeyer et al., NBER 12177 : automobile, 4 ans. Cavallo et Kryvtsov, NBER 29209 : ruptures de stock, sur la période de la pandémie. Copeland et Kahn (AEA 2012, préliminaire) : effet inverse, de la marge sur les stocks. Nekarda et Ramey, NBER 19099 : cyclicité. *Inaccessible* : Aguirregabiria (1999) ; 29 mois de données d'après NBER 14651, donc hors fenêtre.
+
+#### 8.10.6 λ_ti : vitesse de la part d'investissement
+
+Sans source admissible.
+- **Fagan, Henry, Mestre (2001)**, éq. B.8, p. 35-36, a presque la forme de `eq:investissement-part-visee` : la variation du logarithme de I/Y dépend de βY/K moins le coût d'usage (0,535 par trimestre, t = 1,74, 1979T1-1997T4). Motif du rejet : investissement et capital **totaux**, logement compris, et passage au taux d'utilisation non écrit d'avance, qui demande un niveau de Y/K que la source ne publie pas. *Variante, sans effet sur la valeur* : pour un taux réel trimestriel de 0 à 1 %, λ_ti vaudrait 0,05 à 0,08, avec un intervalle à 95 % de −0,01 à 0,11 ou 0,17. Il contient 0,02 : l'admettre donnerait le même verdict.
+- **Guillemette et al. (2018)**, OCDE, WP 1461, tableau 3, p. 26 : retour du rapport capital/PIB potentiel de 0,3 % par an. Rejet : 42 pays, émergents compris, et capital total. Contrôle.
+- **Lewis et al. (2014)**, OCDE, WP 1168 : l'écart de production y explique l'investissement par un accélérateur, exclu.
+- **Nikiforos, Santetti et von Arnim (2021)**, Levy Institute, WP 993 (lu en complément) : VAR et fonctions de réponse, sans régression de la variation de la part sur l'écart d'utilisation. Rejet. L'étude **conteste le mécanisme** : aux États-Unis, « the investment share leads the rate of utilization » (résumé), alors que `eq:investissement-part-visee` suppose l'inverse. Elle cite Haluska, Braga et Summa pour un ajustement « slow » (p. 3), sans chiffre.
+- *Inaccessibles* : Haluska, Braga et Summa (2021 ; UFRJ, TD 024/2019), **source la plus proche de notre équation** ; Girardi et Pariboni (2020) ; Gallo et Barbieri Góes (IPE 116) ; McQuinn et Whelan (2006), dont la notice annonce environ 7 % par an pour le rapport capital-production, au-delà de la limite de 3,5 % de la forme (notice seule, non admise) ; Trofimov (MPRA 81655) ; FMI, rapport 14/183.
+
+#### 8.10.7 Ambiguïtés du protocole
+
+1. **Définition contradictoire dans une source** (λ_v) : la règle 1 exige une définition « identifiée » sans prévoir ce cas. Il a été résolu par les chiffres de l'étude elle-même (§ 8.10.4), sans nouvelle règle.
+2. **« Ce stock dépend des ventes »** (λ_IN) : PIB admis ou non. Sans effet sur le verdict.
+3. **« Investissement productif »** (λ_ti) : investissement total admis ou non. Sans effet sur le verdict.
+4. **Élasticité « égale à 1 »** (λ_μ) : prise au sens strict. L'assouplir ajouterait des valeurs de 0,25 à 0,59, à l'intérieur de la fourchette. Sans effet.
+5. **Réponse trimestrielle** (ψ_ξ) : la formule écrite suppose un coefficient mensuel. Sans effet, faute d'une seconde voix.
+6. **Coefficient D quand θ ≠ 1** (λ_μ) : pris tel que le § 8.4 le nomme. La lecture « analogie » garderait 1,2 (§ 8.10.2).
+
+### 8.11 ζ : liste close et classement figé avant relevé (02/01/2027)
+
+> *Rédigé par la session principale (IA), d'après les classements séparés des agents `macro` et `monnaie`.*
+
+**Aucun chiffre d'élasticité n'a été relevé à ce stade.** Le matériel des deux classeurs se limitait aux pages de méthode et de données, résultats masqués, préparées par un troisième agent qui ne classe pas. Limite déclarée : chacun des deux dit se rappeler le résultat de plusieurs études (dix pour `macro`, treize pour `monnaie`) et avoir classé sur la seule méthode.
+
+**Liste close : 27 entrées.** Lues : 18, plus une annexe seule (Chirinko et Mallick, 2017, non admise). Non obtenues (article payant, refus du site ou page anti-robot, non contournés) : Chirinko (2008) ; Klump, McAdam et Willman, zone euro (2008) ; Bolt et van Els (2000) ; Schaller (2006) ; Dwenger (2014) ; Knoblach et al. (2020) ; Bond et Xing (2015) ; Wen et al. (2020).
+
+**Les deux classements concordent** sur les 19 études : neuf voix de rang 1, cinq de rang 2, les mêmes. Le seuil de cinq voix est atteint : **l'échantillon de la règle B est le rang 1 seul.** En cumulant les lectures contraires relevées par l'un et l'autre, il reste cinq voix (Barnes, Chirinko et al., Chatelain et Tiomo, Mojon et al., Smith).
+
+Estimation à relever : celle que les auteurs disent préférer ; à défaut, le repli de la dernière colonne. Quand une étude ne publie que ses coefficients, l'élasticité de long terme se calcule par sa propre formule.
+
+| Voix de rang 1 | Zone, données | θ (§ 8.5.4) | Repli, à défaut d'estimation préférée |
+|---|---|---|---|
+| Barnes, Price et Sebastiá-Barriel (2008), BoE WP 348 | Royaume-Uni, 1973-2003 | correction | tableau C, panneau A, ventes contrôlées, moyennes temporelles ; médiane des trois méthodes publiée à côté |
+| Butzen, Fuss et Vermeulen (2001), BCE WP 107 | Belgique, 1985-1998 | indéterminé | tous secteurs ; sinon médiane secteur × taille |
+| Chirinko, Fazzari et Meyer (1999), version Levy WP 175 (1996) | États-Unis, 1972-1991 | correction | variables instrumentales, équation (8) |
+| Chatelain et Tiomo (2001), BCE WP 106 | France, 1985-1999 | 1 | tableau 3, échantillon entier, médiane des quatre modèles |
+| Gaiotti et Generale (2001), BCE WP 110 | Italie, 1984-1999 | indéterminé | correction d'erreur, échantillon entier, médiane des deux estimateurs |
+| Gilchrist et Zakrajšek (2007), NBER WP 13174 | États-Unis, 1987-2005 | 1 | tableau 3, −β2/β1, ventes/capital, taux propre à la firme |
+| von Kalckreuth (2001), BCE WP 109 | Allemagne (Ouest), 1988-1997 | 1 | échantillon entier, médiane des trois coûts d'usage |
+| Mojon, Smets et Vermeulen (2001), BCE WP 78 | Allemagne, France, Italie, Espagne, 1983-1998 | 1 | groupée ; sinon médiane pays × estimateur, sans interaction de taille |
+| Smith (2008), BoE WP 342 | Royaume-Uni, 1970-2005 | correction | tableau C, capital agrégé, médiane des estimateurs DOLS et FM-OLS |
+
+- **Rang 2** (publié à côté, sans effet sur la valeur) : Caballero (1994) et Tevlin et Whelan (2000), équipement seul ; Klump et al., États-Unis (BCE WP 367) ; Mućk (2017) ; Willman (2002).
+- **Contrôles** : Coulibaly et Millar (2007, hors zone) ; Gechert et al. (2022) ; Klump et al. (2011, recension) ; Oberfield et Raval (2014, identifiée par les seuls salaires).
+
+**Conventions communes, posées avant relevé**
+- Fenêtre de dix ans : années de données entrant dans l'estimation, retards et instruments compris. Cas limites : Butzen et al. (régression sur 8 ans), von Kalckreuth.
+- Élasticité de la production imposée à 1 : n'impose pas ε.
+- Gilchrist et Zakrajšek, Butzen et al., Gaiotti et Generale : si aucune élasticité de long terme n'est publiée ni calculable par la formule des auteurs, l'étude n'est pas une voix.
+- Recouvrements à publier : Barnes et Smith (même base de branches) ; Mojon et al. et les études par pays (années proches).
+
+### 8.12 ζ : relevé des élasticités et résultat de la règle B (02/01/2027)
+
+> *Rédigé par l'agent macro (IA), expert pilote ; valeurs, signes et calculs contrôlés par l'agent monnaie (IA).*
+
+**Décision du mainteneur (02/01/2027, P780) : ζ = 3**, valeur de la règle B, publiée « contestée, biais probable vers le bas » ; δ = 8,2 %. Écarté : ζ = 6, médiane du rang 2, qui aurait demandé une dérogation à la règle.
+
+**Résultat.** Médiane des neuf voix de rang 1 : **ε\* = 0,34**. Au δ retenu, 8,2 %, la règle B donne **ζ\* = 3** (3,05). Ce serait 3 aussi à δ = 7,7 % (3,19), et 4 à δ = 5 % (4,27). La valeur en vigueur, 8, n'est retrouvée par aucune lecture du rang 1. **ζ est « contesté »** (§ 8.5.5) : la médiane du rang 2 est 2,1 fois plus élevée. Les deux valeurs, 3 et 6, ont donc été présentées au mainteneur avant tout code.
+
+Liste, classement et replis sont ceux du § 8.11 ; aucune étude n'a été ajoutée ni retirée. Chaque chiffre du § 8.12.1 a été lu dans le texte, puis vérifié sur l'image de la page. ε est positif quand le capital baisse avec le coût d'usage. Pages imprimées.
+
+#### 8.12.1 Les neuf voix de rang 1
+
+| Étude | Estimation préférée déclarée ? | Estimation relevée | ε | Erreur type | θ |
+|---|---|---|---|---|---|
+| Barnes et al. | Oui, la méthode : « *the Pooled Mean Group, which may be more efficient as it uses short-run information, and which we therefore prefer* » (p. 31) ; « *our preferred PMG results* » (p. 41) | Tableau F, panneau A, p. 37 : 0,42 ; 0,32 ; 0,32 ; 0,36 selon les retards ; médiane | **0,34** | 0,02 chacune | correction |
+| Butzen et al. | Non ; repli « tous secteurs » | Tableau 3, « all firms », p. 18 : élasticité de long terme **+0,028**, donc de signe contraire à la théorie | **−0,028** | non publiée ; t = 1,56 sur la somme des coefficients (0,030) | 1 |
+| Chirinko et al. | Oui : « *our preferred estimate of the UCE of approximately -0.25* » (p. 16) | Tableau 7, p. 42 : −0,249, déviations orthogonales (étendue : −0,176 à −0,249) | **0,25** | 0,032 | correction |
+| Chatelain et Tiomo | Non ; repli | Tableau 3, p. 40 : −0,669 et 0,001 (correction d'erreur) ; −0,313 et −0,016 (différences) ; médiane | **0,164** | non publiée | 1 |
+| Gaiotti et Generale | Oui : « *we choose the ADL model estimated with GMM as our preferred specification* » (p. 22) | Tableau 5, colonne GMM(2), p. 38 : −0,26 | **0,26** | 0,077 | 1 |
+| Gilchrist et Zakrajšek | Non (« *benchmark* » seulement) ; repli | Tableau 3, colonne 1, p. 16 : −β2/β1 = 0,113/0,126 | **0,897** | non publiée pour ce rapport | 1 |
+| von Kalckreuth | Oui : « *our preferred estimate yields 43.5%* » (p. 6 et 10), soit « *the trimmed UC(1) estimate in Table 8* » (p. 22) | Tableau 8, colonne UC(1), p. 48 : −0,435 | **0,435** | 0,103 | 1 |
+| Mojon et al. | Non ; repli « groupée » | Tableau 3, colonne « Pooled », p. 23 : −0,90 (WITHIN) et −1,20 (déviations orthogonales) ; médiane | **1,05** | 0,25 et 0,14 | 1 |
+| Smith | Non ; repli | Tableau C, p. 14 : 17 estimations, FM-OLS et DOLS, de −0,27 à −0,39 ; médiane | **0,36** | 0,01 à 0,04 | correction |
+
+**Construction du coût d'usage, pour les deux études en attente**
+- Butzen et al. (annexe A.2, p. 41) : taux apparent payé par la firme, appliqué à tout le capital ; ni impôt ni coût des fonds propres. θ = 1.
+- Gaiotti et Generale (annexe, équations A5 et A6, p. 31) : moyenne pondérée du taux apparent de la dette et d'un taux des fonds propres « *assumed equal to the long-term interest rate* ». θ = 1, comme pour Mojon et al. et Chatelain et Tiomo.
+
+#### 8.12.2 Résultat, fragilité et fourchette
+
+ϱ̄_L = 2,961 %. Script : `calc.py` (dossier de travail de la session).
+
+| | ε | δ = 8,2 % (retenu) | δ = 7,7 % | δ = 5 % |
+|---|---|---|---|---|
+| **Règle B (rang 1)** | **0,34** | 3,05 → **3** | 3,19 → **3** | 4,27 → **4** |
+| Une voix retirée, minimum (sans Gilchrist, Kalckreuth, Mojon ou Smith) | 0,30 | 2,69 → 3 | 2,81 → 3 | 3,77 → 4 |
+| Une voix retirée, maximum (sans Butzen, Chirinko, Chatelain ou Gaiotti) | 0,35 | 3,14 → 3 | 3,28 → 3 | 4,40 → 4 |
+| Quartiles du rang 1 | 0,25 et 0,435 | 2,24 et 3,90 | 2,34 et 4,08 | 3,14 et 5,46 |
+| Rang 2 | 0,72 | 6,46 → **6** | 6,76 → **7** | 9,05 → **9** |
+| Rangs 1 et 2 réunis, pour information | 0,398 | 3,56 → 4 | 3,73 → 4 | 4,99 → 5 |
+
+**Aucune voix retirée seule ne change l'entier**, quel que soit δ. Retirer ensemble les quatre cas limites du classement (Butzen, Gaiotti, Gilchrist, Kalckreuth) laisse la médiane à 0,34. Le choix entre 8,2 % et 7,7 % pour δ ne change pas ζ\*.
+
+**Méthode des quartiles**, que le protocole ne fixait pas : interpolation linéaire entre valeurs classées (rang 1 + p(n − 1)), soit ici les 3ᵉ et 7ᵉ des neuf valeurs. En prenant la médiane de chaque moitié sans la valeur centrale, on aurait 0,207 et 0,666 ; 0,5 et 0,3 (Gechert et al.) seraient alors tous deux dans la fourchette. Le verdict « contesté » n'en dépend pas.
+
+Minimum et maximum des neuf voix : −0,03 et 1,05. L'étendue est large et les voix se partagent en deux groupes : sept entre −0,03 et 0,44, deux proches de 1.
+
+#### 8.12.3 Rang 2 et contrôles (sans effet sur la valeur)
+
+| Étude | Relevé | Valeur |
+|---|---|---|
+| Caballero (1994) | Tableau 1, p. 55 : 29 retards, minimum du critère d'Akaike (0,063) ; erreur type 0,068 | 0,933 |
+| Tevlin et Whelan (2000) | Tableau 1, colonne « Total », p. 27 ; erreur type 0,09. Les équations « *preferred* » (colonnes 5 et 6, p. 17) portent sur deux sous-types d'équipement : sans objet ici | 0,18 |
+| Klump et al., États-Unis | « *our preferred case* » : travail ajusté de la qualité (p. 20) ; tableau 6, p. 31 : 0,556 (4.3) et 0,557 (4.4) ; erreur type 0,018. Une annexe dit « *our preferred specification 2.4* » (0,579) | 0,557 |
+| Mućk (2017) | Tableau 3, p. 15 : 0,714 ; 0,755 ; 0,727 ; 0,713 ; médiane | 0,72 |
+| Willman (2002) | Progrès de type Solow, « *the most reasonable* » (p. 30) ; tableau 3.3, p. 44, échantillon entier : 1,10 ; 0,99 ; 0,95 ; 0,96 ; 0,90 ; médiane. Médiane des tableaux 3.1 à 3.3 : 0,88 | 0,96 |
+| *Contrôle* : Coulibaly et Millar (2007) | Tableau 3, p. 43, panel entier : 0,965 (0,064) groupé, 0,536 (0,039) moyenne de groupe | 0,54 à 0,97 |
+| *Contrôle* : Gechert et al. (2022), méta-analyse | Moyenne publiée 0,9 ; corrigée du biais de publication 0,5 ; estimation que les auteurs préfèrent 0,3 (borne haute à 95 % : 0,6) | 0,3 ou 0,5 |
+| *Contrôle* : Klump et al. (2011), recension | Tableaux 1 et 2, sans valeur centrale ; études américaines depuis 2003, progrès technique non neutre : 0,6 à 0,8 | sans |
+| *Contrôle* : Oberfield et Raval (2014) | Élasticité agrégée, industrie américaine, 1987 | 0,71 |
+
+**Verdict du § 8.5.5 : « contesté ».**
+- Rapport des médianes : 0,72/0,34 = **2,1**, au-dessus de 1,5. Les variantes de lecture du § 8.12.4 et du rang 2 ne ramènent pas ce rapport sous 1,5.
+- Méta-analyse : 0,3 est dans la fourchette des quartiles (0,25 à 0,435), 0,5 en sort. Le second critère dépend donc du chiffre choisi et de la méthode des quartiles ; le premier suffit.
+
+**Biais probable : vers le bas (indice, non démonstration).**
+- Cinq voix de firmes, qui régressent le taux d'investissement sur des variations annuelles, trouvent aussi une élasticité de long terme du capital **aux ventes ou à la valeur ajoutée** très basse : 0,07 (Butzen), 0,13 (Gaiotti), 0,17 (Chatelain, médiane des quatre colonnes), 0,20 (Chirinko), 0,38 (Kalckreuth). Elle vaut 1 dans le modèle. Ce qui écrase cette élasticité (bruit de mesure, retards trop courts) écrase sans doute aussi ε.
+- Les quatre autres voix (Barnes, Gilchrist, Mojon, Smith) ont une médiane de 0,63, soit ζ = 5,6. **Ce tri a été fait après lecture des chiffres : il informe et ne fonde rien.**
+- Autre explication possible de ces élasticités basses : les cinq équations contiennent aussi l'autofinancement, qui peut capter une part de l'effet des ventes.
+- Deux voix conçues pour le long terme, Barnes (0,34) et Smith (0,36), donnent pourtant la médiane : elle ne tient pas aux seules études à retards courts.
+- **En sens inverse**, Gechert et al. (0,3 et 0,5) donneraient ζ de 2,7 à 4,5 ; b inférieur à 1, que suggère la littérature lue au § 8.13.6, abaisserait aussi ζ.
+
+#### 8.12.4 Cas douteux
+
+1. **Gilchrist et Zakrajšek : la ligne « L-R Elasticity » publiée est l'inverse de la formule des auteurs.** Leur équation 1 (p. 3) définit l'élasticité par −η_c/η_y, coefficient du coût d'usage sur celui du rapport ventes/capital. Le tableau 3 donne 0,113/0,126 = 0,897, mais imprime 1,111 (0,116), soit 0,126/0,113 = 1,115 aux arrondis près. Même inversion au tableau 4 (0,746/0,729 = 1,023, imprimé 1,023) et au tableau 5 (0,102/0,105 = 0,971, imprimé 0,970). La désignation figée, −β2/β1, est appliquée. Avec 1,111, la médiane ne change pas.
+2. **Chatelain et Tiomo : le tableau 3 ne contient pas quatre modèles**, mais deux modèles et deux estimateurs. Le § 8.11 demandait la « médiane des quatre modèles » : ceux que les auteurs comparent (p. 26) ne sont donc pas les quatre colonnes de ce tableau, et deux d'entre eux ne sont estimés qu'au tableau 4. Retenu : la médiane des quatre colonnes du tableau 3. Autres lectures : GMM seul, les auteurs jugeant WITHIN biaisé (0,008) ; GMM des quatre modèles avec autofinancement, tableaux 3 et 4 (0,045) ; maximum cité par les auteurs (0,26). Aucune ne change la médiane.
+3. **Barnes et al. : la préférence porte sur une méthode, pas sur un chiffre.** Retenu : la médiane des quatre colonnes de cette méthode, 0,34.
+   - **Médiane des trois méthodes, à publier à côté (§ 8.11) : 0,32.** Moyennes temporelles 0,32 (tableau C, panneau A, p. 35 ; erreur type 0,05) ; PMG 0,34 ; moyenne de groupe avec effets communs 0,09 (tableau G, T = 26, sans restriction, p. 38 ; erreur type 0,25, donc très imprécise). ε\* serait 0,32, ζ = 2,87 → 3.
+   - **Conclusion des auteurs** : « *about 0.4* » (p. 4), « *in the region of 0.4* » (p. 41). ε\* serait 0,36, ζ = 3,23 → 3.
+   - ζ\* = 3 dans tous les cas au δ retenu.
+4. **Smith : deux tableaux possibles.** Le repli figé désigne le tableau C. Le panel de branches, toutes immobilisations, DOLS à moyenne de groupe, donnerait 0,13 sans effets temporels communs (tableau E, p. 19) et 0,455 avec (tableau F, p. 20). Le premier ferait ε\* = 0,26 et ζ\* = 2 (3 à δ = 5 %) ; le second ne change rien.
+5. **Mojon et al. : l'égalité des coefficients entre pays est rejetée** (p. 13 et 14). Le repli « groupée » s'applique quand même. La médiane des huit estimations par pays serait 0,765 ; la médiane générale ne change pas.
+6. **Butzen et al. : signe contraire, non significatif.** La règle ne prévoit pas d'écarter une estimation pour son signe ; elle compte.
+7. **Gaiotti et Generale : une préférence existe**, donc le repli (correction d'erreur, 0,46 et 0,65, médiane 0,555) ne s'applique pas. Il aurait donné ε\* = 0,36.
+
+**Toutes ces lectures croisées** laissent ε\* entre 0,26 et 0,435, soit ζ\* de 2 à 4 (3 à 5 à δ = 5 %). Les lectures retenues pour Barnes et al. et Chatelain et Tiomo ont été fixées avant le calcul de la médiane.
+
+**Recouvrements** : Barnes et al. et Smith partagent une base de branches ; réunis en une voix (0,35), ils donneraient ε\* = 0,305, et les mêmes entiers. Mojon et al. couvrent trois pays étudiés aussi par firmes (Allemagne, France, Italie), sur des années proches : 1,05 contre 0,435, 0,164 et 0,26.
+
+#### 8.12.5 Sensibilités
+
+**b, part d'une variation durable du taux d'emprunt transmise au coût des fonds propres.** **b = 1 est gardé, hypothèse déclarée** : aucune estimation admise, contre deux exigées (lecture du § 8.13.6). Seules Barnes et al., Chirinko et al. et Smith sont corrigées : θ = ω_L + (1 − ω_L) b. Avec lv\* = 0,47, ω_L = 0,393, 0,390 et 0,366 à δ = 8,2, 7,7 et 5 %. Le tableau utilise 0,393 ; entre parenthèses, l'ancienne valeur 0,31.
+
+| b | ε\* | δ = 8,2 % | δ = 7,7 % | δ = 5 % |
+|---|---|---|---|---|
+| 1 | 0,340 | 3 | 3 | 4 |
+| 0,75 | 0,288 (0,281) | 3 | 3 | 4 |
+| 0,5 | 0,251 (0,236) | 2 | 2 | 3 |
+| 0,25 | 0,196 (0,174) | 2 | 2 | 2 |
+| 0 | 0,164 (0,164) | 1 | 2 | 2 |
+
+L'entier de la règle B tient tant que b dépasse environ **0,70** (δ = 8,2 %), **0,65** (7,7 %) ou **0,72** (5 %). Le § 8.5.4 annonçait un facteur 0,31 à b = 0 ; il supposait les neuf voix corrigées. Avec trois voix, la médiane est divisée par 2,1.
+
+**ε = σ(1 − s_K)**, avec s_K = 0,20 : ε\* = 0,272, soit ζ = 2,44 → 2 (8,2 %), 2,55 → 3 (7,7 %), 3,42 → 3 (5 %).
+
+#### 8.12.6 Les deux valeurs présentées et la décision
+
+| Valeur, à δ = 8,2 % | Pour | Contre |
+|---|---|---|
+| **ζ = 3**, règle B — **retenue** | Règle écrite avant lecture ; mesure directe de la grandeur ; stable quand on retire une voix ; proche de la méta-analyse | Études de firmes qui ignorent les réallocations ; biais probable vers le bas ; deux voix proches de 1 |
+| **ζ = 6** (6,46), médiane du rang 2 — écartée | Élasticité agrégée, comme celle du modèle | Dérogation à la règle ; cinq voix, dont deux sur l'équipement seul ; suppose ε = σ, que le modèle ne vérifie pas exactement (§ 8.5.1) ; au-dessus de la méta-analyse corrigée |
+
+Le mainteneur a retenu ζ = 3 le 02/01/2027, conformément à l'avis de `macro`. Mention à publier avec la valeur : « contestée, biais probable vers le bas ». L'effet sur le modèle n'a pas été mesuré ici ; le visa se donne au vu du tableau avant / après.
+
+### 8.13 η_r et b : lecture des sources (rang 2, 02/01/2027)
+
+> *Rédigé par l'agent monnaie (IA).*
+>
+> *Auteurs : `monnaie` (lecture et rédaction) ; `macro` (contrôle du 02/01/2027, qui confirme les deux verdicts et dont les corrections sont intégrées).*
+
+**Décision du mainteneur (02/01/2027, P781) : enquête de Best et al. admise, η_r = 3,1.**
+
+Protocole des § 8.2 à 8.5, sans changement de critère. Aucun essai du modèle. ϱ̄_L = 2,961 % partout.
+
+#### 8.13.1 Résultat
+
+| Paramètre | En vigueur | Fourchette | Verdict |
+|---|---|---|---|
+| η_r | 2 | **3,07 à 5,8** (deux voix D) | 2 est sous la fourchette : **η_r = 3,1** (borne la plus proche, arrondie vers l'intérieur) |
+| b | 1 (donc θ = 1) | aucune estimation admise | **b = 1 gardé**, hypothèse déclarée |
+
+**Décision du mainteneur, 02/01/2027** : l'enquête de Best et al. est admise (lecture (a) du § 8.13.5), donc **η_r = 3,1**. Le même jour : δ = 8,2 % et ζ = 3. Le visa sur les résultats reste à donner, au vu du tableau avant / après.
+
+**Le verdict sur η_r ne dépend ni de δ ni de θ** : les deux voix qui le fixent sont des semi-élasticités directes. Seules les transpositions (ii), ici simples contrôles, en dépendent.
+
+#### 8.13.2 Voix directes (D), seules à fixer la fourchette (règle 5)
+
+**Best, Born et Menkhoff (2025), « The impact of interest: Firms' investment sensitivity to interest rates », CESifo WP 12167.**
+- *Motif d'admission* : enquête auprès d'entreprises allemandes (Ifo, décembre 2023) ; taux des prêts modifié, « nothing else changes in terms of credit conditions, firm-specific or macroeconomic conditions » (p. 7) ; investissement total de l'entreprise, recherche comprise (note 3, p. 7) ; réponses nulles comprises (tableau A.3, p. 48 : médiane 0) ; enquête ponctuelle, admise et signalée.
+- *Chiffre* : « a one-percentage-point decrease in the loan rate raises planned investment by about 6 percent in the following year » (p. 10), soit 6,0 %. Intervalle à 95 % lu sur la figure 1 (p. 11) : 4,7 à 7,3 %.
+- *Conversion* : le plan du modèle varie en exponentielle, donc η_r = 100 ln 1,06 = **5,8** (intervalle : 4,6 à 7,0).
+- *Écarts déclarés* : taux nominal ; baisse du taux, non hausse ; moyenne non pondérée par la taille ; durée annoncée de deux ans. L'effet n'est pas proportionnel : environ 6,4 % pour 0,5 point, soit 13 % par point ; 4,1 % et 3,3 % par point pour 3 et 4 points (figure 1).
+
+**Guiso, Kashyap, Panetta et Terlizzese (2002), version du 29/07/2002 diffusée par la BCE (`guiso.pdf`).**
+- *Motif d'admission* : panel de 29 000 entreprises italiennes, 1989-1998 ; investissement productif rapporté au capital ; taux du prêt propre à l'entreprise, instrumenté par les caractéristiques de sa banque ; ventes contrôlées ; effets d'année, qui absorbent l'inflation. Taux nominal, déclaré.
+- *Estimation retenue* : taux d'intérêt instrumenté par les caractéristiques de la banque, que les auteurs présentent comme « our main finding » (p. 23). Jeu d'instruments « core », tableau 5, p. 44 : −0,0606 (niveaux) et −0,0584 (différences), écart-type 0,0370 chacune ; médiane −0,0595. La p. 30 (« we stick to our core set ») ne vaut que pour les contrôles de robustesse ; le choix de « core » plutôt que du jeu complet est donc le nôtre.
+- *Test de suridentification* : « core » échoue en niveaux (p = 0,017) et passe en différences (p = 0,170). Les différences seules donnent 3,02, donc toujours 3,1 après arrondi vers l'intérieur.
+- *Conversion* : le taux est en logarithme, la variable expliquée est I/K.
+  - I/K moyen : (0,126 + 0,147 + 0,139)/3 = 0,1373 (tableau 1 B, p. 40) ;
+  - taux moyen : (0,195 + 0,133 + 0,095)/3 = 0,141 (tableau 2, p. 41) ;
+  - η_r = 0,0595/(0,1373 × 0,141) = **3,07**.
+- *Variantes* : 3,0 avec la médiane des quatre colonnes à instruments bancaires ; 3,04 en pondérant par les effectifs ; 3,8 avec le I/K implicite de la p. 22 (0,1105) ; 2,7 à 3,3 par le coût d'usage (tableau 7, p. 46, élasticité du coût d'usage au taux de 0,3, p. 28) ; 2,07, donc 2,1, avec la médiane des sept colonnes, y compris celles que les auteurs écartent ; 0,5 par les moindres carrés.
+
+#### 8.13.3 Transpositions (T) : contrôles
+
+Classe (i), sans δ :
+
+| Source | Calcul | η_r |
+|---|---|---|
+| Gilchrist et Zakrajšek (2007), NBER 13174, p. 21 : un point de taux réel long retire 30 à 50 points de base au taux d'investissement « in the short run » ; I/K = 0,18 (tableau 2, p. 12) | 0,30/18 à 0,50/18 | 1,7 à 2,8, milieu 2,2 |
+| von Kalckreuth (2001), BCE WP 109, tableau 12, p. 54, canal du coût d'usage, année 0 : −3,90 % pour un point de taux nominal long | −100 ln(1 − 0,039) | 4,0 |
+| Gaiotti et Generale (2001), BCE WP 110 : −0,104 (GMM, spécification préférée, tableau 5, p. 38) ; I/K = 0,119 (tableau 4, p. 37) ; coût d'usage +3,2 % par point de taux directeur, après deux ans (tableau 11, p. 44) | 0,104/0,119 × 3,2 | 2,8 |
+
+Classe (ii), θ = 1 (δ retenu : 8,2 %, dernière colonne) ; η_r = [coefficient contemporain/(I/K)]/(ϱ̄_L + δ) :
+
+| Source | Coefficient ; I/K | Élasticité de I | δ = 5 % | 7,7 % | 8,2 % |
+|---|---|---|---|---|---|
+| Chatelain et al. (2001), BCE WP 112, tableau 7.1, p. 31 : 1,21 ; −0,02 ; 0,63 ; 1,49 | médiane des 4 pays | 0,92 | 11,6 | 8,6 | 8,2 |
+| Chatelain et Tiomo (2001), BCE WP 106, tableau 3, p. 40, médiane des 4 modèles | −0,1075 ; 0,122 | 0,88 | 11,1 | 8,3 | 7,9 |
+| — dont GMM seuls | −0,013 ; 0,122 | 0,11 | 1,3 | 1,0 | 1,0 |
+| von Kalckreuth, tableau 6, p. 46, UC(1) | −0,206 ; 0,1813 | 1,14 | 14,3 | 10,7 | 10,2 |
+| Gaiotti et Generale | −0,104 ; 0,119 | 0,87 | 11,0 | 8,2 | 7,8 |
+| Mojon et al. (2001), BCE WP 78, tableau 3, p. 23, groupé, médiane des 2 estimateurs | −0,255 ; 0,225 | 1,13 | 14,2 | 10,6 | 10,2 |
+| Chirinko et al. (1996), Levy WP 175, tableau A6, déviations orthogonales | −0,020 (écart-type 0,080) ; 0,173 | 0,12 | 1,5 | 1,1 | 1,0 |
+| Butzen et al. (2001), BCE WP 107, tableau 3, p. 18 | **+0,010** (t = 0,9) ; 0,18 | −0,06 | −0,7 | −0,5 | −0,5 |
+| *Hors fenêtre* : Valderrama (2001), BCE WP 108, Autriche, 1994-1999, tableau 3, p. 30 | −0,102 (écart-type 0,114) ; 0,0993 | 1,03 | 12,9 | 9,6 | 9,2 |
+| *Hors fenêtre* : Lünnemann et Mathä (2001), BCE WP 111, Luxembourg, 1992-1998, tableau 4, p. 22, médiane des 4 | −0,112 ; 0,052 | 2,15 | 27,1 | 20,2 | 19,3 |
+
+- WP 108 et WP 111 couvrent moins de dix ans (règle 3) : contrôles seulement, jamais des voix, même si les T fixaient la fourchette.
+- WP 112 emploie les mêmes bases que WP 106, 109 et 110, avec des auteurs communs : il ne s'y ajoute pas.
+- Pour une même étude, (ii) donne trois à quatre fois (i) : von Kalckreuth 10 à 14 contre 4,0 ; Gaiotti et Generale 8 à 11 contre 2,8. La source a un coût d'usage d'environ 16 %, impôts et prix compris, contre 8 à 11 % dans le modèle. Quand la source publie son passage du taux au coût d'usage, (i) est plus proche d'elle.
+- **Si les T fixaient la fourchette**, son minimum serait négatif (Butzen et al.) : 2 serait gardé, quel que soit δ.
+
+#### 8.13.4 Journal des sources rejetées ou non obtenues
+
+| Source | Motif, écrit avant le chiffre sauf mention |
+|---|---|
+| Sharpe et Suarez (2014), FEDS 2014-02 | analogie : part des entreprises qui réagissent, sans ampleur (16 % pour +1 point ; chiffre vu avant le motif) |
+| Best et al., annexe D, p. 63 : −8,6 % pour environ +4 points de taux des prêts depuis juin 2022 | la question (p. 70) porte sur « the rise in interest rates and tighter credit conditions » : effet du taux non isolé des conditions de crédit ; mêmes auteurs, donc pas une voix de plus. La demande n'est pas citée dans la question ; les auteurs disent seulement que les entreprises « may » en tenir compte (p. 63) |
+| Banque d'Angleterre, panel de décideurs, 2024 T1 : −8 % d'investissement, −4 % de ventes | ventes non constantes, hausse du taux non donnée, effet cumulé sur près de deux ans (−8 % vu avant le motif) |
+| van Els et al. (2001), BCE WP 94 ; Peersman et Smets (2001), WP 91 ; Mojon et Peersman (2001), WP 92 ; Angeloni et al. (2003), NBER 9985 | investissement total ou privé total, logements compris ; aucun coefficient relevé |
+| Boivin, Kiley et Mishkin (2010), NBER 15879 | aucun taux du crédit : (iii) impossible |
+| Ellis et Price (2003), BoE WP 196 | choc de coût d'usage dans un système où la production bouge ; réponses en graphique seulement |
+| McAdam et Morgan (2001), BCE WP 93 | simulations de modèles structurels de la zone, non une estimation de la réponse de l'investissement |
+| Angeloni et Ehrmann (2003), BCE WP 240 | transmission aux taux bancaires et à la bourse ; aucune équation d'investissement (ouvert par erreur de numéro) |
+| Kovner et Van Tassel (2020), Fed de New York, SR 854 | coût du capital des **banques** ; sans objet pour η_r comme pour b |
+| Barnes et al. (2008) ; Smith (2008) ; Caballero (1994) | aucun coefficient de première année publié |
+| Tevlin et Whelan (2000) | équipement seul |
+| Chirinko (1993) | recension, non une voix ; texte non obtenu (ifo.de, kansascityfed.org) |
+| RBA, RDP 2018-05 ; ifo, communiqué du 07/03/2024 | refus d'accès, non contournés |
+
+Liste fixée avant l'ouverture des textes, mais trois chiffres de Best et al. avaient été vus dans un résumé de recherche (7 % sur deux ans, 12 à 15 % pour 3 à 4 points).
+
+#### 8.13.5 Points où le protocole admet deux lectures
+
+1. **Best et al., « toutes les entreprises » : tranché, lecture (a).** La moyenne porte sur les 1 676 entreprises qui avaient un plan pour 2024 et 2025 (sur 3 295), réponses nulles comprises.
+   - (a) *Admise* : la grandeur est la baisse moyenne **des plans** ; une entreprise sans plan n'a rien à réduire. *Avis de `monnaie`.* Verdict **3,1**.
+   - (b) *Non admise* : l'échantillon n'est pas « toutes les entreprises ». Guiso et al. reste seule voix D ; son intervalle à 95 % (−0,6 à 6,9) contient 2, qui serait **gardé**. *Écartée.*
+   - (c) *Admise, avec zéro pour les entreprises sans plan* : 6 % × 422/849 (bras à un point, tableau A.1, p. 46) = 2,98 %, soit 2,9 ; 3,0 si l'on prend 1 676/3 295. Best et al. deviendrait la borne basse et η_r vaudrait 3,0. Ce zéro est une convention : ces entreprises n'ont donné aucun pourcentage.
+2. **Guiso et al., D ou T (i).** Le tableau 5 porte sur le taux lui-même (D) ; le tableau 7, sur le coût d'usage (T). Le texte appelle le tableau 5 « our main finding » (p. 23) : D. En T, Best et al. serait la seule voix D, et la fourchette (4,6 à 7,0) donnerait 4,6.
+3. **ADL annuel, « première année ».** Coefficient contemporain seul, fixé avant lecture. Sans effet sur le verdict.
+
+#### 8.13.6 b
+
+| Source | Décision | Motif |
+|---|---|---|
+| Duarte et Rosa (2015), Fed de New York, SR 714 | rejetée | niveaux de prime ; aucun coefficient de transmission |
+| Caballero, Farhi et Gourinchas (2017), NBER 23127, p. 3-5 | rejetée | décomposition comptable d'un écart, non une estimation ; prime sur le capital, non sur les fonds propres |
+| Farhi et Gourio (2018), NBER 25282 | rejetée | prime déduite d'un modèle ajusté exactement (9 paramètres, 9 moments, p. 20) |
+| Gormsen et Huber (2023), NBER 31329, p. 22 | analogie | du coût financier du capital au coût **perçu** (environ 0,8), non du taux d'emprunt au coût des fonds propres |
+| Gormsen et Lazarus (2026), NBER 34814, p. 1-3 | analogie, à citer | porte sur le rendement des actions net de la croissance, non sur leur coût, et sur un taux sans risque. Environ 35 % de la baisse du taux réel depuis 1990 est attribuée à l'actualisation pure aux États-Unis ; aucune relation simple entre pays (R² = −0,02). Même admise : une seule estimation |
+| Harris et Marston (prime et taux long) | non obtenue | trouvée sur des hôtes hors de la liste d'accès, non ouverts |
+
+Zéro estimation admise contre deux exigées : **b = 1, θ = 1**. La littérature lue suggère une transmission inférieure à 1, selon la cause du mouvement du taux. Le cas b = 0 reste publié en sensibilité (§ 8.5.4).
+
+#### 8.13.7 Réserves
+
+- **Borne fragile.** Elle tient à une seule étude, non publiée dans cette version, dont le coefficient n'est significatif qu'à 10 %. Selon des choix de calcul défendables, elle va de 3,0 à 3,8 ; 2,1 si l'on compte aussi les colonnes écartées par les auteurs.
+- **Deux pays seulement** (Italie, Allemagne) fixent la fourchette ; l'étude américaine, en T, donne 1,7 à 2,8 et contient 2.
+- **Baisse ou hausse : indices contradictoires.** Le modèle est symétrique, l'enquête interroge sur une baisse.
+  - Hausses de 2022-2023 : environ 2,1 % par point (annexe D), contre 3,3 % par point pour une baisse de 4 points. La réponse serait plus faible à la hausse.
+  - Sharpe et Suarez (tableau 1) : 37 % d'entreprises insensibles à une hausse, 68 % à une baisse. La réponse serait plus forte à la hausse.
+  - Best et al. concluent à des réponses « broadly symmetric » (note 4, p. 7).
+- **Règle 8.** 3,1 respecte η_r ≥ 1,005 et le domaine [0 ; 20]. Aucun effet sur l'état stationnaire attendu de la forme de S3 (facteur égal à 1 à la norme) ; **non mesuré**.
+- **Pour `jeu`.** Un point de taux réel retrancherait 3,05 % au plan au lieu de 1,98 % : levier plus perceptible la première année.
+
+## 9. Table calibrée et tableau prédit (rang 3, 02/01/2027)
+
+> *Rédigé par l'agent macro (IA).*
+
+*Table figée par P775 à P781, non retouchée au vu des résultats. Mesures sur la tête `b27655d`, `src/`, `outils/` et `tests/` identiques à `5d5b6cf` ; aucun fichier du dépôt modifié. Ce sont des résultats du modèle, non des faits.*
+
+### 9.1 En bref
+
+- **L'état stationnaire existe** aux 18 points de la grille, et toutes les contraintes de la règle 8 (§ 8.3) sont tenues.
+- **L'économie reste stable** : S1, F2, test zéro et stationnarité tenus.
+- **Une exigence tombe** : le critère 6 (a) de la fiche T2, « choix budgétaires d'usage ». Trois des six cas exigés par M53 sont manqués. **Cause : ζ = 3, seul.** C'est un cas d'arrêt.
+- **Un motif de décision ne tient plus** : sous des hausses de 4 points en série, le taux directeur descend à −0,44 % (il restait à +0,10 %). P702 prévoit un retour au mainteneur.
+- **Un verdict s'améliore en apparence seulement** : le coût d'une désinflation passerait de « non tenu » (3,18) à « tenu » (0,95), parce que la mesure s'arrête à un autre creux. La production perdue sur tout l'horizon ne change pas (2,94 → 2,98).
+- **Deux phrases destinées au joueur deviennent fausses** (§ 9.6).
+
+### 9.2 Table et méthode
+
+| Paramètre | En vigueur | Proposée | Lot |
+|---|---|---|---|
+| δ, par an | 0,05 | 0,082 | niveaux |
+| κ, années | 1,6 | 1,5 | niveaux |
+| σ, stock visé, années | 1,4/12 | 1,6/12 | niveaux |
+| lv\* | 0,40 | 0,47 | niveaux |
+| ν_F, années | 1/6 | 0,17 | niveaux |
+| ζ | 8 | 3 | ζ |
+| η_r | 2 | 3,1 | vitesses et sensibilités |
+| λ_μ, par an | 1,2 | 0,70 | vitesses et sensibilités |
+| λ_v, par an | 3 | 1,7 | vitesses et sensibilités |
+
+Gardés : t̄u 0,80 ; λ_IN 1,5 ; ψ_ξ 0,5 ; λ_ti 0,02.
+
+**Méthode.** Les littéraux des tables du moteur et du script sont remplacés en mémoire, au chargement du module ; outils et tests du dépôt tournent ensuite sans changement. Contrôles :
+- sans surcharge, le script rend `tests/references/etat_stationnaire.txt` à l'identique et 453 valeurs publiées « égal » sur 453 ;
+- avec la table, l'état résolu par le moteur égale celui du script au bit, sur onze postes et θ_G, aux trois cibles ; plus grand résidu du script : 6,7e−15.
+
+**Référence du contrôle à 1e−9 (P668)** : `prediction.json` (non versé ; scripts pour le régénérer à l'identique : PR #350, commentaire 8309574852), pleine précision, 18 points (π̄ × n_a × ν_G ∈ {1 ; 1,15}), valeurs du script et niveaux d'ouverture, aux quatre états « avant », « après les niveaux », « après ζ », « après les vitesses ». SHA-256 : `d072279a34b31c7e7e8b6bcee938a64c4ae214389504fd5feec52c84693f0d39`.
+
+### 9.3 Existence et contraintes (ν_G = 1,15)
+
+Les seize conditions de l'ADR 0015 sont tenues aux neuf points π̄ × n_a, et aux neuf points de référence ν_G = 1.
+
+| Contrainte | Valeur après, pire point | Limite | Verdict |
+|---|---|---|---|
+| Distribution, Δϱ = 0 | 0,660 (10 %) à 0,873 (0 %) | [0,2 ; 0,9] | tenue |
+| Distribution, taux durablement à ±2 points | 0,645 à 0,877 | même bande | tenue ; en vigueur, +2 points à 0 % en sortait (0,903) |
+| ν_F contre la durée minimale de dépôts, n_a = 4 | 0,1523 (0 %) ; 0,0508 à n_a = 12 | ν_F = 0,17 | tenue |
+| η_r | 3,1 | ≥ 1,005 | tenue |
+| λ_ti doublée, rayon à 0 / 2 / 10 % | 0,99747 / 0,99745 / 0,99751 | < 1 | tenue |
+| Dividende de la banque, marge par an | 0,0281 | ≥ 0 | tenue |
+| D1 ; D2 | 0,9871 ; 0,9690 | > 0 | tenues |
+| Marge du plafond de E1 | 0,133 | > 0 | tenue |
+| Dette visée b̄, à 0 / 2 / 10 % | 0,0961 / 0,2174 / 0,4584 an (avant : 0,2043 / 0,3537 / 0,5971) | > 0 | tenue, environ 40 % plus basse à 2 % |
+
+### 9.4 État stationnaire, n_a = 12, ν_G = 1,15 sauf mention
+
+| Grandeur | En vigueur, 0 / 2 / 10 % | Après, 0 / 2 / 10 % | Cause |
+|---|---|---|---|
+| Capital (a), volume, années | 2,0000 / 2,0000 / 2,0000 | 1,8750 / 1,8750 / 1,8750 | κ : 1,6/0,8 → 1,5/0,8 |
+| Capital (b), prix courant (B12) | 2,00173 / 1,99887 / 1,98817 | 1,87685 / 1,87379 / 1,86237 | κ ; σ (ΔIN dans le PIB), négligeable |
+| Capital (c), comptable | 2,00173 / 1,55635 / 0,83790 | 1,87685 / 1,56806 / 0,95931 | κ baisse ; δ plus fort relève ρ̄_K dès que π̄ > 0 |
+| Stock sur ventes, mois (B1) | 1,4 / 1,4 / 1,4 | 1,6 / 1,6 / 1,6 | σ, par définition |
+| Utilisation (B2) | 0,80 / 0,80 / 0,80 | 0,80 / 0,80 / 0,80 | t̄u gardé |
+| Part salariale (B4) | 0,625541 / 0,624645 / 0,621303 | 0,625618 / 0,624596 / 0,620789 | σ seul, par ΔIN ; μ̄ inchangé |
+| θ_G | 0,219575 / 0,220584 / 0,220187 | 0,205668 / 0,206506 / 0,206587 | δ (−0,0169 à 2 %), κ (+0,0036), lv* (−0,0007), ν_F et σ (< 0,0001) |
+| G/PIB, % | 21,977 / 22,046 / 21,888 | 20,587 / 20,637 / 20,520 | comme θ_G |
+| T_H/PIB, % | 21,776 / 21,711 / 21,611 | 20,493 / 20,431 / 20,307 | comme θ_G, moins d'intérêts |
+| I/PIB, % (B13) | 13,976 / 13,956 / 13,881 | 19,110 / 19,079 / 18,962 | δ (+6,40 à 2 %), κ (−1,27) |
+| Masse monétaire (B16) | 0,88503 / 0,88265 / 0,87848 | 0,84598 / 0,84368 / 0,83854 | δ (−0,053 : revenu des ménages plus bas), κ (+0,010), ν_F (+0,003) |
+| Dette consolidée (B21) | 0,20444 / 0,35350 / 0,59359 | 0,09618 / 0,21724 / 0,45530 | à 2 % : δ −0,092, κ +0,046, lv* −0,093, ν_F +0,003 |
+| Dette brute (B20) | 0,22568 / 0,37564 / 0,62091 | 0,11598 / 0,23764 / 0,47983 | idem |
+| Dette brute, ν_G = 1 | 0,22291 / 0,37274 / 0,61731 | 0,11340 / 0,23497 / 0,47660 | idem |
+| Dette brute affichée, % | 22,81 / 38,38 / 66,05 | 11,72 / 24,28 / 51,04 | à 2 % : δ −9,64, κ +4,73, lv* −9,49, σ −0,04, ν_F +0,34 |
+| Déficit, % du PIB (B22) | 0,4052 / 1,4023 / 6,8659 | 0,1906 / 0,8618 / 5,2663 | n_a γ̄ fois la dette consolidée |
+| Solde primaire, % du PIB | −0,2007 / −0,3348 / −0,2770 | −0,0944 / −0,2057 / −0,2125 | (i_CB/n_a − γ̄) fois la dette consolidée |
+| Levier L/K (B14) | 0,40 / 0,40 / 0,40 | 0,47 / 0,47 / 0,47 | lv*, par définition |
+| Dépôts des entreprises (B15) | 0,16643 / 0,16619 / 0,16530 | 0,16972 / 0,16944 / 0,16841 | ν_F ; σ négligeable |
+| Encaisse de l'État (B19) | 0,021242 / 0,022141 / 0,027318 | 0,019808 / 0,020398 / 0,024532 | paiements bruts plus faibles : δ, lv* ; κ en sens contraire |
+| Crédits/PIB | 0,80069 / 0,62254 / 0,33516 | 0,88212 / 0,73699 / 0,45088 | lv* (+0,110 à 2 %), δ (+0,047), κ (−0,042) |
+| Distribution des entreprises | 0,88598 / 0,82751 / 0,72390 | 0,87255 / 0,79849 / 0,66094 | δ (−0,064), κ (+0,023), lv* (+0,015) à 2 % |
+| Div_F/ventes, % | 22,213 / 22,378 / 22,597 | 16,957 / 17,084 / 17,246 | amortissement plus lourd : δ |
+| Rendement des fonds propres de la banque, % | 21,70 / 25,81 / 41,91 | 20,73 / 23,99 / 36,83 | moins de dette publique à l'actif : δ, lv* |
+| Canal rentier, % | 0,3129 / 0,5311 / 0,8284 | 0,1564 / 0,3469 / 0,6762 | proportionnel à la dette consolidée |
+
+**Inchangées à 1e−13 près** : inflation (B7), taux directeur, taux réel restitué (B9), ϱ_L, r̄, hausse des prix par pas, B3, B5, B6, B8, B10, B11, B17, B18, B24, B25, B26.
+
+**Par lot, dans l'ordre des commits :**
+1. **Niveaux** (δ, κ, σ, t̄u, lv\*, ν_F) : tout le déplacement ci-dessus. La colonne « Cause » le décompose dans cet ordre ; t̄u, inchangé, ne déplace rien.
+2. **ζ : aucune valeur ne change, au bit**, sur toute la grille. À la référence, Δϱ = 0.
+3. **η_r, λ_μ, λ_v : aucune valeur ne change, au bit.** L'attente des § 8.10.1 et 8.13.7 est vérifiée.
+
+**Littéral à changer avec les niveaux** : θ_G de la table des finances publiques, 0,22058388898746367 → **0,20650589347458415**.
+
+**Mesure de #80** (critère 13 de la fiche 8) : « non tenu » avant et après. Écart de taux neutre 0,176 → 0,190 point ; étendue de C/PIB 0,559 → 0,645 point (seuil 0,1).
+
+#### Vraisemblance, à π̄ = 2 %
+
+Dans le modèle, PIB et valeur ajoutée se confondent. Sources : § 1, § 8.9.3 et § 7.13.
+
+| Grandeur, % | En vigueur | Après | Observé, zone euro | Lecture |
+|---|---|---|---|---|
+| Amortissement | 10,0 | 15,4 | 14,5 (hors branche L) à 15,3 | plus proche, au plafond |
+| Part salariale | 62,46 | 62,46 | 62,4 | inchangée |
+| Dividendes des entreprises | 22,3 | 17,0 | 10,5 versés ; 6,3 nets | plus proche, encore trop haut |
+| Dette des entreprises | 62 | 74 | 83 (61 à 98) | plus proche |
+| Investissement | 14,0 | 19,1 | 17,6, déduit : 15,3 + 1,24 % × 1,843 | dépassement expliqué par la croissance réelle (2 % contre 1,24 %) |
+| Dépôts des entreprises | 16,6 | 16,9 | 21,8 (16,7 à 27,3) | bas de la fourchette |
+| Dette publique affichée | 38,4 | 24,3 | 81,8, non comparable | **s'éloigne** |
+
+La dette publique n'est pas une cible. Elle baisse surtout parce que lv\* et δ relèvent le crédit aux entreprises, donc la part de l'épargne des ménages que les titres publics n'ont plus à absorber (C42).
+
+### 9.5 Critères dynamiques
+
+| Critère | En vigueur | Après | Seuil | Verdict avant → après |
+|---|---|---|---|---|
+| S1, pire rayon, 31 branches × 3 cibles | 0,99772 (a_I × 0,5) | **0,99934** (λ_ti × 0,5) | < 1 | tenu → tenu |
+| S1, référence à 2 % | 0,996879, paire complexe, demi-vie 222 tours | **0,998667, racine réelle, demi-vie 520 tours** | < 1 | tenu → tenu |
+| S1, neuf points φ_b × η_D ; gain statique | 0,99752 ; −1,26 à −0,40 | 0,99874 ; −0,75 à −0,22 | < 1 ; < 0 | tenu → tenu |
+| F2, dix graines | dix sur dix | dix sur dix | — | tenu → tenu |
+| Test zéro, 60 ans, pire écart à 0 / 2 / 10 % | 1,4 / 2,0 / 4,6 e−13 | 2,1 / 1,8 / 3,8 e−13 | 1e−9 ; 1e−12 (T2) | tenu → tenu |
+| Stationnarité du socle complet | tenue | tenue, 3,8e−13 au plus | 1e−9 | tenu → tenu |
+| **6 (a), choix d'usage, six cas exigés** | 6 sur 6 (9 sur 9 en tout) | **3 sur 6** (3 sur 9) | 6 | tenu → **non tenu** |
+| 6 (b), étendue du taux neutre | 0,217 point | 0,321 | ≤ 0,479 | tenu → tenu |
+| 1 (b), 2 (a), 2 (c), 4 (b), 7 | tenus | tenus (170 arrivées au lieu de 189) | § 11 | tenu → tenu |
+| A3, A3 bis | tenus | contresens nul ; 1,04 point au tour 120 | 0,1 ; 0,5 | tenu → tenu |
+| A5, E = −1 puis +1, tours 60 ; 120 | 0,69 ; 0,43 puis 0,70 ; 0,40 | 0,51 ; 0,35 puis 0,53 ; 0,34 | 1,255 ; 0,937 puis 1,306 ; 0,944 | tenu → tenu |
+| B3 (a), borne de saisie | 4 points | 4 points | ≥ 4 | tenu → tenu |
+| **Plus bas taux, +4 points : seule / répétée / en série** | 0,60 / 0,22 / 0,10 % | **0,04 / 0,04 / −0,44 %** | < 0 : retour au mainteneur | **déclenché** |
+| B4, consommation, tours 1 à 12 | −0,79 % | −0,96 % | < 0 | tenu → tenu |
+| B5, poids du taux | 0,74 | 0,91 | 0,5 à 2 | tenu → tenu |
+| B7, rebond, hausse : en une fois ; par quarts | 0,81 ; 0,28 | **0,91 ; 0,48** | < 1 ; ≤ 0,5 | tenu → tenu, marge mince |
+| Critère 15, cinq configurations | tenu | tenu | P1, P2 | tenu → tenu |
+| **Coût d'une désinflation, SR_Y^Ball** | 3,18 | **0,95** | ≤ 2,92 | non tenu → **« tenu » en apparence** (§ 9.6) |
+| CT-9 (fiche T5) | 0,697 | 1 | = 1 | non tenu → tenu |
+| a_π maximal tenant S1, à 0 / 2 / 10 % | 1,386 / 1,390 / 1,390 | **1,188 / 1,190 / 1,192** | publié | a_π en vigueur : 0,5 |
+| Marge conjointe de β, a_π, η_r, 2 % | 1,906 | **1,579** | publié | — |
+| S2, 27 branches, 2 % | tenu | 3 628 statuts sur 3 628 (horizons recalculés par la règle P767, 25 127 tours au plus ; référence comptée quatre fois) | 1e−6 ; 1e−3 | tenu → tenu |
+
+Seuils de A5 : ce sont les seuils publiés. L'outil les recalcule sur l'ancien statu quo et refuse de juger s'ils s'en écartent ; recalculés, ils vaudraient 0,992 ; 0,736 ; 1,029 ; 0,767, et A5 serait aussi tenu.
+
+**CS-1, plus forte rigueur permanente sans taux négatif**, en points de PIB (dépense ; barème) :
+
+| π\* | 120 tours, en vigueur | 120 tours, après | 720 tours, en vigueur | 720 tours, après |
+|---|---|---|---|---|
+| 0 % | −0,58 ; −0,65 | −0,66 ; −0,75 | −0,44 ; −0,48 | −0,43 ; −0,46 |
+| 2 % | −1,65 ; −1,87 | −1,92 ; −2,17 | −1,23 ; −1,33 | −1,22 ; −1,33 |
+| 10 % | −5,26 ; −5,86 | −6,21 ; −7,09 | −3,49 ; −3,85 | −3,79 ; −4,39 |
+
+**Plage d'usage des leviers, à l'arrivée** (bornes : r̂\* ≤ −5 %, condition C51, ou |Δϱ_L| > 10 points) :
+
+| π\* | Dépense, multiplicateur, en vigueur | Après | Barème τ_H, %, en vigueur | Après | Transferts, % au plus, en vigueur | Après |
+|---|---|---|---|---|---|---|
+| 0 % | 0,755 à 1,254 | 0,880 à 1,180 | 18,6 à 32,3 | 20,4 à 28,3 | 6,07 | 4,03 |
+| 2 % | 0,779 à 1,232 | 0,887 à 1,170 | 19,1 à 31,6 | 20,6 à 28,2 | 5,58 | 3,84 |
+| 10 % | 0,820 à 1,195 | 0,903 à 1,149 | 20,1 à 30,3 | 21,2 à 27,7 | 4,65 | 3,35 |
+
+Les plages se resserrent, à l'inverse de la ligne 26. À 2 %, la plus forte coupe de dépense admise passe de 4,9 à 2,3 points de PIB, et le taux d'arrivée devient négatif dès 1,1 point au lieu de 2,2.
+
+**Écart de taux d'un point maintenu** (φ = 1, 2 %) : hausse effective de 0,504 point au tour 12 (0,514), 0,189 au tour 120 (0,274) ; prix −3,00 % au tour 120 (−2,68), même arrivée, −3,85 %. Sans couverture des intérêts (φ = 0) à 10 %, le moteur s'arrête au pas 3 372 au lieu de 962.
+
+### 9.6 Ce qui change, et pourquoi
+
+Causes établies en retirant un changement à la fois de la table, et en ajoutant les lots un à un.
+
+| Table | 6 (a), sur 9 | Plus bas taux, +4 en série, % | B7 par quarts, hausse | m (message de retrait) | SR_Y^Ball ; tour du creux | Demi-vie à 2 %, tours | a_π maximal à 2 % |
+|---|---|---|---|---|---|---|---|
+| En vigueur | 9 | +0,10 | 0,28 | 0,313 | 3,18 ; 84 | 222 | 1,39 |
+| Niveaux | 9 | −0,20 | 0,26 | 0,303 | 3,24 ; 87 | 165 | 1,34 |
+| Niveaux et ζ | 3 | −0,04 | 0,27 | 0,320 | 3,23 ; 86 | 348 | 1,34 |
+| **Table entière** | **3** | **−0,44** | **0,48** | **0,173** | **0,95 ; 20** | **520** | **1,19** |
+| sans ζ | **9** | −0,58 | 0,48 | 0,171 | 0,95 ; 20 | 178 | 1,19 |
+| sans η_r | 3 | **+0,03** | 0,48 | 0,140 | **3,11 ; 103** | 348 | 1,39 |
+| sans λ_μ | 3 | −1,25 | 0,37 | **0,385** | 0,40 ; 18 | 520 | 0,99 |
+| sans λ_v | 3 | **+0,11** | 0,36 | 0,182 | **3,05 ; 76** | 520 | 1,37 |
+| sans δ | 2 | **+0,11** | 0,44 | 0,187 | **2,87 ; 82** | 510 | 1,37 |
+| sans κ | 3 | −0,58 | 0,49 | 0,171 | 0,95 ; 20 | 520 | 1,16 |
+| sans σ | 3 | −0,68 | 0,47 | 0,231 | 0,78 ; 20 | 520 | 1,12 |
+| sans lv\* | 3 | −0,34 | 0,48 | 0,176 | 0,95 ; 20 | 520 | 1,22 |
+| sans ν_F | 3 | −0,46 | 0,48 | 0,173 | 0,95 ; 20 | 520 | 1,18 |
+
+1. **Critère 6 (a) : ζ seul.** Équation en jeu : `eq:investissement-utilisation-visee`, tu\* = t̄u e^{ζΔϱ}, avec ζ = 3 et t̄u = 0,8 effectifs. Le taux d'arrivée r̂\* est celui qui rend la demande égale à l'offre potentielle. Le capital répondant moins au taux, il faut un plus grand mouvement du taux pour absorber le même effort : −2,64 points au lieu de −1,44 pour une rigueur d'un point par la dépense à 2 % (+2,74 au lieu de +1,57 pour une relance). La borne C51 (r̂\* ≤ −5 %) est atteinte plus tôt.
+   - Cas exigés manqués, avec le premier effort refusé au pas de 0,25 : dépense à 2 % (−2,50), dépense à 10 % (−2,00), barème à 2 % (−2,75).
+   - Cas attendus seulement, manqués aussi : dépense et barème à 0 % (−2,50 ; −2,75), barème à 10 % (−2,25).
+   - Tenus : les transferts, aux trois cibles. Les relances passent toutes.
+2. **Plus bas taux sous des hausses en série.** Les niveaux suffisent à passer sous zéro (−0,20) ; η_r, λ_v et δ creusent l'écart : sans l'un des trois, le taux reste positif, mais au plus à 0,11 %.
+3. **Coût d'une désinflation.** La règle de M37 s'arrête au premier creux local de l'inflation tendancielle. η_r, λ_v et δ font apparaître un creux au tour 20 ; l'ancien, plus bas, existe toujours au tour 98 environ. Le numérateur ne compte alors que 33 tours. Le chômage cumulé (2,58 années-point par point) et la production perdue sur tout l'horizon (2,98 %) sont inchangés ou presque. **Ce « tenu » ne dit pas que la désinflation coûte moins.** C'est le défaut de la règle du creux que M54 (condition 10) demande déjà de corriger.
+4. **Retour plus lent.** La racine dominante devient réelle avec ζ = 3 (aucun cycle lent), et sa demi-vie passe de 18,5 à 43 ans. Elle s'allonge quand η_r monte ou quand ζ et λ_ti baissent. Conséquences :
+   - la liste « nature non robuste » du test S1, fondée sur « seules les racines réelles sont signalées », perd son sens : λ\* est réelle dans les 93 lectures ;
+   - l'horizon de S2 monte à 24 × 1 047 = 25 127 tours au plus long, contre 12 023 ;
+   - après un choc sur le taux neutre, le niveau des prix ne dépasse plus son arrivée : la propriété P2 de #236 tombe (test #131, C1).
+5. **Cycle court plus ample.** Après une hausse d'un point pendant un an, la production baisse de 1,61 % au tour 9 (1,21 au tour 8), puis **dépasse** le contrôle de 1,77 % au tour 23 : le rebond est plus fort que la baisse. Quatre ans après le retrait (tour 60), l'inflation en garde +0,21 point, au lieu de +0,02, signalé à `jeu` par l'outil.
+6. **Messages au joueur.**
+   - « Un quart ou plus » : m = 0,173 ; la règle P762 impose « Un an après, une partie du plus grand effet sur les prix est effacée. » Cause : λ_μ (sans lui, 0,385).
+   - « Si la hausse est restée à ce niveau six mois ou plus, en retirer un quart tous les six mois affaiblit ce rebond » : faux après six mois (0,68 contre 0,66 point d'un coup), vrai après un an (0,61 contre 1,13). Même chose pour une baisse. À corriger avec `jeu` (§ 11.3, sans arrêt).
+
+### 9.7 Voies possibles pour le mainteneur (sans choix)
+
+**Critère 6 (a)**
+- **Poser la table, publier « non tenu »**, et borner l'usage de la rigueur à la plage mesurée. Cela rouvre la condition de M53 sur les six cas.
+- **Poser la table et rouvrir la fermeture budgétaire** (φ_b, η_D ou la forme) dans une fiche à part : M53 et M54, hors du périmètre de la branche. Effet non mesuré.
+- **Revoir la borne C51** (r̂\* > −5 %), domaine déclaré et non limite économique. C'est un changement de critère, prospectif seulement ; l'ancien verdict reste publié.
+- **Poser la table sans ζ**, et laisser #347 ouverte. Mesuré : 9 sur 9, mais les points 2, 3, 5 et 6 du § 9.6 demeurent ; P780 est rouverte.
+
+**Hausses en série (P702)**
+- Ramener la borne de saisie à 3 points : plus bas taux mesuré en série, +0,30 %.
+- Garder 4 points et admettre un taux légèrement négatif, que M58 permet.
+
+**Coût d'une désinflation**
+- Publier la valeur comme « non concluante : changement de creux », sans compter le succès, jusqu'à la correction de la règle (branche 7).
+- Ou corriger la règle du creux dès maintenant, par une décision à part.
+
+### 9.8 Surface des valeurs publiées
+
+| Où | Ce qui change |
+|---|---|
+| Spécification, valeurs liées au script d'état stationnaire | 330 sur 453 en écart, une refusée (minimum de Δr̄_α en ζ) : banque 86, finances publiques 52, investissement 44, banque centrale 43, `tab:etat-stationnaire` 39, émission 18, production 15, autres 34, la refusée comprise |
+| Spécification, valeurs liées aux tests d'invariants | 51 erreurs « à republier », dans 9 fichiers |
+| `outils/mesures_publiees.txt` | 1 059 lignes sur 2 715, 245 titres sur 426 |
+| `tests/references/` | les deux fichiers (`etat_stationnaire.txt` : 609 lignes sur 1 267 ; `test_zero.json`) |
+| Empreintes des bancs | toutes (129 lignes d'écart) : nouveau fichier de référence |
+| `tests/unitaires` | 155 échecs et 36 erreurs, 27 fichiers ; les plus touchés : `test_plage_des_leviers` 41, `test_etat_stationnaire` 33, `test_maquette_conjointe` 28 |
+| `tests/invariants` | 37 échecs, 12 fichiers, dont 2 succès inattendus (borne de M37, CT-9) |
+
+**Outils qui s'arrêtent sous la table, à adapter avec le code** :
+- `etat_stationnaire.py` : `ENTREES_D_ORIGINE` doit rétablir aussi les anciennes valeurs de δ, κ, σ, lv\*, ν_F, η_r, λ_μ et λ_v ; sinon la contre-épreuve (μ̄ = 0,25, δ = 0,082) est refusée, Div_F < 0. Ce n'est pas l'état proposé qui est refusé.
+- `plage_des_leviers.py` : grille de la dépense à étendre au-delà de × 3.
+- `rappel_de_dette.py` : contrôle des seuils de A5, recalculés sur l'ancien statu quo.
+- `maquette_conjointe.py` : frontière de λ_ti à deux ou trois ans de capital, disparue ; plusieurs tables figées.
+- `mesures_longues.py` : tables d'horizons à relire.
+- Trois témoins de tests ne provoquent plus le fait qu'ils surveillent (#247, #248, CT-10 sous TR6).
+
+### 9.9 Statut
+
+- **Vérifié** : tout ce qui porte un chiffre aux § 9.3 à 9.6, et les décomptes du § 9.8.
+- **Hypothèses** : correspondance entre grandeurs du modèle et des comptes (§ 9.4, vraisemblance) ; déduction de l'investissement observé.
+- **Non mesuré** : S2 à 0 et 10 %, sans verdict, et le taux tenu en niveau (E-8b) ; courbe de λ_e sur la grille (sans objet avant la branche 7) ; chiffres de la maquette liés à la spécification, l'outil s'arrêtant ; coût de calcul (aucun calcul ajouté) ; effet d'une autre fermeture budgétaire.
+- **Volontairement non fait** : chercher quelle valeur de ζ tiendrait le critère 6 (a).
+
+### 9.10 Avis de `monnaie` (02/01/2027)
+
+> *Compte rendu de l'agent monnaie (IA), versé et condensé par la session. (M) : mesuré par l'agent, table en mémoire.*
+
+**Rien n'interdit de coder la table**, si le mainteneur accepte par décision le critère 6 (a) manqué.
+
+1. **Critère 6 (a).** Plage d'usage voulue, non un fait. Resserrement normal : la production d'arrivée étant fixée par l'emploi, un capital moins sensible demande un plus grand mouvement du taux (I/PIB × ζ : 1,12 → 0,57). C51 est un domaine, non une limite économique : sans elle, les neuf cas ont une arrivée unique, à |Δϱ_L| ≤ 10 points (M) ; mais la déplacer maintenant effacerait l'échec sans rien corriger. « Sans ζ » reviendrait à choisir un paramètre d'après le résultat : à écarter. **Recommandation** : poser la table, publier « non tenu », instruire la fermeture budgétaire à part, avant les leviers budgétaires. Coût : dérogation à M53 ; rigueur durable à 2 % limitée à 2,25 points de PIB (dépense) et 2,5 (barème), au pas de 0,25.
+2. **Hausses en série.** Garder **4 points** et admettre le taux négatif (M58) : la règle écrite d'avance rend toujours 4, avec 0,04 point de marge. Trois points ne garantissent pas un taux positif (−0,11 % avec un point de dépense en moins). Coût : motif de P702 à réécrire ; −0,83 % à 4 points avec cette même coupe, sous le repère de −0,75 %.
+3. **Désinflation.** Ne pas avancer la règle du creux. Publier « **non tenu jusqu'au recalage (P770) ; 0,95 à la lettre, non probant : changement de creux** », avec 2,98 et 2,58 sur tout l'horizon. Au tour 32, fin de la fenêtre, la production est encore 0,48 % sous le contrôle (M), alors que Ball la suppose revenue à sa tendance. L'échec attendu strict de la borne réussira : ne pas en faire un test « tenu ».
+4. **#322.** S1 essaie a_π × 2 : **a_π ne pourra dépasser environ 0,59** (0,69 en vigueur), pour 0,5. À 0,60, le rayon de cette branche vaut 1,0006 à 2 % (M). À déclarer déjà connus avant l'essai : 1,19, 0,59 et 1,58 ; ajouter un critère d'amortissement (rebond rapporté à la baisse).
+
+**Compléments au § 9.6.** Point 1 : « plus tôt » se lit en taille d'effort, non en temps. Point 4 : la demi-vie suit à peu près ln 2 ÷ (λ_ti t̄u ζ/η_r), soit 347 tours pour 348 mesurés (niveaux et ζ) et 537 pour 520 (table entière) ; λ_ti, sans source, commande donc aussi ces 43 ans. Point 5 : d'après B7 par quarts, la cause est λ_v et λ_μ, puis δ, non η_r (déduit pour le rebond de la production).
+
+### 9.11 Avis de `jeu` (02/01/2027)
+
+> *Compte rendu de l'agent jeu (IA), versé et condensé par la session. Sondes de 120 tours à π\* = 2 %, table en mémoire.*
+
+**Table acceptable pour le jeu, sous trois conditions** : plages expliquées, hausse ramenée à 3 points, messages corrigés.
+
+1. **Plages budgétaires** : assez de jeu. Poser la table, publier 6 (a) « non tenu », garder C51. Texte pour la branche des leviers, valeurs lues sur le modèle : « Couper durablement plus de 1,1 point de PIB de dépense mène un jour le taux directeur sous zéro ; au-delà de 1,9 point, pendant la partie. Au-delà de 2,3 points, le modèle n'est plus jugé fiable à long terme. »
+2. **Borne de saisie : 3 points.** Les calendriers du § 9.5 s'arrêtent à 12 mois de hausse tenue ; au-delà, le taux descend plus bas, et une seule hausse suffit à +4 :
+
+   | Plus bas taux | +3 | +4 |
+   |---|---|---|
+   | Une hausse, 18 mois, retirée d'un coup | 0,55 % | −0,25 % |
+   | En série, 18 mois tenus, 12 de retrait | −0,005 % | −0,79 %, 20 mois négatifs |
+   | Une hausse, 12 mois, retirée par quarts | 2,16 % | 1,90 % |
+
+   Pire cas sondé à +3 : −0,02 %. Le quatrième point n'apporte pas de choix utile (à +3, chômage déjà en hausse de 4,0 points). Quatre points restent défendables, le taux négatif étant annoncé.
+3. **Rebond** : lisible, non dominant sur les programmes essayés, mais le dernier mois devient trompeur : hausse d'un point posée au mois 97, retirée au 109, production du mois 120 à +1,71 % (+0,66 avant) ; à +4, +5,26 % (+2,65 avant). À verser à #89 : un score ne doit jamais lire le seul dernier mois.
+4. **Messages**, après la tête inchangée :
+   - hausse : « Tout relâcher d'un coup fait rebondir l'inflation. Un an après, une partie du plus grand effet sur les prix est effacée. Si la hausse est restée à ce niveau un an ou plus, en retirer un quart tous les six mois affaiblit ce rebond. »
+   - baisse : « Tout relâcher d'un coup fait retomber l'inflation. Un an après, une partie du plus grand effet sur les prix est effacée. Si la baisse est restée à ce niveau un an ou plus, en retirer un quart tous les six mois affaiblit cette chute. »
+   - alerte, si 4 points sont gardés : « Une hausse de cette taille, relâchée d'un coup, répétée ou suivie d'un autre choc, peut conduire à un taux négatif. »
+   - dans `test_les_mots_fixes_des_messages_restent_vrais`, les cas tenus six mois passent à douze ; le cas de six mois devient le témoin de l'ancienne phrase.
+5. **Demi-vie de 43 ans** : imperceptible (15 % effacés en 120 tours, 31 % avant). Ne jamais promettre un retour à l'équilibre pendant la partie.
+
+### 9.12 À décider par le mainteneur
+
+| Point | `macro` | `monnaie` | `jeu` |
+|---|---|---|---|
+| Visa du tableau prédit | soumis | favorable | acceptable, sous conditions |
+| Critère 6 (a) « non tenu » (M53) | voies, sans choix | poser la table, instruire la fermeture à part | même voie, sans retoucher ζ |
+| Borne de hausse du taux (P702) | voies, sans choix | **4 points** | **3 points** |
+| Coût de désinflation | voies, sans choix | « non tenu » jusqu'au recalage, 0,95 non probant | — |
+
+**Décisions du mainteneur, 02/01/2027** (consignées par `architect` ; texte et citations : `docs/feuille-de-route.md`, § 4). Le reste du § 9 n'est pas réécrit.
+
+| Point | Décision |
+|---|---|
+| Visa du tableau prédit | **P782**, accordé au titre de P668, pour trois lots de code ; second visa sur le tableau mesuré |
+| Critère 6 (a) | **P783**, publié « non tenu » par dérogation à M53 ; fermeture budgétaire instruite à part avant les leviers budgétaires (#351) |
+| Borne de hausse du taux | **P784**, 3 points, amendant P702 ; alerte inchangée, dès 3, **confirmée par P789** avec un nouveau texte (ADR 0022, annotation du 02/01/2027) |
+| Coût de désinflation | **P785**, publié « non tenu jusqu'au recalage de λ_e ; 0,95 à la lettre, non probant : changement de creux », avec la production perdue sur tout l'horizon ; n'arrête pas les travaux |
+
+## 10. Critère d'écho et boucles de I1, écrits avant l'essai (rang 6, 02/01/2027)
+
+> *Critère proposé par l'agent macro (IA), modifié par l'agent jeu (IA), accepté par le mainteneur le 02/01/2027 (P786 à P788) ; versé par `architect`. Aucune mesure de l'écho ni des lignes 5, 7, 11 et 17 n'a été faite sur la table calibrée au moment où ce texte est écrit, hors la contamination déclarée au § 10.5.*
+
+Issue #272. Aucun verdict de ce paragraphe n'arrête la branche (M43), et aucun paramètre n'est retouché au vu d'un résultat. L'ancien critère, période du cycle des stocks à prix figé dans la bande de 36 à 96 tours (ligne 4 de I1 ; fiche 3, critère 5 (c)), reste jugé et publié.
+
+### 10.1 Essai de l'écho
+
+| Élément | Définition |
+|---|---|
+| Configuration | moteur complet, table calibrée (§ 9), prix et taux endogènes, écart de taux nul, π\* = 2 %, n_a = 12, ν_G = 1,15, φ = 1 |
+| Départ et durée | état initial résolu ; 120 tours |
+| Choc | dépense publique accrue de 1 point de PIB aux tours 1 à 12, puis retour exact à sa valeur d'origine |
+| Témoin | même état de départ, sans choc ; ses grandeurs sont marquées ° |
+
+| Grandeur | Définition | Unité | Fenêtre |
+|---|---|---|---|
+| Écart de production e_n | 100 (y_n/y°_n − 1), y production en volume du tour n | % de la production du témoin au même tour | le tour |
+| Pic | plus grand e_n | % | tours 1 à 24 |
+| Creux | plus petit e_n (minimum global) | % | du tour qui suit le pic au tour 120 |
+| Délai | nombre de tours du pic au creux | tours | — |
+| Profondeur | −creux/pic | sans dimension | — |
+
+### 10.2 Verdict de l'écho (P786)
+
+Trois clauses, toutes exigées :
+- **(a) visible** : creux ≤ −0,1 %, seuil `SEUIL_VISIBLE` de `observation/comparaison_appariee.py` ;
+- **(b) contrecoup plus petit que la relance** : profondeur < 1. La profondeur est publiée avec le verdict. L'amortissement du modèle est jugé par S1, non ici ;
+- **(c) différé** : délai de 13 à 47 tours, traduction de la bande de période de 36 à 96 tours par la maquette de la fiche 2 (origine : § 10.9, point 9).
+
+| Verdict | Condition |
+|---|---|
+| **Tenu** | (a), (b) et (c) satisfaites |
+| **Non tenu** | une clause manque, et elle est nommée ; si (a) manque, « aucun écho visible », (b) et (c) étant sans objet |
+| **Non mesurable** | arrêt du programme ; choc mal injecté ; dépense non servie ; plein emploi ; pic au tour 24, ou nul ; témoin écarté de plus de 1e−9 |
+
+« Tenu » ne vaut que pour la dépense. Le résultat du taux (+1 point, 12 tours ; profondeur 1,10 et délai 14 déjà connus) est cité dans la même phrase que le verdict.
+
+### 10.3 Signal précurseur des stocks, verdict séparé (P787)
+
+Sans effet sur (a), (b) et (c). **Grandeur** : stocks en mois de ventes, dans la définition de la fiche 2, § 9.4, « Grandeurs restituées au tour » (§ 10.9, point 10 ; stock de clôture rapporté à la moyenne mensuelle des ventes des 12 derniers tours), en écart au témoin du même tour ; unité : mois.
+- **Présent** : l'écart atteint +0,01 mois (une unité de la deuxième décimale) au moins 6 tours avant le creux. Les 6 tours sont une convention de `jeu`.
+- **Absent** : sinon.
+- **Sans objet** : (a) manque.
+
+Publiés : premier tour où l'écart atteint +0,01 mois, plus grand écart et sa date.
+
+### 10.4 Publiés sans verdict
+
+- π\* = 0 et 10 % ;
+- choc opposé ; impulsion d'un seul tour ;
+- taux directeur +1 point pendant 12 tours ;
+- λ_v et λ_IN divisées et multipliées par 2 ;
+- seconde bosse ;
+- premier creux local d'au moins 0,1 %, s'il précède le minimum global, avec sa date (leçon de P785) ;
+- cumul de l'écart de production aux tours 12, 24, 60 et 120.
+
+### 10.5 Contamination déclarée
+
+Valeurs de l'écart de production déjà connues quand le critère a été écrit ; elles ne sont pas des résultats de l'essai :
+- **table calibrée**, taux +1 point pendant un an : −1,61 % au tour 9, +1,77 % au tour 23, soit une profondeur de 1,10 et un délai de 14 tours (§ 9.6, point 5) ;
+- **ancienne table**, dépense publique accrue de 1 % (de la dépense, non du PIB) : pic de 0,34 % au tour 8, −0,16 % au tour 24.
+
+### 10.6 Suites selon le verdict
+
+- **Tenu** : test ordinaire. Si la bande de la ligne 4 reste non tenue, proposer au mainteneur de la retirer pour l'avenir, l'ancien verdict restant publié.
+- **Non tenu** : publié, en échec attendu strict renvoyant à #272 (P134) ; l'option d'emploi symétrique est renvoyée à la branche 6.
+- **Non mesurable** : publié ainsi, essai à corriger.
+- **Pour le joueur** (`jeu`) : si (b) manque, avertissement avant validation à prévoir en branche 8 ; affichage des stocks en mois de ventes à rattacher au J4, avant les leviers budgétaires.
+
+### 10.7 Lignes 5, 7, 11 et 17 de I1 sur le moteur
+
+Seuils d'origine des fiches (`prix.md`, § 9.6, critères 5 (e) et 5 (f) ; `menages.md`, § 9.6 ; `investissement.md`, § 9.6), lus comme le critère S1 (J3). Jusqu'ici, les lignes 5, 7 et 11 sont « jugées sur maquette et déduites de S1, non mesurées sur le moteur » (M48). Grandeur : module des valeurs propres de la carte d'un tour linéarisée autour de l'état résolu, sans dimension, par tour.
+
+| Ligne | Boucle | Composition |
+|---|---|---|
+| 5 et 11, même composition | salaires – prix ; conjointe avec les ménages | bloc 8 d'essai (π^e, cible et taux sur le sentier) ; plan d'investissement tenu ; blocs 2, 3, 4, 5, 7 et 9 réels, impôts compris |
+| 7 | prix – stocks – demande | la même, salaire tenu sur le sentier |
+| 17, jointe (P788) | investissement – demande | prix et taux exogènes, propension effective : composition de la ligne 4 |
+
+Lecture de `macro` : la ligne 5 demande la propension effective, donc les ménages et l'État réels ; d'où la même composition que la ligne 11.
+
+**Composition des lignes 5, 7 et 11 corrigée avant l'essai** : § 10.9, point 6, qui fait foi (bloc 8 réel à taux tenu, plan d'investissement en volume, ti hors du spectre ; ligne 7 sans racine du niveau des prix).
+
+**Lignes 5, 7 et 11**, dans les deux régimes de l'emploi, à π = 2 %, aux pas 1e−6, 1e−5 et 1e−7 :
+- **exigence** : hors racines déclarées (niveau des prix, valeur nette de la banque centrale), plus grand module < 1 − 1e−6 ; « indéterminé » à ±1e−6 de 1 ;
+- lignes 5 et 11 : racine du niveau des prix à 1e−8 près de 1 ;
+- toute autre racine à 1e−8 de 1 : « non mesurable (continuum) ».
+
+Publiés sans verdict : π = 0 et 10 % ; vitesses divisées et multipliées par 2. Un échec est publié « non tenu » et n'arrête rien.
+
+**Ligne 17**, dans les deux régimes de l'emploi :
+- **exigence** : module < 1 à la table et à toutes les vitesses divisées et multipliées par 2, dont λ_w, λ_H et λ_ti, et toutes ensemble ; A > 0, A étant la demande autonome ;
+- « non tenu » est publié et signalé, sans arrêt ;
+- déjà connu : 0,997294 sur l'ancienne table ; 1,0003 en maquette pour λ_ti multipliée par 2, à m = 0,8.
+
+### 10.8 Décisions du mainteneur, 02/01/2027
+
+| Point | Options | Décision |
+|---|---|---|
+| Critère d'écho | A : (a), (b) et (c) à 13–47 tours (`macro`, `jeu`) ; B : délai de 18 à 48 ; C : (a) et (b) seulement, délai publié ; D : tout publier sans verdict | **P786** : A, avec les modifications de `jeu` |
+| Signal des stocks | verdict séparé, ou aucun verdict | **P787** : verdict séparé |
+| Ligne 17 de I1 | jointe ou non aux mesures | **P788** : jointe |
+
+Questions et réponses citées : `docs/feuille-de-route.md`, § 4.
+
+### 10.9 Précisions avant l'essai (02/01/2027)
+
+> *Rédigé par l'agent macro (IA), avant toute mesure sur la table calibrée. Clauses (a), (b), (c) et seuils inchangés. Là où ce paragraphe précise le § 10.1, 10.2, 10.3 ou 10.7, il fait foi.*
+
+**1. Choc.** θ_G multiplié par M = `valeur_du_levier`(π\*, "theta_G", 1,0) d'`outils/fermeture_budgetaire.py`, soit 1 + 0,01·PIB/G à l'état de référence, aux tours 1 à 12 (pas 0 à 11), puis θ_G de la table, au bit. C'est la convention des autres outils ; le témoin étant stationnaire, 1 % de son PIB au tour 1 donne la même valeur. Choc opposé : effort −1,0. Impulsion d'un tour : même M, au tour 1 seul. À π\* = 0 et 10 %, M est recalculé à cette cible.
+
+**2. Lecture de l'écho.**
+- Égalité : le premier tour atteint est retenu. Les bornes de (a) et (c) sont comprises ; aucun arrondi avant comparaison.
+- Un creux au tour 120 reste mesurable : (c) le juge.
+- Choc opposé et hausse de taux : pic, creux et seconde bosse se lisent sur −e_n.
+
+**3. « Non mesurable ».** Un seul de ces faits suffit. Sauf mention, fenêtre : tours 1 à 120, trajectoire choquée et témoin.
+
+| Motif | Contrôle |
+|---|---|
+| Arrêt | un pas non clos |
+| Choc mal injecté | \|θ_G lu/θ_G attendu − 1\| > 1e−12 à un tour ; θ_G lu = G^visé rapporté à sa valeur de règle, comme `controler_theta_G` (`tests/invariants/test_socle_complet.py`) |
+| Dépense non servie | \|G exécuté (ligne 2)/G^visé − 1\| > 1e−12 à un tour ; couvre le manque de biens et le plafond de caisse |
+| Plein emploi | U = 0 (N = N^pa) à un tour |
+| Pic au bord | pic au tour 24 |
+| Pic nul | pic ≤ 1e−7 % (e_1 est nul par construction : la production du tour 1 précède la dépense) |
+| Témoin hors sentier | plus grand \|x°_n/x̄_n − 1\| > 1e−9, sur x ∈ {y, v, IN^vol de clôture} ; x̄_n : valeur de l'état résolu prolongée par (1 + g)^{1/12} à chaque tour |
+
+Le verdict ne dépend que de la branche du verdict (dépense +1, π\* = 2 %, table calibrée). Dans une branche sans verdict, le même contrôle rend cette seule branche « non mesurable », avec son motif.
+
+**4. Signal des stocks.** Stock de clôture en volume du tour n, divisé par la moyenne des ventes en volume des tours n − 11 à n ; en mois.
+- *Avant le tour 1*, les ventes sont celles du sentier, identiques pour les deux trajectoires ; l'état initial ne porte pas d'historique.
+- *Franchissement* : premier tour, à partir du tour 1, où l'écart au témoin est ≥ +0,01 mois.
+- *Présent* : tour du creux − tour du franchissement ≥ 6.
+- Essai non mesurable : signal non mesurable.
+
+**5. Publiés sans verdict.**
+- *Seconde bosse* : plus grand e_n du tour qui suit le creux au tour 120, avec sa date. « Visible » à partir de +0,1 % ; sinon « aucune bosse visible », valeur publiée. Sans objet si le creux est au tour 120.
+- *Premier creux local* : premier tour n après le pic où e_n ≤ −0,1 %, e_n < e_{n−1} et e_n ≤ e_{n+1}, s'il précède le minimum global.
+- *Cumul* aux tours T = 12, 24, 60 et 120 : 100 (Σy/Σy° − 1) sur les tours 1 à T, en %, par la fonction `cumul` d'`observation/comparaison_appariee.py` ; non la somme des e_n.
+
+**6. Lignes 5, 7 et 11 : composition, corrigeant le § 10.7.**
+- *Bloc 8* : le bloc **réel**, où i_CB est tenu à sa valeur stationnaire et où π^e, r̂\* et π\* sont recopiés d'un tour à l'autre. Le résultat de la banque centrale est calculé sur ses encours. Motif : le bloc d'essai verse à l'État un montant figé en u.m., qui supprime la racine du niveau des prix. *Précision de `monnaie` (02/01/2027, avant l'essai)* : i_CB est tenu à i^ref = (1 + r̄)(1 + π\*) − 1, à la cible de chaque cas : la couverture des intérêts (E4) est nulle et φ sans effet sur les modules. BC2 et BC3 sont toutes deux désactivées ; `bloc_8_a_taux_tenu` seul ne suffit pas, BC3 y restant active. π^e, r̂\* et π\* sont des lignes structurelles de racine 1, contrôlées puis sorties du spectre ; elles ne comptent pas comme continuum. La racine de la valeur nette de la banque centrale reste 1/Γ̄.
+- *Investissement* : plan tenu **en volume** sur son sentier, puis converti en u.m. par la règle du bloc, P_{t−1}(1 + π^{∗,pas}). Un plan tenu en u.m. ancrerait le niveau des prix et supprimerait sa racine.
+- *Part d'investissement visée ti* : sortie du spectre, comme π^e et r̂\*. Le plan étant tenu, aucune autre variable ne la lit, et sa racine vaut 1 sans appartenir à la boucle. Contrôle : sa colonne est nulle hors d'elle-même, au seuil `SEUIL_HORS_DIAGONALE` ; sinon, refus.
+- *Ligne 7* : en plus, W tenu sur son sentier, le reste du bloc 3 étant réel. Le coût unitaire est alors exogène et **ancre le niveau des prix : sa racine n'est plus déclarée**. Seule l'est celle de la valeur nette de la banque centrale ; toute racine à 1e−8 de 1 est un continuum.
+
+Vérifié sur l'ancienne table, en aveugle, au pas 1e−6, dans les deux régimes (écart de chaque racine à 1) :
+
+| Composition | Racine du niveau des prix | Autre racine à moins de 1e−6 de 1 |
+|---|---|---|
+| Lignes 5 et 11, ci-dessus | présente, 5,1e−11 | ti seule |
+| Les mêmes, plan en u.m. | absente | ti seule |
+| Les mêmes, bloc 8 d'essai | absente | ti seule |
+| Ligne 7, ci-dessus | absente, comme attendu | ti seule |
+
+**7. Lignes 5, 7 et 11 : lecture.**
+- Contrôles, racine à 1e−8 et continuum : jugés au pas 1e−6. Aux pas 1e−5 et 1e−7, les écarts sont publiés sans refus, l'arrondi y croissant comme l'inverse du pas.
+- Plus grand module : même verdict aux trois pas, sinon « indéterminé ».
+- Vitesses publiées : λ_v, λ_IN, λ_N, λ_w, λ_μ et λ_H, une à une puis ensemble. λ_ti est sans objet, ainsi que λ_w pour la ligne 7.
+
+**8. Ligne 17.**
+- *Composition et coordonnées* : celles de la ligne 4 (`construire_prix_fige`, `lire_prix_fige`), π\* = 2 %. Racines exclues : lignes structurelles de S1, r̂\*, π^e et valeur nette de la banque centrale ; ti reste dans la boucle.
+- *Vitesses des blocs 2 à 6* (`investissement.md`, § 9.6) : λ_v, λ_IN, λ_N, λ_w, λ_H et λ_ti. λ_μ est sans objet, le bloc prix étant remplacé. Soit 15 configurations : la table, douze variantes une à une, et les six vitesses ensemble × 0,5 et × 2, dans deux régimes de l'emploi.
+- *Seuil* : module < 1, lu comme S1, selon le § 10.7. « Tenu » sous 1 − 1e−6 ; « non tenu » à partir de 1 + 1e−6 ; « indéterminé » entre les deux. « Tenu » exige les 15 configurations. Si une est « non tenue », la ligne est « non tenue » ; sinon, si une est « indéterminée », « non mesurable » ou refusée par un contrôle, la ligne prend ce statut, et la configuration est nommée.
+- *Pas* : 1e−6, contrôles exigés. À la table seulement, le verdict doit être le même à 1e−5 et 1e−7.
+- *Continuum* : racine restante à 1e−8 de 1, « non mesurable ».
+- *A, demande autonome* : A = G^vol/y au tour 1 de l'état résolu, sans dimension. C'est v/y − (C^vol + I^vol)/y, la forme de `investissement.md`, § 9.2, où m/(1 + γ) est lu comme C^vol/y. Contrôle : A > 0 ; égal à cette différence et à θ_G à 1e−12 près. Vérifié sur l'ancienne table : 0,220584 par les trois voies.
+
+**9. Origine de la borne de 13 à 47 tours (remplace le renvoi du § 10.2 (c)).**
+- *Texte de la fiche 2* : « un creux de 0,18 à 0,31 fois le pic, 27 à 47 tours plus tard », pour m = 0,6 et 0,8 (`production.md`, § 7, réponse 4 de `jeu`), lu sur la maquette du § 3.N-8 (b). **La borne de 13 tours n'y figure pas.**
+- *Calcul de `macro`, 02/01/2027, hors dépôt* : même maquette, réécrite (règles N1 à N3 et N7 ; d_t = A + m y_{t−1} ; prix figé ; g = 2 % ; stock visé de 1,4 mois ; choc de 12 tours). Elle retrouve 0,182 et 27 tours, puis 0,312 et 47 tours. En multipliant λ_v et λ_IN par un même facteur, λ_v = 2 λ_IN, pour obtenir une période donnée :
+
+| Période | m = 0,5 | 0,6 | 0,7 | 0,8 |
+|---|---|---|---|---|
+| 36 tours | 13 | 13 | 15 | aucun cas stable trouvé |
+| 96 tours | 32 | 36 | 42 | 47 |
+
+- La clause (c) prend l'enveloppe, 13 à 47. Calcul fait **après** lecture du délai de 14 tours du § 10.5 : contamination déclarée.
+
+**10. Renvoi du § 10.3.** La définition des stocks en mois de ventes est au **§ 9.4** de `production.md`, tableau « Grandeurs restituées au tour » (spécification : tableau des restitutions du bloc production), et non au § 9.5, point 2.

@@ -9,7 +9,8 @@
 - fonctions de lecture : comparaison à l'arrondi publié (décimales, notation scientifique, texte,
   invariance), ligne « non reproduit », empreinte normalisée limitée aux chiffres issus de LAPACK,
   écart à plancher, variation en point ou en %, élasticité, grandeurs de la racine, facteurs de
-  participation, paire sous la racine, code de sortie.
+  participation, paire sous la racine, écart de module lu sous une racine réelle seulement (#343), code
+  de sortie.
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
@@ -19,6 +20,7 @@ import importlib.util
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -208,6 +210,86 @@ def test_paire_sous_la_racine_et_classement(mp):
         ["ti", "r̂*", "K^vol"]
 
 
+def test_ecart_lu_sous_une_racine_reelle_seulement(mp):
+    """#343 : λ* réelle, écart |λ*| − |z| ; λ* complexe, aucun écart, la paire étant λ* elle-même
+    (mutation : lecture indistincte, qui rend 0)."""
+    z = complex(0.99, 0.01)
+    assert mp.ecart_sous_racine_reelle(0.999, [0.999, z, z.conjugate()]) == 0.999 - abs(z)
+    for lam in (z, z.conjugate()):
+        assert mp.ecart_sous_racine_reelle(lam, [z, z.conjugate(), 0.98, complex(0.5, 0.2)]) is None
+
+
+REGIMES = ("hausse", "baisse")
+
+
+def test_lignes_d_ecart_sous_une_racine_complexe(mp):
+    """#343, écarts synthétiques : une lecture à λ* complexe (None) ou un cas ajouté n'entre dans aucun extrême ni
+    dans le décompte du libellé ; le cas du maximum dont un régime devient complexe et un cas ajouté dont λ* devient
+    réelle sont « non reproduit » (mutations : None lu comme 0, nature des cas ajoutés toujours reproduite, cas ajoutés
+    non écartés des huit cas)."""
+    ecarts = {(nom, pi, r): None for nom, pi in mp.CAS_DE_LA_RESERVE for r in REGIMES}
+    ecarts |= {("eta_r ×2", 0.02, r): 2.1e-3 for r in REGIMES} | {("zeta ×0.5", 0.0, "baisse"): 8.7e-4}
+    lignes = mp.chiffres_des_ecarts(ecarts, REGIMES)
+    assert [c.mesure_arrondie for c in lignes[:2]] == ["8,7e−4", "zeta ×0.5 à 0 %"]
+    assert all("là où λ* est réelle (3 lectures sur 16)" in lignes[i].libelle for i in (0, 2))
+    assert not any(c.compare for c in lignes[:2]) and _non_reproduits(lignes) == {}
+    ecarts[("eta_r ×2", 0.02, "baisse")] = None
+    ecarts[("lambda_ti ×2", 0.10, "hausse")] = 1e-4  # extrêmes, hors des huit cas
+    ecarts[("lambda_ti ×2", 0.10, "baisse")] = 1e-2
+    lignes = mp.chiffres_des_ecarts(ecarts, REGIMES)
+    assert [c.mesure_arrondie for c in lignes[:2]] == ["8,7e−4", "zeta ×0.5 à 0 %"]
+    assert all("(2 lectures sur 16)" in lignes[i].libelle for i in (0, 2))
+    assert _non_reproduits(lignes) == {
+        "(b) écart de module, eta_r ×2 à 2 %, régime de baisse": "sans objet, λ* complexe",
+        "(b) nature de λ*, lambda_ti ×2 à 10 %, régime de hausse": "réelle, paire sous λ*",
+        "(b) nature de λ*, lambda_ti ×2 à 10 %, régime de baisse": "réelle, paire sous λ*"}
+
+
+def test_ecarts_sans_objet_ou_non_finis(mp):
+    """#343 : λ* complexe dans toutes les lectures, lignes « sans objet », celles du maximum « non reproduit », sans
+    interruption de l'outil ; un écart non fini est refusé, même dans un cas ajouté (mutations : refus à la place des
+    lignes, contrôle de finitude retiré)."""
+    ecarts = {(nom, pi, r): None for nom, pi in mp.CAS_DE_LA_RESERVE for r in REGIMES}
+    lignes = mp.chiffres_des_ecarts(ecarts, REGIMES)
+    assert len(lignes) == 10 and {c.mesure for c in lignes[:6]} == {"sans objet, λ* complexe"}
+    assert set(_non_reproduits(lignes)) == {c.libelle for c in lignes[2:6]}
+    for cle in (("zeta ×0.5", 0.0, "baisse"), ("lambda_ti ×2", 0.02, "hausse")):
+        for x in (math.nan, math.inf, -math.inf):
+            with pytest.raises(mp.MesureRefusee, match="non fini"):
+                mp.chiffres_des_ecarts(ecarts | {("eta_r ×2", 0.02, "hausse"): 2.1e-3, cle: x}, REGIMES)
+
+
+def test_releve_d_une_lecture(mp):
+    """#343 : nature, racine intercalée et participants relevés sur des lectures synthétiques (mutations : racine
+    intercalée ignorée, nature « complexe » comptée comme réelle positive)."""
+    z = complex(0.99, 0.01)
+    paire = [z, z.conjugate()]
+    reelle = SimpleNamespace(racine=0.999, restantes=[0.999, 0.995, *paire], nature="réelle positive")
+    assert mp.relever(reelle, ["ti", "K", "W", "r̂*", "B_Bk"]) == mp.Releve(0.999 - abs(z), True, True, True)
+    reelle.restantes = [0.999, *paire, 0.98]
+    assert mp.relever(reelle, ["ti", "K", "W", "B_Bk", "r̂*"]) == mp.Releve(0.999 - abs(z), True, False, False)
+    complexe = SimpleNamespace(racine=z, restantes=[*paire, 0.98], nature="complexe")
+    assert mp.relever(complexe, ["r̂*", "ti"]) == mp.Releve(None, False, True, False)
+
+
+def test_decomptes_la_ou_la_racine_est_reelle(mp):
+    """#343, cinq relevés synthétiques, trois sous λ* réelle et deux sous λ* complexe : chaque décompte d'information ne
+    retient que les lectures à λ* réelle, et y retire ses propres exceptions (mutations : intersection ou différence
+    remplacée par toutes les lectures réelles, décompte sur toutes les lectures)."""
+    cles = [("eta_r ×2", pi, "hausse") for pi in (0.0, 0.02, 0.10)] + [("a_I ×2", pi, "hausse") for pi in (0.0, 0.02)]
+    valeurs = [(1e-3, True, False, True), (1e-3, True, True, False), (1e-3, True, True, False),
+               (None, False, False, True), (None, False, True, False)]
+    releves = {k: mp.Releve(*v) for k, v in zip(cles, valeurs, strict=True)}
+    lignes = mp.chiffres_des_decomptes(releves)
+    assert [c.mesure for c in lignes] == [
+        "3 lectures sur 5", "3 lectures sur 5", "2 lectures sur 3",
+        "3 lectures sur 5 ; exceptions : a_I ×2 à 0 %, régime de hausse ; eta_r ×2 à 0 %, régime de hausse",
+        "2 lectures sur 3"]
+    assert [c.compare for c in lignes] == [True, True, False, True, False]
+    complexes = {k: x for k, x in releves.items() if x.ecart is None}
+    assert [c.mesure for c in mp.chiffres_des_decomptes(complexes) if not c.compare] == ["sans objet, λ* complexe"] * 2
+
+
 def test_arrivees_synthetiques(mp):
     """Sur des arrivées égales aux formes fermées, l'écart maximal (nul) n'est pas reproduit (2,6e−6
     publié) et la ligne le dit ; un arrêt donne une ligne « non reproduit » (mutations : écart
@@ -327,13 +409,36 @@ def test_groupe_b_reproduit(groupe_b):
     """Chaque chiffre du groupe (b) (réserve (c) de S1, « Nature de la paire », λ_e = 2,7 (D1),
     poids du capital (D2)) est reproduit à l'arrondi publié, hors de ceux d'`EN_ATTENTE_B`, dont la
     mesure est exigée (deux énoncés compris, tests suivants) ; chacun est marqué issu de LAPACK ; les
-    deux lignes d'information de D1 ne sont pas comparées."""
-    assert len(groupe_b) == 61
+    lignes d'information, quatre de #343 et deux de D1, ne sont pas comparées."""
+    assert len(groupe_b) == 63
     assert _non_reproduits(groupe_b) == EN_ATTENTE_B
     assert all(c.lapack for c in groupe_b)
     informations = [c for c in groupe_b if not c.compare]
+    assert all("à publier, #343, non comparé" in c.ligne() for c in informations[:4])
+    assert [c.mesure_arrondie for c in informations[:4]] == ["8,7e−4", "zeta ×0.5 à 0 %"] + ["10 lectures sur 10"] * 2
+    informations = informations[4:]
     assert [c.mesure_arrondie for c in informations] == ["−0,004", "−0,005"]  # « 0,001 » et « −0,006 » avant le rappel de dette (#338)
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
+
+
+def test_aucun_ecart_nul_par_construction(mp, groupe_b):
+    """#343, sur les lectures du moteur : les dix cas contiennent des lectures à λ* complexe, où la paire est λ* ;
+    aucune ligne d'écart ne rend pour autant un écart nul, et le minimum vient d'un cas à λ* réelle (mutation : lecture
+    indistincte de λ* réelle et complexe)."""
+    m = mp.modules()
+    mq = m.rs._charger("maquette_conjointe", mp.OUTILS / "maquette_conjointe.py")
+    branches = dict(mq.branches_grille() + mq.branches_ajoutees())
+    lues = {(nom, pi): mp.lecture_de(pi, branches[nom]).lectures[r]
+            for nom, pi in mp.CAS_DE_LA_RESERVE for r in m.lin.REGIMES}
+    complexes = {cas for cas, lu in lues.items() if lu.nature == "complexe"}
+    if not complexes:
+        pytest.fail("non mesurable : aucune lecture à λ* complexe parmi les dix cas")
+    for cas in complexes:
+        assert abs(mp.paire_sous_la_racine(lues[cas].restantes)) == abs(lues[cas].racine)
+    ecarts = [c for c in groupe_b if c.libelle.startswith("(b) écart de module")]
+    assert len(ecarts) == 4 and not any(c.mesure.startswith("0,00000e") for c in ecarts)
+    [cas_min] = [c.mesure for c in groupe_b if c.libelle == "(b) cas de ce minimum"]
+    assert cas_min not in {f"{nom} à {mp.nom_de_cible(pi)}" for nom, pi in complexes}
 
 
 @pytest.mark.parametrize("enonce", ENONCES)
@@ -341,7 +446,7 @@ def test_enonces_du_texte(groupe_b, enonce):
     """R1 (`monnaie`), aucune racine réelle entre λ* et la paire, en module, dix cas × deux régimes ; D1, liste des
     élasticités différentes à deux décimales entre λ_e = 2,7 et 2,5 : chaque ligne reproduit l'énoncé du texte, ou sa
     mesure en attente de republication."""
-    [ligne] = [c for c in groupe_b if c.libelle.startswith(enonce)]
+    [ligne] = [c for c in groupe_b if c.compare and c.libelle.startswith(enonce)]
     assert ligne.reproduit == (ligne.libelle not in EN_ATTENTE_B), ligne.ligne()
     assert ligne.reproduit or ligne.mesure_arrondie == EN_ATTENTE_B[ligne.libelle], ligne.ligne()
 
