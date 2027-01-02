@@ -2,9 +2,9 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 02/01/2027 (`architect`), point à mi-budget de la version 2 et ouverture de la ligne 27. `main` = `b0fafec` (fusion de la PR #346, cinq travaux de CI verts) ; branche de travail `claude/calibration-sur-sources`, créée sur ce commit (§ 1).
+**Dernière mise à jour** : 02/01/2027 (`architect`), sources de la ligne 27 lues, décisions P778 à P781. `main` = `b0fafec` (fusion de la PR #346, cinq travaux de CI verts) ; branche de travail `claude/calibration-sur-sources`, à `5d5b6cf` (§ 1).
 
-**Lignes sorties** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md`). Dernier état avant l'allègement du 02/01/2027 : `git show b0fafec:docs/feuille-de-route.md`, dont la tête donne les SHA des allègements antérieurs. `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
+**Lignes sorties** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md`). **État avant le dernier allègement (02/01/2027) : `git show 5d5b6cf:docs/feuille-de-route.md`** ; avant celui de l'ouverture de la ligne 27, même commande à `b0fafec`, dont la tête donne les SHA des allègements antérieurs. `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
 ## 1. Branche de travail en cours
 
@@ -16,18 +16,19 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 | Rang | Contenu | Agents | Critère écrit avant l'essai ; visa |
 |---|---|---|---|
-| 0, **fait** | Point à mi-budget, plan, annotations du coût du noyau seul | `architect` | — |
-| 1, **code fait, en audit** | #343, avant tout rejeu : la ligne de contrôle doit pouvoir échouer | `coder`, `audit` ; `macro` si la liste des cas change | un code fautif la fait échouer (D-611) ; visa si une valeur publiée change |
-| 2, **en cours** | Protocole écrit avant lecture (fiche T1, § 8 ; P774 à P777). Lecture des sources, dans cet ordre : **δ et κ** (#164), **puis ζ** (#347), car ζ = σ/(ϱ̄_L + δ), σ étant ici l'élasticité de substitution ; puis les dix autres. Ce que recouvre le « dividende » (#164) | `macro-approfondi` ; `monnaie` pour ζ, η_r et lv\* ; `jeu` | définition, zone et fenêtre admises pour chaque paramètre ; règle de P771 pour les douze ; **pour ζ, règle propre (P774), sans lire les résultats de Dette-2** (#347) ; part du coût du capital qui suit le taux du crédit |
-| 3 | Table proposée et tableau avant / après prédit, dans la fiche | `macro-approfondi` | **arrêt : décision et visa du mainteneur avant tout changement de valeur** (P772, P668) |
+| 1, **fait** | #343, avant tout rejeu : `b84f563`, `7f1236a`. **#343 reste ouverte jusqu'à la republication** (rang 7) : réserve (c) du critère S1 (J3), minimum 7,5e−4 rendu par aucune commande, 57 chiffres comparés au lieu de 59 | `coder`, `audit` | visa si une valeur publiée change |
+| 2, **fait** | Protocole écrit avant lecture, puis lecture des sources (fiche T1, § 8 ; P774 à P781) ; dividende de #164 : § 8.9.3 | `macro-approfondi`, `monnaie` | règles de P771 et P775 ; pour ζ, P774 |
+| 3, **en cours** | Table proposée (ci-dessous) et tableau avant / après prédit, dans la fiche ; contraintes à l'état stationnaire (§ 8.9.7) | `macro-approfondi` ; `jeu` | **arrêt : visa du tableau prédit par le mainteneur avant tout changement de valeur** (P772, P668) |
 | 4 | Code, un commit par issue et par lot : niveaux (δ, κ, σ, t̄u, lv\*, ν_F), puis ζ, puis vitesses et sensibilités | `coder`, `audit` | prédiction retrouvée à 10⁻⁹ près (P668) ; test zéro, identités, critères S1, S2 et F2 (J3) ; distribution dans [0,2 ; 0,9] (#55) |
 | 5 | Rejeu sur la table finale (liste au § 2, « À rejouer ») | `coder`, `audit`, experts | seuils de la fiche T2, § 11, inchangés ; **visa du tableau mesuré** ; références régénérées |
 | 6 | #272 : bande à prix figé ; écho sur le moteur complet ; lignes 5, 7 et 11 de I1, la 11 impôts compris | `macro`, `jeu`, `coder` | critère d'écho écrit avant, soumis au mainteneur ; n'arrête rien (M43) |
 | 7 | Republication, spécification (dont le libellé de σ, « produits finis », à préciser : P777), fiches, PDF ; revue finale ; handoff | `docwriter` ; `audit`, `app-review`, `/code-review` | fusion |
 
+**Table proposée**, sans visa à ce jour : δ 8,2 % par an, κ 1,5, σ 1,6 mois, lv\* 0,47, ν_F 0,17, ζ 3, η_r 3,1, λ_μ 0,70, λ_v 1,7 ; gardés : t̄u 0,80, λ_IN 1,5, ψ_ξ 0,5, λ_ti 0,02.
+
 **Arrêt et retour au mainteneur** : valeur à changer, avant son visa ; critère S1 (J3) manqué ou « non mesurable » ; A3, A5, B4, B5, B7, critère 15 ou exigence du § 11 de la fiche T2 manqué, hors le coût de désinflation ; prédiction non retrouvée ; ligne inexpliquée ; équation ou critère à changer ; seconde reprise `coder` → `audit`. Le coût de désinflation reste publié « non tenu » jusqu'au recalage de λ_e et n'arrête rien (P770).
 
-**Accès aux sources, essai du 02/01/2027 depuis la session cloud.** Téléchargeables : NBER (document de travail 13174, Gilchrist et Zakrajšek ; chapitre de Ball, 1994), BCE (WP 1294), Réserve fédérale (FEDS 2007-25) ; le refus HTTP 403 du NBER, constaté le 24/12/2026 et le 01/01/2027, ne s'est pas reproduit. Refusés par le réseau de la session : Eurostat (δ et κ), CESifo et IMK. Si une source reste inaccessible : valeur gardée, « choix de conception » (P208, P771), et l'issue le dit.
+**Accès aux sources** : quatorze hôtes ouverts à la session cloud avec l'accord du mainteneur, dont Eurostat et la BCE. ψ_ξ et λ_ti restent « choix de conception, source non trouvée » (P208, P771 ; fiche T1, § 8.10.5 et § 8.10.6).
 
 ## 2. Branches suivantes
 
@@ -41,13 +42,12 @@ Les branches fusionnées sont au § 7. Lignes antérieures du présent tableau :
 
 ### Ordre des travaux du J4
 
-Décidé le 29/12/2026 (P689, complété par P693 et P694, amendé par P770 et P771) ; motifs : `docs/blocs/fermeture_budgetaire.md`, § 5.8 et § 9.1. Il amende, pour le seul levier de taux, « avant les leviers » de M41 (CV-19, #322) et de M44 (CV-15, #148), et « avant le J4 » de P398 (#223). Rang 1, « Taux », fait (M54, #340) ; rang 2, fait (ligne 24, PR #344) ; rang 3, fait (ligne 25, PR #345).
+Décidé le 29/12/2026 (P689, complété par P693 et P694, amendé par P770 et P771) ; motifs : `docs/blocs/fermeture_budgetaire.md`, § 5.8 et § 9.1. Il amende, pour le seul levier de taux, « avant les leviers » de M41 (CV-19, #322) et de M44 (CV-15, #148), et « avant le J4 » de P398 (#223). Rang 1, « Taux », fait (M54, #340).
 
 | Rang | Travail | Conditions |
 |---|---|---|
 | 2, **fait** | Première tranche, étroite (M51, CV-5) : taux directeur, un scénario apparié, rapport en ligne de commande | restent en vigueur : hausse saisie d'au plus **4 points** à π\* = 2 %, alerte dès 3 (P702, P727, P728, P736, P744) ; **marge de 0,10 point avec Dette-2, au lieu de 0,21** (plus bas taux du pire calendrier essayé ; `outils/rappel_de_dette.py`, B3), **à relire à chaque réglage du taux** (P768) ; taux décidé ≥ 0 pour une baisse, contrôlé au moment de l'ordre, au tour en cours seulement (P729, P734, P735). Réglages **provisoires** : aucun verdict de ce critère ni calage n'en est tiré, scénarios rejoués après le rang 6. Message de retrait : « **un quart ou plus** » (plus petite part effacée : 0,313) |
-| 3, **fait** | #148, #223, #248 | M57, M58 |
-| 4, **fait** | Dette-2 (#338, #348) | ligne 26, PR #346 ; fiche T2, § 11.7 |
+| 3 et 4, **faits** | #148, #223, #248 ; Dette-2 (#338, #348) | M57, M58 ; M53, fiche T2, § 11.7 |
 | 4 bis, **en cours** | Calibration restante (#318), **ζ rejugé sur ses sources (#347)** | ligne 27 (§ 1) ; visa ; mesures de Dette-2 republiées si une valeur change |
 | 4 ter | Participation ou heures (#46, #246) | avant λ_e : elle change le lien entre production et chômage, donc sans doute le coût de désinflation qui cale λ_e (déduit, non mesuré ; P770). Critère sur la fréquence d'un chômage proche de zéro, écrit avant l'essai (#46) |
 | 5 | #322 (a_π et a_I), branche 7 | **d'abord, relire Ball (#264)** ; grille et critères écrits avant l'essai : effet à l'impact d'une baisse de cible, écart d'inflation aux tours 60 et 120, profondeur du taux négatif, **marge de stabilité** (P709), 1,90 et 1,38 déclarés déjà connus ; **a_π ≤ 1,38** aux réglages d'avant Dette-2 (critère S1 (J3)), alors que la table admet jusqu'à 1,5 : domaine à revoir ; marge à remesurer ; deux faits contraires sur a_π (fiche T3, § 3.3 et § 6.2) ; A3, A5 et B7 rejugés à chaque réglage ; aucun coefficient choisi d'après R ; visa |
@@ -59,7 +59,7 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694, amendé par P770 et P
 
 ### Cadrage de la version 2, simulateur (J4) : validé le 30/12/2026 (P704), amendé le 02/01/2027 (P770)
 
-**Nombre de branches : dix après la ligne 22, une onzième pour le levier de cible s'il s'ouvre, puis la revue de version 2.** Correctifs rapides hors compte ; **toute branche de plus demande une décision du mainteneur**. Repère : 30 fusions au J3 une fois les équations posées (CV-5). Consommées au 02/01/2027 : **quatre**, sans aucun correctif rapide.
+**Nombre de branches : dix après la ligne 22, une onzième pour le levier de cible s'il s'ouvre, puis la revue de version 2.** Correctifs rapides hors compte ; **toute branche de plus demande une décision du mainteneur**. Consommées au 02/01/2027 : **quatre**.
 
 | N° | Branche | Issues |
 |---|---|---|
@@ -74,10 +74,6 @@ Décidé le 29/12/2026 (P689, complété par P693 et P694, amendé par P770 et P
 **Numéros changés le 02/01/2027.** Un texte antérieur (fiche, ADR, issue) qui dit « branche 7 » désigne les leviers budgétaires, aujourd'hui la 8 ; « branche 8 », les refus typés, aujourd'hui la 9 ; « branche 9 », les restitutions, aujourd'hui la 10.
 
 Les branches 9 et 10 dépassent les trois à cinq issues de `CLAUDE.md` : **dérogation accordée** (P704).
-
-**Calendrier** (P704) : #251, #164 et #46 après la première tranche, condition levée par la PR #344, amendant sur ce point P498 (#251), M41 (CV-18, #164) et M43 (CV-16, #46).
-
-**Point à mi-budget, fait le 02/01/2027** : le contenu tient, non le nombre de branches. Motif de la scission : la branche 5 réunissait sept issues et quatre changements de résultats, et calait λ_e avant la branche 6.
 
 **Tri des critères**
 
@@ -133,7 +129,7 @@ Aucune issue proposée en attente.
 | #141, #145 | Restitution du refus de crédit ; coefficient de richesse sur π\* | J4 (P152) | #141 avec #70 ; #145 avec #54 |
 | #143 | S6 : ti = 0 au-delà d'une frontière | (1′) de P215 au J4 ; crise au J6 | reçoit l'arrêt de #247, repoussé, non supprimé, par M54 ; #321 ; point (c) de #155 (§ 2) |
 | #152 | E5 par colonne des entreprises | J5 (P172) | point 3 de #150 |
-| #164 | δ et consommation de capital fixe ; ce que recouvre le « dividende » des entreprises | branche 5, rang 2, **avant ζ** | née de #92 ; `macro` ; Eurostat refusé par le réseau de la session cloud le 02/01/2027 (§ 1) : si δ reste sans source, l'issue le dit et reste ouverte ou se ferme sur ce constat visé (P208) |
+| #164 | δ et consommation de capital fixe ; ce que recouvre le « dividende » des entreprises | branche 5 | `macro` ; lue (fiche T1, § 8.9) ; δ : P778, visa dû |
 | #165 | Indicateur d'investissement au tour | J4 (P221) | avis de `jeu` sur ζ = 8 |
 | #167 | Bêta des dépôts (limite de B2) | J4 ou J6 (P227) | née de #130 ; plancher du taux des dépôts : laissé ici par avis concordant des experts (fiche T5, § 3.3), non demandé au mainteneur ; montré au joueur dès la ligne 25 (P747) |
 | #177 | Concordance : balise d'un label dans le module de son radical | J4, première branche qui ajoute des équations `eq:observation-…` (P633) | non déclenchée par la ligne 24, dont le rapport n'a pas de label (P743) ; le risque décrit y devient réel ; question du mainteneur avant (balises de `moteur/` qui calculeraient des identités `noyau`) |
@@ -148,16 +144,16 @@ Aucune issue proposée en attente.
 | #264 | Relire à la source les citations de Ball (1993 ; 1994) | **branche 7, en premier** (P770) | P532, P654 ; le chapitre de 1994 (tableau 5.3) est lisible depuis une session cloud (02/01/2027), le document de 1993 (w4306) est une image numérisée, à lire page par page ; réserve « citations non relues » maintenue jusque-là ; → règle du creux, M37, M38 |
 | #266 | Point fixe à taux directeur tenu (palier de C46) | **hors ligne** ; #263 étant tranchée, peut s'instruire (P550) | ↔ #80 |
 | #269 | J4 : scénario apparié après un choc budgétaire permanent (partie J4 de #88) | J4, scénarios appariés (P564) | avec #56 et #89 ; #89 dépend de #269 |
-| #272 | Ligne 4 de I1 : cycle des stocks à prix figé de 111,5 tours (non tenu) | **branche 5, rang 6** ; échec attendu maintenu si elle reste non tenue (M43) ; écho avec `jeu` (P575) | née de #267 ; empreinte citée `d024a746…` → `73081702…`, commentaire 7907173332 (P600) ; **au J4 après le calage de λ_v et λ_IN (#318)** (M43) ; y joindre les trois critères de stabilité non mesurés sur le moteur (M48) |
+| #272 | Ligne 4 de I1 : cycle des stocks à prix figé de 111,5 tours (non tenu) | **branche 5, rang 6** ; échec attendu maintenu si elle reste non tenue (M43) ; écho avec `jeu` (P575) | empreinte citée `d024a746…` → `73081702…`, commentaire 7907173332 (P600) ; **après le calage de λ_v et λ_IN** (M43) ; y joindre les trois critères de stabilité non mesurés sur le moteur (M48) |
 | #273 | Mémoire du taux neutre retenu par la règle | J4 (P575) | points 4 à 7 de `jeu` (P580) ; P578 |
 | #283 | Table du cadre : domaines non vérifiés à la construction d'un `Cadre` varié | **J4, « refus typés », avec #120** | née de P616 ; même objet que #120 ; aucune valeur du dépôt ne l'atteint ; deux lectures de la spécification, à trancher alors par le mainteneur |
 | #291 | Tests et outils : appels en valeur par défaut d'argument (B008), sept cas | J4, au passage (P637) | priorité faible ; aucun défaut constaté |
 | #295 | CI : l'installation de TeX Live se fige jusqu'à la limite de 20 min | **hors plan** (P650) | `enhancement`, `needs-triage` ; cause non établie ; résultats inchangés ; candidate au correctif rapide si elle ne touche que `repo:` |
 | #342 | Rattrapage du niveau des prix : creux hors des 720 pas | branche 7, rejouée après λ_e | **constat périmé depuis Dette-2** : l'outil rend « reproduit », creux au pas 611 (remesuré le 02/01/2027 ; P769). Aucune décision d'horizon à prendre, sauf si λ_e le remet en cause ; se ferme alors, ou sur nouvelle décision (P720) |
-| #343 | `mesures_publiees_241_252.py` : ligne de contrôle toujours nulle depuis #340 | **branche 5, rang 1** | née de la revue finale (P722) ; `coder`, `audit` ; avis de `macro` ou de `monnaie` si la liste des cas change |
-| #347 | Rejuger ζ sur ses sources | **branche 5, rang 2, après δ** | `macro` pilote, `monnaie` ; ζ ne fait pas partie des douze paramètres de P771 : règle de choix propre, écrite avant l'essai, **sans lire les résultats de Dette-2** ; si ζ change : visa, mesures de Dette-2 republiées ; l'issue note une citation à corriger (FEDS 2007-25, fiche T1, § 3.2) |
+| #343 | `mesures_publiees_241_252.py` : ligne de contrôle toujours nulle depuis #340 | branche 5 | code fait ; ouverte jusqu'à la republication (§ 1) |
+| #347 | Rejuger ζ sur ses sources | branche 5 | `macro` pilote, `monnaie` ; P774, P780 ; visa dû, puis mesures de Dette-2 republiées ; citation à corriger (FEDS 2007-25, fiche T1, § 3.2) |
 | #349 | Arrêt du Trésor quand l'impôt, à barème très bas, ne couvre plus les intérêts | **branche 8**, avec #321, avant d'ouvrir le barème, la dépense ou la cible | née de la revue finale de la PR #346 (P773) ; `macro` pilote, `monnaie`, `jeu` ; hors d'atteinte aujourd'hui ; M33 et M36 touchées si une équation change ; ↔ #224, #89 ; numéro à ajouter à la spécification, « Intérêts impayables » |
-| #318 | Calibration restante : dix-sept paramètres sans source | branche 5, rang 2 : **douze** (P771, amendant P693) | les cinq autres : a_π et a_I, #322 ; U^eq et β, #46 ; τ_H, archétypes du J5. Change des résultats : visa ; → #322 et λ_e |
+| #318 | Calibration restante : dix-sept paramètres sans source | branche 5 : **douze** (P771) | les cinq autres : a_π et a_I, #322 ; U^eq et β, #46 ; τ_H, archétypes du J5. Visa dû |
 | #321 | Arrêt nommé à la sortie du domaine garanti de l'investissement | avant les leviers budgétaires du J4 (M40), branche 8 | avis de `jeu` d'abord ; avec #349, #143, #247 ; plage d'usage déjà fixée au domaine garanti, l'arrêt en jeu reste à trancher (P712) |
 | #322 | Instruire ensemble a_π et a_I | **branche 7**, rang 5 du J4 (M41, amendée par P689) | `monnaie` pilote, `jeu` ; critères et conditions : § 2, rangs 5 et 6 ; commentaire du 02/01/2027 sur le code de sortie de l'outil du ratio de sacrifice |
 | #324 | Paquet de partie | J4 (M49) | portera le journal des entrées (ADR 0022, pt 15) ; ↔ #222 |
@@ -168,8 +164,8 @@ Aucune issue proposée en attente.
 **Points ouverts sans issue** : historique, partie K, complément du 19/12/2026, § 3 (quatre points, inchangés : mutant B_Bk/Res, J6, P116 ; réserves mineures de J3-d2 ; divergences de l'ADR 0013 relevées par l'ADR 0014 ; exception au contrat F3, P265).
 
 **Dépendances, mise à jour du 02/01/2027** (états antérieurs : `git show b0fafec:docs/feuille-de-route.md`, § 3) :
-- **ajoutées** : #343 → rejeux de la branche 5 ; δ et κ (#164) → ζ (#347) ; #46 et #246 → #322 et λ_e ; #264 → règle du creux ; #349 → leviers budgétaires et levier de cible ; accès à Eurostat → δ et κ ;
-- **levées** : Dette-2 (#338) → #322 ; accès aux textes de Ball → #264 ;
+- **ajoutées** : #343 → rejeux de la branche 5 ; #46 et #246 → #322 et λ_e ; #264 → règle du creux ; #349 → leviers budgétaires et levier de cible ;
+- **levée** : accès aux sources → #318, #347 ;
 - **maintenues** : #318 et #347 → #322 ; règle du creux de M37 → λ_e ; #322 → λ_e → leviers budgétaires → levier de cible (#54) ; critère 16 rejugé avec Dette-2, #325 (taille du choc) et #80 → levier de cible ; #318 (λ_v, λ_IN) → #272 ; leviers de référence et τ_H → archétypes du J5 ; épargne de l'État (M57) → affichage en branche 8 et règle de #89 ; énoncé sans couverture → levier de couverture des intérêts ; lecture de `N_etoile` par l'observation → restitution du plein emploi (#52) ; #335 → restitutions du J4, au plus tard en même temps ; #283 ↔ #120 ; #269 → #89 ; #267 ↔ #56 ; #266 ↔ #80 ; les listes antérieures (historique, parties R à K) qui ne sont ni levées ni transformées.
 
 ## 4. Décisions du mainteneur
@@ -255,8 +251,8 @@ Texte et citations : `git show 307e24c:docs/feuille-de-route.md`, § 4. Quatre *
 
 ### Décisions P692 à P701 (ligne 22), 29/12/2026
 
-Texte : `git show 70c6b36:docs/feuille-de-route.md`, § 4 ; questions, réponses citées et options écartées : même commande à `6f5bd1f` (P692 à P699) et `d085997` (P700, P701). Closes avec la ligne 22 : P692, P695, P698, P700 (plafonds de lignes, pour cette seule branche) et P701. Critère 16 (P697, P699) et rebond au retrait (P696) : fiche T3, § 2. Servent encore ici :
-- P693 (#318), *cas*, **amendant M41** (CV-2) : calage des paramètres sans source après la première tranche et avant #322. **Amendée par P771** (douze paramètres).
+Texte : `git show 70c6b36:docs/feuille-de-route.md`, § 4 ; questions, réponses citées et options écartées : même commande à `6f5bd1f` (P692 à P699) et `d085997` (P700, P701). Critère 16 (P697, P699) et rebond au retrait (P696) : fiche T3, § 2. Servent encore ici :
+- P693 (#318), *cas*, **amendant M41** (CV-2) : calage des paramètres sans source avant #322. **Amendée par P771**.
 - P694 (#54), *cas*, **amendant M32** : levier de cible ouvert en dernier au J4, seulement si les conditions de M32 sont tenues (essai d'aller-retour, #54, et les deux critères de `jeu`), sinon reporté sans bloquer le jalon. Les autres conditions portées par #54 (condition (c) du 14/11/2026 ; domaine monotone) ne sont pas levées (P672).
 
 ### Décisions P702 à P746 (lignes 22 à 24, ouverture de la ligne 25), du 30 au 31/12/2026
@@ -266,36 +262,28 @@ Texte, questions, réponses citées et mesures : `git show 34a39cf:docs/feuille-
 - **P704** (M51, CV-5), *règle*, **amendée par P770** : cadrage de la version 2 (§ 2) ; toute branche de plus demande sa décision.
 - **P726** (#54), *cas*, **amendant P721** : exception prolongée pour la seule part « cible » de `_a_la_main` (terme : § 2, dernier rang 7).
 
-### Décisions P747 à P754 (ligne 25), 31/12/2026 et 01/01/2027
+### Décisions P747 à P769 (lignes 25 et 26), du 31/12/2026 au 02/01/2027
 
-Texte, questions et réponses citées : `git show 1f2c810:docs/feuille-de-route.md`, § 4 ; fiche T5, § 8. Règle P751 : `docs/regles.md`, partie 1 ; contrats P747 à P750 : partie 3 ; P752 à P754, cas clos.
+Texte, questions et réponses citées : `git show 1f2c810:docs/feuille-de-route.md`, § 4 (P747 à P754), et même commande à `b0fafec` (P755 à P769). Règles et contrats (P747 à P751, P756, P757, P762 à P764, P766, P767) : `docs/regles.md`. P755 (ζ = 8 « contestée », à rejuger) s'éteint au visa de P780. Servent encore ici : P758 (affichage du rappel de dette, branche 8), P761 (coût de désinflation « non tenu » sans arrêt, **prolongée par P770**), P768 et P769 (#82, #236, #342 ; § 2 et § 3).
 
-### Décisions P755 à P769 (ligne 26), 01 et 02/01/2027
+### Décisions P770 à P777 (cadrage et protocole de la ligne 27), 02/01/2027
 
-Texte : `git show b0fafec:docs/feuille-de-route.md`, § 4, qui donne les SHA des questions et réponses citées. Closes avec la ligne 26 : P759, P760, P765, P768. Servent encore ici :
-- **P755** (#347), *cas* : ζ = 8, « contestée », rejugée avant #322.
-- **P756**, **P757**, **P764**, **P766** et **P767**, *règles* (contrats techniques) : `docs/regles.md`, partie 3 ; P767, horizon du critère S2 (J3) quand la racine lente oscille : fiche T2, § 11, critère 4.
-- **P758**, *cas* : affichage du rappel de dette, reste en branche 8 (§ 2).
-- **P761** (#322), *cas* : coût de désinflation publié « non tenu » sans arrêt pour la ligne 26 ; **prolongée par P770**.
-- **P762** (#56), *règle*, **complétant P740** : le message de retrait suit la part mesurée, à chaque réglage du taux (fiche T2, § 11.3).
-- **P763** (#148, #89), *règle*, **complétant P751** : CT-9 « non tenu » avec Dette-2, CT-9′ à côté (fiche T5, § 2.2 et § 9.1).
-- **P769** (#236), *cas* : complément au tableau V2 visé ; P563 maintenue, à rejuger avant le levier de couverture (#82, § 2).
+Questions, réponses citées, avertissements et options écartées : `git show 5d5b6cf:docs/feuille-de-route.md`, § 4. P773, close.
+- **P770** (#318, #322, #46, #246), *règle*, **amendant P704** et **prolongeant P761** : calibration scindée, λ_e en dernier (§ 2). D'ici à son recalage, le coût de désinflation reste publié « non tenu » ; lecture d'`architect`, à confirmer : sans arrêt, comme pour la ligne 26. L'effet de la branche 6 sur ce coût est déduit, non mesuré.
+- **P771** (#318), *cas*, **amendant P693** et **précisant P208** : valeur gardée si elle est dans la fourchette lue, sinon portée à la borne la plus proche ; sans source, gardée et déclarée « choix de conception ». Décidée avant toute lecture ; biais déclaré en faveur des valeurs en vigueur.
+- **P772** (#347, #318, #164, #272, #343), *cas* : branche ouverte ; **arrêt avant tout changement de valeur, pour visa**.
+- **P774** à **P777** (#347, #318, #164), *cas*, avant toute lecture : ζ, médiane des études ; transposition admise sous conditions (**précise P771**) ; κ rapporté à la valeur ajoutée totale ; σ, tous les stocks. Fiche T1, § 8.8.
 
-### Décisions P770 à P777 (point à mi-budget, ouverture et protocole de la ligne 27), 02/01/2027
+### Décisions P778 à P781 (valeurs lues, ligne 27), 02/01/2027
 
-Questions de la session, réponses citées par leur libellé.
-- **P770** (#318, #322, #46, #246), *règle*, **amendant P704** et **prolongeant P761**. « Comment découper la calibration ? » : « **Scinder, λ_e en dernier (Recommandé)** ». Branche 5, calibration sur sources ; branche 6, participation ou heures ; branche 7, règle de taux puis λ_e ; ensuite les leviers budgétaires, les refus typés et les restitutions (8 à 10). Dix branches au lieu de neuf, une onzième si le levier de cible s'ouvre. D'ici au recalage de λ_e, le coût de désinflation reste publié « non tenu » ; lecture d'`architect`, à confirmer : sans arrêt, comme pour la ligne 26. Mainteneur prévenu : l'effet de la branche 6 sur ce coût est déduit, non mesuré. Écartés (avis d'`architect`) : une seule branche de sept issues ; scinder sans avancer la branche 6.
-- **P771** (#318), *cas*, **amendant P693** et **précisant P208** ; **précisée par P775**. « Pour les paramètres sans source (#318), quelle règle décide de changer une valeur ? » : « **Garder si compatible (Recommandé)** ». La valeur est gardée si elle est dans la fourchette lue, sinon portée à la borne la plus proche ; sans source, elle est gardée et déclarée « choix de conception ». Vaut pour les **douze** paramètres de la branche 5 (§ 1) ; a_π et a_I vont à #322, U^eq et β à la branche 6, τ_H aux archétypes du J5. **Décidée avant toute lecture des sources.** Biais déclaré : en faveur des valeurs en vigueur.
-- **P772** (#347, #318, #164, #272, #343), *cas* : « Ouvrir maintenant la branche 5 selon le découpage choisi ? » : « **Ouvrir et avancer (Recommandé)** ». Feuille de route, puis #343 et lecture des sources ; **arrêt avant tout changement de valeur, pour visa**.
-- **P773** (#349, #194, #322), *cas*, clos : « **Oui, les trois (Recommandé)** ». Issue #349 créée, commentaires publiés sur #194 et #322.
-
-P774 à P777 : réponses données avant toute lecture de source ; protocole complet, fiche T1, § 8.
-- **P774** (#347), *cas*. Règle pour ζ : « **Médiane des études (Recommandé)** » (§ 8.5.3, règle B). Mainteneur prévenu : les deux experts connaissaient déjà des chiffres, et la médiane donnerait ζ de 5 à 11 selon les études admises (§ 8.5.6). Écarté : garder si compatible.
-- **P775** (#318), *cas*, **précisant P771**. Une valeur déduite par formule d'une grandeur voisine (« transposition ») peut-elle changer un paramètre ? « **Oui, sous conditions (Recommandé)** » : une source suffit pour un niveau, il en faut deux pour un comportement. Écarté : jamais.
-- **P776** (#164, #318), *cas*. Production à laquelle rapporter le capital (κ) : « **Valeur ajoutée totale (Recommandé)** », au prix de base, toutes branches ; base commune à μ̄, κ, ν_F et σ. Mainteneur prévenu : κ passe presque sûrement de 1,6 à environ 1,5 ; visa toujours requis (P772). Écartés : valeur ajoutée sans les loyers ; PIB.
-- **P777** (#318), *cas*. Champ du stock visé σ : « **Tous les stocks (Recommandé)** ». Libellé de la spécification à préciser en fin de branche (`docwriter`, rang 7). Écarté : produits finis seuls.
+Quatre *cas*. Ils fixent la table proposée (§ 1), **non les valeurs du modèle : le visa du tableau prédit reste dû** (rang 3 ; P772, P668). Lectures et motifs : fiche T1, § 8.
+- **P778** (#164, #318), *cas*. δ : « **8,2 % (Recommandé)** », même champ au numérateur et au dénominateur. Mainteneur prévenu : plutôt un majorant (§ 8.9). Écarté : 7,7 %.
+- **P779** (#318), *cas*. σ, stock visé : « **1,6 mois (Recommandé)** », chaque économie avancée est une voix. Mainteneur prévenu : la borne tient à un seul pays (§ 8.9). Écartés : 1,9 et 3,0.
+- **P780** (#347), *cas*, **appliquant P774**. ζ : « **3, la règle (Recommandé)** », publiée « contestée, biais probable vers le bas » (§ 8.12). Écarté : 6, par dérogation.
+- **P781** (#318), *cas*. Enquête allemande de 2025 admise pour η_r : « **Oui : η_r = 3,1 (Recommandé)** » (§ 8.13). Écarté : 2, gardé.
 
 **Points ouverts au 02/01/2027**, à trancher par le mainteneur sauf mention :
+- **amendements prospectifs du protocole de lecture** (fiche T1, § 8.9.6 : fenêtre minimale, arrondi, date du stock, formule entière, repli sans agrégat) : à trancher pour une lecture ultérieure, sans effet sur la table proposée ;
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, branche 7, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie` (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
 - **sort du taux après la fin de la partie**, avec la branche 10 (§ 2 ; P742, P746) ;
 - **deux points du § 2**, « Autres rattachements », non compris dans P704 : critère « sans réactivation », ligne 17 de I1 ;
@@ -328,7 +316,7 @@ Lignes antérieures du présent tableau : PR #345 (`1f2c810`) et #344 (`dbda59b`
 
 | Branche | PR | Jalon | Fusion | Détail |
 |---|---|---|---|---|
-| `claude/dette-2` | #346 | aucun (ligne 26) | **02/01/2027, 11:54:10 UTC, commit de fusion `b0fafec`** (parents `1f2c810`, `e74621d`) | Fermées : #338 et #348, et elles seules. P755 à P769 ; ADR 0014, 0015 et 0022 annotés. Visas V1, V2 et complément. Handoff de fin : `e74621d`. Détail : `git show b0fafec:docs/feuille-de-route.md`, § 1, et corps de la PR. |
+| `claude/dette-2` | #346 | aucun (ligne 26) | **02/01/2027, 11:54:10 UTC, commit de fusion `b0fafec`** (parents `1f2c810`, `e74621d`) | Fermées : #338 et #348, et elles seules. P755 à P769. Détail : `git show b0fafec:docs/feuille-de-route.md`, § 1, et corps de la PR. |
 
 ## 8. Escalades, relances et arrêts hors branche
 

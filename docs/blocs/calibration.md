@@ -2833,6 +2833,8 @@ Existence, titre, année et contenu sont à contrôler ; aucune n'est une preuve
 | ν_F, en années | 1/6 = 0,1667 | D, zone euro | 0,1669 (1999–2008) à 0,2727 (2016–2025) | portée à la borne basse, **au seuil** | **0,17** |
 | σ, stock visé, en mois | 1,4 | D, économies avancées | 1,55 à 6,83 (B) ; 1,89 à 6,83 (B, zone) ; 3,017 à 3,021 (A) | portée à la borne basse dans les trois lectures | **1,6** (B), 1,9 (B, zone) ou 3,0 (A) |
 
+**Décisions du mainteneur, 02/01/2027 : δ = 8,2 % (P778) et σ = 1,6 mois (P779)**, visa du tableau avant / après réservé. Texte soumis avant ces décisions :
+
 **À trancher par le mainteneur : σ et δ.** Le verdict est le même dans toutes les lectures (valeur en vigueur hors fourchette), seule la valeur d'arrivée change (§ 8.9.4). lv\* et ν_F ne demandent pas de décision.
 
 #### 8.9.2 Jeux de données
@@ -3114,3 +3116,239 @@ Estimation à relever : celle que les auteurs disent préférer ; à défaut, le
 - Élasticité de la production imposée à 1 : n'impose pas ε.
 - Gilchrist et Zakrajšek, Butzen et al., Gaiotti et Generale : si aucune élasticité de long terme n'est publiée ni calculable par la formule des auteurs, l'étude n'est pas une voix.
 - Recouvrements à publier : Barnes et Smith (même base de branches) ; Mojon et al. et les études par pays (années proches).
+
+### 8.12 ζ : relevé des élasticités et résultat de la règle B (02/01/2027)
+
+> *Rédigé par l'agent macro (IA), expert pilote ; valeurs, signes et calculs contrôlés par l'agent monnaie (IA).*
+
+**Décision du mainteneur (02/01/2027, P780) : ζ = 3**, valeur de la règle B, publiée « contestée, biais probable vers le bas » ; δ = 8,2 %. Écarté : ζ = 6, médiane du rang 2, qui aurait demandé une dérogation à la règle.
+
+**Résultat.** Médiane des neuf voix de rang 1 : **ε\* = 0,34**. Au δ retenu, 8,2 %, la règle B donne **ζ\* = 3** (3,05). Ce serait 3 aussi à δ = 7,7 % (3,19), et 4 à δ = 5 % (4,27). La valeur en vigueur, 8, n'est retrouvée par aucune lecture du rang 1. **ζ est « contesté »** (§ 8.5.5) : la médiane du rang 2 est 2,1 fois plus élevée. Les deux valeurs, 3 et 6, ont donc été présentées au mainteneur avant tout code.
+
+Liste, classement et replis sont ceux du § 8.11 ; aucune étude n'a été ajoutée ni retirée. Chaque chiffre du § 8.12.1 a été lu dans le texte, puis vérifié sur l'image de la page. ε est positif quand le capital baisse avec le coût d'usage. Pages imprimées.
+
+#### 8.12.1 Les neuf voix de rang 1
+
+| Étude | Estimation préférée déclarée ? | Estimation relevée | ε | Erreur type | θ |
+|---|---|---|---|---|---|
+| Barnes et al. | Oui, la méthode : « *the Pooled Mean Group, which may be more efficient as it uses short-run information, and which we therefore prefer* » (p. 31) ; « *our preferred PMG results* » (p. 41) | Tableau F, panneau A, p. 37 : 0,42 ; 0,32 ; 0,32 ; 0,36 selon les retards ; médiane | **0,34** | 0,02 chacune | correction |
+| Butzen et al. | Non ; repli « tous secteurs » | Tableau 3, « all firms », p. 18 : élasticité de long terme **+0,028**, donc de signe contraire à la théorie | **−0,028** | non publiée ; t = 1,56 sur la somme des coefficients (0,030) | 1 |
+| Chirinko et al. | Oui : « *our preferred estimate of the UCE of approximately -0.25* » (p. 16) | Tableau 7, p. 42 : −0,249, déviations orthogonales (étendue : −0,176 à −0,249) | **0,25** | 0,032 | correction |
+| Chatelain et Tiomo | Non ; repli | Tableau 3, p. 40 : −0,669 et 0,001 (correction d'erreur) ; −0,313 et −0,016 (différences) ; médiane | **0,164** | non publiée | 1 |
+| Gaiotti et Generale | Oui : « *we choose the ADL model estimated with GMM as our preferred specification* » (p. 22) | Tableau 5, colonne GMM(2), p. 38 : −0,26 | **0,26** | 0,077 | 1 |
+| Gilchrist et Zakrajšek | Non (« *benchmark* » seulement) ; repli | Tableau 3, colonne 1, p. 16 : −β2/β1 = 0,113/0,126 | **0,897** | non publiée pour ce rapport | 1 |
+| von Kalckreuth | Oui : « *our preferred estimate yields 43.5%* » (p. 6 et 10), soit « *the trimmed UC(1) estimate in Table 8* » (p. 22) | Tableau 8, colonne UC(1), p. 48 : −0,435 | **0,435** | 0,103 | 1 |
+| Mojon et al. | Non ; repli « groupée » | Tableau 3, colonne « Pooled », p. 23 : −0,90 (WITHIN) et −1,20 (déviations orthogonales) ; médiane | **1,05** | 0,25 et 0,14 | 1 |
+| Smith | Non ; repli | Tableau C, p. 14 : 17 estimations, FM-OLS et DOLS, de −0,27 à −0,39 ; médiane | **0,36** | 0,01 à 0,04 | correction |
+
+**Construction du coût d'usage, pour les deux études en attente**
+- Butzen et al. (annexe A.2, p. 41) : taux apparent payé par la firme, appliqué à tout le capital ; ni impôt ni coût des fonds propres. θ = 1.
+- Gaiotti et Generale (annexe, équations A5 et A6, p. 31) : moyenne pondérée du taux apparent de la dette et d'un taux des fonds propres « *assumed equal to the long-term interest rate* ». θ = 1, comme pour Mojon et al. et Chatelain et Tiomo.
+
+#### 8.12.2 Résultat, fragilité et fourchette
+
+ϱ̄_L = 2,961 %. Script : `calc.py` (dossier de travail de la session).
+
+| | ε | δ = 8,2 % (retenu) | δ = 7,7 % | δ = 5 % |
+|---|---|---|---|---|
+| **Règle B (rang 1)** | **0,34** | 3,05 → **3** | 3,19 → **3** | 4,27 → **4** |
+| Une voix retirée, minimum (sans Gilchrist, Kalckreuth, Mojon ou Smith) | 0,30 | 2,69 → 3 | 2,81 → 3 | 3,77 → 4 |
+| Une voix retirée, maximum (sans Butzen, Chirinko, Chatelain ou Gaiotti) | 0,35 | 3,14 → 3 | 3,28 → 3 | 4,40 → 4 |
+| Quartiles du rang 1 | 0,25 et 0,435 | 2,24 et 3,90 | 2,34 et 4,08 | 3,14 et 5,46 |
+| Rang 2 | 0,72 | 6,46 → **6** | 6,76 → **7** | 9,05 → **9** |
+| Rangs 1 et 2 réunis, pour information | 0,398 | 3,56 → 4 | 3,73 → 4 | 4,99 → 5 |
+
+**Aucune voix retirée seule ne change l'entier**, quel que soit δ. Retirer ensemble les quatre cas limites du classement (Butzen, Gaiotti, Gilchrist, Kalckreuth) laisse la médiane à 0,34. Le choix entre 8,2 % et 7,7 % pour δ ne change pas ζ\*.
+
+**Méthode des quartiles**, que le protocole ne fixait pas : interpolation linéaire entre valeurs classées (rang 1 + p(n − 1)), soit ici les 3ᵉ et 7ᵉ des neuf valeurs. En prenant la médiane de chaque moitié sans la valeur centrale, on aurait 0,207 et 0,666 ; 0,5 et 0,3 (Gechert et al.) seraient alors tous deux dans la fourchette. Le verdict « contesté » n'en dépend pas.
+
+Minimum et maximum des neuf voix : −0,03 et 1,05. L'étendue est large et les voix se partagent en deux groupes : sept entre −0,03 et 0,44, deux proches de 1.
+
+#### 8.12.3 Rang 2 et contrôles (sans effet sur la valeur)
+
+| Étude | Relevé | Valeur |
+|---|---|---|
+| Caballero (1994) | Tableau 1, p. 55 : 29 retards, minimum du critère d'Akaike (0,063) ; erreur type 0,068 | 0,933 |
+| Tevlin et Whelan (2000) | Tableau 1, colonne « Total », p. 27 ; erreur type 0,09. Les équations « *preferred* » (colonnes 5 et 6, p. 17) portent sur deux sous-types d'équipement : sans objet ici | 0,18 |
+| Klump et al., États-Unis | « *our preferred case* » : travail ajusté de la qualité (p. 20) ; tableau 6, p. 31 : 0,556 (4.3) et 0,557 (4.4) ; erreur type 0,018. Une annexe dit « *our preferred specification 2.4* » (0,579) | 0,557 |
+| Mućk (2017) | Tableau 3, p. 15 : 0,714 ; 0,755 ; 0,727 ; 0,713 ; médiane | 0,72 |
+| Willman (2002) | Progrès de type Solow, « *the most reasonable* » (p. 30) ; tableau 3.3, p. 44, échantillon entier : 1,10 ; 0,99 ; 0,95 ; 0,96 ; 0,90 ; médiane. Médiane des tableaux 3.1 à 3.3 : 0,88 | 0,96 |
+| *Contrôle* : Coulibaly et Millar (2007) | Tableau 3, p. 43, panel entier : 0,965 (0,064) groupé, 0,536 (0,039) moyenne de groupe | 0,54 à 0,97 |
+| *Contrôle* : Gechert et al. (2022), méta-analyse | Moyenne publiée 0,9 ; corrigée du biais de publication 0,5 ; estimation que les auteurs préfèrent 0,3 (borne haute à 95 % : 0,6) | 0,3 ou 0,5 |
+| *Contrôle* : Klump et al. (2011), recension | Tableaux 1 et 2, sans valeur centrale ; études américaines depuis 2003, progrès technique non neutre : 0,6 à 0,8 | sans |
+| *Contrôle* : Oberfield et Raval (2014) | Élasticité agrégée, industrie américaine, 1987 | 0,71 |
+
+**Verdict du § 8.5.5 : « contesté ».**
+- Rapport des médianes : 0,72/0,34 = **2,1**, au-dessus de 1,5. Les variantes de lecture du § 8.12.4 et du rang 2 ne ramènent pas ce rapport sous 1,5.
+- Méta-analyse : 0,3 est dans la fourchette des quartiles (0,25 à 0,435), 0,5 en sort. Le second critère dépend donc du chiffre choisi et de la méthode des quartiles ; le premier suffit.
+
+**Biais probable : vers le bas (indice, non démonstration).**
+- Cinq voix de firmes, qui régressent le taux d'investissement sur des variations annuelles, trouvent aussi une élasticité de long terme du capital **aux ventes ou à la valeur ajoutée** très basse : 0,07 (Butzen), 0,13 (Gaiotti), 0,17 (Chatelain, médiane des quatre colonnes), 0,20 (Chirinko), 0,38 (Kalckreuth). Elle vaut 1 dans le modèle. Ce qui écrase cette élasticité (bruit de mesure, retards trop courts) écrase sans doute aussi ε.
+- Les quatre autres voix (Barnes, Gilchrist, Mojon, Smith) ont une médiane de 0,63, soit ζ = 5,6. **Ce tri a été fait après lecture des chiffres : il informe et ne fonde rien.**
+- Autre explication possible de ces élasticités basses : les cinq équations contiennent aussi l'autofinancement, qui peut capter une part de l'effet des ventes.
+- Deux voix conçues pour le long terme, Barnes (0,34) et Smith (0,36), donnent pourtant la médiane : elle ne tient pas aux seules études à retards courts.
+- **En sens inverse**, Gechert et al. (0,3 et 0,5) donneraient ζ de 2,7 à 4,5 ; b inférieur à 1, que suggère la littérature lue au § 8.13.6, abaisserait aussi ζ.
+
+#### 8.12.4 Cas douteux
+
+1. **Gilchrist et Zakrajšek : la ligne « L-R Elasticity » publiée est l'inverse de la formule des auteurs.** Leur équation 1 (p. 3) définit l'élasticité par −η_c/η_y, coefficient du coût d'usage sur celui du rapport ventes/capital. Le tableau 3 donne 0,113/0,126 = 0,897, mais imprime 1,111 (0,116), soit 0,126/0,113 = 1,115 aux arrondis près. Même inversion au tableau 4 (0,746/0,729 = 1,023, imprimé 1,023) et au tableau 5 (0,102/0,105 = 0,971, imprimé 0,970). La désignation figée, −β2/β1, est appliquée. Avec 1,111, la médiane ne change pas.
+2. **Chatelain et Tiomo : le tableau 3 ne contient pas quatre modèles**, mais deux modèles et deux estimateurs. Le § 8.11 demandait la « médiane des quatre modèles » : ceux que les auteurs comparent (p. 26) ne sont donc pas les quatre colonnes de ce tableau, et deux d'entre eux ne sont estimés qu'au tableau 4. Retenu : la médiane des quatre colonnes du tableau 3. Autres lectures : GMM seul, les auteurs jugeant WITHIN biaisé (0,008) ; GMM des quatre modèles avec autofinancement, tableaux 3 et 4 (0,045) ; maximum cité par les auteurs (0,26). Aucune ne change la médiane.
+3. **Barnes et al. : la préférence porte sur une méthode, pas sur un chiffre.** Retenu : la médiane des quatre colonnes de cette méthode, 0,34.
+   - **Médiane des trois méthodes, à publier à côté (§ 8.11) : 0,32.** Moyennes temporelles 0,32 (tableau C, panneau A, p. 35 ; erreur type 0,05) ; PMG 0,34 ; moyenne de groupe avec effets communs 0,09 (tableau G, T = 26, sans restriction, p. 38 ; erreur type 0,25, donc très imprécise). ε\* serait 0,32, ζ = 2,87 → 3.
+   - **Conclusion des auteurs** : « *about 0.4* » (p. 4), « *in the region of 0.4* » (p. 41). ε\* serait 0,36, ζ = 3,23 → 3.
+   - ζ\* = 3 dans tous les cas au δ retenu.
+4. **Smith : deux tableaux possibles.** Le repli figé désigne le tableau C. Le panel de branches, toutes immobilisations, DOLS à moyenne de groupe, donnerait 0,13 sans effets temporels communs (tableau E, p. 19) et 0,455 avec (tableau F, p. 20). Le premier ferait ε\* = 0,26 et ζ\* = 2 (3 à δ = 5 %) ; le second ne change rien.
+5. **Mojon et al. : l'égalité des coefficients entre pays est rejetée** (p. 13 et 14). Le repli « groupée » s'applique quand même. La médiane des huit estimations par pays serait 0,765 ; la médiane générale ne change pas.
+6. **Butzen et al. : signe contraire, non significatif.** La règle ne prévoit pas d'écarter une estimation pour son signe ; elle compte.
+7. **Gaiotti et Generale : une préférence existe**, donc le repli (correction d'erreur, 0,46 et 0,65, médiane 0,555) ne s'applique pas. Il aurait donné ε\* = 0,36.
+
+**Toutes ces lectures croisées** laissent ε\* entre 0,26 et 0,435, soit ζ\* de 2 à 4 (3 à 5 à δ = 5 %). Les lectures retenues pour Barnes et al. et Chatelain et Tiomo ont été fixées avant le calcul de la médiane.
+
+**Recouvrements** : Barnes et al. et Smith partagent une base de branches ; réunis en une voix (0,35), ils donneraient ε\* = 0,305, et les mêmes entiers. Mojon et al. couvrent trois pays étudiés aussi par firmes (Allemagne, France, Italie), sur des années proches : 1,05 contre 0,435, 0,164 et 0,26.
+
+#### 8.12.5 Sensibilités
+
+**b, part d'une variation durable du taux d'emprunt transmise au coût des fonds propres.** **b = 1 est gardé, hypothèse déclarée** : aucune estimation admise, contre deux exigées (lecture du § 8.13.6). Seules Barnes et al., Chirinko et al. et Smith sont corrigées : θ = ω_L + (1 − ω_L) b. Avec lv\* = 0,47, ω_L = 0,393, 0,390 et 0,366 à δ = 8,2, 7,7 et 5 %. Le tableau utilise 0,393 ; entre parenthèses, l'ancienne valeur 0,31.
+
+| b | ε\* | δ = 8,2 % | δ = 7,7 % | δ = 5 % |
+|---|---|---|---|---|
+| 1 | 0,340 | 3 | 3 | 4 |
+| 0,75 | 0,288 (0,281) | 3 | 3 | 4 |
+| 0,5 | 0,251 (0,236) | 2 | 2 | 3 |
+| 0,25 | 0,196 (0,174) | 2 | 2 | 2 |
+| 0 | 0,164 (0,164) | 1 | 2 | 2 |
+
+L'entier de la règle B tient tant que b dépasse environ **0,70** (δ = 8,2 %), **0,65** (7,7 %) ou **0,72** (5 %). Le § 8.5.4 annonçait un facteur 0,31 à b = 0 ; il supposait les neuf voix corrigées. Avec trois voix, la médiane est divisée par 2,1.
+
+**ε = σ(1 − s_K)**, avec s_K = 0,20 : ε\* = 0,272, soit ζ = 2,44 → 2 (8,2 %), 2,55 → 3 (7,7 %), 3,42 → 3 (5 %).
+
+#### 8.12.6 Les deux valeurs présentées et la décision
+
+| Valeur, à δ = 8,2 % | Pour | Contre |
+|---|---|---|
+| **ζ = 3**, règle B — **retenue** | Règle écrite avant lecture ; mesure directe de la grandeur ; stable quand on retire une voix ; proche de la méta-analyse | Études de firmes qui ignorent les réallocations ; biais probable vers le bas ; deux voix proches de 1 |
+| **ζ = 6** (6,46), médiane du rang 2 — écartée | Élasticité agrégée, comme celle du modèle | Dérogation à la règle ; cinq voix, dont deux sur l'équipement seul ; suppose ε = σ, que le modèle ne vérifie pas exactement (§ 8.5.1) ; au-dessus de la méta-analyse corrigée |
+
+Le mainteneur a retenu ζ = 3 le 02/01/2027, conformément à l'avis de `macro`. Mention à publier avec la valeur : « contestée, biais probable vers le bas ». L'effet sur le modèle n'a pas été mesuré ici ; le visa se donne au vu du tableau avant / après.
+
+### 8.13 η_r et b : lecture des sources (rang 2, 02/01/2027)
+
+> *Rédigé par l'agent monnaie (IA).*
+>
+> *Auteurs : `monnaie` (lecture et rédaction) ; `macro` (contrôle du 02/01/2027, qui confirme les deux verdicts et dont les corrections sont intégrées).*
+
+**Décision du mainteneur (02/01/2027, P781) : enquête de Best et al. admise, η_r = 3,1.**
+
+Protocole des § 8.2 à 8.5, sans changement de critère. Aucun essai du modèle. ϱ̄_L = 2,961 % partout.
+
+#### 8.13.1 Résultat
+
+| Paramètre | En vigueur | Fourchette | Verdict |
+|---|---|---|---|
+| η_r | 2 | **3,07 à 5,8** (deux voix D) | 2 est sous la fourchette : **η_r = 3,1** (borne la plus proche, arrondie vers l'intérieur) |
+| b | 1 (donc θ = 1) | aucune estimation admise | **b = 1 gardé**, hypothèse déclarée |
+
+**Décision du mainteneur, 02/01/2027** : l'enquête de Best et al. est admise (lecture (a) du § 8.13.5), donc **η_r = 3,1**. Le même jour : δ = 8,2 % et ζ = 3. Le visa sur les résultats reste à donner, au vu du tableau avant / après.
+
+**Le verdict sur η_r ne dépend ni de δ ni de θ** : les deux voix qui le fixent sont des semi-élasticités directes. Seules les transpositions (ii), ici simples contrôles, en dépendent.
+
+#### 8.13.2 Voix directes (D), seules à fixer la fourchette (règle 5)
+
+**Best, Born et Menkhoff (2025), « The impact of interest: Firms' investment sensitivity to interest rates », CESifo WP 12167.**
+- *Motif d'admission* : enquête auprès d'entreprises allemandes (Ifo, décembre 2023) ; taux des prêts modifié, « nothing else changes in terms of credit conditions, firm-specific or macroeconomic conditions » (p. 7) ; investissement total de l'entreprise, recherche comprise (note 3, p. 7) ; réponses nulles comprises (tableau A.3, p. 48 : médiane 0) ; enquête ponctuelle, admise et signalée.
+- *Chiffre* : « a one-percentage-point decrease in the loan rate raises planned investment by about 6 percent in the following year » (p. 10), soit 6,0 %. Intervalle à 95 % lu sur la figure 1 (p. 11) : 4,7 à 7,3 %.
+- *Conversion* : le plan du modèle varie en exponentielle, donc η_r = 100 ln 1,06 = **5,8** (intervalle : 4,6 à 7,0).
+- *Écarts déclarés* : taux nominal ; baisse du taux, non hausse ; moyenne non pondérée par la taille ; durée annoncée de deux ans. L'effet n'est pas proportionnel : environ 6,4 % pour 0,5 point, soit 13 % par point ; 4,1 % et 3,3 % par point pour 3 et 4 points (figure 1).
+
+**Guiso, Kashyap, Panetta et Terlizzese (2002), version du 29/07/2002 diffusée par la BCE (`guiso.pdf`).**
+- *Motif d'admission* : panel de 29 000 entreprises italiennes, 1989-1998 ; investissement productif rapporté au capital ; taux du prêt propre à l'entreprise, instrumenté par les caractéristiques de sa banque ; ventes contrôlées ; effets d'année, qui absorbent l'inflation. Taux nominal, déclaré.
+- *Estimation retenue* : taux d'intérêt instrumenté par les caractéristiques de la banque, que les auteurs présentent comme « our main finding » (p. 23). Jeu d'instruments « core », tableau 5, p. 44 : −0,0606 (niveaux) et −0,0584 (différences), écart-type 0,0370 chacune ; médiane −0,0595. La p. 30 (« we stick to our core set ») ne vaut que pour les contrôles de robustesse ; le choix de « core » plutôt que du jeu complet est donc le nôtre.
+- *Test de suridentification* : « core » échoue en niveaux (p = 0,017) et passe en différences (p = 0,170). Les différences seules donnent 3,02, donc toujours 3,1 après arrondi vers l'intérieur.
+- *Conversion* : le taux est en logarithme, la variable expliquée est I/K.
+  - I/K moyen : (0,126 + 0,147 + 0,139)/3 = 0,1373 (tableau 1 B, p. 40) ;
+  - taux moyen : (0,195 + 0,133 + 0,095)/3 = 0,141 (tableau 2, p. 41) ;
+  - η_r = 0,0595/(0,1373 × 0,141) = **3,07**.
+- *Variantes* : 3,0 avec la médiane des quatre colonnes à instruments bancaires ; 3,04 en pondérant par les effectifs ; 3,8 avec le I/K implicite de la p. 22 (0,1105) ; 2,7 à 3,3 par le coût d'usage (tableau 7, p. 46, élasticité du coût d'usage au taux de 0,3, p. 28) ; 2,07, donc 2,1, avec la médiane des sept colonnes, y compris celles que les auteurs écartent ; 0,5 par les moindres carrés.
+
+#### 8.13.3 Transpositions (T) : contrôles
+
+Classe (i), sans δ :
+
+| Source | Calcul | η_r |
+|---|---|---|
+| Gilchrist et Zakrajšek (2007), NBER 13174, p. 21 : un point de taux réel long retire 30 à 50 points de base au taux d'investissement « in the short run » ; I/K = 0,18 (tableau 2, p. 12) | 0,30/18 à 0,50/18 | 1,7 à 2,8, milieu 2,2 |
+| von Kalckreuth (2001), BCE WP 109, tableau 12, p. 54, canal du coût d'usage, année 0 : −3,90 % pour un point de taux nominal long | −100 ln(1 − 0,039) | 4,0 |
+| Gaiotti et Generale (2001), BCE WP 110 : −0,104 (GMM, spécification préférée, tableau 5, p. 38) ; I/K = 0,119 (tableau 4, p. 37) ; coût d'usage +3,2 % par point de taux directeur, après deux ans (tableau 11, p. 44) | 0,104/0,119 × 3,2 | 2,8 |
+
+Classe (ii), θ = 1 (δ retenu : 8,2 %, dernière colonne) ; η_r = [coefficient contemporain/(I/K)]/(ϱ̄_L + δ) :
+
+| Source | Coefficient ; I/K | Élasticité de I | δ = 5 % | 7,7 % | 8,2 % |
+|---|---|---|---|---|---|
+| Chatelain et al. (2001), BCE WP 112, tableau 7.1, p. 31 : 1,21 ; −0,02 ; 0,63 ; 1,49 | médiane des 4 pays | 0,92 | 11,6 | 8,6 | 8,2 |
+| Chatelain et Tiomo (2001), BCE WP 106, tableau 3, p. 40, médiane des 4 modèles | −0,1075 ; 0,122 | 0,88 | 11,1 | 8,3 | 7,9 |
+| — dont GMM seuls | −0,013 ; 0,122 | 0,11 | 1,3 | 1,0 | 1,0 |
+| von Kalckreuth, tableau 6, p. 46, UC(1) | −0,206 ; 0,1813 | 1,14 | 14,3 | 10,7 | 10,2 |
+| Gaiotti et Generale | −0,104 ; 0,119 | 0,87 | 11,0 | 8,2 | 7,8 |
+| Mojon et al. (2001), BCE WP 78, tableau 3, p. 23, groupé, médiane des 2 estimateurs | −0,255 ; 0,225 | 1,13 | 14,2 | 10,6 | 10,2 |
+| Chirinko et al. (1996), Levy WP 175, tableau A6, déviations orthogonales | −0,020 (écart-type 0,080) ; 0,173 | 0,12 | 1,5 | 1,1 | 1,0 |
+| Butzen et al. (2001), BCE WP 107, tableau 3, p. 18 | **+0,010** (t = 0,9) ; 0,18 | −0,06 | −0,7 | −0,5 | −0,5 |
+| *Hors fenêtre* : Valderrama (2001), BCE WP 108, Autriche, 1994-1999, tableau 3, p. 30 | −0,102 (écart-type 0,114) ; 0,0993 | 1,03 | 12,9 | 9,6 | 9,2 |
+| *Hors fenêtre* : Lünnemann et Mathä (2001), BCE WP 111, Luxembourg, 1992-1998, tableau 4, p. 22, médiane des 4 | −0,112 ; 0,052 | 2,15 | 27,1 | 20,2 | 19,3 |
+
+- WP 108 et WP 111 couvrent moins de dix ans (règle 3) : contrôles seulement, jamais des voix, même si les T fixaient la fourchette.
+- WP 112 emploie les mêmes bases que WP 106, 109 et 110, avec des auteurs communs : il ne s'y ajoute pas.
+- Pour une même étude, (ii) donne trois à quatre fois (i) : von Kalckreuth 10 à 14 contre 4,0 ; Gaiotti et Generale 8 à 11 contre 2,8. La source a un coût d'usage d'environ 16 %, impôts et prix compris, contre 8 à 11 % dans le modèle. Quand la source publie son passage du taux au coût d'usage, (i) est plus proche d'elle.
+- **Si les T fixaient la fourchette**, son minimum serait négatif (Butzen et al.) : 2 serait gardé, quel que soit δ.
+
+#### 8.13.4 Journal des sources rejetées ou non obtenues
+
+| Source | Motif, écrit avant le chiffre sauf mention |
+|---|---|
+| Sharpe et Suarez (2014), FEDS 2014-02 | analogie : part des entreprises qui réagissent, sans ampleur (16 % pour +1 point ; chiffre vu avant le motif) |
+| Best et al., annexe D, p. 63 : −8,6 % pour environ +4 points de taux des prêts depuis juin 2022 | la question (p. 70) porte sur « the rise in interest rates and tighter credit conditions » : effet du taux non isolé des conditions de crédit ; mêmes auteurs, donc pas une voix de plus. La demande n'est pas citée dans la question ; les auteurs disent seulement que les entreprises « may » en tenir compte (p. 63) |
+| Banque d'Angleterre, panel de décideurs, 2024 T1 : −8 % d'investissement, −4 % de ventes | ventes non constantes, hausse du taux non donnée, effet cumulé sur près de deux ans (−8 % vu avant le motif) |
+| van Els et al. (2001), BCE WP 94 ; Peersman et Smets (2001), WP 91 ; Mojon et Peersman (2001), WP 92 ; Angeloni et al. (2003), NBER 9985 | investissement total ou privé total, logements compris ; aucun coefficient relevé |
+| Boivin, Kiley et Mishkin (2010), NBER 15879 | aucun taux du crédit : (iii) impossible |
+| Ellis et Price (2003), BoE WP 196 | choc de coût d'usage dans un système où la production bouge ; réponses en graphique seulement |
+| McAdam et Morgan (2001), BCE WP 93 | simulations de modèles structurels de la zone, non une estimation de la réponse de l'investissement |
+| Angeloni et Ehrmann (2003), BCE WP 240 | transmission aux taux bancaires et à la bourse ; aucune équation d'investissement (ouvert par erreur de numéro) |
+| Kovner et Van Tassel (2020), Fed de New York, SR 854 | coût du capital des **banques** ; sans objet pour η_r comme pour b |
+| Barnes et al. (2008) ; Smith (2008) ; Caballero (1994) | aucun coefficient de première année publié |
+| Tevlin et Whelan (2000) | équipement seul |
+| Chirinko (1993) | recension, non une voix ; texte non obtenu (ifo.de, kansascityfed.org) |
+| RBA, RDP 2018-05 ; ifo, communiqué du 07/03/2024 | refus d'accès, non contournés |
+
+Liste fixée avant l'ouverture des textes, mais trois chiffres de Best et al. avaient été vus dans un résumé de recherche (7 % sur deux ans, 12 à 15 % pour 3 à 4 points).
+
+#### 8.13.5 Points où le protocole admet deux lectures
+
+1. **Best et al., « toutes les entreprises » : tranché, lecture (a).** La moyenne porte sur les 1 676 entreprises qui avaient un plan pour 2024 et 2025 (sur 3 295), réponses nulles comprises.
+   - (a) *Admise* : la grandeur est la baisse moyenne **des plans** ; une entreprise sans plan n'a rien à réduire. *Avis de `monnaie`.* Verdict **3,1**.
+   - (b) *Non admise* : l'échantillon n'est pas « toutes les entreprises ». Guiso et al. reste seule voix D ; son intervalle à 95 % (−0,6 à 6,9) contient 2, qui serait **gardé**. *Écartée.*
+   - (c) *Admise, avec zéro pour les entreprises sans plan* : 6 % × 422/849 (bras à un point, tableau A.1, p. 46) = 2,98 %, soit 2,9 ; 3,0 si l'on prend 1 676/3 295. Best et al. deviendrait la borne basse et η_r vaudrait 3,0. Ce zéro est une convention : ces entreprises n'ont donné aucun pourcentage.
+2. **Guiso et al., D ou T (i).** Le tableau 5 porte sur le taux lui-même (D) ; le tableau 7, sur le coût d'usage (T). Le texte appelle le tableau 5 « our main finding » (p. 23) : D. En T, Best et al. serait la seule voix D, et la fourchette (4,6 à 7,0) donnerait 4,6.
+3. **ADL annuel, « première année ».** Coefficient contemporain seul, fixé avant lecture. Sans effet sur le verdict.
+
+#### 8.13.6 b
+
+| Source | Décision | Motif |
+|---|---|---|
+| Duarte et Rosa (2015), Fed de New York, SR 714 | rejetée | niveaux de prime ; aucun coefficient de transmission |
+| Caballero, Farhi et Gourinchas (2017), NBER 23127, p. 3-5 | rejetée | décomposition comptable d'un écart, non une estimation ; prime sur le capital, non sur les fonds propres |
+| Farhi et Gourio (2018), NBER 25282 | rejetée | prime déduite d'un modèle ajusté exactement (9 paramètres, 9 moments, p. 20) |
+| Gormsen et Huber (2023), NBER 31329, p. 22 | analogie | du coût financier du capital au coût **perçu** (environ 0,8), non du taux d'emprunt au coût des fonds propres |
+| Gormsen et Lazarus (2026), NBER 34814, p. 1-3 | analogie, à citer | porte sur le rendement des actions net de la croissance, non sur leur coût, et sur un taux sans risque. Environ 35 % de la baisse du taux réel depuis 1990 est attribuée à l'actualisation pure aux États-Unis ; aucune relation simple entre pays (R² = −0,02). Même admise : une seule estimation |
+| Harris et Marston (prime et taux long) | non obtenue | trouvée sur des hôtes hors de la liste d'accès, non ouverts |
+
+Zéro estimation admise contre deux exigées : **b = 1, θ = 1**. La littérature lue suggère une transmission inférieure à 1, selon la cause du mouvement du taux. Le cas b = 0 reste publié en sensibilité (§ 8.5.4).
+
+#### 8.13.7 Réserves
+
+- **Borne fragile.** Elle tient à une seule étude, non publiée dans cette version, dont le coefficient n'est significatif qu'à 10 %. Selon des choix de calcul défendables, elle va de 3,0 à 3,8 ; 2,1 si l'on compte aussi les colonnes écartées par les auteurs.
+- **Deux pays seulement** (Italie, Allemagne) fixent la fourchette ; l'étude américaine, en T, donne 1,7 à 2,8 et contient 2.
+- **Baisse ou hausse : indices contradictoires.** Le modèle est symétrique, l'enquête interroge sur une baisse.
+  - Hausses de 2022-2023 : environ 2,1 % par point (annexe D), contre 3,3 % par point pour une baisse de 4 points. La réponse serait plus faible à la hausse.
+  - Sharpe et Suarez (tableau 1) : 37 % d'entreprises insensibles à une hausse, 68 % à une baisse. La réponse serait plus forte à la hausse.
+  - Best et al. concluent à des réponses « broadly symmetric » (note 4, p. 7).
+- **Règle 8.** 3,1 respecte η_r ≥ 1,005 et le domaine [0 ; 20]. Aucun effet sur l'état stationnaire attendu de la forme de S3 (facteur égal à 1 à la norme) ; **non mesuré**.
+- **Pour `jeu`.** Un point de taux réel retrancherait 3,05 % au plan au lieu de 1,98 % : levier plus perceptible la première année.
