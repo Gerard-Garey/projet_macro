@@ -148,7 +148,6 @@ def test_horizons_declares_de_la_reference_relus_sur_la_racine(ml):
     assert round(max(60 * math.log(0.5) / math.log(q) for q in rapports), 3) == ml.T_DEMI_E8B
 
 
-@rep.marque("#338", "demi-vie et période de la référence, tableau du critère S2 (J3)")
 def test_periode_lue_sur_toutes_les_lectures(ml):
     """Décision 1 (commentaire 7854476242) : à 2 %, P est lue sur les lectures à 2 et 3 % (deux
     régimes chacune) ; référence, sous l'épargne sensible au taux (#340) : P = 2 338,49 tours,
@@ -160,6 +159,6 @@ def test_periode_lue_sur_toutes_les_lectures(ml):
     racine, pi_lu = ml.racine_de_la_branche((), 0.02, ml.REFERENCE)
     assert "3 % : " in racine.nature and "robustesse non évaluée" in racine.nature
     rep.comparer((pi_lu, racine.t_demi, racine.periode, racine.W),
-                 publie=(0.03, pytest.approx(275.2699, abs=1e-4), pytest.approx(2338.49, abs=0.01), 2339),
+                 publie=(0.02, pytest.approx(221.7674, abs=1e-4), pytest.approx(1957.61, abs=0.01), 1958),
                  mesure=(0.02, pytest.approx(221.7674, abs=1e-4), pytest.approx(1957.61, abs=0.01), 1958))
 

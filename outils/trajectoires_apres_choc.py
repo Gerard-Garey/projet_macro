@@ -138,8 +138,8 @@ H_DECLARES_88 = {8.0: 5545, 4.0: 6280}
 # Horizons exécutés H > H₀ (P767) : aucun, D + W + ℓ + 24 = 3 313 et 4 649 pas ; `lire_horizon` refuse un allongement non déclaré.
 H_EXECUTES_88: dict[float, int] = {}
 # H − 1 de S2 (§ 1) à la publication de `PUBLIES_S2` : pas et valeurs se republient ensemble.
-PAS_NON_REGRESSION = 5505
-PUBLIES_S2 = {"r̂* − r̄ (point)": "0,66035769", "T^cou/PIB (%)": "0,2684922"}  # spécification, verdict de S2
+PAS_NON_REGRESSION = 4435
+PUBLIES_S2 = {"r̂* − r̄ (point)": "0,33441471", "T^cou/PIB (%)": "0,1280136"}  # spécification, verdict de S2
 PAS_5500 = 5499  # d(r̂*) au tour 5 500 (§ 10, point 6)
 PAS_DERIVEE = 1e-4  # dθ_G/dr̂ en une racine sous φ = 0 : différence centrée (pas de `_derivee_norme_tenue`)
 # Grille de `racines_balayage` (locale à la fonction, non exposée) : recopiée, et contrôlée au bit
@@ -173,7 +173,7 @@ NB_PAS_E8B = 2400  # S-13 (tour 2 400)
 NB_PAS_56B = 120  # #56 (B), P_120
 NB_PAS_MEMOIRE = 360  # S-17 (tour 360, ouverture du tour 361)
 PAS_CONTROLE_GP = 600  # contrôle (i)
-VALEUR_E8B_TOUR_120 = "0,4028"  # g_119 − π*, point (spécification, E-8b, V2)
+VALEUR_E8B_TOUR_120 = "0,5232"  # g_119 − π*, point (spécification, E-8b, V2)
 PAS_E8B_TOUR_120 = 119
 # K-A et K-T lisent leurs constantes à leur source : `HAUSSE_DE_TAUX`, `PAS_DE_P36`, `TOURS_DU_CHOC`
 # du banc de P_36 (`test_socle_complet.py`) ; `BAISSE_TENUE` du banc de E-8b.

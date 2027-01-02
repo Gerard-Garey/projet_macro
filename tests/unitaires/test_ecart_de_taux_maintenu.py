@@ -8,7 +8,6 @@ Valeurs encore publiées, déplacées par le rappel de dette (#338) : en échec 
 import pytest
 import republication as rep
 
-PERIMEE = rep.marque("#338", "valeur d'avant le rappel de dette")
 
 
 @pytest.fixture(scope="module")
@@ -28,38 +27,34 @@ def test_l_ecart_maintenu_s_efface_sous_couverture(outil):
     assert abs(taux) < 1e-3 and abs(glissement) < 1e-3 and prix == pytest.approx(-3.85, abs=0.005)
 
 
-@PERIMEE
 def test_hausse_effective_au_tour_12(outil):
     lu = outil.maintien(outil.CIBLE_2, 1.0, 12)["tours"][12][0]
-    rep.comparer(lu, publie=pytest.approx(0.516, abs=5e-4), mesure=pytest.approx(0.514, abs=5e-4))
+    rep.comparer(lu, publie=pytest.approx(0.514, abs=5e-4), mesure=pytest.approx(0.514, abs=5e-4))
 
 
-@PERIMEE
 def test_l_ecart_maintenu_sans_couverture(outil):
     """φ = 0. Publié : à 2 %, la hausse effective du taux grandit, puis le moteur s'arrête au pas 2 815 ; à 10 %, il s'arrête au
     pas 588. Avec le rappel de dette : à 2 %, elle s'efface et aucun arrêt n'a lieu en 2 900 pas ; à 10 %, arrêt au pas 962."""
     m, a_10 = outil.maintien(outil.CIBLE_2, 0.0, 2900), outil.maintien(outil.CONFIGURATIONS[2], 0.0, 1000)["pas"]
     assert (m["tours"][2900] == (None,) * 3) == bool(m["arrets"]) == (m["pas"] < 2900)
-    rep.comparer(([m["tours"][t][0] for t in (120, 1200)], m["pas"], a_10), publie=(pytest.approx([0.66, 1.18], abs=0.005), 2815, 588),
+    rep.comparer(([m["tours"][t][0] for t in (120, 1200)], m["pas"], a_10), publie=(pytest.approx([0.52, -0.09], abs=0.005), 2900, 962),
                  mesure=(pytest.approx([0.52, -0.09], abs=0.005), 2900, 962))
 
 
-@PERIMEE
 def test_plus_bas_taux(outil):
     lus = [outil.plus_bas_taux(x) for x in outil.RETRAITS.values()]
     assert [tour for _, tour in lus] == [15, 63, 123, 243, 15]
-    rep.comparer([x for x, _ in lus], publie=pytest.approx([0.62, 0.71, 0.33, -0.31, -3.38], abs=0.005),
+    rep.comparer([x for x, _ in lus], publie=pytest.approx([0.60, 0.59, 0.12, -0.57, -3.40], abs=0.0051),
                  mesure=pytest.approx([0.603, 0.589, 0.115, -0.568, -3.397], abs=0.0006))
 
 
-@PERIMEE
 def test_taux_tenu_en_niveau(outil):
     lu = outil.comparaison_du_niveau()
     derive = outil.derive_du_taux_neutre()
     assert lu["niveau"][3][1] == 134 and lu["écart"][3][0] == pytest.approx(2.98, abs=0.005)
     rep.comparer((lu["niveau"][:3], lu["écart"][:2], lu["niveau"][3][0], derive),
-                 publie=(pytest.approx((4.02, 1.34, -0.44), abs=0.005), pytest.approx((3.35, 2.34), abs=0.0051), pytest.approx(4.52, abs=0.005),
-                         pytest.approx(-36.0, abs=0.5)),
+                 publie=(pytest.approx((4.02, 1.10, -0.62), abs=0.005), pytest.approx((3.29, 2.29), abs=0.0051), pytest.approx(4.70, abs=0.005),
+                         pytest.approx(-50.0, abs=0.5)),
                  mesure=(pytest.approx((4.02, 1.099, -0.621), abs=6e-4), pytest.approx((3.294, 2.292), abs=6e-4), pytest.approx(4.702, abs=6e-4),
                          pytest.approx(-50.26, abs=0.01)))
 
@@ -84,11 +79,10 @@ def test_un_taux_non_tenu_est_refuse(outil, monkeypatch):
         outil.en_niveau(3, 3)
 
 
-@PERIMEE
 def test_plein_emploi(outil):
     lus = [outil.plein_emploi(x) for x in outil.EMPLOI.values()]
     assert [tours for tours, _ in lus] == [[66, 67, 68, 69], list(range(17, 25)), [], []]
-    rep.comparer([x for _, x in lus], publie=pytest.approx([0.42, 4.88, 0.0, 0.0], abs=0.005),
+    rep.comparer([x for _, x in lus], publie=pytest.approx([0.40, 4.83, 0.0, 0.0], abs=0.005),
                  mesure=pytest.approx([0.398, 4.833, 0.0, 0.0], abs=6e-4))
 
 

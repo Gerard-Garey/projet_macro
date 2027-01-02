@@ -20,7 +20,6 @@ def _fiches_7_et_8():
     return sys.modules[nom]
 
 
-@rep.marque("#338", "E-7b, premier pas où C^plan repasse au-dessus du contrôle, pas 13, tour 14")
 def test_e7b_pas_du_retour_de_la_consommation(socle):
     """Choc (A) de P275 sous φ = 1 : premier pas où ΔC^plan/C^plan,c > 1e−9 ; signe négatif des pas précédents, jugé par
     `test_e7b_decomposition_du_revenu_au_pas_1`."""
@@ -28,4 +27,4 @@ def test_e7b_pas_du_retour_de_la_consommation(socle):
     c, s, arret = fiches._choc_de_taux_e7(socle, 1.0)
     assert arret is None
     retour = next(k for k, x in enumerate(fiches._ecarts_e7a(c, s, len(c.pas))) if x > fiches.SEUIL_MODIFIE)
-    rep.comparer(retour, publie=fiches.PAS_DU_RETRAIT + 1, mesure=fiches.PAS_DU_RETRAIT + 2)
+    rep.comparer(retour, publie=fiches.PAS_DU_RETRAIT + 2, mesure=fiches.PAS_DU_RETRAIT + 2)

@@ -121,7 +121,7 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 # commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
 # dans `VALEURS_PUBLIEES` → mesure (None : aucune valeur, l'inflation tendancielle n'a plus de pic strict avant
 # son creux). Déplacées par le rappel de dette (#338) ; vide hors d'une republication en cours.
-_REPUBLIEES: dict[int, str | None] = {2: "2,94", 3: "3,18"}
+_REPUBLIEES: dict[int, str | None] = {}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
@@ -171,7 +171,6 @@ AUTOUR_DE_LA_BORNE = {2.3: 3.281011, 2.4: 3.216424, 2.5: 3.180941}  # SR_Y^Ball 
 PASSAGE_DE_LA_BORNE = {3.2: 2.938227, 3.3: 2.916405}  # idem, de part et d'autre de la borne de 2,92 %
 
 
-@rep.marque("#338", "`COURBE_PUBLIEE`, à remesurer par `--grille` (critère 8)")
 def test_courbe_de_la_regle_de_choix_remesuree_autour_de_la_borne(outil, mesures_par_lambda):
     """#340, constat M2 de l'audit : la règle C3 se lit sur une courbe mesurée, non périmée. À λ_e = 2,3, 2,4 et 2,5,
     SR_Y^Ball du moteur retrouve `COURBE_PUBLIEE` à ses six décimales. Limite : les 44 autres points ne sont remesurés que par `--grille`.

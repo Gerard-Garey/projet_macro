@@ -26,8 +26,7 @@ def test_seuil_a_120_tours(outil, levier, attendu):
     assert bas[0] >= 0 > bas[1]
 
 
-@rep.marque("#338", "fiche T5, § 9.1, et spécification : plus forte rigueur sans taux négatif, 1,43 et 1,56 point")
-@pytest.mark.parametrize(("levier", "publie", "mesure"), (("theta_G", 143, 165), ("tau_H", 156, 187)))
+@pytest.mark.parametrize(("levier", "publie", "mesure"), (("theta_G", 165, 165), ("tau_H", 187, 187)))
 def test_seuil_publie(outil, levier, publie, mesure):
     rep.comparer(outil.seuils(0.02, levier, None, (120,), ("zéro",))[120, "zéro"][0], publie=publie, mesure=mesure)
 

@@ -28,7 +28,6 @@ FIN = "r̂* > 100 % (fin de la recherche)"
 GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
 
 
-PERIMEE = rep.marque("#338", "valeur d'avant le rappel de dette")
 
 
 @pytest.fixture(scope="module")
@@ -69,29 +68,29 @@ def sortie(outil, plages):
 # Plage d'usage, (π*, levier) : (borne basse, motif), (borne haute, motif), (borne basse à taux ≥ 0, motif), (borne haute, motif) ;
 # τ_H et θ_Tr en %, θ_G en multiplicateur, aux décimales de la sortie.
 BORNES = {
-    (0.0, "tau_H"): ((22.26, GARANTI), (28.416, C51), (22.26, GARANTI), (25.431, TAUX)),
-    (0.0, "theta_G"): ((0.8791, C51), (1.1161, GARANTI), (0.9834, TAUX), (1.1161, GARANTI)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (2.594, GARANTI), (0.0, DOMAINE), (2.594, GARANTI)),
-    (0.02, "tau_H"): ((22.34, GARANTI), (28.323, C51), (22.34, GARANTI), (26.374, TAUX)),
-    (0.02, "theta_G"): ((0.8832, C51), (1.1121, GARANTI), (0.9488, TAUX), (1.1121, GARANTI)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (2.517, GARANTI), (0.0, DOMAINE), (2.517, GARANTI)),
-    (0.10, "tau_H"): ((22.633, GARANTI), (28.032, C51), (22.633, GARANTI), (28.032, C51)),
-    (0.10, "theta_G"): ((0.8933, C51), (1.101, GARANTI), (0.8933, C51), (1.101, GARANTI)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (2.251, GARANTI), (0.0, DOMAINE), (2.251, GARANTI)),
+    (0.0, "tau_H"): ((18.584, GARANTI), (32.255, C51), (18.584, GARANTI), (25.941, TAUX)),
+    (0.0, "theta_G"): ((0.7549, C51), (1.2537, GARANTI), (0.9656, TAUX), (1.2537, GARANTI)),
+    (0.0, "theta_Tr"): ((0.0, DOMAINE), (6.074, GARANTI), (0.0, DOMAINE), (6.074, GARANTI)),
+    (0.02, "tau_H"): ((19.103, GARANTI), (31.581, C51), (19.103, GARANTI), (27.772, TAUX)),
+    (0.02, "theta_G"): ((0.7793, C51), (1.2321, GARANTI), (0.9018, TAUX), (1.2321, GARANTI)),
+    (0.02, "theta_Tr"): ((0.0, DOMAINE), (5.581, GARANTI), (0.0, DOMAINE), (5.581, GARANTI)),
+    (0.10, "tau_H"): ((20.112, GARANTI), (30.344, C51), (20.112, GARANTI), (30.344, C51)),
+    (0.10, "theta_G"): ((0.8204, C51), (1.1945, GARANTI), (0.8204, C51), (1.1945, GARANTI)),
+    (0.10, "theta_Tr"): ((0.0, DOMAINE), (4.647, GARANTI), (0.0, DOMAINE), (4.647, GARANTI)),
 }
 
 
 # Mesure annexe (a bis) : recherche élargie à toute arrivée admise jusqu'à r̂* = 100 %, mêmes unités.
 RECHERCHE = {
-    (0.0, "tau_H"): ((7.341, FIN), (28.416, C51)),
-    (0.0, "theta_G"): ((0.8791, C51), (1.7487, FIN)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (20.013, FIN)),
-    (0.02, "tau_H"): ((7.829, FIN), (28.323, C51)),
-    (0.02, "theta_G"): ((0.8832, C51), (1.7306, FIN)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (19.548, FIN)),
-    (0.10, "tau_H"): ((12.857, FIN), (28.032, C51)),
-    (0.10, "theta_G"): ((0.8933, C51), (1.5789, FIN)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (14.662, FIN)),
+    (0.0, "tau_H"): ((0.0, DOMAINE), (32.255, C51)),
+    (0.0, "theta_G"): ((0.7549, C51), (2.9187, FIN)),
+    (0.0, "theta_Tr"): ((0.0, DOMAINE), (88.443, FIN)),
+    (0.02, "tau_H"): ((0.0, DOMAINE), (31.581, C51)),
+    (0.02, "theta_G"): ((0.7793, C51), (2.8862, FIN)),
+    (0.02, "theta_Tr"): ((0.0, DOMAINE), (87.182, FIN)),
+    (0.10, "tau_H"): ((0.0, DOMAINE), (30.344, C51)),
+    (0.10, "theta_G"): ((0.8204, C51), (2.814, FIN)),
+    (0.10, "theta_Tr"): ((0.0, DOMAINE), (81.266, FIN)),
 }
 BORNES_338 = {
     (0.0, "tau_H"): ((18.584, GARANTI), (32.255, C51), (18.584, GARANTI), (25.941, TAUX)),
@@ -136,7 +135,6 @@ def test_plages_d_usage_elargies_par_le_rappel():
         assert basse <= avant[0] and haute > avant[1] and basse_taux <= avant[2] and haute_taux > avant[3], cle
 
 
-@PERIMEE
 @pytest.mark.parametrize("cle", BORNES)
 def test_bornes_et_motifs(plages, cle):
     p = plages[cle]
@@ -195,19 +193,19 @@ def test_bornes_separent_admis_et_refuse(outil, references, plages):
 
 # (π*, pas) : écarts (r̂*, i_CB) en points, à 4 décimales, et (dette, I, C, G) en points de PIB, à 2 décimales.
 SENSIBILITES = {
-    (0.0, "τ_H − 1 point"): (2.7628, 2.7628, 22.1, -2.77, 2.77, 0.0),
-    (0.0, "θ_G × 1,01"): (0.6372, 0.6372, 5.1, -0.69, 0.47, 0.22),
-    (0.0, "θ_Tr + 1 point"): (3.1148, 3.1148, 24.73, -3.08, 3.08, 0.0),
-    (0.02, "τ_H − 1 point"): (2.8571, 2.9142, 19.69, -2.85, 2.85, 0.0),
-    (0.02, "τ_H + 1 point"): (-2.2391, -2.2839, -17.27, 2.74, -2.74, 0.0),
-    (0.02, "θ_G × 1,01"): (0.6604, 0.6736, 4.51, -0.72, 0.5, 0.22),
-    (0.02, "θ_G × 0,99"): (-0.6305, -0.6431, -4.44, 0.72, -0.5, -0.22),
-    (0.02, "θ_G + 1 point"): (3.2763, 3.3419, 21.18, -3.22, 2.22, 1.0),
-    (0.02, "θ_G − 1 point"): (-2.6526, -2.7056, -19.62, 3.3, -2.3, -1.0),
-    (0.02, "θ_Tr + 1 point"): (3.223, 3.2874, 22.06, -3.17, 3.17, 0.0),
-    (0.10, "τ_H − 1 point"): (3.2273, 3.5501, 16.48, -3.16, 3.16, 0.0),
-    (0.10, "θ_G × 1,01"): (0.728, 0.8008, 3.6, -0.79, 0.57, 0.22),
-    (0.10, "θ_Tr + 1 point"): (3.6245, 3.9869, 18.41, -3.49, 3.49, 0.0),
+    (0.0, "τ_H − 1 point"): (1.1646, 1.1646, 9.67, -1.24, 1.24, 0.0),
+    (0.0, "θ_G × 1,01"): (0.3026, 0.3026, 2.32, -0.33, 0.11, 0.22),
+    (0.0, "θ_Tr + 1 point"): (1.3258, 1.3258, 10.96, -1.41, 1.41, 0.0),
+    (0.02, "τ_H − 1 point"): (1.2836, 1.3093, 9.14, -1.36, 1.36, 0.0),
+    (0.02, "τ_H + 1 point"): (-1.1601, -1.1833, -8.72, 1.36, -1.36, 0.0),
+    (0.02, "θ_G × 1,01"): (0.3344, 0.3411, 2.18, -0.37, 0.15, 0.22),
+    (0.02, "θ_G × 0,99"): (-0.3277, -0.3343, -2.17, 0.37, -0.15, -0.22),
+    (0.02, "θ_G + 1 point"): (1.5727, 1.6042, 9.96, -1.65, 0.65, 1.0),
+    (0.02, "θ_G − 1 point"): (-1.4355, -1.4642, -9.78, 1.7, -0.7, -1.0),
+    (0.02, "θ_Tr + 1 point"): (1.4617, 1.4909, 10.37, -1.54, 1.54, 0.0),
+    (0.10, "τ_H − 1 point"): (1.5868, 1.7455, 8.29, -1.65, 1.65, 0.0),
+    (0.10, "θ_G × 1,01"): (0.4074, 0.4482, 1.92, -0.45, 0.23, 0.22),
+    (0.10, "θ_Tr + 1 point"): (1.799, 1.9789, 9.37, -1.86, 1.86, 0.0),
 }
 SENSIBILITES_338 = {
     (0.0, "τ_H − 1 point"): (1.1646, 1.1646, 9.67, -1.24, 1.24, 0.0),
@@ -226,7 +224,6 @@ SENSIBILITES_338 = {
 }
 
 
-@PERIMEE
 def test_sensibilites(outil, references):
     obtenu = {}
     for pi, ref in references.items():
@@ -252,20 +249,19 @@ def test_signes_et_bouclage(outil, references):
             assert abs(d["C"] + d["I"] + d["G"]) <= 1e-10  # en % du PIB, soit 1e−12 du PIB
 
 
-@PERIMEE
 def test_point_publie_theta_g(outil, references):
     """Point de `tab:verdict-88` : θ_G × 1,01 à π* = 2 % donne r̂* = 1,6604 % avant le rappel de dette, 1,3344 avec lui (1,7087 à
     η_D = 0, publié avant #340 ; `test_statu_quo_sans_substitution`)."""
     a = outil.arrivee(references[0.02], "theta_G", 1.01)
     assert a.motifs == ()
-    rep.comparer((round(100 * a.r, 4), round(100 * (a.r - 0.01), 7)), publie=(1.6604, 0.6603571), mesure=(1.3344, 0.3344139))
+    rep.comparer((round(100 * a.r, 4), round(100 * (a.r - 0.01), 7)), publie=(1.3344, 0.3344139), mesure=(1.3344, 0.3344139))
 
 
 # (π*, levier, valeur) : r̂* et I/PIB en %, à 2 décimales, et état publié.
 ILLUSTRATION = {
-    (0.02, "tau_H", 0.24): (3.86, 11.10, "admis"), (0.02, "tau_H", 0.23): (7.67, 8.18, "admis"),
-    (0.02, "tau_H", 0.22): (13.07, 5.31, GARANTI), (0.02, "tau_H", 0.21): (21.13, 2.79, GARANTI),
-    (0.10, "tau_H", 0.21): (28.02, 1.60, GARANTI),
+    (0.02, "tau_H", 0.24): (2.28, 12.59, "admis"), (0.02, "tau_H", 0.23): (3.71, 11.24, "admis"),
+    (0.02, "tau_H", 0.22): (5.30, 9.90, "admis"), (0.02, "tau_H", 0.21): (7.07, 8.59, "admis"),
+    (0.10, "tau_H", 0.21): (8.72, 7.49, "admis"),
 }
 ILLUSTRATION_338 = {
     (0.02, "tau_H", 0.24): (2.28, 12.59, "admis"), (0.02, "tau_H", 0.23): (3.71, 11.24, "admis"),
@@ -274,7 +270,6 @@ ILLUSTRATION_338 = {
 }
 
 
-@PERIMEE
 @pytest.mark.parametrize("cle", ILLUSTRATION)
 def test_points_d_illustration(outil, references, cle):
     """Points du tableau (d) cités par le constat CV-1, dont trois hors du domaine garanti avant le rappel de dette, aucun avec lui."""
@@ -287,9 +282,9 @@ def test_points_d_illustration(outil, references, cle):
 
 # (π*, pas) : ΔV_H, −Δ(L − D_F), ΔE^Bk, ΔD_c (dette consolidée) en points de PIB annuel ; part du crédit net en %.
 DECOMPOSITION = {
-    (0.0, "τ_H − 1 point"): (8.61, 15.88, -2.38, 22.10, 72), (0.0, "θ_G + 1 point"): (8.66, 17.92, -2.69, 23.89, 75),
-    (0.02, "τ_H − 1 point"): (8.88, 12.72, -1.91, 19.69, 65), (0.02, "θ_G + 1 point"): (8.98, 14.35, -2.15, 21.18, 68),
-    (0.10, "τ_H − 1 point"): (10.00, 7.63, -1.14, 16.48, 46), (0.10, "θ_G + 1 point"): (10.15, 8.52, -1.28, 17.40, 49),
+    (0.0, "τ_H − 1 point"): (3.61, 7.12, -1.07, 9.67, 74), (0.0, "θ_G + 1 point"): (3.26, 8.63, -1.3, 10.6, 81),
+    (0.02, "τ_H − 1 point"): (3.97, 6.08, -0.91, 9.14, 66), (0.02, "θ_G + 1 point"): (3.7, 7.36, -1.1, 9.96, 74),
+    (0.10, "τ_H − 1 point"): (4.89, 4.0, -0.6, 8.29, 48), (0.10, "θ_G + 1 point"): (4.78, 4.79, -0.72, 8.86, 54),
 }
 DECOMPOSITION_338 = {
     (0.0, "τ_H − 1 point"): (3.61, 7.12, -1.07, 9.67, 74), (0.0, "θ_G + 1 point"): (3.26, 8.63, -1.3, 10.6, 81),
@@ -298,7 +293,6 @@ DECOMPOSITION_338 = {
 }
 
 
-@PERIMEE
 def test_decomposition_de_la_dette(outil, references):
     """Identité ΔD_c = ΔV_H − Δ(L − D_F) + ΔE^Bk à 1e−10 point près à chaque pas, valeurs et part du crédit net
     (tableau (e)). #340 : la richesse des ménages porte plus du quart du mouvement, contre moins du quart à η_D = 0."""
@@ -474,51 +468,30 @@ def test_refus_hors_domaine(outil, references, references_sans_substitution):
 
 # Lignes entières de la sortie, au moins une par tableau, à l'affichage : (a) et (b), seuils, (c), (d), (e).
 LIGNES = (
-    ("| 2 % | barème τ_H | 25,000 % | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 28,323 % | condition "
-     "C51 (r̂* ≤ −5 %) | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 26,374 % | taux directeur négatif |"),
-    ("| 2 % | barème τ_H | 7,829 % | r̂* > 100 % (fin de la recherche) | 28,323 % | condition C51 "
-     "(r̂* ≤ −5 %) |"),
-    ("| 2 % | barème τ_H | 7,829 % | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 1387,26 | 1542,61 | "
-     "0,01 |"),
-    ("| 2 % | barème τ_H | 22,340 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | "
-     "99,96 | 6,27 |"),
-    ("| 2 % | barème τ_H | 27,326 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | "
-     "20,12 |"),
-    ("| 2 % | dépense θ_G, multiplicateur | × 0,9488 | taux directeur nul | −1,961 | 0,000 | 13,28 | 15,28 | "
-     "17,69 |"),
+    ("| 2 % | barème τ_H | 25,000 % | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 31,581 % | conditi"
+     "on C51 (r̂* ≤ −5 %) | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 27,772 % | taux directeur négatif |"),
+    "| 2 % | barème τ_H | 0,000 % | domaine du levier | 31,581 % | condition C51 (r̂* ≤ −5 %) |",
+    ("| 2 % | dépense θ_G, multiplicateur | × 2,8862 | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 653,"
+     "36 | 732,17 | 0,01 |"),
+    "| 2 % | barème τ_H | 19,103 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | 99,96 | 6,27 |",
+    "| 2 % | barème τ_H | 29,645 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | 20,12 |",
+    "| 2 % | dépense θ_G, multiplicateur | × 0,9018 | taux directeur nul | −1,961 | 0,000 | 14,36 | 16,26 | 17,69 |",
     "| 2 % | référence (niveau) | 1,0000 | 3,0200 | 35,35 | 13,96 | 63,71 | 22,05 | 1,40 | — | — |",
-    "| 2 % | τ_H − 1 point | +2,8571 | +2,9142 | +19,69 | −2,85 | +2,85 | +0,00 | +0,78 | 14,5 | admis |",
-    "| 2 % | θ_G + 1 point | +3,2763 | +3,3419 | +21,18 | −3,22 | +2,22 | +1,00 | +0,84 | 15,5 | admis |",
-    "| 2 % | barème τ_H | 24,000 % | 3,86 | 5,93 | 55,04 | 11,10 | admis |",
-    "| 10 % | barème τ_H | 21,000 % | 28,02 | 40,82 | 184,23 | 1,60 | domaine garanti (Δϱ_L hors de ±10 points) |",
+    "| 2 % | τ_H − 1 point | +1,2836 | +1,3093 | +9,14 | −1,36 | +1,36 | +0,00 | +0,36 | 14,0 | admis |",
+    "| 2 % | θ_G + 1 point | +1,5727 | +1,6042 | +9,96 | −1,65 | +0,65 | +1,00 | +0,40 | 15,8 | admis |",
+    "| 2 % | barème τ_H | 24,000 % | 2,28 | 4,33 | 44,49 | 12,59 | admis |",
+    "| 10 % | barème τ_H | 21,000 % | 8,72 | 19,59 | 96,85 | 7,49 | admis |",
     "| 2 % | référence (niveau) | 71,65 | −45,64 | 9,34 | 35,35 | — | — | — |",
-    "| 2 % | τ_H − 1 point | +8,88 | +12,72 | −1,91 | +19,69 | 45 % | 65 % | −10 % |",
+    "| 2 % | τ_H − 1 point | +3,97 | +6,08 | −0,91 | +9,14 | 43 % | 66 % | −10 % |",
 )
 
 
 # Rang dans `LIGNES` → ligne de la sortie avec le rappel de dette (#338) ; la troisième n'a plus lieu par le barème : la recherche
 # s'y ferme sur un impôt nul.
-LIGNES_338 = {
-    0: ("| 2 % | barème τ_H | 25,000 % | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 31,581 % | conditi"
-     "on C51 (r̂* ≤ −5 %) | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 27,772 % | taux directeur né"
-     "gatif |"),
-    1: "| 2 % | barème τ_H | 0,000 % | domaine du levier | 31,581 % | condition C51 (r̂* ≤ −5 %) |",
-    2: ("| 2 % | dépense θ_G, multiplicateur | × 2,8862 | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 653,"
-     "36 | 732,17 | 0,01 |"),
-    3: ("| 2 % | barème τ_H | 19,103 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | 9"
-     "9,96 | 6,27 |"),
-    4: "| 2 % | barème τ_H | 29,645 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | 20,12 |",
-    5: ("| 2 % | dépense θ_G, multiplicateur | × 0,9018 | taux directeur nul | −1,961 | 0,000 | 14,36 | 16,26 | 17"
-     ",69 |"),
-    7: "| 2 % | τ_H − 1 point | +1,2836 | +1,3093 | +9,14 | −1,36 | +1,36 | +0,00 | +0,36 | 14,0 | admis |",
-    8: "| 2 % | θ_G + 1 point | +1,5727 | +1,6042 | +9,96 | −1,65 | +0,65 | +1,00 | +0,40 | 15,8 | admis |",
-    9: "| 2 % | barème τ_H | 24,000 % | 2,28 | 4,33 | 44,49 | 12,59 | admis |",
-    10: "| 10 % | barème τ_H | 21,000 % | 8,72 | 19,59 | 96,85 | 7,49 | admis |",
-    12: "| 2 % | τ_H − 1 point | +3,97 | +6,08 | −0,91 | +9,14 | 43 % | 66 % | −10 % |",
-}
+LIGNES_338 = {}
 
 
-@pytest.mark.parametrize("rang", [pytest.param(k, marks=PERIMEE) if k in LIGNES_338 else k for k in range(len(LIGNES))])
+@pytest.mark.parametrize("rang", range(len(LIGNES)))
 def test_lignes_de_la_sortie(sortie, rang):
     compter = sortie.splitlines().count
     if rang in LIGNES_338:

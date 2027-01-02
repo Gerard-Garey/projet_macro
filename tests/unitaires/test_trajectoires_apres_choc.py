@@ -43,7 +43,7 @@ def _charger(nom, chemin):
 
 # g_119 − π* de E-8b avec le rappel de dette (#338), point ; 0,4028 publié, sous l'épargne sensible au taux (#340, M54). Les essais
 # courts prennent cette valeur, que leur contrôle de composition (ii) juge.
-E8B_MESURE, E8B_PUBLIE = "0,5232", "0,4028"
+E8B_MESURE, E8B_PUBLIE = "0,5232", "0,5232"
 
 
 @pytest.fixture(scope="module")
@@ -59,7 +59,6 @@ def court(tac):
         return tac.executer(["--court", "--strict"])
 
 
-@rep.marque("#338", "E-8b au tour 120, littéral de l'outil et texte")
 def test_valeur_publiee_de_e8b(tac):
     """Le littéral de l'outil, lié au texte, est la mesure, que juge `test_essai_court`."""
     assert tac.VALEUR_E8B_TOUR_120 in (E8B_PUBLIE, E8B_MESURE)
@@ -243,10 +242,9 @@ def test_horizons_declares_contre_les_racines_lues_avant_l_essai(tac):
         assert H - 1 - racine.D - racine.W - racine.ell > 0, zeta
 
 
-@rep.marque("#338", "`PAS_NON_REGRESSION` et `PUBLIES_S2` d'`outils/trajectoires_apres_choc.py`, et le verdict de S2 dans le texte")
 def test_pas_de_non_regression_de_s2(tac):
     """Non-régression au pas H − 1 de S2 ; le pas et les deux valeurs publiées se republient ensemble."""
-    assert tac.PAS_NON_REGRESSION == 5505
+    assert tac.PAS_NON_REGRESSION == 4435
     rep.comparer(tac.ml().H_DECLARES[0.02]["calibration"][0] - 1, publie=tac.PAS_NON_REGRESSION, mesure=4435)
 
 

@@ -36,10 +36,7 @@ def _charger(nom, chemin):
 
 # Mesures en attente de republication (#338) : grandeur → valeur mesurée, à la précision publiée. Le rappel de dette accélère le
 # rattrapage ; le creux du choc R (pas 611) redevient intérieur aux 720 pas, et l'outil juge de nouveau.
-EN_ATTENTE_338: dict[str, str] = {
-    "choc R : part rattrapée en 120 tours, %": "69,3", "choc R : part rattrapée en 240 tours, %": "87",
-    "choc R : pas d'annulation, pas": "370", "choc R : pas du dépassement, pas": "611", "choc A : pas du pic, pas": "31",
-    "choc A : réduction 120 tours après le pic, %": "88,1"}
+EN_ATTENTE_338: dict[str, str] = {}
 CONTROLE_DU_CREUX = "t_m intérieur : "
 
 
@@ -133,7 +130,7 @@ def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure):
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
-    assert seuils == {"64,7": 0.05 + 1e-12, "81": 0.5 + 1e-12, "6": 0.5 + 1e-12, "72,9": 0.05 + 1e-12}
+    assert seuils == {"69,3": 0.05 + 1e-12, "87": 0.5 + 1e-12, "6": 0.5 + 1e-12, "88,1": 0.05 + 1e-12}
     assert [li["grandeur"] for li in lignes if li["verdict"] != "égal" and li["grandeur"] not in EN_ATTENTE_338] == []
 
 

@@ -139,10 +139,10 @@ def test_releve_couvre_chaque_chiffre_recense(maquette):
 
 
 def test_racine_baisse_262_publiee(maquette):
-    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997887), est écrite, hors
+    """#262 : la partie réelle de la racine dominante (c) à π̄ = 10 %, régime de baisse (0,997017), est écrite, hors
     valeur barrée, dans sec:banque_centrale-conditions, seul paragraphe qu'elle déclare."""
     (c,) = [c for c in maquette.releve() if c.ident == "socle.racine.pi0.1.baisse.reelle"]
-    assert c.motif == "0,997887" and c.ou == ("sec:banque_centrale-conditions",)
+    assert c.motif == "0,997017" and c.ou == ("sec:banque_centrale-conditions",)
     trouves = {label for label, _ in maquette.lignes_du_motif(maquette.lire_spec(), c.motif, c.ou)}
     assert trouves == set(c.ou)
 
@@ -164,7 +164,7 @@ def _barre_au_journal(maquette, texte, label, motif):
 
 
 def test_chaque_chiffre_releve_a_sa_ligne(maquette):
-    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les quatre
+    """Chaque chiffre est écrit, hors valeur barrée, dans chacun des paragraphes et fiches qu'il déclare, sauf les six
     chiffres sans objet à la table T1 (`SANS_OBJET_M34`), écrits barrés dans chacun des paragraphes qu'ils déclarent,
     ou au journal des mesures sous la section de ce paragraphe (#319) :
     un chiffre sans objet encore écrit en vigueur, ou un chiffre en vigueur barré ou effacé, fait échouer la
@@ -179,8 +179,8 @@ def test_chaque_chiffre_releve_a_sa_ligne(maquette):
         trouves |= {f for f in c.ou if maquette.lignes_du_motif_fiches(fiches, c.motif, (f,))}
         absents += [(c.ident, label) for label in c.ou if label not in trouves]
     attendus = [(c.ident, label) for c in releve if c.ident in SANS_OBJET_M34 for label in c.ou]
-    assert len(attendus) == 6 and sorted(absents) == sorted(attendus)
-    # Les quatre chiffres sans objet se lisent dans chacun de leurs paragraphes une fois les valeurs barrées levées,
+    assert len(attendus) == 8 and sorted(absents) == sorted(attendus)
+    # Les six chiffres sans objet se lisent dans chacun de leurs paragraphes une fois les valeurs barrées levées,
     # par la règle de `lignes_du_motif` (aucun n'est déclaré dans une fiche), ou barrés au journal des mesures.
     texte = maquette.SPEC.read_text(encoding="utf-8")
     for c in releve:
@@ -283,10 +283,13 @@ ORIGINES_ATTENDUES = {"instabilite17.a.n_a4.hausse": "instabilite17.a.n_a4.hauss
 # « sans objet » ; `test_chaque_chiffre_releve_a_sa_ligne` les lit barrés. À λ_e = 2,7 (#163 sous Ball, 1994,
 # PR #240), deux chiffres de plus : la marge conjointe du pire des deux régimes et celle du régime de hausse ne
 # passent plus 1 sur [1 ; 2,9] (publiées « ≥ 2,9 (domaine de a_π) », amendement prospectif C5). Depuis l'épargne
-# sensible au taux (#340), la marge conjointe et ses périodes ont de nouveau une valeur : restent quatre chiffres.
+# sensible au taux (#340), la marge conjointe et ses périodes ont de nouveau une valeur : restent quatre chiffres. Le
+# rappel de dette (#338) en ajoute deux : ζ_c à π̄ = 0 et la bascule du jeu de C62 à 2 %.
 # φ* et le doublement à 2 % (sous φ = 0) et l'écart à 1 de la racine réelle à a_I réduit, sans objet à leur tour et
 # retirés du texte, ont quitté le relevé.
 SANS_OBJET_M34 = frozenset({
+    "c62.zeta_bascule.pi0.02",
+    "c62.zeta_c.pi0.phi0",
     "instabilite17.frontiere_h",
     "instabilite17.frontiere_nu_H",
     "menages_inflation.a.periode.max",
@@ -296,6 +299,8 @@ NON_REPRODUITS_ATTENDUS = ECARTS_ATTENDUS | SANS_OBJET_M34 | set(ORIGINES_ATTEND
 # Cause mesurée de chaque chiffre sans objet (#168), début de la justification publiée : frontière disparue de
 # l'intervalle balayé (`frontiere_ou_aucune`), racine dominante réelle (période sans paire complexe dominante).
 CAUSES_SANS_OBJET = {
+    "c62.zeta_bascule.pi0.02": "ζ, jeu de C62, pire des deux régimes : rayon sous 1 aux 11 points de [2 ; 20]",
+    "c62.zeta_c.pi0.phi0": "ζ, φ = 0, π̄ = 0, pire des deux régimes : rayon sous 1 aux 11 points de [2 ; 8]",
     "instabilite17.frontiere_h": "h, lecture (a), θ_H = 0,8, régime de hausse : rayon sous 1 aux 11 points de [0,3 ; 1]",
     "instabilite17.frontiere_nu_H": "ν_H, lecture (a), θ_H = 0,8, régime de hausse : rayon sous 1 aux 11 points de "
                                     "[0,3 ; 2]",
@@ -314,38 +319,7 @@ VARIANTES_RELATIVES_45 = ("toutes÷2", "toutes×2", "lambda_w×2")
 # rejoint le reste du relevé. Un écart hors de ces listes fait échouer la famille « reste », sans marque. Vide depuis
 # le rang 6 de la ligne 15 quater : 258_socle, 259_finances_c62 et 259_fiches, republiées par les commits docs: de
 # #258 et #259, ont rejoint le reste, comme la famille « 340 » (#340), dont la mesure de chaque chiffre était exigée aussi.
-ECARTS_EN_ATTENTE: dict[str, tuple[dict[str, str | None], str]] = {
-    "338": ({  # rappel de dette dans E3 (M53) ; None : sans objet, rayon sous 1 sur tout l'intervalle
-        "socle.rayon.pi0.hausse": "0,996987", "socle.rayon.pi0.baisse": "0,996987", "socle.rayon.pi0.02.hausse": "0,996879",
-        "socle.rayon.pi0.02.baisse": "0,996879", "socle.rayon.pi0.1.hausse": "0,997021",
-        "socle.rayon.pi0.1.baisse": "0,997021", "socle.racine.pi0.1.hausse.reelle": "0,997017",
-        "socle.racine.pi0.1.hausse.imaginaire": "0,002907", "socle.racine.pi0.1.baisse.reelle": "0,997017",
-        "socle.racine.pi0.1.baisse.imaginaire": "0,002907", "socle.periode.pi0.1.hausse": "2155",
-        "socle.demi_vie.pi0.02": "222", "socle.demi_vie.pi0": "230", "socle.grille.pire": "0,997648",
-        "socle.grille.vitesses÷2": "0,996725", "socle.grille_zeta.pire": "0,997648", "socle.grille.pire.pi0": "0,997716",
-        "socle.grille_zeta.pire.pi0": "0,997716", "socle.grille.pire.pi0.1": "0,997712",
-        "socle.grille_zeta.pire.pi0.1": "0,997712", "socle.marge_conjointe.facteur": "1,9055",
-        "socle.marge_conjointe.facteur.hausse": "1,9055", "socle.marge_conjointe.x2.baisse": "0,997450",
-        "socle.marge_conjointe.x2.hausse": "1,006683", "socle.marge_conjointe.x0.5": "0,997584",
-        "socle.marge_conjointe.x2.a_I÷1000": "1,004365", "socle.marge_conjointe.x2.a_I÷1000.hausse": "1,004365",
-        "finances.phi_star.pi0.1": "0,246", "finances.rayon.phi0.pi0.02": "0,998886",
-        "finances.rayon.phi0.1.pi0.02": "0,998667", "finances.rayon.phi0.25.pi0.02": "0,998346",
-        "finances.rayon.phi0.5.pi0.02": "0,997831", "finances.rayon.phi1.pi0.02": "0,996879",
-        "finances.rayon.phi0.pi0.1": "1,001123", "finances.rayon.phi0.1.pi0.1": "1,000659",
-        "finances.rayon.phi0.25.pi0.1": "0,999983", "finances.rayon.phi0.5.pi0.1": "0,998914",
-        "finances.rayon.phi1.pi0.1": "0,997021", "finances.rayon.phi0.5.pi0.02.specification": "0,997831",
-        "finances.rayon.phi0.5.pi0.1.specification": "0,998914", "finances.rayon.phi0.5.pi0.1.ecartees": "0,9989",
-        "finances.doublement.phi0.pi0.1": "618", "c62.periode.phi0.pi0.02": "1739", "c62.doublement.phi0.pi0.1": "618",
-        "c62.rayon.phi0.pi0": "0,997950", "c62.rayon.phi0.pi0.zeta2": "0,999042", "c62.zeta_bascule.pi0.02": None,
-        "c62.zeta_c.pi0.phi0": None, "instabilite18.levier.socle.min": "0,9955", "instabilite18.levier.socle.max": "0,9981",
-        "instabilite18.seuil.lambda_w.min": "0,51", "instabilite18.seuil.lambda_w.max": "0,72",
-        "instabilite18.F.socle": "0,997974", "fiches.socle.zeta_c.pi0.phi0": None,
-        "fiches.socle.argument.phi0.pi0.02": "0,2070", "fiches.finances.rayon.phi0.pi0.02.zeta2": "1,000085",
-        "fiches.finances.rayon.phi0.pi0.02.zeta20": "0,998773", "fiches.finances.rayon.phi0.pi0.1.zeta2": "1,004515",
-        "fiches.finances.rayon.phi0.pi0.1.zeta20": "1,000871",
-        "fiches.finances.rayon.phi0.pi0.1.sept_decimales": "1,0011226", "fiches.finances.doublement.phi0.pi0.1.ans": "51,5",
-    }, "#338 : chiffres de la maquette déplacés par le rappel de dette, à republier"),
-}
+ECARTS_EN_ATTENTE: dict[str, tuple[dict[str, str | None], str]] = {}
 
 
 @pytest.fixture(scope="module")
@@ -427,8 +401,8 @@ def test_reperes_uniques_et_paragraphe_manquant_refuse(maquette):
     pytest.param(f, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=raison))
     for f, (_, raison) in ECARTS_EN_ATTENTE.items()])
 def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
-    """Liste exacte : 9 chiffres non reproduits sur 209, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
-    `ECARTS_MOTIFS`), 4 sans objet à la table
+    """Liste exacte : 11 chiffres non reproduits sur 208, aucun en écart (`ECARTS_ATTENDUS`, motifs dans
+    `ECARTS_MOTIFS`), 6 sans objet à la table
     T1 (`SANS_OBJET_M34`), chacun avec sa cause mesurée (`CAUSES_SANS_OBJET`), et 5 valeurs d'origine
     (`ORIGINES_ATTENDUES`) dont la remesure en vigueur est reproduite ; tous les autres, dont ceux republiés à la
     table T1, sont reproduits. Vérifié par famille : chaque famille de `ECARTS_EN_ATTENTE` sur ses seuls chiffres,
@@ -459,8 +433,8 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
     assert sorted(i for i in lignes_ecart if i in univers) == sorted(ECARTS_ATTENDUS & univers)
     if famille != "reste":
         return
-    assert len(r["releve"]) == 209
-    assert len(SANS_OBJET_M34) == 4 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
+    assert len(r["releve"]) == 208
+    assert len(SANS_OBJET_M34) == 6 and not set(ORIGINES_ATTENDUES) & SANS_OBJET_M34
     assert en_attente & (NON_REPRODUITS_ATTENDUS | ECARTS_ATTENDUS) == {
         i for i in SANS_OBJET_M34 if i.startswith("socle.marge_conjointe.")}  # ont de nouveau une valeur (#340)
     par_ident = {x["ident"]: x for x in r["releve"]}
@@ -474,7 +448,7 @@ def test_ensemble_des_ecarts_fige(maquette, releve_affiche, famille):
         assert par_ident[ident]["justification"].endswith(f"en vigueur : {en_vigueur}")
         assert par_ident[en_vigueur]["verdict"] == "reproduit"
         assert par_ident[en_vigueur]["remesure"] == par_ident[ident]["remesure"]  # même grandeur remesurée
-    assert len(NON_REPRODUITS_ATTENDUS) == 9
+    assert len(NON_REPRODUITS_ATTENDUS) == 11
     assert bilan.endswith(f"5 valeurs d'origine : {', '.join(ORIGINES_ATTENDUES)}")
     assert ("sec:finances_publiques-conditions", "8,76") not in maquette.EXCLUS
 
@@ -1194,7 +1168,7 @@ def test_frontieres_publiees_refusent_un_passage_multiple(maquette, monkeypatch)
 
     caches = (maquette.phi_star, maquette.zeta_critique, maquette.zeta_bascule_c62)
     psi = {"prix.frontiere_psi": maquette.BORNES_PSI, "prix.frontiere_psi.vitesses×2": maquette.BORNES_PSI_VITESSES_2}
-    zeta = {"c62.zeta_c.pi0.phi0": maquette.BORNES_ZETA, "fiches.socle.zeta_c.pi0.phi0": maquette.BORNES_ZETA,
+    zeta = {"c62.zeta_c.pi0.phi0": maquette.BORNES_ZETA,
             "c62.zeta_bascule.pi0.02": maquette.BORNES_ZETA_C62}
     phi = {c.ident: (0.0, 1.0) for c in maquette.releve() if c.ident.startswith("finances.phi_star.")}
     lti = {c.ident: maquette.BORNES_LAMBDA_TI for c in maquette.releve()
@@ -1503,7 +1477,7 @@ def test_valeurs_barrees_des_fiches_ni_recensees_ni_cherchees(maquette):
         s("ouvert ~~0,1 et rien")
     # Fiche 9, annotation du 30/11/2026 : 0,286 et 0,632 (forme (A)), puis 0,282 et 0,620 (λ_e = 0,2, avant la
     # calibration de #163), puis 0,270 et 0,615 (λ_e = 0,30), puis 0,244 et 0,604 (avant #340), n'y sont écrits que
-    # barrés ; 0,483 en vigueur, à 10 % seulement.
+    # barrés ; 0,246 en vigueur, à 10 % seulement (0,483 avant #338).
     fiches = maquette.lire_fiches()
     recenses = {(f, n) for f, _, n in maquette.recenser_fiches(fiches)}
     fiche9 = "docs/blocs/finances_publiques.md"

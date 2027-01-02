@@ -223,19 +223,19 @@ MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 # `tests/invariants/test_ratio_de_sacrifice.py` remesure la courbe à λ_e = 2,3, 2,4 et 2,5 : une courbe périmée y
 # échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
 # `outils/fermeture_complements.py` (`COURBE_DU_STATU_QUO`).
-TETE_DE_LA_COURBE = "24ac60e"  # commit dont l'outil a mesuré la courbe
+TETE_DE_LA_COURBE = "e25dd76"  # commit dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
-    (0.20, 15.630335), (0.30, 11.263996), (0.40, 8.891804), (0.50, 7.471173), (0.60, 6.528878),
-    (0.70, 6.143079), (0.80, 5.671292), (0.90, 5.293913), (1.00, 4.989510), (1.10, 4.742662),
-    (1.20, 4.534874), (1.30, 4.353240), (1.40, 4.193634), (1.50, 4.056173), (1.60, 3.933331),
-    (1.70, 3.825242), (1.80, 3.725662), (1.90, 3.636936), (2.00, 3.554839), (2.10, 3.476130),
-    (2.20, 3.016919), (2.30, 2.959263), (2.40, 2.905904), (2.50, 2.857538), (2.60, 2.812343),
-    (2.70, 2.770549), (2.80, 2.731870), (2.90, 2.695892), (3.00, 2.663004), (3.10, 2.631648),
-    (3.20, 2.602278), (3.30, 2.574709), (3.40, 2.548783), (3.50, 2.524358), (3.60, 2.501306),
-    (3.70, 2.479552), (3.80, 2.459641), (3.90, 2.440152), (4.00, 2.421651),
+    (0.20, -0.315365), (0.30, -0.163340), (0.40, 8.117568), (0.50, 7.109596), (0.60, 6.368138),
+    (0.70, 5.887514), (0.80, 5.464596), (0.90, 5.084257), (1.00, 4.813607), (1.10, 4.604263),
+    (1.20, 4.414418), (1.30, 4.241406), (1.40, 4.113631), (1.50, 3.966435), (1.60, 3.858999),
+    (1.70, 3.730178), (1.80, 3.637741), (1.90, 3.551276), (2.00, 3.470177), (2.10, 3.393867),
+    (2.20, 3.322019), (2.30, 3.281011), (2.40, 3.216424), (2.50, 3.180941), (2.60, 3.147513),
+    (2.70, 3.091484), (2.80, 3.062353), (2.90, 3.034819), (3.00, 3.008755), (3.10, 2.984056),
+    (3.20, 2.938227), (3.30, 2.916405), (3.40, 2.895656), (3.50, 2.875907), (3.60, 2.857093),
+    (3.70, 2.839160), (3.80, 2.801259), (3.90, 2.785260), (4.00, 2.769961),
     # contrôle de monotonie M
-    (5.00, 2.277857), (6.00, 2.182557), (7.00, 2.115442), (8.00, 2.064817), (9.00, 2.025526),
-    (10.00, 1.994144), (11.00, 1.968495), (12.00, 1.947137),
+    (5.00, 2.628335), (6.00, 2.505801), (7.00, 2.308170), (8.00, 2.238745), (9.00, 2.179370),
+    (10.00, 2.149963), (11.00, 2.103604), (12.00, 2.082807),
 )
 
 SECTION_CALIBRATION = "tab:calibration"
@@ -250,9 +250,9 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str, float | None], ...] = 
     (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P", None),
     (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
      lambda m: m.sr_u, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,87",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,94",
      lambda m: m.sr_y, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,86",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "3,18",
      lambda m: m.ball.valeur, "T", None),
     (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.3),

@@ -1927,8 +1927,8 @@ def releve() -> list[Chiffre]:
     # Les valeurs barrées (\barre, anciennes E12) ne sont pas recensées ; la fiche 9 garde les siennes (φ = 1).
     socle_bc, socle_fp = ("sec:banque_centrale-conditions",), ("sec:finances_publiques-conditions",)
     courant[0] = socle_bc + socle_fp
-    for pi, pubs in ((0.0, ("0,997412", "0,997411")), (0.02, ("0,997410", "0,997409")),
-                     (0.10, ("0,997890", "0,997890"))):
+    for pi, pubs in ((0.0, ("0,996987", "0,996987")), (0.02, ("0,996879", "0,996879")),
+                     (0.10, ("0,997021", "0,997021"))):
         for regime, pub in zip(("hausse", "baisse"), pubs):
             ajouter(f"socle.rayon.pi{pi:g}.{regime}", pub, "rayon", "socle",
                     f"blocs 2 à 9, π̄ = π* = {pi:.0%}, ν_G = {NU_G:g}, régime de {regime}, lecture (c) : variété des "
@@ -1937,46 +1937,46 @@ def releve() -> list[Chiffre]:
                     lambda pi=pi, regime=regime: lectures_socle(pi, regime).rayon_c,
                     ou=courant[0] + calib if regime == "hausse" else None)
     # Racine dominante à 10 % : paire complexe, relevée dans les deux régimes (période de la spécification).
-    ajouter("socle.racine.pi0.1.hausse.reelle", "0,997887", "racine", "socle",
+    ajouter("socle.racine.pi0.1.hausse.reelle", "0,997017", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: lectures_socle(0.10, "hausse").suivante.real, ou=socle_bc)
-    ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002396", "racine", "socle",
+    ajouter("socle.racine.pi0.1.hausse.imaginaire", "0,002907", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: abs(lectures_socle(0.10, "hausse").suivante.imag), ou=socle_bc)
-    ajouter("socle.racine.pi0.1.baisse.reelle", "0,997887", "racine", "socle",
+    ajouter("socle.racine.pi0.1.baisse.reelle", "0,997017", "racine", "socle",
             "partie réelle de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: lectures_socle(0.10, "baisse").suivante.real, ou=socle_bc)
-    ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002396", "racine", "socle",
+    ajouter("socle.racine.pi0.1.baisse.imaginaire", "0,002907", "racine", "socle",
             "|partie imaginaire| de la racine dominante (c), π̄ = 10 %, régime de baisse",
             lambda: abs(lectures_socle(0.10, "baisse").suivante.imag), ou=socle_bc)
-    periode = "2617"
+    periode = "2155"
     ajouter("socle.periode.pi0.1.hausse", periode, "période", "socle",
             "2π/|arg λ| de la racine dominante (c), π̄ = 10 %, régime de hausse",
             lambda: nature_racine(lectures_socle(0.10, "hausse").suivante)[1], motif=_milliers(periode), ou=socle_bc)
-    ajouter("socle.demi_vie.pi0.02", "267", "demi-vie", "socle",
+    ajouter("socle.demi_vie.pi0.02", "222", "demi-vie", "socle",
             "ln 0,5/ln du rayon à 2 % (lecture (c), régime de hausse)",
             lambda: math.log(0.5) / math.log(lectures_socle(0.02, "hausse").rayon_c))
-    ajouter("socle.demi_vie.pi0", "267", "demi-vie", "socle",
+    ajouter("socle.demi_vie.pi0", "230", "demi-vie", "socle",
             "ln 0,5/ln du rayon à 0 % (lecture (c), régime de hausse)",
             lambda: math.log(0.5) / math.log(lectures_socle(0.0, "hausse").rayon_c), ou=socle_bc)
     for pi, pub in ((0.0, "0,998351"), (0.02, "0,996705"), (0.10, "0,990453")):
         ajouter(f"socle.inv_gamma.pi{pi:g}", pub, "racine", "socle",
                 f"1/Γ̄ à π̄ = {pi:.0%}, racine double des stocks tenus en niveau ({', '.join(TENUS_ATTENDUS)})",
                 lambda pi=pi: lectures_socle(pi, "hausse").inv_gamma, ou=socle_bc)
-    ajouter("socle.grille.pire", "0,998306", "rayon", "socle",
+    ajouter("socle.grille.pire", "0,997648", "rayon", "socle",
             f"pire branche de la grille G (banque_centrale.md, « Grille G » : {len(VITESSES_GRILLE)} vitesses et "
             f"{len(GAINS_GRILLE)} gains ×0,5 et ×2, toutes les vitesses ×0,5 et ×2 ; {len(branches_grille())} "
             f"branches, sans {', '.join(ABSENTS_GRILLE)} ; deux régimes ; lecture (c))",
             lambda: verdicts_grille()["G"]["pire"], ou=courant[0] + fiche9)
-    ajouter("socle.grille.vitesses÷2", "0,998288", "rayon", "socle",
+    ajouter("socle.grille.vitesses÷2", "0,996725", "rayon", "socle",
             "toutes les vitesses de la grille G ×0,5, pire des deux régimes, lecture (c)",
             lambda: dict(grille_socle())["vitesses ×0.5"], ou=socle_bc)
-    ajouter("socle.grille_zeta.pire", "0,998306", "rayon", "socle",
+    ajouter("socle.grille_zeta.pire", "0,997648", "rayon", "socle",
             f"pire branche de la grille G augmentée de {', '.join(AJOUTS_GRILLE)} ×0,5 et ×2 "
             f"({len(grille_socle())} branches, deux régimes, lecture (c))",
             lambda: verdicts_grille()["G + zeta"]["pire"])
     # Les deux grilles jugées aux trois π̄ (décision du mainteneur du 15/10/2026) : π̄ = 2 % ci-dessus.
-    for pi, pub_g, pub_z in ((0.0, "0,998073", "0,998073"), (0.10, "0,998647", "0,998647")):
+    for pi, pub_g, pub_z in ((0.0, "0,997716", "0,997716"), (0.10, "0,997712", "0,997712")):
         grille_pi = lambda pi=pi: tuple((nom, rayon_c(parametres_socle(pi, facteurs=dict(fac))))
                                         for nom, fac in branches_grille() + branches_ajoutees())
         ajouter(f"socle.grille.pire.pi{pi:g}", pub_g, "rayon", "socle",
@@ -1986,17 +1986,17 @@ def releve() -> list[Chiffre]:
                 f"pire branche de la grille G augmentée de {', '.join(AJOUTS_GRILLE)} ×0,5 et ×2, "
                 f"π̄ = π* = {pi:.0%}, deux régimes, lecture (c)",
                 lambda g=grille_pi: verdicts_grille(g())["G + zeta"]["pire"], ou=socle_bc)
-    ajouter("socle.marge_conjointe.facteur", "1,9006", "frontière", "socle",
+    ajouter("socle.marge_conjointe.facteur", "1,9055", "frontière", "socle",
             f"facteur commun de {', '.join(GAINS_ENSEMBLE)} où la lecture (c) passe 1, pire des deux régimes, "
             "π̄ = 2 %", lambda: marge_conjointe()["facteur"], ou=socle_bc,
             cause=_cause_sans_frontiere(f"marge conjointe, pire des deux régimes (publiée {MARGE_SANS_PASSAGE})",
                                         lambda x: rayon_c(_ensemble(x)), *BORNES_MARGE))
-    ajouter("socle.marge_conjointe.facteur.hausse", "1,9006", "frontière", "socle",
+    ajouter("socle.marge_conjointe.facteur.hausse", "1,9055", "frontière", "socle",
             f"facteur commun de {', '.join(GAINS_ENSEMBLE)} où la lecture (c) du régime de hausse passe 1, "
             "π̄ = 2 %", lambda: frontiere_marge("hausse"), ou=socle_bc,
             cause=_cause_sans_frontiere(f"marge conjointe, régime de hausse (publiée {MARGE_SANS_PASSAGE})",
                                         lambda x: lectures(_ensemble(x), "hausse").rayon_c, *BORNES_MARGE))
-    for regime, pub, per in (("baisse", "0,997808", "19,8"), ("hausse", "1,007025", "18,7")):
+    for regime, pub, per in (("baisse", "0,997450", "19,8"), ("hausse", "1,006683", "18,7")):
         ajouter(f"socle.marge_conjointe.x2.{regime}", pub, "rayon", "socle",
                 f"{', '.join(GAINS_ENSEMBLE)} ×2, régime de {regime}, lecture (c), π̄ = 2 %",
                 lambda regime=regime: marge_conjointe()["x2"][regime]["rayon"], ou=socle_bc)
@@ -2007,13 +2007,13 @@ def releve() -> list[Chiffre]:
                     f"lecture (c), régime de {regime}", lambda regime=regime: lectures(_ensemble(2.0), regime).suivante,
                     lambda regime=regime: module_paire(np.linalg.eigvals(jacobiennes_carte(
                         carte_socle(_ensemble(2.0), regime), _ensemble(2.0))[1])))]))
-    ajouter("socle.marge_conjointe.x0.5", "0,998014", "rayon", "socle",
+    ajouter("socle.marge_conjointe.x0.5", "0,997584", "rayon", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×0,5, pire des deux régimes, lecture (c), π̄ = 2 %",
             lambda: rayon_c(_ensemble(0.5)), ou=socle_bc)
-    ajouter("socle.marge_conjointe.x2.a_I÷1000", "1,004706", "rayon", "socle",
+    ajouter("socle.marge_conjointe.x2.a_I÷1000", "1,004365", "rayon", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, pire des deux régimes, lecture (c), π̄ = 2 %",
             lambda: rayon_c(_ensemble_sans_aI()), ou=socle_bc)
-    ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse", "1,004706", "rayon", "socle",
+    ajouter("socle.marge_conjointe.x2.a_I÷1000.hausse", "1,004365", "rayon", "socle",
             f"{', '.join(GAINS_ENSEMBLE)} ×2 et a_I ×0,001, régime de hausse, π̄ = 2 %, lecture (c)",
             lambda: lectures(_ensemble_sans_aI(), "hausse").rayon_c, ou=socle_bc)
 
@@ -2021,14 +2021,14 @@ def releve() -> list[Chiffre]:
     # La table de la fiche 9 (§ 7) est republiée à la table T1 (annotation du 17/11/2026) ; ses valeurs d'origine,
     # antérieures à l'amendement de E12 du 04/10/2026, y sont barrées dans l'annotation, hors des lignes relevées.
     impots, ecartees = ("sec:finances_publiques-impots",), ("sec:ecartees",)
-    for pi, pub in ((0.10, "0,483"),):  # sans objet à 2 % depuis #340, non publié
+    for pi, pub in ((0.10, "0,246"),):  # sans objet à 2 % depuis #340, non publié
         ajouter(f"finances.phi_star.pi{pi:g}", pub, "frontière", "socle",
                 f"couverture φ de E4 où la lecture (c) passe 1, pire des deux régimes, π̄ = {pi:.0%}",
                 lambda pi=pi: phi_star(pi), ou=impots + ecartees + fiche9 + calib + socle_fp,
                 cause=_cause_sans_frontiere(f"φ, pire des deux régimes, π̄ = {pi:.0%}",
                                             lambda phi, pi=pi: rayon_phi(pi, phi), 0.0, 1.0))
-    table_phi = {0.02: ("0,999954", "0,999702", "0,999325", "0,998699", "0,997410"),
-                 0.10: ("1,005613", "1,004526", "1,002798", "0,999926", "0,997890")}
+    table_phi = {0.02: ("0,998886", "0,998667", "0,998346", "0,997831", "0,996879"),
+                 0.10: ("1,001123", "1,000659", "0,999983", "0,998914", "0,997021")}
     for pi, pubs in table_phi.items():
         for phi, pub in zip(PHI_TABLE + (1.0,), pubs):
             ajouter(f"finances.rayon.phi{phi:g}.pi{pi:g}", pub, "rayon", "socle",
@@ -2036,40 +2036,40 @@ def releve() -> list[Chiffre]:
                     + ("" if phi == 0.0 else " ; valeur de la fiche 9, republiée à la table T1 le 17/11/2026"),
                     lambda pi=pi, phi=phi: rayon_phi(pi, phi),
                     ou=fiche9 + (impots if phi == 0.0 else ()) + (calib + socle_fp if (pi, phi) == (0.02, 0.0) else ()))
-    for pi, pub in ((0.02, "0,998699"), (0.10, "0,999926")):
+    for pi, pub in ((0.02, "0,997831"), (0.10, "0,998914")):
         ajouter(f"finances.rayon.phi0.5.pi{pi:g}.specification", pub, "rayon", "socle",
                 f"couverture φ = 0,5 (E4), π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
                 lambda pi=pi: rayon_phi(pi, 0.5), ou=impots)
-    ajouter("finances.rayon.phi0.5.pi0.1.ecartees", "0,9999", "rayon", "socle",
+    ajouter("finances.rayon.phi0.5.pi0.1.ecartees", "0,9989", "rayon", "socle",
             "couverture φ = 0,5 (E4), π̄ = 10 %, pire des deux régimes, lecture (c)",
-            lambda: rayon_phi(0.10, 0.5), motif="rayon 0,9999", ou=ecartees)
+            lambda: rayon_phi(0.10, 0.5), motif="rayon 0,9989", ou=ecartees)
     # À 2 %, le rayon est sous 1 depuis #340 : aucun doublement publié (716,3 tours auparavant).
-    for pi, pub, motif in ((0.10, "124", "double en 124"),):
+    for pi, pub, motif in ((0.10, "618", "double en 618"),):
         ajouter(f"finances.doublement.phi0.pi{pi:g}", pub, "doublement", "socle",
                 f"ln 2/ln du rayon à φ = 0, π̄ = {pi:.0%} (pays joué, lecture (c))",
                 lambda pi=pi: doublement(rayon_phi(pi, 0.0)), motif=motif, ou=impots)
 
     # sec:finances_publiques-conditions, pays joué, C62 ligne (b) (#116) : maquette sous φ = 0, pire des deux régimes.
-    # 1,0056132, 1,002750, 0,999514, 1,006989, 1,001772 et 0,0995 sont relevés plus bas avec la fiche de calibration
-    # qui les cite aussi ; 0,483, 0,999954 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues
+    # 1,0011226, 1,000085, 0,998773, 1,004515, 1,000871 et 0,2070 sont relevés plus bas avec la fiche de calibration
+    # qui les cite aussi ; 0,246, 0,998886 et les rayons sous φ = 1 ci-dessus ; les mesures du moteur sont exclues
     # (`EXCLUS`).
-    periode = "3618"
+    periode = "1739"
     ajouter("c62.periode.phi0.pi0.02", periode, "période", "socle",
             "2π/|arg λ| de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
             lambda: nature_racine(racine_dominante(replace(parametres_socle(0.02), phi=0.0)))[1],
             motif=_milliers(periode), ou=socle_fp)
-    ajouter("c62.doublement.phi0.pi0.1", "124", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
-            lambda: doublement(rayon_phi(0.10, 0.0)), motif="124 tours", ou=socle_fp + fiche9)
-    ajouter("c62.rayon.phi0.pi0", "0,998806", "rayon", "socle",
+    ajouter("c62.doublement.phi0.pi0.1", "618", "doublement", "socle", "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en tours",
+            lambda: doublement(rayon_phi(0.10, 0.0)), motif="618 tours", ou=socle_fp + fiche9)
+    ajouter("c62.rayon.phi0.pi0", "0,997950", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ de la table, pire des deux régimes, lecture (c)",
             lambda: rayon_phi(0.0, 0.0), ou=socle_fp)
-    ajouter("c62.rayon.phi0.pi0.zeta2", "1,000721", "rayon", "socle",
+    ajouter("c62.rayon.phi0.pi0.zeta2", "0,999042", "rayon", "socle",
             "couverture φ = 0, π̄ = 0, ζ = 2, pire des deux régimes, lecture (c)",
             lambda: rayon_phi_zeta(0.0, 0.0, 2.0), ou=socle_fp)
     # ζ où le signe à 2 % bascule hors de la table (ϑ = 0,10, ν_H = 1 an, λ_w = 1) : 8,76 est la valeur sous la forme
     # (A) de BC2 (8,763277), oubliée par le passage qui a barré les valeurs (A) ; republiée en 8,48 au rang 9 de la
     # ligne 15 (#116, #131 ; décision du mainteneur du 01/12/2026), 8,76 barré ; 8,22 à λ_e = 0,30 (#163), 8,48 barré ;
-    # 7,74 à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), inchangé à λ_e = 2,5 (M38, #258) ; 4,35 depuis #340.
+    # 7,74 à λ_e = 2,7 (#163 sous Ball, 1994, PR #240), inchangé à λ_e = 2,5 (M38, #258) ; 4,35 depuis #340, sans objet depuis #338.
     ajouter("c62.zeta_bascule.pi0.02", "4{,}35", "frontière", "socle",
             "ζ où la lecture (c) passe 1, φ = 0, π̄ = 2 %, ϑ = 0,10, ν_H = 1 an, λ_w = 1, pire des deux régimes, "
             "bissection sur [2 ; 20]", lambda: zeta_bascule_c62(), ou=socle_fp,
@@ -2093,9 +2093,9 @@ def releve() -> list[Chiffre]:
             ("levier.fiche.exogene.periode", ("212", "220"), "période", f"{levier}, « fiche », taux exogène, en pas"),
             ("levier.fiche.ancre", ("0,9969", "0,9992"), "rayon", f"{levier}, « fiche », π^e tenue à la cible"),
             ("levier.fiche.regle", ("0,9993", "0,9993"), "rayon", f"{levier}, « fiche », règle de taux"),
-            ("levier.socle", ("0,9967", "0,9980"), "rayon", f"{levier}, socle, trois taux"),
+            ("levier.socle", ("0,9955", "0,9981"), "rayon", f"{levier}, socle, trois taux"),
             ("depots", ("1,38", "1,58"), "rayon", f"{depots}, « fiche » et socle"),
-            ("seuil.lambda_w", ("0,50", "0,68"), "frontière", f"λ_w {seuil}, règle et taux exogène"),
+            ("seuil.lambda_w", ("0,51", "0,72"), "frontière", f"λ_w {seuil}, règle et taux exogène"),
             ("seuil.lambda_H", ("0,22", "0,23"), "frontière", f"λ_H {seuil}, taux exogène")):
         for quel, pub in zip(("min", "max"), pubs):
             cause = None
@@ -2118,7 +2118,7 @@ def releve() -> list[Chiffre]:
         ajouter(f"{en_vigueur}.origine", pub_origine, "rayon", "socle",
                 f"{quoi}, {memes} (valeur de la fiche, calibration indicative)", calcul, motif=motif_origine,
                 ou=ecartees, origine=("valeur de la fiche « investissement », calibration indicative", en_vigueur))
-    for config, pub, B6 in (("fiche", "0,997904", ", B6 versé"), ("socle", "0,997961", "")):
+    for config, pub, B6 in (("fiche", "0,997904", ", B6 versé"), ("socle", "0,997974", "")):
         ajouter(f"instabilite18.F.{config}", pub, "rayon", "socle",
                 f"F retenue, « {config} », taux exogène, régime de hausse, λ_ti de base{B6}", c18[f"F.{config}"],
                 ou=ecartees + fiche6)
@@ -2164,23 +2164,19 @@ def releve() -> list[Chiffre]:
         ajouter(f"fiches.menages_inflation.a_entretien.theta{th}.{regime}", pub, "rayon", "menages",
                 f"lecture (a), glissement dans le seul terme d'entretien de H4, θ_H = {th}, régime de {regime}, quatre "
                 "décimales", _r(lambda th=th, regime=regime: carte_menages(th, regime, "a_entretien")), ou=ou)
-    ajouter("fiches.socle.zeta_c.pi0.phi0", "3,1204", "frontière", "socle",
-            f"ζ où la lecture (c) passe 1, φ = 0, π̄ = 0, pire des deux régimes, bissection sur "
-            f"[{_virgule(BORNES_ZETA[0])} ; {_virgule(BORNES_ZETA[1])}]", lambda: zeta_critique(0.0), ou=calib,
-            cause=cause_zeta_c)
-    ajouter("fiches.socle.argument.phi0.pi0.02", "0,0995", "argument", "socle",
+    ajouter("fiches.socle.argument.phi0.pi0.02", "0,2070", "argument", "socle",
             "|arg λ| en degrés de la racine dominante (c) du pire des deux régimes, φ = 0, π̄ = 2 %",
             lambda: argument_dominant(replace(parametres_socle(0.02), phi=0.0)), ou=calib + socle_fp)
-    for pi, pubs in ((0.02, ("1,002750", "0,999514")), (0.10, ("1,006989", "1,001772"))):
+    for pi, pubs in ((0.02, ("1,000085", "0,998773")), (0.10, ("1,004515", "1,000871"))):
         for zeta, pub in zip((2.0, 20.0), pubs):
             ajouter(f"fiches.finances.rayon.phi0.pi{pi:g}.zeta{zeta:g}", pub, "rayon", "socle",
                     f"couverture φ = 0, ζ = {zeta:g}, π̄ = {pi:.0%}, pire des deux régimes, lecture (c)",
                     lambda pi=pi, zeta=zeta: rayon_phi_zeta(pi, 0.0, zeta),
                     ou=calib + socle_fp)
-    ajouter("fiches.finances.rayon.phi0.pi0.1.sept_decimales", "1,0056132", "rayon", "socle",
+    ajouter("fiches.finances.rayon.phi0.pi0.1.sept_decimales", "1,0011226", "rayon", "socle",
             "couverture φ = 0, π̄ = 10 %, pire des deux régimes, lecture (c), sept décimales",
             lambda: rayon_phi(0.10, 0.0), ou=calib + socle_fp)
-    ajouter("fiches.finances.doublement.phi0.pi0.1.ans", "10,3", "doublement", "socle",
+    ajouter("fiches.finances.doublement.phi0.pi0.1.ans", "51,5", "doublement", "socle",
             "ln 2/ln du rayon à φ = 0, π̄ = 10 %, en années (n_a tours)",
             lambda: _en_annees(doublement(rayon_phi(0.10, 0.0)), parametres_socle(0.10).n_a), ou=calib)
     return L
@@ -2421,29 +2417,29 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:investissement-conditions", "0,7985"): "trajectoire simulée du taux d'utilisation, non une valeur propre",
     ("sec:investissement-conditions", "0,861"): "part de la production versée aux ménages, cas à la main",
     ("sec:banque_centrale-conditions", "0,5"): "constante ln 0,5 de la demi-vie ; entrée : facteur commun 0,5",
-    ("sec:banque_centrale-conditions", "66,04"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
-    ("sec:banque_centrale-conditions", "123,56"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
+    ("sec:banque_centrale-conditions", "33,44"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
+    ("sec:banque_centrale-conditions", "57,43"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:banque_centrale-conditions", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
     ("sec:banque_centrale-conditions", "1,15"): "entrée : ν_G retenu",
-    ("sec:banque_centrale-conditions", "0,342"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
-    ("sec:banque_centrale-conditions", "0,335"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
-    ("sec:banque_centrale-conditions", "0,1700"): "écart du glissement à la cible au tour 60, moteur, θ_G × 1,01 (#111)",
-    ("sec:banque_centrale-conditions", "0,1261"): "écart du glissement à la cible au tour 120, moteur, θ_G × 1,01 (#111)",
-    ("sec:banque_centrale-conditions", "1,90"): "marge conjointe, régime de hausse, arrondi de 1,9006 et point stable du moteur",
-    ("sec:banque_centrale-conditions", "2,03"): "marge conjointe, régime de baisse, arrondi de 2,0326 et point stable du moteur",
-    ("sec:banque_centrale-conditions", "2,0326"): "marge conjointe de la maquette, régime de baisse ; contrôlée par les tests",
+    ("sec:banque_centrale-conditions", "0,666"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
+    ("sec:banque_centrale-conditions", "0,653"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
+    ("sec:banque_centrale-conditions", "0,1526"): "écart du glissement à la cible au tour 60, moteur, θ_G × 1,01 (#111)",
+    ("sec:banque_centrale-conditions", "0,0897"): "écart du glissement à la cible au tour 120, moteur, θ_G × 1,01 (#111)",
+    ("sec:banque_centrale-conditions", "1,90"): "marge conjointe, régime de hausse, sous 1,9055 et point stable du moteur",
+    ("sec:banque_centrale-conditions", "2,035"): "marge conjointe, régime de baisse, sous 2,0379 et point stable du moteur",
+    ("sec:banque_centrale-conditions", "2,0379"): "marge conjointe de la maquette, régime de baisse ; contrôlée par les tests",
     ("sec:banque_centrale-conditions", "2,9"): "marge publiée avant #340, borne du domaine de a_π",
-    ("sec:finances_publiques-conditions", "66,04"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
-    ("sec:finances_publiques-conditions", "123,56"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
+    ("sec:finances_publiques-conditions", "33,44"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 8, θ_G × 1,01 (#88)",
+    ("sec:finances_publiques-conditions", "57,43"): "r̂* − r̄ à l'arrivée sur le moteur, en pb, ζ = 4, θ_G × 1,01 (#88)",
     ("sec:finances_publiques-conditions", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
     ("sec:finances_publiques-conditions", "1,15"): "entrée : ν_G retenu",
-    ("sec:finances_publiques-conditions", "0,342"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
-    ("sec:finances_publiques-conditions", "3,9"): "écart relatif de r̂* à la forme fermée au tour 5 500 (3,9e−7), moteur (#88, #111)",
-    ("sec:finances_publiques-conditions", "0,8133"): "palier du glissement sous un taux tenu, E-8b, moteur (#111)",
-    ("sec:finances_publiques-conditions", "0,4028"): "glissement sous un taux tenu au tour 120, moteur (#111)",
-    ("sec:finances_publiques-conditions", "0,8047"): "glissement sous un taux tenu au tour 2 400, moteur (#111)",
+    ("sec:finances_publiques-conditions", "0,666"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
+    ("sec:finances_publiques-conditions", "2,0"): "écart relatif de r̂* à la forme fermée au tour 5 500 (2,0e−8), moteur (#88, #111)",
+    ("sec:finances_publiques-conditions", "1,0618"): "palier du glissement sous un taux tenu, E-8b, moteur (#111)",
+    ("sec:finances_publiques-conditions", "0,5232"): "glissement sous un taux tenu au tour 120, moteur (#111)",
+    ("sec:finances_publiques-conditions", "1,0511"): "glissement sous un taux tenu au tour 2 400, moteur (#111)",
     ("sec:finances_publiques-conditions", "1,10"): "glissement sous un taux tenu au tour 12, moteur (#111)",
-    ("sec:finances_publiques-conditions", "1,90"): "marge conjointe, régime de hausse, arrondi de 1,9006",
+    ("sec:finances_publiques-conditions", "1,90"): "marge conjointe, régime de hausse, sous 1,9055",
     ("tab:calibration", "0,02"): "entrée : λ_ti indicative",
     ("tab:calibration", "0,6"): _ENTREE_M,
     ("tab:calibration", "0,7"): _ENTREE_M,
@@ -2452,16 +2448,20 @@ EXCLUS: dict[tuple[str, str], str] = {
     ("sec:ecartees", "0,02"): "entrée : λ_ti de la table",
     ("sec:ecartees", "0,04"): "entrée : λ_ti ×2",
     ("sec:ecartees", "0,18"): "entrée : λ_w de la table",
-    ("sec:ecartees", "0,59"): "plus grand seuil en λ_w sous la règle de taux, à l'intérieur de la plage relevée",
-    ("sec:ecartees", "0,62"): "plus petit seuil en λ_w à taux exogène, à l'intérieur de la plage relevée",
+    ("sec:ecartees", "0,60"): "plus grand seuil en λ_w sous la règle de taux, à l'intérieur de la plage relevée",
+    ("sec:ecartees", "0,66"): "plus petit seuil en λ_w à taux exogène, à l'intérieur de la plage relevée",
+    ("sec:ecartees", "0,10"): "seuil en λ_H sous la règle de taux, régime de baisse, encadré par `test_instabilite_18_seuils`",
+    ("sec:ecartees", "0,11"): "seuil en λ_H sous la règle de taux, régime de baisse, encadré par `test_instabilite_18_seuils`",
+    ("sec:ecartees", "1,1"): "plus grand écart de rayon au socle entre le levier et F (1,1e−3), non une valeur propre",
     ("sec:ecartees", "1,0004"): "plus grand rayon du levier sous la règle de taux avant #340",
     ("sec:ecartees", "3,4"): "plus grand écart entre les deux écritures des variantes de F (3,4e−9), non une valeur "
                              "propre ; borné par `tests/unitaires/test_concordance_maquettes.py`",
-    ("sec:finances_publiques-impots", "0,2684919"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 8, θ_G × 1,01 (#88)",
-    ("sec:finances_publiques-impots", "0,5132858"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 4, θ_G × 1,01 (#88)",
-    ("sec:finances_publiques-impots", "0,48"): "φ* à 10 %, arrondi de 0,483 (`finances.phi_star.pi0.1`)",
-    ("sec:finances_publiques-impots", "15000"): "demi-vie de l'enveloppe à 2 %, φ = 0, arrondi de ln 0,5/ln du rayon",
-    ("sec:finances_publiques-impots", "2,5"): "entrée : η_D de la table",
+    ("sec:finances_publiques-impots", "0,1280133"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 8, θ_G × 1,01 (#88)",
+    ("sec:finances_publiques-impots", "0,2209696"): "T^cou/PIB à l'arrivée sur le moteur, en %, ζ = 4, θ_G × 1,01 (#88)",
+    ("sec:finances_publiques-impots", "0,25"): "φ* à 10 %, arrondi de 0,246 (`finances.phi_star.pi0.1`)",
+    ("sec:finances_publiques-impots", "622"): "demi-vie de l'enveloppe à 2 %, φ = 0, arrondi de ln 0,5/ln du rayon",
+    ("sec:finances_publiques-impots", "1,000698"): "rayon du critère 15, φ = 0, dette élevée par l'épargne (`outils/critere_15.py`)",
+    ("sec:finances_publiques-impots", "1,004397"): "rayon du critère 15, φ = 0, dette élevée par un crédit faible (`outils/critere_15.py`)",
     ("sec:finances_publiques-impots", "1,01"): "entrée : part de la dépense visée multipliée par 1,01",
     ("sec:finances_publiques-impots", "1,15"): "entrée : ν_G retenu",
     ("sec:finances_publiques-impots", "0,5"): "entrée : couverture φ = 0,5",
@@ -2469,25 +2469,31 @@ EXCLUS: dict[tuple[str, str], str] = {
     # Pays joué, C62 ligne (b) (#116) : mesures du moteur et entrées.
     # Mesures du moteur à λ_e = 2,5 (M38, #258 ; publiées par `tests/invariants/test_socle_complet.py`), republiées
     # avec les chiffres de la maquette ; celles à λ_e = 2,7, 0,30 et 0,2 sont barrées.
-    ("sec:finances_publiques-conditions", "0,9999539"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "6,4"): "résidu relatif de l'identification sur le moteur (6,4e−9)",
-    ("sec:finances_publiques-conditions", "15000"): "demi-vie de l'enveloppe à 2 %, φ = 0, arrondi de ln 0,5/ln du rayon",
-    ("sec:finances_publiques-conditions", "1,0056136"): "mesure du moteur en régime linéaire, non de la maquette",
-    ("sec:finances_publiques-conditions", "1,2"): "résidu relatif de l'identification sur le moteur (1,2e−9)",
-    ("sec:finances_publiques-conditions", "8,54"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (8,54e−4)",
-    ("sec:finances_publiques-conditions", "8,78"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (8,78e−4)",
-    ("sec:finances_publiques-conditions", "5,54"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (5,54e−3)",
-    ("sec:finances_publiques-conditions", "5,35"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (5,35e−2)",
+    ("sec:finances_publiques-conditions", "0,9988870"): "mesure du moteur en régime linéaire, non de la maquette",
+    ("sec:finances_publiques-conditions", "8,9"): "résidu relatif de l'identification sur le moteur (8,9e−8)",
+    ("sec:finances_publiques-conditions", "622"): "demi-vie de l'enveloppe à 2 %, φ = 0, arrondi de ln 0,5/ln du rayon",
+    ("sec:finances_publiques-conditions", "0,2069"): "argument en degrés, mesure du moteur en régime linéaire à 2 %, non de la maquette",
+    ("sec:finances_publiques-conditions", "0,0808"): "argument en degrés, mesure du moteur en régime linéaire à 10 %, non de la maquette",
+    ("sec:finances_publiques-conditions", "1740"): "période, mesure du moteur en régime linéaire à 2 %, non de la maquette",
+    ("sec:finances_publiques-conditions", "4454"): "période, mesure du moteur en régime linéaire à 10 %, non de la maquette",
+    ("sec:finances_publiques-conditions", "4455"): "période de la maquette à 10 %, φ = 0, calcul direct (360° / `argument_dominant`)",
+    ("sec:finances_publiques-conditions", "0,998620"): "rayon à ζ = 4, 2 %, φ = 0, calcul direct (`rayon_phi_zeta`)",
+    ("sec:finances_publiques-conditions", "4,8"): "résidu relatif de l'identification sur le moteur (4,8e−10)",
+    ("sec:finances_publiques-conditions", "3,05"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (3,05e−4)",
+    ("sec:finances_publiques-conditions", "1,88"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (1,88e−4)",
+    ("sec:finances_publiques-conditions", "1,93"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (1,93e−3)",
+    ("sec:finances_publiques-conditions", "3,74"): "maximum de |Δi_CB| sur le moteur, choc de 1 % (3,74e−3)",
     # Lignes de fiches de `LIGNES_FICHES` (#116) : clé (fichier, nombre).
     ("docs/blocs/finances_publiques.md", "0,1"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,25"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,5"): "entrée : couverture φ",
     ("docs/blocs/finances_publiques.md", "0,320"): "gain statique G₀ de la demande au taux réel, forme fermée, T1 (#267)",
     ("docs/blocs/finances_publiques.md", "0,314"): "gain statique G₀ par point de i_CB, forme fermée, T1 (#267)",
-    ("docs/blocs/calibration.md", "0,9999539"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
+    ("docs/blocs/calibration.md", "0,9988870"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
                                                 "la maquette",
-    ("docs/blocs/calibration.md", "1,0056136"): "mesure du moteur en régime linéaire (forme (L), λ_e = 2,5), non de "
-                                                "la maquette",
+    ("docs/blocs/calibration.md", "0,2069"): "argument en degrés, mesure du moteur en régime linéaire à 2 %, non de la maquette",
+    ("docs/blocs/investissement.md", "0,10"): "seuil en λ_H sous la règle de taux, régime de baisse, encadré par `test_instabilite_18_seuils`",
+    ("docs/blocs/investissement.md", "0,11"): "seuil en λ_H sous la règle de taux, régime de baisse, encadré par `test_instabilite_18_seuils`",
     ("docs/blocs/calibration.md", "1,0008907"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
     ("docs/blocs/calibration.md", "1,0082166"): "mesure du moteur sous la forme (A) de BC2, non de la maquette",
     ("docs/blocs/calibration.md", "1,0008906"): "mesure du moteur sous la forme (A) (corroboration), non de la maquette",

@@ -113,46 +113,46 @@ LIBELLES_RACINE = {"σ": "σ_Λ", "ω": "ω_Λ", "ω_n": "ω_Λ,n", "ξ": "ξ_Λ
 
 # Chiffres publiés (texte de la spécification, à la française) ---------------------------------
 # (a), de 2 à 1 %, à l'arrivée : grandeur → (publié, unité).
-PUBLIES_2_A_1 = {"r̂*": ("+0,10283", "point"), "tu": ("+0,983", "%"), "K^vol/(n_a y)": ("−0,973", "%"),
-                 "I^vol/y": ("−0,973", "%"), "ti": ("−0,731", "%")}
-PUBLIES_PROFIL_K = {0.0: "−2,32", 0.01: "−0,97", 0.03: "+0,67", 0.04: "+1,07", 0.06: "+1,20",
-                    0.10: "−0,94"}
-PUBLIES_TI_ETA_R = {0.0: "−0,973", 2.0: "−0,731", 8.0: "0"}
-PUBLIE_ECART_FERME = ("2,6", -6)  # 2,6·10⁻⁶, mantisse et exposant
+PUBLIES_2_A_1 = {"r̂*": ("+0,04496", "point"), "tu": ("+0,516", "%"), "K^vol/(n_a y)": ("−0,514", "%"),
+                 "I^vol/y": ("−0,514", "%"), "ti": ("−0,386", "%")}
+PUBLIES_PROFIL_K = {0.0: "−1,17", 0.01: "−0,51", 0.03: "+0,38", 0.04: "+0,64", 0.06: "+0,79",
+                    0.10: "−0,26"}
+PUBLIES_TI_ETA_R = {0.0: "−0,514", 2.0: "−0,386", 8.0: "0"}
+PUBLIE_ECART_FERME = ("3,0", -8)  # 3,0·10⁻⁸, mantisse et exposant
 PUBLIE_PIRE_CAS = "r̂* à 10 %"
-PUBLIE_ECART_U = ("2,6", -9)
+PUBLIE_ECART_U = ("1,6", -11)
 # (b), réserve (c) du critère S1 (J3).
 PUBLIE_ECART_MIN = ("0,0", -5)
-PUBLIE_CAS_MIN = "a_I ×2 à 2 %"
-PUBLIE_ECART_MAX = ("1,2", -3)
+PUBLIE_CAS_MIN = "a_I ×2 à 0 %"
+PUBLIE_ECART_MAX = ("2,1", -3)
 PUBLIE_CAS_MAX = "eta_r ×2 à 2 %"
-PUBLIES_CAS_AJOUTES = {0.02: ("2,3", -4), 0.10: ("1,3", -4)}
+PUBLIES_CAS_AJOUTES = {0.02: ("0,0", -4), 0.10: ("0,0", -4)}
 PUBLIE_REELLES = "10 lectures sur 20"
-PUBLIE_TI_ET_R = "10 lectures sur 20"
+PUBLIE_TI_ET_R = "20 lectures sur 20"
 # (b), « Nature de la paire ».
-PUBLIE_CINQ_PREMIERS = "ti, K^vol, B_Bk, r̂*, W"
+PUBLIE_CINQ_PREMIERS = "ti, r̂*, K^vol, W, K"
 PUBLIES_DEUX_PREMIERS = {0.0: "ti, r̂*", 0.10: "ti, B_Bk"}
-PUBLIES_PARTICIPATION = (("ti", "0,83"), ("r_hat_etoile", "0,27"), ("W", "0,26"), ("K", "0,19"),
-                         ("K_vol", "0,33"))
-PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,48"))
+PUBLIES_PARTICIPATION = (("ti", "0,65"), ("r_hat_etoile", "0,30"), ("W", "0,23"), ("K", "0,19"),
+                         ("K_vol", "0,25"))
+PUBLIES_VECTEUR = (("r_hat_etoile", "1,00"), ("i_D", "0,47"))
 # (paramètre, grandeur de Λ, publié), dans l'ordre du texte.
 PUBLIES_ELASTICITES = (
-    ("eta_r", "σ", "0,43"), ("a_I", "σ", "0,34"), ("lambda_ti", "σ", "0,51"),
-    ("lambda_ti", "ω", "1,03"), ("zeta", "ω", "0,78"), ("a_I", "ω", "0,17"), ("eta_r", "ω", "−0,39"),
-    ("eta_r", "ω_n", "−0,02"), ("eta_r", "ξ", "0,44"), ("zeta", "ω_n", "0,43"),
-    ("lambda_e", "σ", "0,001"), ("lambda_e", "ω", "−0,007"))
+    ("eta_r", "σ", "0,47"), ("a_I", "σ", "0,41"), ("lambda_ti", "σ", "0,11"),
+    ("lambda_ti", "ω", "0,89"), ("zeta", "ω", "0,64"), ("a_I", "ω", "0,16"), ("eta_r", "ω", "−0,31"),
+    ("eta_r", "ω_n", "+0,06"), ("eta_r", "ξ", "0,41"), ("zeta", "ω_n", "0,28"),
+    ("lambda_e", "σ", "−0,005"), ("lambda_e", "ω", "−0,006"))
 # λ_e = 2,7 : valeur de la table T1 avant la décision M38 (barrée au tableau de calibration),
 # substituée en valeur absolue ; élasticités publiées « identiques à deux décimales » à celles de
 # λ_e = 2,5, sauf celles de la liste (décision D1 du mainteneur, 20/12/2026).
 LAMBDA_E_ANCIEN = 2.7
-PUBLIE_SIGMA_ETA_R_2_7 = "0,43"
+PUBLIE_SIGMA_ETA_R_2_7 = "0,47"
 # Énoncé en vigueur (spécification, « Nature de la paire », corrigé au commit 3d3a396, #270, D1) :
 # « sauf les élasticités de l'amortissement σ_Λ et de l'amortissement relatif ξ_Λ à η_r ».
-PUBLIE_SAUF_2_7 = "aucune"
+PUBLIE_SAUF_2_7 = "σ_Λ à a_I"
 INFORMATIONS_2_7 = (("lambda_e", "σ"), ("lambda_e", "ω"))  # à publier, D1 : trois décimales
 # Énoncé en vigueur de la réserve (c), corrigé au commit 3d3a396 (lecture A, décision du
 # 20/12/2026) : la paire est la racine suivante en module dans 16 lectures sur 20, exceptions nommées.
-PUBLIE_RACINE_SUIVANTE = "18 lectures sur 20 ; exceptions : eta_r ×2 à 2 %, deux régimes"
+PUBLIE_RACINE_SUIVANTE = "20 lectures sur 20"
 # Critère de `macro` (D2, écrit avant l'essai) : « poids du capital croissant avec η_r et
 # décroissant avec ζ » — somme des participations de K et de K^vol dans la paire z sous λ* aux cas
 # η_r ×2 et ζ ×0,5 supérieure à celle de Λ à la référence, même π̄, même régime.
