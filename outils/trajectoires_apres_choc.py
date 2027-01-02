@@ -52,8 +52,8 @@ B7 − π*, π^e − π*, K^vol/(n_a y) et I^vol/y avec leur d, gain de long ter
 Δθ_G/(r̂*(T) − r̄). Agrégation (`agreger`) : 20 statuts de ζ = 8 et identités de ses cinq
 trajectoires (verdict de #88) ; 20 statuts de ζ = 4 publiés à part. Contrôles : égalité au bit
 des états résolus à ζ = 4 et 8 (θ_G0, cinq grandeurs au pas 0) ; non-régression de K-Gp(1,01) à
-ζ = 8 au pas 5 505 contre les valeurs publiées par S2 (0,66035769 point et 0,2684922 %, aux
-chiffres publiés) ; d(r̂*) au pas 5 499. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
+ζ = 8 au pas `PAS_NON_REGRESSION` contre les valeurs publiées par S2 (`PUBLIES_S2`, aux
+chiffres publiés) ; d(r̂*) au pas `PAS_5500`. Sous φ = 0 (P563, exclu du jugement dynamique) : racines
 de la forme fermée publiées avec leur appartenance à C51 (lue sur `dans_domaine` de
 `racines_balayage`) et dθ_G/dr̂ en la racine (différence centrée, pas `PAS_DERIVEE`) : dans C51,
 points stationnaires, attraction non établie (`LIBELLE_PHI_NUL`, P717), sauf refus du contrôle de domaine, non

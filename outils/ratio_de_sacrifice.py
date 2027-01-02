@@ -107,8 +107,9 @@ tient la borne en est un cas), ou si λ retenu dépasse 4, non concluant (arrêt
 publiée par la dernière exécution est `COURBE_PUBLIEE` (G′ puis M, valeurs à six décimales) ; les tests la
 remesurent autour de la borne et lui appliquent la règle, sans réexécuter la grille. **Deux verdicts séparés**,
 une ligne chacun : la borne (SR_Y^Ball ≤ 2,92 % à λ_e de la table) et la règle de choix (λ_e de la table = λ
-retenu). Depuis #340, la borne est tenue et la règle de choix ne l'est pas (elle désigne 2,4) : λ_e = 2,5 est gardé
-et recalé une seule fois, après l'instruction de a_π et a_I (P688, #322). Le code 1 dit cet écart, voulu.
+retenu). Depuis le rappel de dette (#338), la borne n'est pas tenue et la règle de choix est non concluante (la courbe
+remonte) : λ_e = 2,5 est gardé et recalé une seule fois, après l'instruction de a_π et a_I (P688, #322). Le code 1 dit la
+borne manquée, voulu.
 Règle antérieure, gardée comme trace (verdict « tenu » à λ_e = 0,30, publié, P454) : G_λ = {0,20 ; 0,21 ;
 … ; 0,60}, borne 11,7 % de L. Ball, NBER WP 4306, 1993, tableau III, source antérieure, à l'échelle d'un
 trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est exactement 4).
@@ -1134,7 +1135,8 @@ def executer_defaut(strict: bool) -> int:
         if not all(t for _, t in ctrl):
             code = 2 if pi == PI_CRITERE else code
     m = mesures[PI_CRITERE]
-    verdicts, non_robuste = [], []  # non_robuste : branches de C4 bis au-dessus de la borne
+    # verdict None : non concluant (règle C3 seule) ; non_robuste : branches de C4 bis au-dessus de la borne
+    verdicts, non_robuste = [], []
     if code != 2:
         borne = m.ball.valeur <= BORNE_BALL
         verdicts.append((f"borne de la règle : SR_Y^Ball = {m.ball.valeur:.6f} ≤ {BORNE_BALL}", borne))
@@ -1163,9 +1165,11 @@ def executer_defaut(strict: bool) -> int:
             verdicts.append((f"sensibilité {nom} ×{f:g} : |écart| ≤ {SEUIL_SENSIBILITE:.0%}",
                              ok_b and abs(ecart) <= SEUIL_SENSIBILITE))
         retenu, premier = regle(COURBE_PUBLIEE)
-        choix = retenu_par_la_courbe_publiee(m.parametres["lambda_e"])
+        choix, motif = retenu_par_la_courbe_publiee(m.parametres["lambda_e"]), motif_non_concluant()
         verdicts.append((f"règle de choix : λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe "
-                         f"publiée ({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})", choix))
+                         f"publiée ({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})", choix)
+                        if motif is None else
+                        (f"règle de choix : {motif}, aucune valeur désignée (tête {TETE_DE_LA_COURBE})", None))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
         for section, grandeur, publie, fonction, categorie, _ in VALEURS_PUBLIEES:
             if categorie == "D":
@@ -1212,20 +1216,34 @@ def executer_defaut(strict: bool) -> int:
             print(f"    {nom} ×{f:g} : " + " ; ".join(textes))
     print("Verdicts (π̄₀ = 2 %) :")
     for libelle, tenu in verdicts:
-        print(f"  [{'tenu' if tenu else 'NON TENU'}] {libelle}")
+        print(f"  [{'NON CONCLUANT' if tenu is None else 'tenu' if tenu else 'NON TENU'}] {libelle}")
     if code == 2:
         print("Verdict : non concluant")
         return 2 if strict else 0
     tenu = all(t for _, t in verdicts)
     print(f"Borne (C2) : SR_Y^Ball = {m.ball.valeur:.4f} % pour {BORNE_BALL} % au plus à λ_e = {lam:g} : "
           + (verdict_tenu(non_robuste) if borne else "non tenu"))
-    print(ligne_du_choix(lam, retenu, choix))
+    print(ligne_du_choix(lam, retenu, choix, motif))
     print("Verdict : " + (verdict_tenu(non_robuste) if tenu else "non tenu"))
     return 0 if (tenu or not strict) else 1
 
 
-def ligne_du_choix(lam: float, retenu: float | None, tenu: bool) -> str:
-    """Verdict de la règle de choix C3, séparé de celui de la borne (M54, P688)."""
+def motif_non_concluant() -> str | None:
+    """Motif d'une règle C3 non concluante sur `COURBE_PUBLIEE`, None si elle conclut : la courbe remonte (M1), ou λ
+    retenu dépasse `LAMBDA_MAXIMAL` ; mêmes cas d'arrêt qu'`executer_grille`."""
+    if hausses := remontees(COURBE_PUBLIEE):
+        return f"la courbe publiée remonte à λ_e = {enumeration([f'{x:g}' for x in hausses])}"
+    retenu, _ = regle(COURBE_PUBLIEE)
+    if retenu is not None and retenu > LAMBDA_MAXIMAL:
+        return f"λ retenu {retenu:g} > {LAMBDA_MAXIMAL:g}, aucun point de G′"
+    return None
+
+
+def ligne_du_choix(lam: float, retenu: float | None, tenu: bool, motif: str | None = None) -> str:
+    """Verdict de la règle de choix C3, séparé de celui de la borne (M54, P688). Avec un `motif`, la règle est non
+    concluante et ne désigne aucune valeur ; « non tenu » dit qu'elle conclut, et pas sur λ_e de la table."""
+    if motif is not None:
+        return f"Règle de choix (C3) : λ_e de la table {lam:g}, λ retenu aucun : non concluante ({motif})"
     texte = "aucun" if retenu is None else f"{retenu:g}"
     return f"Règle de choix (C3) : λ_e de la table {lam:g}, λ retenu {texte} : {'tenu' if tenu else 'non tenu'}"
 
@@ -1239,15 +1257,16 @@ def retenu_par_la_courbe_publiee(lam: float) -> bool:
             and retenu <= LAMBDA_MAXIMAL)
 
 
+def enumeration(noms: list[str]) -> str:
+    """« a », « a et b », « a, b et c »."""
+    return noms[0] if len(noms) == 1 else ", ".join(noms[:-1]) + " et " + noms[-1]
+
+
 def verdict_tenu(non_robuste: list[str]) -> str:
     """Verdict tenu, qualifié par C4 bis : « tenu, non robuste à <b1>, <b2> et <b3> » (libellés
     typographiques, « et » avant la dernière) si des branches de sensibilité dépassent la borne de Ball
     (sans effet sur le code de sortie)."""
-    if not non_robuste:
-        return "tenu"
-    liste = non_robuste[0] if len(non_robuste) == 1 else (
-        ", ".join(non_robuste[:-1]) + " et " + non_robuste[-1])
-    return f"tenu, non robuste à {liste}"
+    return f"tenu, non robuste à {enumeration(non_robuste)}" if non_robuste else "tenu"
 
 
 def executer_grille(strict: bool) -> int:
