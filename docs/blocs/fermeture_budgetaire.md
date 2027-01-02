@@ -1486,4 +1486,4 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 01/01/2027 | § 11 : critères de #338 récrits avant tout essai, **proposés** au mainteneur | `macro-approfondi` ; avis de `monnaie-approfondi` et de `jeu-approfondi` |
 | 01/01/2027 | § 11 : treize critères **validés, liste fermée** (P759 à P762) ; réponses au § 11.6, annotation du § 9.2. Texte des critères inchangé | mainteneur ; `architect` |
 | 01/01/2027 | § 11, critère 4 (a) : arrêt sans verdict au premier essai (3 322 « tenu », 276 « arrêt sans verdict », 0 manqué), publié ; règle d'horizon complétée, essai allongé et double lecture (P767), écrite après cet essai. Texte d'origine et seuils inchangés | mainteneur ; `macro`, `monnaie` ; `architect` |
-| 02/01/2027 | § 11.7 : résultats des treize critères et des critères antérieurs rejoués ; en-tête, « implémentée » (`e25dd76`) | `docwriter` ; à valider par `macro` et `monnaie` |
+| 02/01/2027 | § 11.7 : résultats des treize critères et des critères antérieurs rejoués ; en-tête, « implémentée » (`e25dd76`) | `docwriter` ; validé par `macro` et `monnaie` le même jour |

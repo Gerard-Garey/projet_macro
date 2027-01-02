@@ -2270,4 +2270,4 @@ Encadrés `proposee` citant M33, sans label (§ 9.1). Les numéros de ligne sont
 | 04/10/2026 | Section `sec:finances_publiques` proposée (`4e158fb`), validée par `macro` avec reprises (`e4ba6c0`, `ca10fc8`, `2d017b4`) ; décision du mainteneur : assiette nette de la couverture ; revue finale de la branche (règle 10) ; **fiche « spécifiée »** | `docwriter` ; `macro` ; `monnaie` ; `jeu` ; session principale |
 | 01/01/2027 | E9 à E11 amendées par M57 (#148, `91c70ed`) : annotations des § 9.1, 9.2 et 9.5, textes d'origine inchangés ; épargne de l'État, suites pour la branche 7 et #89 | `docwriter` ; à valider par `macro` et `monnaie` |
 | 01/01/2027 | E8 : égalité au bit restreinte aux pas où elle doit tenir (#248, P750, critère CS-2) ; § 9.1 annoté | `docwriter` ; à valider par `macro` |
-| 02/01/2027 | M53 codée (#338, `e25dd76`) : E3 reçoit le rappel de dette ; annotations du § 7 (fin) et du § 9.6 | `docwriter` ; `monnaie` (§ 9.6) ; à valider par `macro` |
+| 02/01/2027 | M53 codée (#338, `e25dd76`) : E3 reçoit le rappel de dette ; annotations du § 7 (fin) et du § 9.6 | `docwriter` ; `monnaie` (§ 9.6) ; validé par `macro` le même jour |
