@@ -2812,3 +2812,190 @@ Existence, titre, année et contenu sont à contrôler ; aucune n'est une preuve
 2. **Transposition seule.** Sans source directe, une fourchette obtenue par formule peut-elle déplacer une valeur sous P771 ? *Avis : oui pour un niveau ; pour un comportement, avec deux voix au moins.* Autre réponse possible : jamais, et ces paramètres sont « sans source ». **Effet connu** : aucun.
 3. **Dénominateur de x.** (a) Valeur ajoutée au prix de base, toutes branches ; (b) la même, sans les services de logement, puisque le numérateur exclut les logements ; (c) PIB. *Avis : (a).* `macro` proposait d'abord (b) et se range à (a) : μ̄ est calé sur cette valeur ajoutée, loyers compris, et la décomposition en salaires, amortissement, intérêts et profits n'a de sens que sur un dénominateur commun. Passer à (b) demanderait de recaler aussi μ̄, hors du périmètre. Limite déclarée : le dénominateur contient des loyers que le numérateur ignore, ce qui abaisse x. **Effet connu** : (a) fait presque sûrement baisser κ, vers 1,5 (x = 1,871 en moyenne, à t̄u = 0,8) ; (b) relève x et favorise le maintien de κ ; (c) l'abaisse le plus et, avec x = 1,676, sort la distribution de sa bande à π̄ = 0 (§ 3.3).
 4. **Champ du stock visé σ.** La spécification dit « stock de produits finis », mais le modèle n'a qu'un secteur consolidé et porte toute la variation des stocks dans le PIB. (a) Tous les stocks ; (b) produits finis seuls. *Avis de `macro` : (a) ; (b) publiée en variante. `monnaie` : accord sur (a).* **Effet connu** : (b) donne par construction un σ plus bas ; aucun chiffre lu.
+
+### 8.9 Lecture des niveaux (rang 2, première partie)
+
+> *Rédigé par l'agent macro (IA).*
+>
+> *Auteurs : `macro`, expert pilote (lecture, calculs, rédaction), et `monnaie`, expert consulté (contrôle du 02/01/2027 : chiffres retrouvés par un calcul indépendant ; corrections et secondes lectures de δ et de σ intégrées ci-dessous).*
+
+*Lecture et extraction du 02/01/2027, après le commit du protocole (`af66716`). Aucun essai du modèle ; aucun critère du § 8 modifié. Zone euro à 20 pays (EA20) ; la composition à 21 pays (EA21) sert de contrôle.*
+
+#### 8.9.1 Résultat
+
+| Paramètre | En vigueur | Classe | Fourchette (moyennes glissantes de 10 ans) | Verdict P771 | Valeur |
+|---|---|---|---|---|---|
+| δ, par an | 5 % | T, zone euro | 8,17 % (2001–2010) à 8,72 % (2014–2023) | portée à la borne basse | **8,2 %** (même champ) ou 7,7 % (lettre du § 8.4) |
+| x, en années | 2 | D, zone euro | 1,788 (2001–2010) à 1,896 (2009–2018) | sert à κ | 1,875 |
+| t̄u | 0,80 | D, zone euro | 0,795 (2008–2017) à 0,822 (1998–2007) | gardée | **0,80** |
+| κ = t̄u·x, en années | 1,6 | D, zone euro | 1,431 à 1,517 | portée à la borne haute | **1,5** |
+| lv\* | 0,40 | T, zone euro | 0,464 (2000–2009) à 0,517 (2012–2021), à ρ̄_K = 0,8368 | portée à la borne basse | **0,47** |
+| ν_F, en années | 1/6 = 0,1667 | D, zone euro | 0,1669 (1999–2008) à 0,2727 (2016–2025) | portée à la borne basse, **au seuil** | **0,17** |
+| σ, stock visé, en mois | 1,4 | D, économies avancées | 1,55 à 6,83 (B) ; 1,89 à 6,83 (B, zone) ; 3,017 à 3,021 (A) | portée à la borne basse dans les trois lectures | **1,6** (B), 1,9 (B, zone) ou 3,0 (A) |
+
+**À trancher par le mainteneur : σ et δ.** Le verdict est le même dans toutes les lectures (valeur en vigueur hors fourchette), seule la valeur d'arrivée change (§ 8.9.4). lv\* et ν_F ne demandent pas de décision.
+
+#### 8.9.2 Jeux de données
+
+Base Eurostat : `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/` ; base BCE : `https://data-api.ecb.europa.eu/service/data/` ; base OCDE : `https://sdmx.oecd.org/public/rest/data/`. Ajouter `?format=JSON&lang=EN` (Eurostat) ou `?format=csvdata` (BCE). Unité : millions d'euros courants, sauf mention.
+
+| Grandeur | Jeu et filtres | Mise à jour | Fenêtre |
+|---|---|---|---|
+| Stock net d'actifs fixes, clôture, coût de remplacement courant | `nama_10_nfa_st` ; `unit=CRC_MEUR` ; `nace_r2=TOTAL, L` ; `asset10=N11N, N111N` ; `geo=EA20, EA21` | 11/12/2026 | 2000–2023 |
+| Valeur ajoutée brute au prix de base, consommation de capital fixe (CCF) | `nama_10_a64` ; `unit=CP_MEUR` ; `nace_r2=TOTAL, L, L68, L68A` ; `na_item=B1G, P51C` | 18/12/2026 | 1995–2025 |
+| PIB, valeur ajoutée, variation des stocks | `nama_10_gdp` ; `unit=CP_MEUR` ; `na_item=B1GQ, B1G, P52` | 23/12/2026 | 1995–2025 |
+| Utilisation des capacités, industrie | `ei_bsin_q_r2` ; `indic=BS-ICU-PC` ; `s_adj=SA` ; en % | 27/11/2026 | 1995–2025 |
+| Utilisation des capacités, services | `ei_bsse_q_r2` ; `indic=BS-QP-PC` ; `s_adj=SA` ; en % | 27/11/2026 | 2012–2025 |
+| Stocks, clôture, économie totale | `nama_10_nfa_bs` ; `unit=CP_MEUR` ; `sector=S1` ; `asset10=N12N` ; par pays | 17/12/2026 | 2012–2023 en commun |
+| Crédits des sociétés non financières (S11), consolidés | BCE, `QSA/Q.N.I9.W0.S11.S1.C.L.LE.F4.T._Z.XDC._T.S.V.N._T` | — | 1999–2025 |
+| Dépôts et numéraire de S11 | BCE, `QSA/Q.N.I9.W0.S11.S1.N.A.LE.F2.T._Z.XDC._T.S.V.N._T` | — | 1999–2025 |
+| Titres de créance de S11, consolidés ; mêmes postes que la BCE, pour comparaison | `nasa_10_f_bs` ; `unit=MIO_EUR` ; `sector=S11` ; `co_nco=CO, NCO` ; `na_item=F2, F3, F4` | 27/11/2026 | 1995 ou 2001–2025 |
+| Dividendes | `nasa_10_nf_tr` ; `unit=CP_MEUR` ; `sector=S11` ; `na_item=D42, D43, B1G, P51C, B8N` ; EA21 | 16/11/2026 | 1999–2025 |
+| Stocks, hors zone euro (lecture B) | Eurostat, même jeu (DK, SE, CZ) ; OCDE, `OECD.SDD.NAD,DSD_NASEC10@DF_TABLE9B,1.1/A..S1....N12N......?startPeriod=1995` ; valeur ajoutée : `OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE6,2.0/A.USA+JPN+GBR+CAN+AUS+KOR+DEU...B1G.......?startPeriod=1995` ; pour IL, `DSD_NAMAIN10@DF_TABLE1_OUTPUT,2.0` ; variation des stocks : `DSD_NAMAIN10@DF_TABLE1_EXPENDITURE,2.0`, `P52` | — | 1996–2025 |
+
+**Convention de date**, fixée avant le calcul pour δ et x : stock moyen de l'année (moyenne de deux clôtures). Le modèle rapporte le stock d'ouverture du mois au flux du mois ; sur douze mois, c'est un stock moyen.
+
+#### 8.9.3 Calculs et contrôles
+
+**δ.** Aucune source ouverte ne publie la CCF par type d'actif pour la zone euro : pas de classe D. Transposition du § 8.4 : CCF totale moins CCF de la branche L (services immobiliers). **Défaut du protocole, déclaré** : il n'écrit que ce numérateur, pas le dénominateur. Deux lectures :
+
+| Lecture | Dénominateur (stock net moyen) | Fourchette, zone euro | Moyenne | δ | Pays contrôlé, moyenne |
+|---|---|---|---|---|---|
+| Même champ | branches hors L | 8,169 à 8,721 % | 8,42 % | **8,2 %** | 11,21 % |
+| Lettre de la définition « Empirique » | stock hors logements, toutes branches (celui de x) | 7,696 (2005–2014) à 8,100 % (2014–2023) | 7,89 % | **7,7 %** | 9,43 % |
+| *Mesure exacte* (Insee, tableau 8.211) | *stock hors logements* | — | — | — | *10,07 %* |
+
+- **Les deux lectures encadrent la mesure exacte** : +11 % et −6 % dans ce pays. La première écarte des bâtiments de la branche L à longue durée de vie (8,3 % du stock hors logements), ce qui relève le taux. La seconde garde ces bâtiments au dénominateur mais pas leur consommation au numérateur, ce qui l'abaisse.
+- Capital public et propriété intellectuelle sont compris dans les deux. Première lecture : il reste 2,1 % de logements dans le stock. EA21 : 8,13 à 8,66 % et 7,70 à 8,09 %.
+- Croissance du stock hors logements : 1,24 % en volume, 3,52 % en valeur.
+
+| Contrôle de δ, sans voix | Fourchette | Moyenne |
+|---|---|---|
+| Inventaire permanent hors logements (investissement moins variation de volume du stock), zone euro | 7,79 à 8,31 % | 8,09 % |
+| CCF totale moins CCF des logements tirée du même inventaire (2,27 %), zone euro | 8,04 à 8,55 % | 8,28 % |
+| Taux de la BCE par type d'actif (2006 : 3 % autres constructions, 14 % équipements, 24 % « autres produits »), pondérés par la composition d'Eurostat ; hors protocole | 7,36 à 7,73 % | 7,54 % |
+| Insee, tableau 8.211, CCF hors logements par type d'actif (un seul pays, champ exact) | 9,89 à 10,35 % | 10,07 % |
+
+Le contrôle aux taux de la BCE est fragile : 24 % est le taux de 2005, appliqué ici à toutes les années et à une catégorie qui contient aujourd'hui la recherche, absente de l'ancien système. Le plus bas de ces contrôles est à 7,36 % : 5 % est exclu dans tous les cas. À titre de repère, le taux **logements compris** vaut 5,39 % en moyenne (5,26 à 5,54 %) : la valeur en vigueur correspond à ce champ, pas à celui du modèle.
+
+**Position de `macro` : 8,2 %.** La lecture « même champ » était écrite au journal avant le calcul ; c'est aussi l'exigence que le § 8.4 pose pour la classe D. De plus, 7,7 % est sous toutes les fenêtres des deux contrôles par inventaire (7,79 et 8,04 % au plus bas). Réserve : la vraie borne basse est sans doute entre les deux, vers 7,8 à 8,0 %.
+
+**x et κ.** x = (N11N − N111N)/VAB, toutes branches. Moyenne 1,843. Au stock de clôture, lecture du § 3.2 : 1,871, retrouvé ; κ irait alors de 1,447 à 1,532, et vaudrait aussi 1,5. Publiés sans effet : rapport au PIB 1,651 (stock moyen) ou 1,676 (clôture, retrouvé) ; sans les loyers imputés 1,968 ; sans la branche immobilière 2,079.
+
+**Produit δ·x contre la CCF observée** (en % de la valeur ajoutée, 2001–2023).
+
+| Grandeur | % |
+|---|---|
+| Valeurs en vigueur : 0,05 × 2 | 10,0 |
+| Valeurs lues : 0,082 × 1,875 | 15,4 |
+| Seconde lecture de δ : 0,077 × 1,875 | 14,4 |
+| Observée, hors branche L | 14,5 |
+| Observée, totale moins logements estimés | 15,3 |
+| Observée, totale, logements compris | 19,1 |
+
+**t̄u.** Industrie manufacturière, moyennes annuelles de quatre trimestres, 1995–2025 : 80,7 % en moyenne. Contrôle hors zone : Réserve fédérale, G.17, 79,4 % en moyenne 1972–2025 (76,7 % en novembre 2026, soit « 2.7 percentage points below its long-run (1972–2025) average »). Services, depuis 2012 : 88,8 à 89,5 % (§ 8.9.4).
+
+**lv\*.** (Crédits consolidés + titres de créance consolidés)/stock net hors logements de l'économie totale, en clôture : 0,389 à 0,432. ρ̄_K = 0,8368 à δ = 8,2 %, g = π̄ = 2 %. À δ = 7,7 %, lv\* reste à 0,47 ; à δ = 5 %, la fourchette serait 0,499 à 0,555.
+- Consolidation : note de la BCE, « Debt of non-financial corporations » (octobre 2019), note 2 du tableau : dans l'agrégat de la zone, les prêts entre sociétés de deux pays différents de la zone sont aussi retirés. Eurostat ne consolide que pays par pays (métadonnées de `nasa_10_f` : « Intra-EU and intra-euro area asset and liability positions are not eliminated »).
+- Dette rapportée à la valeur ajoutée, contrôle (Eurostat, consolidé) : 0,83 en moyenne, 0,61 à 0,98.
+- Variantes sans effet : crédits des institutions financières monétaires seuls (`BSI/M.U2.N.A.A20.A.1.U2.2240.Z01.E`, zone à composition variable), 0,27 à 0,32 ; dette et capital des seules sociétés (Eurostat, 2012–2023), 0,82 avant division par ρ̄_K, soit 0,98.
+- Contrôle au coût historique (classe D, hors zone, sociétés seules) : Réserve fédérale, Z.1, tableau S.11.1.b, 1995–2025 : 0,76 (0,72 à 0,80).
+
+**ν_F.** F.2 de S11, moyenne des quatre trimestres, rapporté à la valeur ajoutée, 1999–2025 : 0,218 en moyenne. Le rapport a presque doublé (0,15 en 1999, 0,28 en 2025, en clôture) : la borne basse est celle du début de période. Rapport au PIB (Eurostat, clôture) : 0,203. Avec les parts de fonds monétaires (Eurostat, clôture) : 0,191 à 0,293. Contrôle T, dépôts auprès des institutions financières monétaires (`BSI/M.U2.N.A.L20.A.1.U2.2240.Z01.E`) : 0,140 à 0,251.
+
+**σ.** Eurostat ne publie pas d'agrégat de la zone : trois pays manquent, dont le plus grand. Les 17 autres pèsent 67 % de la valeur ajoutée (2019). Valorisation : SEC 2010, § 7.46 et 7.47, prix du jour du bilan ; produits finis et en-cours au prix de base, matières au prix d'acquisition. Classe D, avec cette réserve. Stock moyen de l'année rapporté à la valeur ajoutée moins la variation des stocks, moyenne de chaque série (11 à 30 ans), en mois :
+
+| Pays de la zone, 17 (Eurostat) | Hors zone, 10 |
+|---|---|
+| NL 1,89 ; MT 2,58 ; EL 2,72 ; BE 2,73 ; FR 2,77 ; ES 2,80 ; CY 2,84 ; EE 2,96 ; IT 3,05 ; LT 3,37 ; LV 3,64 ; HR 3,89 ; SK 4,13 ; AT 4,25 ; PT 4,96 ; FI 5,20 ; SI 6,83 | Eurostat : DK 2,10 ; SE 4,65 ; CZ 5,59. OCDE : JP 1,55 ; AU 1,61 ; US 1,73 ; GB 1,80 ; IL 1,82 ; CA 1,96 ; KR 2,59 |
+
+Médianes, pour repère : 3,05 mois dans la zone, 2,80 pour les 27 économies. Les pays ne figurent ici que comme sources statistiques. DK, SE, CZ et IL manquaient à la première version ; aucun ne change une borne. Le classement « avancée » (FMI, règle 2) est donné de mémoire : **non relu**. Sous-ensembles à fenêtre longue de la zone : 2,88 à 3,01 mois (six pays, 45 %, 2006–2024) ; 2,51 à 2,86 mois (trois pays, 29 %, 1996–2024). Variante « produits finis seuls » : non trouvée dans les sources ouvertes.
+
+**Pour #164, dividendes des sociétés non financières** (EA21, 1999–2025) : versés, 10,5 % de la valeur ajoutée totale et 18,2 % de celle des sociétés ; nets des dividendes reçus, 6,3 % et 11,1 %. En ajoutant les bénéfices réinvestis d'investissement direct, nets (D.43) : 11,3 % de la valeur ajoutée des sociétés. Information seulement.
+
+#### 8.9.4 Points où le protocole admet deux lectures
+
+**À trancher.**
+
+1. **δ, dénominateur de la transposition** : 8,2 % ou 7,7 % (§ 8.9.3).
+2. **σ, repli sans agrégat (règle 2).** Dans toutes les lectures, 1,4 est sous la fourchette.
+
+| Lecture | Fourchette, mois | σ, mois | Pour | Contre |
+|---|---|---|---|---|
+| B : toute économie avancée, une voix chacune (27) | 1,55 à 6,83 | 1,6 | lettre de la règle 2 (« à défaut, au moins deux économies avancées ») ; *avis de `monnaie`* | « fourchette large, peu discriminante » (rapport 4,4) ; la borne est celle d'un seul pays et s'écarte quand on en ajoute |
+| B restreinte à la zone (17) | 1,89 à 6,83 | 1,9 | priorité à la zone | restriction que la règle 2 n'écrit pas |
+| A : 17 pays additionnés, une voix | 3,017 à 3,021 | 3,02 si « vers l'intérieur » prime ; 3,0 sinon | mesure la plus proche de la zone ; fixée avant le calcul ; *premier avis de `macro`* | 67 % de la valeur ajoutée, plus grand pays absent ; dispersion fictive |
+
+   Défaut déclaré de A : sa fenêtre commune compte 11 années. Deux moyennes de 10 ans qui partagent neuf années ne mesurent pas une dispersion. Si les stocks étaient comptés « au coût » (classe T), A donnerait 3,0 à 4,9.
+
+   **Position de `macro` : A n'est pas maintenue comme lecture du protocole.** Une somme qui couvre 67 % de la zone sans son plus grand pays n'est pas « la zone euro en agrégat » : le repli s'applique, et les comptes de chaque pays, établis par des instituts différents, sont des voix distinctes (règle 4). La lettre donne B, donc **1,6**. A reste publiée comme meilleure mesure centrale de la zone, appuyée par la médiane des 17 pays (3,05) : à 1,6, le stock visé serait proche de celui de l'économie la plus basse, non d'une économie moyenne. C'est la conséquence de la règle P771, qui garde la valeur la plus proche de celle en vigueur.
+
+**Réglés par la lettre, sans décision à prendre.**
+
+3. **lv\*, consolidation : 0,47.** Le SEC 2010 (§ 19.05) traite la zone euro comme une seule entité : la résidence s'entend par rapport à la zone, comme dans la note de la BCE. La consolidation pays par pays (Eurostat) donnerait 0,446 à 0,488 avant division, soit 0,54. **Changement d'avis déclaré** : le journal notait d'abord Eurostat ; `macro` est passé à la BCE après avoir vu les deux chiffres, et la note qui le fonde a été lue ensuite.
+4. **ν_F, fenêtre et date : 0,17.** La règle 3 demande la fenêtre la plus longue : la série F.2 publiée la plus longue commence en 1999 (BCE). Date : moyenne de l'année, comme pour δ et x. **Verdict fragile** : la borne (0,16686) ne dépasse 1/6 que de 0,12 %. En clôture, ν_F vaudrait 0,18 ; en remontant à 1995 par des composantes incomplètes (un pays et le numéraire manquent), la fourchette irait de 0,131 à 0,285 et 1/6 serait gardé. Passer de 1/6 à 0,17 change la valeur de 2 %. Série et date choisies après lecture des chiffres.
+5. **t̄u, services : non admis.** Questionnaire non lu (site refusé), définition non identifiée : la règle 1 n'est pas remplie. Libellé d'Eurostat : « Possibility to increase the volume of activity with present resources ». Comptés comme voix, ils donneraient 0,807 à 0,891, donc 0,81 ; κ resterait à 1,5.
+
+#### 8.9.5 Journal des sources
+
+| Source | Décision | Motif |
+|---|---|---|
+| Eurostat, comptes nationaux, comptes de secteurs et enquêtes (§ 8.9.2) | admise | définition, unité, zone et fenêtre identifiées |
+| BCE, comptes trimestriels des secteurs | admise | même chose ; zone à 20 pays, composition fixe |
+| BCE, note sur la dette des sociétés (2019) | définition seulement | aucun chiffre tiré |
+| CCF totale sur stock total ; CCF hors L sur stock total hors logements | rejetées | logements compris ; champs différents |
+| BCE, *Bulletin mensuel*, mai 2006, encadré 4 (1980–2005) : 4,6 % par an au total ; logements 2 %, autres constructions 3 %, équipements 14 %, autres produits 24 % en 2005 | rejetée, contrôle | logements compris, et la source ne donne pas leur part exacte ; ancien système de comptes, à prix constants. **Chiffre de 4,6 % vu dans un résumé de recherche avant d'écrire le motif.** En retirant les logements avec leur part actuelle (48 %) : 7,01 % ; comptée comme voix, elle porterait δ à 7,1 % (arrondi vers l'intérieur) |
+| Insee, tableau 8.211 (base 2020) | contrôle | champ exact, mais un seul pays |
+| OCDE, tableau 9B (sept pays hors zone) | lecture B de σ seulement | pour la zone, mêmes données nationales : pas une voix de plus |
+| Réserve fédérale, G.17 et Z.1 | contrôles | hors zone euro |
+| Eurostat, utilisation des capacités dans les services | rejetée | questionnaire non lu, définition non identifiée |
+| Guide des enquêtes de la Commission | non lue | accès refusé |
+| Fraumeni (1997), Penn World Table, BACH, Ramey et West (1999), OCDE *Measuring Capital* | non ouvertes | un agrégat de la zone ou un repli par pays existait ; aucune ne peut être une voix de la zone en agrégat |
+
+#### 8.9.6 Amendements prospectifs du protocole proposés
+
+Ils ne s'appliquent pas à la présente lecture et ne déplacent aucune de ses valeurs ; ils attendent l'accord du mainteneur.
+
+- **Fenêtre minimale (règle 5).** N'employer le minimum et le maximum des moyennes glissantes sur 10 ans que si la série compte au moins 20 ans, soit deux fenêtres disjointes. En deçà : fourchette « non établie ».
+- **Arrondi (règle 6).** Si aucun nombre à deux chiffres significatifs ne tombe dans la fourchette, prendre le premier à trois chiffres qui y tombe.
+- **Date du stock.** Écrire pour chaque rapport de stock à flux : stock moyen de l'année, tiré des trimestres quand ils existent, sinon de deux clôtures.
+- **Formule entière des transpositions.** Écrire le numérateur **et** le dénominateur, avec le champ de chacun.
+- **Repli sans agrégat (règle 2).** Dire quelles économies comptent, et si une somme partielle de la zone est admise, avec sa couverture minimale.
+
+#### 8.9.7 À reprendre au rang 3
+
+- Contraintes de la règle 8 : domaines de la table respectés pour les six valeurs. **Non vérifiées ici**, car elles demandent l'état stationnaire : distribution dans [0,2 ; 0,9] et durée minimale de dépôts, qui dépendent des valeurs jointes.
+- La valeur retenue de δ entre dans ζ, dans la transposition (ii) de η_r et dans celle de λ_ti.
+
+### 8.11 ζ : liste close et classement figé avant relevé (02/01/2027)
+
+> *Rédigé par la session principale (IA), d'après les classements séparés des agents `macro` et `monnaie`.*
+
+**Aucun chiffre d'élasticité n'a été relevé à ce stade.** Le matériel des deux classeurs se limitait aux pages de méthode et de données, résultats masqués, préparées par un troisième agent qui ne classe pas. Limite déclarée : chacun des deux dit se rappeler le résultat de plusieurs études (dix pour `macro`, treize pour `monnaie`) et avoir classé sur la seule méthode.
+
+**Liste close : 27 entrées.** Lues : 18, plus une annexe seule (Chirinko et Mallick, 2017, non admise). Non obtenues (article payant, refus du site ou page anti-robot, non contournés) : Chirinko (2008) ; Klump, McAdam et Willman, zone euro (2008) ; Bolt et van Els (2000) ; Schaller (2006) ; Dwenger (2014) ; Knoblach et al. (2020) ; Bond et Xing (2015) ; Wen et al. (2020).
+
+**Les deux classements concordent** sur les 19 études : neuf voix de rang 1, cinq de rang 2, les mêmes. Le seuil de cinq voix est atteint : **l'échantillon de la règle B est le rang 1 seul.** En cumulant les lectures contraires relevées par l'un et l'autre, il reste cinq voix (Barnes, Chirinko et al., Chatelain et Tiomo, Mojon et al., Smith).
+
+Estimation à relever : celle que les auteurs disent préférer ; à défaut, le repli de la dernière colonne. Quand une étude ne publie que ses coefficients, l'élasticité de long terme se calcule par sa propre formule.
+
+| Voix de rang 1 | Zone, données | θ (§ 8.5.4) | Repli, à défaut d'estimation préférée |
+|---|---|---|---|
+| Barnes, Price et Sebastiá-Barriel (2008), BoE WP 348 | Royaume-Uni, 1973-2003 | correction | tableau C, panneau A, ventes contrôlées, moyennes temporelles ; médiane des trois méthodes publiée à côté |
+| Butzen, Fuss et Vermeulen (2001), BCE WP 107 | Belgique, 1985-1998 | indéterminé | tous secteurs ; sinon médiane secteur × taille |
+| Chirinko, Fazzari et Meyer (1999), version Levy WP 175 (1996) | États-Unis, 1972-1991 | correction | variables instrumentales, équation (8) |
+| Chatelain et Tiomo (2001), BCE WP 106 | France, 1985-1999 | 1 | tableau 3, échantillon entier, médiane des quatre modèles |
+| Gaiotti et Generale (2001), BCE WP 110 | Italie, 1984-1999 | indéterminé | correction d'erreur, échantillon entier, médiane des deux estimateurs |
+| Gilchrist et Zakrajšek (2007), NBER WP 13174 | États-Unis, 1987-2005 | 1 | tableau 3, −β2/β1, ventes/capital, taux propre à la firme |
+| von Kalckreuth (2001), BCE WP 109 | Allemagne (Ouest), 1988-1997 | 1 | échantillon entier, médiane des trois coûts d'usage |
+| Mojon, Smets et Vermeulen (2001), BCE WP 78 | Allemagne, France, Italie, Espagne, 1983-1998 | 1 | groupée ; sinon médiane pays × estimateur, sans interaction de taille |
+| Smith (2008), BoE WP 342 | Royaume-Uni, 1970-2005 | correction | tableau C, capital agrégé, médiane des estimateurs DOLS et FM-OLS |
+
+- **Rang 2** (publié à côté, sans effet sur la valeur) : Caballero (1994) et Tevlin et Whelan (2000), équipement seul ; Klump et al., États-Unis (BCE WP 367) ; Mućk (2017) ; Willman (2002).
+- **Contrôles** : Coulibaly et Millar (2007, hors zone) ; Gechert et al. (2022) ; Klump et al. (2011, recension) ; Oberfield et Raval (2014, identifiée par les seuls salaires).
+
+**Conventions communes, posées avant relevé**
+- Fenêtre de dix ans : années de données entrant dans l'estimation, retards et instruments compris. Cas limites : Butzen et al. (régression sur 8 ans), von Kalckreuth.
+- Élasticité de la production imposée à 1 : n'impose pas ε.
+- Gilchrist et Zakrajšek, Butzen et al., Gaiotti et Generale : si aucune élasticité de long terme n'est publiée ni calculable par la formule des auteurs, l'étude n'est pas une voix.
+- Recouvrements à publier : Barnes et Smith (même base de branches) ; Mojon et al. et les études par pays (années proches).
