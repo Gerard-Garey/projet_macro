@@ -7,7 +7,7 @@ grandeurs hors critère et leur écart ; il signale un changement de résultat, 
 avant toute régénération (CLAUDE.md, « Changements de résultats »).
 
 Les essais d'altération passent par le même jugement que le test (`exiger_conformite`), sur des
-copies du document déjà calculé : aucune trajectoire n'est rejouée.
+copies du document déjà calculé, ou de la référence : aucune trajectoire n'est rejouée.
 """
 
 import copy
@@ -72,13 +72,14 @@ def test_chaque_valeur_alteree_de_1e_9_est_hors_critere(references, reference, e
 
 
 @pytest.mark.parametrize("classe", ["O", "Z", "E"])
-def test_une_seule_valeur_alteree_de_la_reference_fait_echouer(references, reference, essai, classe):
+def test_une_seule_valeur_alteree_de_la_reference_fait_echouer(references, reference, classe):
+    """Jugée contre la référence elle-même : aucune autre valeur n'est hors critère, la valeur altérée l'est donc seule."""
     cle = [c for c in references.cles() if c.classe == classe][-1]
     alteree = copy.deepcopy(reference)
     alterer(references, alteree, cle)
     with pytest.raises(pytest.fail.Exception,
-                       match=re.escape(references.texte_du_chemin(cle.chemin))):
-        exiger_conformite(references, alteree, essai)
+                       match="(?s) 1 (défaut|valeur).*" + re.escape(references.texte_du_chemin(cle.chemin))):
+        exiger_conformite(references, alteree, reference)
 
 
 @pytest.mark.parametrize("chemin", [

@@ -13,6 +13,9 @@
 3. *Plus bas taux directeur* sur 120 tours après une hausse de 3, 4 ou 5 points tenue 12 tours et retirée en une fois : seule,
    répétée un an plus tard, jointe à une dépense réduite dès le tour 1 et tenue, ou en série (fiche, § 3.7).
 
+**Sans rappel de dette** : comme tous les outils des fiches T2 et T3, il mesure le moteur à φ_b = 0 (#338 ; ADR 0015, annotation du
+01/01/2027, point 9), c'est-à-dire celui d'avant la décision M53, et ne dit rien du moteur à la table en vigueur.
+
 L'outil publie ; il ne choisit ni η_D ni la borne. Il charge `poids_du_taux.py` et n'en change aucune sortie.
 
 **Commande** : `uv run python outils/epargne_et_borne_du_taux.py`, sans argument, environ deux minutes sur quatre cœurs. Code 1

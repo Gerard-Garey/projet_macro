@@ -168,6 +168,11 @@ La « conséquence déclarée » du point 14, « un écart maintenu s'efface »,
 
 Sonde de `monnaie`, 31/12/2026, hors dépôt. Les textes de la branche 2 qui annoncent l'effacement au joueur portent cette réserve.
 
+*Annotation du 01/01/2027 (#338, rappel de dette de M53 ; `monnaie` ; P719 et M56 inchangées).* Mesures au code du rang 5 de la ligne 26, visa V1 donné (P765) (`uv run python outils/ecart_de_taux_maintenu.py`), pour un écart de +1 point :
+- **φ = 0** : à la dette de référence, l'écart s'efface aussi à π\* = 2 %, en oscillant : hausse effective du taux de 0,52 point au tour 120, −0,09 au tour 1 200, moins de 0,01 au tour 6 000. Il diverge encore à 10 % (arrêt après 962 pas), et à 2 % sous une dette élevée (arrêt après 1 041 pas, « épargne », ou 663, « crédit faible »). L'effacement n'est donc toujours **assuré** que sous φ = 1 ;
+- **point 14**, φ = 1, π\* = 2 % : hausse effective de 0,27 point au tour 120 (au lieu de 0,33) ; effet sur l'inflation de −0,90 point au tour 12 et −0,10 au tour 120 (au lieu de −0,89 et −0,08). Le niveau des prix, lui, reste déplacé : −3,85 % au tour 6 000 ;
+- **point 19** : plus bas taux après une hausse de 4 points retirée au bout de 240 tours, −0,57 % (au lieu de −0,31 %) ; après 120 tours, il reste positif (0,12 %). La borne de P702 se juge sur d'autres essais (12 et 60 tours).
+
 ## Annotation du 31/12/2026 : trois lieux de #340 gardent la voie b jusqu'à la branche 2 (P721)
 
 Par `architect`, sur constat de la revue finale de la PR #341 et décision du mainteneur (« **Accepter jusqu'à la branche 2** »). Les points 9 et 16 ne sont pas réécrits. Trois lieux, écrits pour #340 après l'acceptation de cet ADR, modifient l'état entre deux pas, ce que le point 9 ferme aux essais nouveaux :
@@ -306,4 +311,15 @@ Par `architect`, avant le code (`docs/feuille-de-route.md`, § 1, rang 8). Le te
 
 Par `architect`. L'annotation du 31/12/2026 « taux négatif sans plancher » est exacte et **en vigueur depuis `bbc3752`**. **Limite constatée**, sans effet tant que tous les ordres sont saisis avant le mois 1 : le journal ne garde pas la prescription lue à la saisie. Un ordre futur saisi sans alerte, puis ressaisi à l'identique après une baisse de la règle, reste muet. À reprendre avec la saisie tour par tour.
 
-Issues : #323 (objet) ; #135, #340, #324, #56, #155, #223, #242, #247 (liées).
+## Annotation du 01/01/2027 : Dette-2, les leviers de référence ne sont pas des leviers (M53, P756 à P758 ; #338)
+
+Par `architect`, avant le code ; en vigueur au commit `code:` du rang 5 de la ligne 26. Contrat : ADR 0014 et 0015, annotations du même jour (Dette-2).
+
+1. **Rien ne change dans `assemblage`** : ni entrée, ni levier, ni argument. La dette visée est une grandeur d'ouverture, calculée en phase 0.
+2. **Une décision du joueur ne déplace pas la dette visée** (P757). Elle se calcule aux leviers de référence, champs de la table `finances_publiques` déclarés à part. Quand τ_H, θ_Tr ou θ_G deviendront des entrées du tour (branche 7), publiées en phase 1, la phase 0 ne les lira pas : la propriété est tenue par l'ordre des phases, non par une précaution du code. Les champs de référence n'entrent jamais au catalogue des leviers ; ils reçoivent une valeur par archétype au J5.
+3. **Levier de cible**, s'il s'ouvre (#54) : la dette visée suit la cible en vigueur, donc l'impôt change au tour où la cible change (réserve D12 de la fiche T2), à annoncer au joueur avant d'ouvrir le levier.
+4. **Pas de levier de suspension du rappel** (fiche T2, § 7.6).
+5. **Rapport** (P758). Cette branche ajoute **une phrase** ; `observation/` en tire les faits de `T_rap` et des tables, l'interface la met en mots, sans calcul ni chiffre écrit en dur (P439). En branche 7 : ligne d'impôt détaillée, montant du tour suivant, bornes des leviers.
+   *[Annotation du 01/01/2027, après le code (`2c0f519`) : la partie 6 du rapport porte une phrase sur l'impôt et la dette, dont le taux est lu dans le champ `part_de_la_dette` de `Comparaison` (100 φ_b, en % par an) ; elle est absente si φ_b = 0.]*
+
+Issues : #323 (objet) ; #135, #338, #340, #324, #56, #155, #223, #242, #247 (liées).

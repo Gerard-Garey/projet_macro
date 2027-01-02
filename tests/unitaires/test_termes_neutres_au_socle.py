@@ -16,6 +16,7 @@ import pytest
 
 from nations.blocs.finances_publiques import FinancesPubliques
 from nations.blocs.investissement import Investissement
+from nations.moteur.parametres import TauxDeFlux
 
 SEUIL = 1e-12  # relatif, écrit avant l'essai (celui de #287)
 
@@ -50,17 +51,18 @@ def _egal(x, attendu):
     return abs(x / attendu - 1.0) <= SEUIL
 
 
-def _phase_2_du_bloc_9():
+def _phase_2_du_bloc_9(theta_G=0.2, theta_Tr=0.1):
     """Phase 2 du bloc 9 : positions toutes non nulles et distinctes (u.m.), N^pa = 40 personnes,
     pr = 2 u.v. par personne et par pas, P_{t−1} = 1,5 u.m. par u.v., taux par an."""
     vue = _VueDEssai(
-        tables={"finances_publiques": {"theta_G": 0.2, "theta_Tr": 0.1, "tau_H": 0.25,
-                                       "phi": 1.0},
+        tables={"finances_publiques": {"theta_G": theta_G, "theta_Tr": theta_Tr, "tau_H": 0.25,
+                                       "phi": 1.0, "phi_b": TauxDeFlux(0.06)},
+                "cadre": {"pas_par_an": 12},
                 "travail": {"U_eq": 0.05},
                 "banque_centrale": {"r_bar": types.SimpleNamespace(valeur=0.01)}},
         ouverture={"pr": 2.0, "N_pa": 40.0, "Y_HS_m1": 60.0, "pi_etoile": 0.02, "B_H": 100.0,
                    "B_Bk": 600.0, "B_CB": 300.0, "L_CB": 50.0, "Res": 180.0, "M_G": 30.0},
-        lues={"pi_etoile_pas": 0.002, "Gamma_e": 1.004, "i_CB": 0.05}, dernier_prix=1.5)
+        lues={"pi_etoile_pas": 0.002, "Gamma_e": 1.004, "i_CB": 0.05, "b_bar": 0.5}, dernier_prix=1.5)
     FinancesPubliques().phase_2(vue)
     return vue.pas
 
@@ -72,6 +74,29 @@ def test_assiette_de_la_couverture_des_interets():
     # E^CB = 300 + 50 − 180 − 30 = 140 ; assiette 1 000 − 30 − 140 = 830 ;
     # T^cou = 0,0198 × 830/12 = 1,3695.
     assert _egal(_phase_2_du_bloc_9()["T_cou"], 1.3695)
+
+
+def test_rappel_de_dette_dans_l_impot_et_les_transferts():
+    """Rappel (#338) : T^rap = (φ_b/n_a)(D_c − b̄ n_a P_{t−1}(1 + π^{∗,pas}) y^pot), dernier terme de E3. Mutations : dette brute ;
+    signe ; n_a, prix ou π^{∗,pas} oublié dans D̄ ; T^rap absent de E3."""
+    # y^pot = 76 (test suivant) ; D̄ = 0,5 × 12 × 1,5 × 1,002 × 76 = 685,368 ; D_c = 830 ; 0,06/12 = 0,005 ;
+    # T^rap = 0,005 × 144,632 = 0,72316 ; T_H = 0,25 × 1,004 × 60 + 1,3695 + 0,72316 = 17,15266.
+    pas = _phase_2_du_bloc_9()
+    assert _egal(pas["T_rap"], 0.72316) and _egal(pas["T_H"], 17.15266)
+
+
+def test_plafond_des_transferts_lit_l_impot_rappel_compris():
+    """Critère 7 (c) de #338 : caisse réduite, le plafond de E6 est actif et T^rap ≠ 0 ; Tr = max(0 ; M^G + T_H − intérêts − G^plan),
+    T_H rappel compris, à 1e−12 près. Mutation : plafond lu sur l'impôt d'avant le rappel."""
+    # θ_G = 0,35 : G^visé = 39,9798, la dépense prend toute la caisse, G^plan = M^G = 30 ; Tr^lev = 22,8456 à θ_Tr = 0,2 ;
+    # intérêts 0,05 × 1 000/12 = 4,1666… ; Tr = 17,15266 − 4,1666… (impôt : test précédent).
+    pas = _phase_2_du_bloc_9(theta_G=0.35, theta_Tr=0.2)
+    attendu = 17.15266 - 50.0 / 12.0
+    assert pas["G_plan"] == 30.0 and pas["T_rap"] != 0.0
+    plafond = 30.0 + pas["T_H"] - (pas["iB_BH"] + pas["iB_BBk"] + pas["iB_BCB"]) - pas["G_plan"]
+    assert 0.0 < pas["Tr"] < pas["Tr_lev"], "plafond inactif : le critère n'est pas éprouvé"
+    assert abs(pas["Tr"] / plafond - 1.0) <= 1e-12 and _egal(pas["Tr"], attendu)
+    assert abs(pas["Tr"] / (plafond - pas["T_rap"]) - 1.0) > 0.01
 
 
 def test_population_active_dans_la_production_potentielle():

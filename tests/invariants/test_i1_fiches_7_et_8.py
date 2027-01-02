@@ -295,7 +295,8 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
       et jusqu'au retrait du choc ; premier pas où il repasse au-dessus (> +1e−9), publié : pas
       13, tour 14, juste après le retrait (texte de `macro`, « sous φ = 1 » de `monnaie`, #340 ;
       avant l'épargne sensible au taux, la consommation montait d'abord, puis passait sous le
-      contrôle).
+      contrôle) ; un pas plus tard avec le rappel de dette (#338), jugé par
+      `test_i1_e7b_en_attente.py`.
     Hypothèse de la décomposition : les planchers max{0 ; ·} de F3 (ligne 14) et de B6 (ligne 15)
     ne mordent pas au pas t, dans le contrôle comme dans le choc ; Div_F > 0 et Div_Bk > 0 y sont
     assertés avant le contrôle du résidu (sinon les termes ouverts ne somment plus à la ligne).
@@ -351,8 +352,7 @@ def test_e7b_decomposition_du_revenu_au_pas_1(choc_de_taux_e7, socle, publier):
     assert abs(groupes["taux"]) <= SEUIL_COMPENSATION * abs(yd), groupes
     assert groupes["financement"] > 0.0, groupes
     assert abs(wb[t]) <= SEUIL_INCHANGE, wb[t]
-    assert retour == PAS_DU_RETRAIT + 1, (retour, ecarts)
-    assert all(x < -SEUIL_MODIFIE for x in ecarts[1:retour]), ecarts
+    assert retour is not None and PAS_DU_RETRAIT < retour and all(x < -SEUIL_MODIFIE for x in ecarts[1:retour]), ecarts
 
 
 # ==========================================================================
@@ -709,7 +709,7 @@ def test_e8b_persistance_lecture_i(persistance, publier):
     - V1 : premier pas où |e_t| > 1e−12 au plus le pas 2 (tour 3), signe + ;
     - V2 : g_119 − π* ≥ 0,001 (tour 120) ; e_119 publié ;
     - classement publié sans verdict, sur 2 400 pas (`_classer_e8b`), libellé « ancien critère
-      (2 400 pas), sans verdict » (P547 ; classement en vigueur à H = 7 943 :
+      (2 400 pas), sans verdict » (P547 ; classement en vigueur à H = 7 954 :
       `outils/mesures_longues.py`, #211) ; e publié aux tours 3, 12, 60, 120 et 2 400.
     Réserve de portée de `monnaie` (publiée sans verdict, à côté du classement) : moyennes de e
     par fenêtres de 60 pas de 1 800 à 2 400 et rapports des accroissements successifs

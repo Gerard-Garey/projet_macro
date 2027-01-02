@@ -37,6 +37,7 @@ from nations.moteur.ordonnanceur import (
     assembler,
     executer_pas,
 )
+from nations.moteur.entrees_des_formes import ENTREES_DES_TABLES, entrees_des_tables
 from nations.moteur.parametres import varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE as REFERENCE
 from nations.moteur.phases import PHASES
@@ -87,11 +88,11 @@ def test_entrees_lues_sur_les_tables_sous_leurs_noms():
     """Chaque entrée du résolveur, hors normalisations, est un champ de table de même nom ; θ_G n'en
     est pas une (S4)."""
     noms = [c.name for c in fields(resolveur.EntreesStationnaires)]
-    assert list(initial.ENTREES_DES_TABLES) + ["p_0", "pr_0", "N_pa_0"] == noms
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    assert list(ENTREES_DES_TABLES) + ["p_0", "pr_0", "N_pa_0"] == noms
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         assert entree == champ
         assert champ in {f.name for f in fields(getattr(REFERENCE, radical))}, entree
-    assert ("finances_publiques", "theta_G") not in initial.ENTREES_DES_TABLES.values()
+    assert ("finances_publiques", "theta_G") not in ENTREES_DES_TABLES.values()
 
 
 def _autre_valeur(champ, valeur):
@@ -103,21 +104,29 @@ def _autre_valeur(champ, valeur):
 
 def test_entrees_des_tables_lit_exactement_la_correspondance_declaree():
     """`entrees_des_tables` (accès nommés) lit chaque entrée sur le champ que déclare
-    `ENTREES_DES_TABLES`, et sur lui seul : un champ varié ne change que son entrée."""
-    n = initial.NORMALISATION_DE_REFERENCE
-    temoin = initial.entrees_des_tables(REFERENCE, n)
+    `ENTREES_DES_TABLES`, et sur lui seul : un champ varié ne change que son entrée. La cible π* et
+    les normalisations viennent des arguments, non des tables ; `initial.resolution` passe celles des
+    tables et de la normalisation reçues."""
+    def lire(parametres, **valeurs):
+        arguments = {"pi_etoile": parametres.banque_centrale.pi_etoile.valeur, "p_0": 1.0, "pr_0": 1.0,
+                     "N_pa_0": 1.0}
+        return entrees_des_tables(parametres, **(arguments | valeurs))
+    temoin = lire(REFERENCE)
     assert temoin.pas_par_an == REFERENCE.cadre.pas_par_an
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         if radical == "cadre":
             continue
         brute = getattr(getattr(REFERENCE, radical), champ)
         valeur = _autre_valeur(champ, getattr(brute, "valeur", brute))
-        lues = initial.entrees_des_tables(tables(**{radical: {champ: valeur}}), n)
+        variees = tables(**{radical: {champ: valeur}})
+        lues = lire(variees)
         ecarts = {c.name for c in fields(lues) if getattr(lues, c.name) != getattr(temoin, c.name)}
         assert ecarts == {entree} and getattr(lues, entree) == valeur, entree
-    autre = initial.Normalisation(2.0, 3.0, 5.0)
-    lues = initial.entrees_des_tables(REFERENCE, autre)
+    assert lire(tables_a(0.03), pi_etoile=0.02) == temoin and lire(REFERENCE, pi_etoile=0.03).pi_etoile == 0.03
+    lues = lire(REFERENCE, p_0=2.0, pr_0=3.0, N_pa_0=5.0)
     assert (lues.p_0, lues.pr_0, lues.N_pa_0) == (2.0, 3.0, 5.0)
+    autre = initial.Normalisation(2.0, 3.0, 5.0)
+    assert initial.resolution(tables_a(0.03), autre).entrees == replace(lues, pi_etoile=0.03)
     assert replace(lues, p_0=1.0, pr_0=1.0, N_pa_0=1.0) == temoin
 
 
@@ -255,10 +264,10 @@ FRONTIERES = {
           12 * (1 - 0.97 ** (1 / 12))),
     "caisse_phase_4": (lambda x: tables(investissement={"nu_F": x}), 0.0501397860939451),
     "marge_plafond_E6": (lambda x: tables(
-        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.02},
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.02, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10}), 1.0096388916720553),
     "caisse_phase_6": (lambda x: tables(
-        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.0, "theta_Tr": 0.0},
+        finances_publiques={"nu_G": x, "tau_H": 0.0, "tau_F": 0.0, "theta_Tr": 0.0, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10}), 1.0096388916720558),
 }
 
@@ -269,7 +278,7 @@ def test_condition_d_existence_des_deux_cotes_de_sa_frontiere(identifiant):
     au-dessous, `EtatStationnaireInexistant` nomme la condition, et elle seule. Paramètres variés :
     ν_H (C ≤ D_H), δ (I^vol > 0 sous g_pr = −3 % ; K > 0 sous π* = −3 %), ν_F (caisse de la phase 4),
     ν_G (plafond de E6, à θ_Tr = 0,02 et τ_F = 0,2 ; caisse de la phase 6, sans transferts ni impôt
-    des entreprises)."""
+    des entreprises ; ces deux à φ_b = 0 : à τ_H = 0, le rappel de dette remplit la caisse, #338)."""
     construire, frontiere = FRONTIERES[identifiant]
     assert resoudre(construire(frontiere * (1 + 1e-6))).etat.t == 0
     with pytest.raises(resolveur.EtatStationnaireInexistant, match=identifiant) as refus:
@@ -370,9 +379,10 @@ def test_tout_etat_accepte_reste_sur_son_sentier():
 def test_marge_de_E6_negative_sans_transferts_admise_si_la_caisse_tient():
     """#226, critère 5 : à θ_Tr = 0, le plafond de E6 n'est pas contraignant ; un état dont la marge est
     négative mais la caisse du Trésor ≥ 0 en fin de phase 6, grâce à l'impôt des entreprises, est
-    admis et reste sur son sentier à 1e−8 près après 6 pas."""
+    admis et reste sur son sentier à 1e−8 près après 6 pas. φ_b = 0 : à τ_H = 0, le rappel de dette
+    rendrait la marge positive (#338)."""
     parametres = tables(
-        finances_publiques={"nu_G": 1.005, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.0},
+        finances_publiques={"nu_G": 1.005, "tau_H": 0.0, "tau_F": 0.2, "theta_Tr": 0.0, "phi_b": 0.0},
         banque_centrale={"pi_etoile": 0.10})
     e = initial.resolution(parametres, initial.NORMALISATION_DE_REFERENCE).etat
     marge = e.M_G + e.T_H - e.interets - e.G - e.Tr
@@ -498,7 +508,8 @@ def test_aux_bornes_toute_grandeur_est_nulle_ou_normale(position, valeur):
 
 
 def test_imports_de_l_adaptateur():
-    """`nations.etat`, `nations.moteur.parametres`, `nations.noyau` et le module feuille seuls."""
+    """`nations.etat`, `nations.moteur.parametres`, `nations.moteur.entrees_des_formes`,
+    `nations.noyau` et le résolveur seuls."""
     importes = set()
     for noeud in ast.walk(ast.parse(MODULE.read_text(encoding="utf-8"))):
         if isinstance(noeud, ast.ImportFrom):
@@ -507,7 +518,8 @@ def test_imports_de_l_adaptateur():
         elif isinstance(noeud, ast.Import):
             importes.update(a.name for a in noeud.names)
     de_nations = {m for m in importes if m.split(".")[0] == "nations"}
-    admis = ("nations.etat", "nations.moteur.parametres", "nations.noyau",
+    admis = ("nations.etat", "nations.moteur.parametres",
+             "nations.moteur.entrees_des_formes", "nations.noyau",
              "nations.scenarios")
     hors = {m for m in de_nations if not any(m == a or m.startswith(a + ".") for a in admis)}
     assert de_nations and hors == set()

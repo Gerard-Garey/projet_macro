@@ -389,7 +389,7 @@ def test_etape_d_sur_le_moteur(outil, monkeypatch):
     assert [x[2:] for x in _lignes(texte, "Étape d : A8")[1:]] == [["120", "aucun arrêt"]] * 3
     ratio = texte.split("SR_Y^Ball = ")[1]
     assert "R2 tenu ; contrôles manqués : 0" in ratio
-    sans = dict(ft.modules().rs.COURBE_PUBLIEE)[2.5]  # S0 × V3, moteur seul
+    sans = 2.857538  # S0 × V3 : moteur sans rappel de dette, λ_e = 2,5, courbe publiée avant #338
     assert 0.1 < _nombre(ratio.split(" ")[0]) - sans < 1.0  # Dette-2 renchérit la désinflation
 
 

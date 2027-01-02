@@ -29,7 +29,7 @@ RACINE = Path(__file__).resolve().parents[2]
 
 
 # Chiffres de #241 et de #252 en attente de republication : libellé → mesure à l'arrondi publié. L'écart au texte est
-# exigé, et la mesure doit être celle-ci. Vides depuis la republication de #340.
+# exigé, et la mesure doit être celle-ci. Déplacés par le rappel de dette (#338) ; vides hors d'une republication en cours.
 EN_ATTENTE_A: dict[str, str] = {}
 EN_ATTENTE_B: dict[str, str] = {}
 EN_ATTENTE_2_A_1: dict[str, str] = {}
@@ -332,7 +332,7 @@ def test_groupe_b_reproduit(groupe_b):
     assert _non_reproduits(groupe_b) == EN_ATTENTE_B
     assert all(c.lapack for c in groupe_b)
     informations = [c for c in groupe_b if not c.compare]
-    assert [c.mesure_arrondie for c in informations] == ["0,001", "−0,006"]  # « 0,004 » et « −0,010 » avant #340
+    assert [c.mesure_arrondie for c in informations] == ["−0,004", "−0,005"]  # « 0,001 » et « −0,006 » avant le rappel de dette (#338)
     assert all("à publier, D1, non comparé" in c.ligne() for c in informations)
 
 

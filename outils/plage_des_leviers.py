@@ -12,15 +12,17 @@ l'atteint, ni en combien de tours.
 couverture intégrale des intérêts (φ = 1), π* ∈ `POINTS_PI`. À chaque π*, la référence est l'état initial
 résolu ; sa dépense θ_G et ses normes ϱ̄_L et ϱ̄_D sont ensuite tenues, le taux de référence de E4 garde r̄
 (lecture A), et le taux réel neutre d'arrivée r̂* est la racine de θ_G(r̂*) = θ_G tenue. La richesse d'arrivée des
-ménages vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu (#340, décision M54). L'état est toujours calculé par le
+ménages vaut ν_H e^{η_D(ϱ_D − ϱ̄_D)} années de revenu (#340, décision M54) ; l'impôt des ménages comprend le rappel
+de dette, vers la dette visée b̄ de la cible, qu'aucun levier ne déplace (#338, décision M53). L'état est toujours calculé par le
 résolveur en forme fermée `nations.scenarios.stationnaire`, ses refus par `relever_conditions`.
 
 **Racine cherchée jusqu'à r̂* = 100 %.** Sous η_D > 0, θ_G(r̂*) n'est plus affine en u (paragraphe suivant) : la
-richesse d'arrivée monte avec le taux. Tant que D1 > 0, θ_G croît avec r̂* et tend vers l'infini au pôle D1 = 0
-(r̂* de 175 à 199 % selon π* et le levier) : une racine existe toujours, à un taux de plus en plus élevé. La recherche s'arrête donc à la fin du
-balayage, règle en vigueur d'une fermeture non affine (fiche `docs/blocs/fermeture_budgetaire.md`, § 3.0.4, F5) :
+richesse d'arrivée monte avec le taux, et θ_G croît avec r̂*. Sans rappel de dette, elle tendrait vers l'infini au pôle
+D1 = 0 ; avec lui (#338), elle reste bornée, à environ six fois la référence par la dépense, et c'est la condition D1 > 0 du
+résolveur, pôle sans rappel, qui refuse l'état (au-delà de r̂* ≈ 190 % à π* = 0 et 2 %, avant à 10 %). Une racine existe donc
+au-delà de 100 %, à un taux de plus en plus élevé. La recherche s'arrête à la fin du balayage, règle en vigueur d'une fermeture non affine (fiche `docs/blocs/fermeture_budgetaire.md`, § 3.0.4, F5) :
 « r̂* > 100 % » est la borne d'une recherche, non la fin des états d'arrivée. Elle n'a de sens ni économique ni pour le
-joueur (à π* = 2 % et r̂* = 100 %, l'impôt des ménages dépasse onze fois le PIB) : c'est une mesure annexe. La
+joueur (à π* = 2 % et r̂* = 100 %, atteint par la dépense, l'impôt des ménages dépasse sept fois le PIB) : c'est une mesure annexe. La
 croissance de θ_G sur [−60 % ; 100 %], donc l'unicité, tient tant que la croissance réelle dépasse le rendement réel
 après impôt des ménages (`marge_d_unicite` d'`outils/etat_stationnaire.py`, exigée à chaque recherche) ; les tests la
 contrôlent. Le **coefficient de richesse** des ménages à l'arrivée,
@@ -170,7 +172,7 @@ def parametres(ref: Reference, levier: str, valeur: float) -> tuple[object, floa
 
 def _etat(par, r: float, normes: dict[str, float]) -> resolveur.EtatStationnaire:
     """État résolu à r̂* = r ; `normes` : ϱ̄_L et ϱ̄_D de l'état initial, tenues (`es.normes_de`)."""
-    return resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, **normes)
+    return resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, **normes, b_bar=es.dette_visee(par))
 
 
 def coefficients(par, normes: dict[str, float]) -> tuple[float, float]:
@@ -197,10 +199,10 @@ def racine(par, theta: float, normes: dict[str, float]) -> float | None:
     θ_G(100 %) reste sous `theta`. Refus si la croissance de θ_G, donc l'unicité, n'est pas acquise."""
     if not (marge := es.marge_d_unicite(par)) > 0:
         raise ControleNonTenu(f"croissance réelle sous le rendement réel après impôt ({marge!r} par pas) : racine non unique")
-    entrees = es.entrees_stationnaires(par)
+    entrees, b_bar = es.entrees_stationnaires(par), es.dette_visee(par)
 
     def theta_G(r):
-        return resolveur.etat_stationnaire(entrees, r, **normes).theta_G
+        return resolveur.etat_stationnaire(entrees, r, **normes, b_bar=b_bar).theta_G
 
     bas, haut = DEBUT_DU_BALAYAGE, FIN_DU_BALAYAGE
     if theta_G(haut) < theta:

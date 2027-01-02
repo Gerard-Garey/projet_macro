@@ -310,3 +310,47 @@ Rédigée par `architect` avant le code. Le point 1 entre en vigueur en deux tem
 ### Annotation du 01/01/2027 (relecture au code ; M57, P749 ; #148)
 
 Par `architect`. L'annotation du 31/12/2026 est exacte et **en vigueur** : point 1 depuis `221cd7d` (L, L^CB) puis `91c70ed` (B_H, B_Bk, B_CB) ; points 3 et 4 depuis `91c70ed` ; `VERSION_SCHEMA` vaut toujours 6. Au point 2, « moteur actuel » désigne celui d'avant le mécanisme. Précision au point 4 : la somme S = B_Bk + B_CB est une fonction à part, `encours_rachetable`, sans balise, que les trois fonctions balisées appellent.
+
+### Annotation du 01/01/2027 (ligne 26, rang 3, Dette-2 ; M53, P756, P757 ; #338) : dette visée à l'ouverture, formes stationnaires partagées
+
+Par `architect`, **avant le code**, sur décision du mainteneur : « **À l'ouverture de chaque tour (Recommended)** » (P756) et « **Référence fixe, entreprises à 0 (Recommended)** » (P757). Le point 1 entre en vigueur au commit `code:` du rang 4, les autres à celui du rang 5 (`docs/feuille-de-route.md`, § 1). D'ici là, M33 décrit le moteur. Les noms valent sous la Décision 5. Le résolveur est traité par l'ADR 0015, annotation du même jour.
+
+1. **Modules partagés, rang 4 : aucun résultat ne change, au bit.**
+   - **`nations.moteur.formes_stationnaires`**, module feuille : bibliothèque standard seule, fonctions pures, ni table, ni cache, ni argument optionnel. Il reçoit de `scenarios/stationnaire.py`, sans changer l'ordre des opérations : `EntreesStationnaires`, `Facteurs`, `Taux`, `facteurs`, `rho_IN`, `rho_K`, `taux`, et une fonction nouvelle, `formes_sans_rappel(entrees, r_neutre, rho_bar_L, rho_bar_D) → FormesSansRappel`. Celle-ci est le corps actuel d'`etat_stationnaire`, du début à D_c ; le n-uplet nommé porte toutes les grandeurs que la suite relit, dont ν, X0, A′, c′, D1, D_H et D_c. Son exception, `RichesseIndefinie` (champ `D1`), est levée à D1 = 0.
+   - **`nations.moteur.entrees_des_formes`** : la table `ENTREES_DES_TABLES` et `entrees_des_tables(parametres, *, pi_etoile, p_0, pr_0, N_pa_0)`, venues de `scenarios/initial.py`. Une seule correspondance tables → entrées, pour le moteur comme pour l'état initial.
+   - **Bloc 9** : l'assiette de E4 devient `dette_consolidee(B_H, B_Bk, B_CB, L_CB, Res, M_G)`, fonction sans balise, même ordre d'opérations, que E4 appelle (précédent : `encours_rachetable`).
+   - **Preuve** : sortie du script et empreintes des bancs identiques.
+2. **F2, conversion unique.** La liste fermée d'exemptions suit les fonctions : `facteurs`, `rho_IN`, `rho_K` et `formes_sans_rappel` au nouveau module, `dette_visee` au rang 5 ; `etat_stationnaire` et `ouverture` restent à `scenarios.stationnaire`.
+3. **Dette visée, une seule écriture** : `dette_visee(entrees, leviers) → float`, dans `formes_stationnaires`, `leviers` étant un n-uplet nommé `LeviersDeReference(tau_H, tau_F, theta_Tr)`.
+   - Elle remplace dans `entrees` les trois leviers et pose p_0 = pr_0 = N^pa_0 = 1, appelle `formes_sans_rappel` à r̂\* = r̄ et aux normes de cet état, et rend b̄ = D_c/(n_a p y^pot), en **années** de production potentielle, de signe quelconque.
+   - La normalisation unitaire est posée là, non chez l'appelant : la valeur est la même au bit quelle que soit l'échelle du pays.
+   - Elle ne dépend ni de ζ, ni de η_r, ni de η_D, ni de φ, ni de ν_G, ni de θ_CB, ni de φ_b.
+   - **D1 > 0 exigé**, sinon `RichesseIndefinie` (NaN compris). Les autres conditions d'existence ne sont pas jugées : b̄ est une fonction déclarée, non un état exécuté.
+4. **C3 et H4 : quatorze grandeurs d'ouverture.** `b_bar` s'ajoute en dernier : unité « années », label `eq:moteur-dette-visee`. Elle appelle `dette_visee` sur les tables et sur **π\*_t lue à l'ouverture**. Calculée à chaque pas, sans cache, même si la cible n'a pas changé (« aucun état caché »). Ni variable d'état, ni sauvegardée : `VERSION_SCHEMA` reste 6.
+   - **Deux équations numérotées, deux balises** *(corrigé le 01/01/2027, avant le code : la première rédaction n'en posait qu'une, celle du rappel)*. b̄ est une règle que le moteur exécute à chaque pas, non une définition intermédiaire : `docs/specification/CONVENTIONS.md`, § 2.1, réserve la forme sans label à ce qui n'est « jamais une règle exécutée par le moteur ». Précédent : `Gamma_e`, seule autre grandeur d'ouverture à contenu économique propre, a son label ; les autres renvoient à une équation déjà numérotée.
+   - La balise `# eq:moteur-dette-visee` est dans `dette_visee`, sur l'instruction qui rend b̄ ; ni `ouverture.py` ni `scenarios/` ne la répètent. L'équation se place au cadre (`sec:cadre-calendrier`), à la suite de Γ^e : b̄_t = D_c^réf/(n_a p^réf y^pot,réf), état stationnaire sans rappel à π\*_t, r̂\* = r̄ et aux leviers de référence. Son encadré renvoie aux sections `sec:<bloc>-stationnaire` pour les formes.
+   - P252 (ADR 0015, pt 11) tient : ces formes restent sans label ni balise, `formes_sans_rappel` comprise. Seule la définition de b̄ en reçoit un.
+5. **Refus typé.** `DetteViseeHorsDomaine`, dérivée de `RefusDuMoteur` (pas, étape « 0 », bloc « moteur », nom `b_bar`), levée si D1 ≤ 0, si b̄ n'est pas fini ou si les formes divisent par zéro ou dépassent la double précision ; exception d'origine chaînée, aucun repli. C'est le seul endroit de la phase 0 où ces deux exceptions arithmétiques sont traduites ; le filet des méthodes de bloc (ADR 0016, pt 10.1) ne change pas.
+6. **H3, table `finances_publiques` : quatre champs de plus.**
+
+| Champ | Symbole | Valeur | Unité | Domaine | Source |
+|---|---|---|---|---|---|
+| `phi_b` | φ_b | 0,05 | par an, taux de flux (typé, converti par `par_pas`) | 0 ≤ φ_b ≤ n_a | choix de conception (P208) ; M53 |
+| `tau_H_ref` | τ_H^réf | 0,25 | fraction | celui de τ_H | M53 |
+| `theta_Tr_ref` | θ_Tr^réf | 0 | fraction | celui de θ_Tr | M53 |
+| `tau_F_ref` | τ_F^réf | 0 | fraction | celui de τ_F | P757 |
+
+   - φ_b = 0 est une valeur économique (aucun rappel), non un mode ; le moteur doit alors rendre les montants d'avant, au bit (précédent : P707). La borne n_a veut dire : jamais plus que l'écart entier en un pas.
+   - Les trois leviers de référence ne se confondent pas avec `tau_H`, `theta_Tr` et `tau_F` : faire varier un levier ne les change pas. Leur égalité sur la table de référence est tenue par un test.
+7. **Bloc 9, phase 2.** E1, E4, **rappel**, E3, E7, E6, dans cet ordre.
+   - `rappel_de_dette` porte `# eq:finances_publiques-rappel-dette` : T^rap = `par_pas(φ_b)` × (D_c − D̄), D̄ = b̄ n_a P_{t−1}(1 + π\*^pas) y^pot, D_c par `dette_consolidee`.
+   - E3 reçoit T^rap en dernier terme : τ_H Γ^e Y^HS_{t−1} + T^cou + T^rap. Le plafond de E6 lit donc l'impôt **rappel compris** (réserve D10 de la fiche T2).
+   - E12 ne change pas : le rappel n'est pas déduit de l'assiette.
+   - Une variable du pas de plus, `T_rap` (u.m. par pas, finitude seule) ; une lecture de plus, `("0", "b_bar")`. Ni ligne, ni phase, ni variable d'état.
+   - A8.2 : la lecture brute de M^G par l'assiette de E4 vaut pour le rappel, par la même fonction ; M^G s'y annule.
+   - H6.2 : le bloc d'essai 9 de `tests/` ne reçoit pas le rappel, nul à l'état de référence ; un banc partiel à leviers de départ autres que la référence pose φ_b = 0.
+8. **Effet et coût.** À l'état de référence, T^rap est nul à l'arrondi près ; nullité **déclarée ici, avant l'essai**, donc jugée en absolu (P66). Les empreintes `variables` changent par les deux ajouts. Coût indicatif d'une résolution complète par pas : 33 µs (sonde hors dépôt, hors plateforme de référence) ; à mesurer, `formes_sans_rappel` en faisant moins. Outil touché par l'unité « années » d'une variable du pas : `FACTEURS_PAR_UNITE` de `outils/linearisation.py`, tendance 1.
+
+**Options écartées** : `moteur/` qui importe `scenarios/` (ADR 0015, pt 9.7) ; une seconde écriture de la formule dans le bloc ; b̄ en variable d'état ou en littéral de table (elle suit la cible) ; b̄ recalculée seulement quand la cible change (état caché, ou variable d'état de plus) ; b̄ aux leviers en vigueur (une décision du joueur déplacerait sa dette visée ; P757).
+
+Issues : #338 ; liées : #347 (ζ ne touche pas b̄), #54, #120.

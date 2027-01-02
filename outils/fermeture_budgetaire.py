@@ -64,10 +64,13 @@ es, resolveur, ControleNonTenu, _n, _tableau = pdl.es, pdl.resolveur, pdl.Contro
 # Coefficients arrêtés (fiche, § 3.0.2) : grille, valeur centrale au milieu.
 GRILLES = {"phi_b": (0.025, 0.05, 0.10), "eps": (1.25, 2.5, 5.0), "alpha": (0.20, 0.33, 0.40)}
 SYMBOLES = {"phi_b": "φ_b", "eps": "ε", "alpha": "α"}
-B_BAR_PUBLIES = (0.20426249, 0.28858504, 0.35369638, 0.40552561, 0.44779565, 0.51270940, 0.59712175)  # `PROFIL_PI`
+B_BAR_PUBLIES = (0.20426249, 0.28858503, 0.35369638, 0.40552561, 0.44779565, 0.51270940, 0.59712175)  # `PROFIL_PI`
 
 N = 12  # pas par an
-TABLE_DU_STATU_QUO = {"eta_D": 0.0}  # par unité de taux réel annuel ; « Taux » de T2 porte ε dans H3, hors du moteur
+# Statu quo de la fiche : épargne insensible au taux et aucun rappel de dette (ADR 0015, annotation du 01/01/2027, point 9).
+# « Taux » de T2 porte ε dans H3 et « Dette » écrit son rappel par paramètres équivalents, l'un et l'autre hors du moteur.
+TABLE_DU_STATU_QUO = {"eta_D": 0.0, "phi_b": 0.0}  # par unité de taux réel annuel ; par an
+B_BAR_SANS_RAPPEL = 0.0  # argument du résolveur, sans effet à φ_b = 0
 PI_REF = 0.02  # cible du critère 4 dont les normes sont tenues
 EFFORTS = (-5.0, -3.0, -2.0, -1.0, 1.0, 2.0, 3.0, 5.0)  # points de PIB
 EFFORTS_DE_VERDICT = tuple(k / 4 for k in range(-12, 13))
@@ -116,7 +119,7 @@ class Configuration:
 
     @property
     def table(self) -> dict[str, float]:
-        """Paramètres de la table du moteur que la configuration fixe."""
+        """Paramètres des tables du moteur que la configuration fixe, sous leur nom commun aux tables et au script."""
         return dict(TABLE_DU_STATU_QUO)
 
     @property
@@ -155,7 +158,8 @@ class Cadre:
 
 @lru_cache(maxsize=None)
 def reference(pi: float):
-    """Statu quo de la fiche : l'épargne insensible au taux (η_D = 0), H4 d'avant la décision M54 (#340 ; ADR 0022, point 23)."""
+    """Statu quo de la fiche : l'épargne insensible au taux (η_D = 0), H4 d'avant la décision M54 (#340 ; ADR 0022, point 23),
+    et aucun rappel de dette (φ_b = 0), E3 d'avant M53 (#338)."""
     par = replace(pdl.reference(pi).par, **TABLE_DU_STATU_QUO)
     return pdl.Reference(par, es.etat_stationnaire(par))
 
@@ -195,7 +199,8 @@ class Termes(NamedTuple):
 def _termes(entrees, r: float, rho_bar_L: float, alpha: float) -> Termes:
     t = resolveur.taux(entrees, r)
     x_alpha = math.exp(-entrees.zeta * (t.rho_L - rho_bar_L) * alpha / (1 - alpha))
-    e = resolveur.etat_stationnaire(replace(entrees, pr_0=entrees.pr_0 * x_alpha), r, rho_bar_L, t.rho_D)  # sans effet à η_D = 0
+    e = resolveur.etat_stationnaire(replace(entrees, pr_0=entrees.pr_0 * x_alpha), r, rho_bar_L, t.rho_D,  # ϱ_D sans effet à η_D = 0
+                                    B_BAR_SANS_RAPPEL)
     X0, echelle = e.D_c - e.D_H, e.p * e.y_pot
     return Termes((1 + e.i_D) / (1 + entrees.pi_etoile) - 1, x_alpha, X0 / echelle,
                   (e.A0 - e.t_cou * X0 / N) / echelle, e.c - e.t_cou / N, (e.p * e.v - e.I) / echelle, e.pis, e.gam)
@@ -308,7 +313,8 @@ class Fermeture:
         rappel = self.phi_b / N * (V + q.X0 - N * self.cad.b_bar / s)
         par = replace(self.par, tau_H=self.par.tau_H + rappel / (q.A + q.c * V), nu_H=nu,
                       pr_0=self.par.pr_0 * q.x_alpha, theta_Tr=self.par.theta_Tr / s)
-        e = resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, self.cad.rho_bar_L, self.cad.rho_bar_D)
+        e = resolveur.etat_stationnaire(es.entrees_stationnaires(par), r, self.cad.rho_bar_L, self.cad.rho_bar_D,
+                                        B_BAR_SANS_RAPPEL)
         ou = f"{self.conf.nom}, π* = {par.pi_cible!r}, τ_H = {self.par.tau_H!r}, θ_G = {self.theta!r}, r̂* = {r!r}"
         if not all(math.isfinite(x) for x in e):
             raise ControleNonTenu(f"{ou} : valeur non finie")

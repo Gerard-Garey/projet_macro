@@ -261,11 +261,14 @@ def test_conversions_seules_a_diviser_par_n_a_dans_le_moteur():
             return True
         return any(nomme_n_a(enfant) for enfant in ast.iter_child_nodes(noeud))
 
+    # Dette visée (#338) : b̄ rapporte un encours à n_a mois de production, non une conversion de taux.
+    exemptees = {("formes_stationnaires.py", "dette_visee")}
     ecarts = []
     for chemin in sorted(MOTEUR.rglob("*.py")):
         arbre = ast.parse(chemin.read_text(encoding="utf-8"))
         permis = {id(n) for f in ast.walk(arbre) if isinstance(f, ast.FunctionDef)
-                  and f.name in ("par_pas", "facteur_par_pas") for n in ast.walk(f)}
+                  and (f.name in ("par_pas", "facteur_par_pas") or (chemin.name, f.name) in exemptees)
+                  for n in ast.walk(f)}
         for noeud in ast.walk(arbre):
             if (isinstance(noeud, ast.BinOp)
                     and isinstance(noeud.op, (ast.Div, ast.FloorDiv, ast.Pow))
@@ -324,7 +327,8 @@ def test_grandeurs_d_ouverture_du_j2():
     conversions partagées f(g_pr), f(g_N) et δ/n_a (#144, point 2 ; ADR 0013, annotation du
     16/11/2026, point 2), labels de renvoi aux deux conversions, « sans dimension » ; enfin
     i_L/n_a et i_D/n_a, taux lus à l'ouverture (#161 ; ADR 0014, annotation du 22/12/2026,
-    point 1) : treize grandeurs."""
+    point 1) ; en dernier, la dette visée b̄ (#338 ; ADR 0014, annotation du 01/01/2027, point 4) :
+    quatorze grandeurs."""
     nominale = "eq:moteur-croissance-nominale-attendue"
     croissance = "eq:moteur-conversion-croissance"
     assert [(g.nom, g.label) for g in GRANDEURS_OUVERTURE] == [
@@ -333,11 +337,12 @@ def test_grandeurs_d_ouverture_du_j2():
         ("facteur_g_pr", croissance), ("facteur_g_N", croissance), ("facteur_g", croissance),
         ("delta_pas", "eq:moteur-conversion-taux"), ("facteur_pi_etoile", croissance),
         ("pi_etoile_pas", nominale), ("Gamma_e", nominale), ("gamma_e", nominale),
-        ("i_L_pas", "eq:moteur-conversion-taux"), ("i_D_pas", "eq:moteur-conversion-taux")]
+        ("i_L_pas", "eq:moteur-conversion-taux"), ("i_D_pas", "eq:moteur-conversion-taux"),
+        ("b_bar", "eq:moteur-dette-visee")]
     # Rangs et prédicat : « sans dimension », le type portant la nature ; le
     # vocabulaire des unités n'est pas étendu (annotation du 07/10/2026, point 6 ; P96).
     assert {g.unite for g in GRANDEURS_OUVERTURE[:3]} == {"sans dimension"}
-    assert [g.unite for g in GRANDEURS_OUVERTURE[3:]] == ["sans dimension"] * 10
+    assert [g.unite for g in GRANDEURS_OUVERTURE[3:]] == ["sans dimension"] * 10 + ["années"]
 
     class Ouverture:
         t = 25
@@ -356,11 +361,12 @@ def test_grandeurs_d_ouverture_du_j2():
                        "delta_pas": par_pas(PARAMETRES_DE_REFERENCE.investissement.delta),
                        "facteur_pi_etoile": f_cible, "pi_etoile_pas": f_cible - 1.0,
                        "Gamma_e": facteur_g * f_cible, "gamma_e": facteur_g * f_cible - 1.0,
-                       "i_L_pas": 0.13 / 12, "i_D_pas": -0.01 / 12}
+                       "i_L_pas": 0.13 / 12, "i_D_pas": -0.01 / 12, "b_bar": valeurs["b_bar"]}
+    assert abs(valeurs["b_bar"] - 0.59712175) <= 5e-9  # π* = 10 % (`tests/invariants/test_dette_visee.py`)
     assert all(type(valeurs[nom]) is float
                for nom in ("facteur_g_pr", "facteur_g_N", "facteur_g", "delta_pas",
                            "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e", "i_L_pas",
-                           "i_D_pas"))
+                           "i_D_pas", "b_bar"))
 
 
 def test_croissance_tendancielle_lit_les_deux_tables():

@@ -10,7 +10,7 @@ sentier, π* ∈ {0 ; 2 % ; 10 %}. Aucun tirage aléatoire : aucune graine n'int
 
 **Deux bancs** pour chaque sonde :
 - « publication » : réglages du moteur aux commits des mesures, recomposés sur le code présent :
-  λ_e = `LAMBDA_E_PUBLICATION` et η_D = `ETA_D_PUBLICATION` (table d'alors), BC2 arithmétique (avant P415), facteurs, ρ̄_IN et ρ̄_K
+  λ_e = `LAMBDA_E_PUBLICATION`, η_D = `ETA_D_PUBLICATION` et φ_b = `PHI_B_PUBLICATION` (table d'alors), BC2 arithmétique (avant P415), facteurs, ρ̄_IN et ρ̄_K
   du résolveur composés comme avant le commit 0e5f1ff (#233 ; derniers bits de l'état initial) et,
   pour les mesures antérieures à M36, l'encaisse visée E8 en paiements exécutés. Les chiffres publiés
   s'y comparent ;
@@ -90,6 +90,7 @@ from pathlib import Path
 
 from nations.assemblage import socle as assemblage
 from nations.blocs import finances_publiques as bloc_9
+from nations.moteur import formes_stationnaires
 from nations.moteur import ordonnanceur as ordo
 from nations.moteur.diagnostics import ArretMoteur, RefusDuMoteur
 from nations.moteur.parametres import varier
@@ -107,6 +108,7 @@ PUBLICATION, EN_VIGUEUR = "publication", "en vigueur"
 BANCS = (PUBLICATION, EN_VIGUEUR)
 LAMBDA_E_PUBLICATION = 0.2  # table aux commits cb5232e, 7308485 et 6abbba8
 ETA_D_PUBLICATION = 0.0  # H4 d'avant la décision M54 (#340)
+PHI_B_PUBLICATION = 0.0  # E3 d'avant le rappel de dette (M53, #338)
 ETA = 1e-6  # seuil relatif d'un pas plafonné (P364)
 U = 2.0 ** -53  # unité d'arrondi de la double précision
 PAS_LONG, PAS_COURT, PAS_REFUS = 720, 120, 240
@@ -243,18 +245,23 @@ def _rho_K_anterieur(n_a, delta, g_pr, g_N, pi):
     return (n_a * (f.Gr - 1) + delta) / (n_a * (f.Gam - 1) + delta)
 
 
+@contextlib.contextmanager
 def resolveur_du_banc(banc: str):
-    """Contexte où le résolveur de l'état initial est celui du banc."""
+    """Contexte où le résolveur de l'état initial est celui du banc : formes remplacées dans leur
+    module, où `formes_sans_rappel` les lit, et dans le résolveur, qui les réexporte au script."""
     if banc != PUBLICATION:
-        return contextlib.nullcontext()
-    return substituer(resolveur, facteurs=_facteurs_anterieurs, rho_IN=_rho_IN_anterieur,
-                      rho_K=_rho_K_anterieur)
+        yield
+        return
+    formes = {"facteurs": _facteurs_anterieurs, "rho_IN": _rho_IN_anterieur,
+              "rho_K": _rho_K_anterieur}
+    with substituer(formes_stationnaires, **formes), substituer(resolveur, **formes):
+        yield
 
 
 def sentier(banc: str, pi: float):
     socle = modules()[0]
     if banc == PUBLICATION:
-        return socle.sentier(pi, lambda_e=LAMBDA_E_PUBLICATION, eta_D=ETA_D_PUBLICATION)
+        return socle.sentier(pi, lambda_e=LAMBDA_E_PUBLICATION, eta_D=ETA_D_PUBLICATION, phi_b=PHI_B_PUBLICATION)
     return socle.sentier(pi)
 
 

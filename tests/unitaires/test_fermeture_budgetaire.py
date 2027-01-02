@@ -724,9 +724,12 @@ def _residu_d_un_pas(outil, blocs_des_options, conf, executee, salaire_tendancie
     v_flux = {catalogue.VALEUR_NETTE_FLUX[x]: valeur_nette_stock(positions, x) for x in catalogue.SECTEURS}
     etat = schema.EtatPays(identifiant="A", graine=1, t=0, registre_prix=o["registre"], **positions, **v_flux,
                            **variables)
-    tables = replace(PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages,
-                                                             **outil.TABLE_DU_STATU_QUO))
-    assert initial.entrees_des_tables(tables, initial.NORMALISATION_DE_REFERENCE) == (
+    statu_quo = outil.TABLE_DU_STATU_QUO
+    assert set(statu_quo) == {"eta_D", "phi_b"}
+    tables = replace(
+        PARAMETRES_DE_REFERENCE, menages=varier(PARAMETRES_DE_REFERENCE.menages, eta_D=statu_quo["eta_D"]),
+        finances_publiques=varier(PARAMETRES_DE_REFERENCE.finances_publiques, phi_b=statu_quo["phi_b"]))
+    assert initial.resolution(tables, initial.NORMALISATION_DE_REFERENCE).entrees == (
         outil.es.entrees_stationnaires(outil.reference(0.02).par))
     tables = replace(tables, finances_publiques=varier(tables.finances_publiques, theta_G=theta, phi=conf.phi))
     apres = ordo.executer_pas(etat, assemblage.entrees_du_tour(), ordo.assembler(

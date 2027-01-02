@@ -73,7 +73,7 @@ sans dépendre de l'ordre.
 toutes les tables par #327, décision du mainteneur du 25/12/2026)** :
 `ordonnanceur` aligne les tables de référence sur les paramètres avec lesquels
 le script a construit le sentier (`parametres_du_sentier` ; toute entrée du
-résolveur, `scenarios.initial.ENTREES_DES_TABLES`, plus a_π, a_I, λ_e et θ_G),
+résolveur, `moteur.entrees_des_formes.ENTREES_DES_TABLES`, plus a_π, a_I, λ_e et θ_G),
 si bien que l'état initial est celui de la table exécutée ; une table passée
 par l'appelant n'est jamais écrasée : gardée si chacun de ces paramètres égale
 celui du sentier, refusée sinon (`TableHorsDuSentier`). Les vitesses et les
@@ -115,6 +115,7 @@ from nations.moteur.contrat_bloc import (
     Siege,
 )
 from nations.moteur.conversions import TauxDeFlux, par_pas
+from nations.moteur.entrees_des_formes import ENTREES_DES_TABLES
 from nations.moteur.ordonnanceur import INDICE_DES_PRIX
 from nations.moteur.parametres import TauxDeCroissance, varier
 from nations.moteur.parametres.ensemble import PARAMETRES_DE_REFERENCE
@@ -553,7 +554,10 @@ PARAMETRES_DES_TABLES_DU_SENTIER = types.MappingProxyType({
     # (`THETA_G_DU_SENTIER`, `tables_du_sentier`).
     "finances_publiques": types.MappingProxyType({"nu_G": "nu_G", "theta_G": "theta_G",
                                                   "theta_Tr": "theta_Tr", "tau_H": "tau_H",
-                                                  "tau_F": "tau_F", "phi": "phi"}),
+                                                  "tau_F": "tau_F", "phi": "phi",
+                                                  "phi_b": "phi_b", "tau_H_ref": "tau_H_ref",
+                                                  "theta_Tr_ref": "theta_Tr_ref",
+                                                  "tau_F_ref": "tau_F_ref"}),
 })
 # Paramètre résolu par `scenarios.etat_initial`, non lu sur `sentier.par`.
 THETA_G_DU_SENTIER = "theta_G"
@@ -572,11 +576,11 @@ class TableHorsDuSentier(ValueError):
 def champs_du_sentier() -> dict[str, dict[str, str]]:
     """Paramètres que la garde compare au sentier : radical → {champ de la table: nom dans
     `Parametres` du script}. Toutes les entrées du résolveur
-    (`scenarios.initial.ENTREES_DES_TABLES`, cadre compris ; #327), plus, pour les blocs 7 à 9,
+    (`moteur.entrees_des_formes.ENTREES_DES_TABLES`, cadre compris ; #327), plus, pour les blocs 7 à 9,
     ceux de `PARAMETRES_DES_TABLES_DU_SENTIER` qu'il ne lit pas (a_π, a_I, λ_e, et θ_G, résolu)."""
     noms = script().CORRESPONDANCE_DES_ENTREES
     champs = {radical: dict(table) for radical, table in PARAMETRES_DES_TABLES_DU_SENTIER.items()}
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         champs.setdefault(radical, {})[champ] = noms[entree]
     return champs
 
@@ -589,18 +593,22 @@ def _valeur_de_champ(valeur) -> float:
 def tables_du_sentier(sentier: Sentier):
     """Tables de référence portant les entrées du résolveur avec lesquelles le script a construit
     le sentier (`sentier.par`, par la correspondance du script `CORRESPONDANCE_DES_ENTREES` et
-    `scenarios.initial.ENTREES_DES_TABLES`, constructeur validé `varier`) ; les autres paramètres
+    `moteur.entrees_des_formes.ENTREES_DES_TABLES`, constructeur validé `varier`), et les leviers de
+    référence de la dette visée (`CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE`) ; les autres paramètres
     (vitesses, gains, θ_G, que le résolveur ne lit pas) restent ceux de référence. n_a du sentier
     doit égaler celui du cadre (n_a ≠ 12 n'est pas servi, #120)."""
     noms = script().CORRESPONDANCE_DES_ENTREES
     par_table = {}
-    for entree, (radical, champ) in initial.ENTREES_DES_TABLES.items():
+    for entree, (radical, champ) in ENTREES_DES_TABLES.items():
         valeur = getattr(sentier.par, noms[entree])
         if radical == "cadre":
             if valeur != getattr(PARAMETRES_DE_REFERENCE.cadre, champ):
                 raise AssertionError(f"socle partiel : {champ} = {valeur!r} du sentier hors du cadre")
             continue
         par_table.setdefault(radical, {})[champ] = valeur
+    par_table["finances_publiques"].update(
+        {nom: getattr(sentier.par, nom)
+         for nom in script().CORRESPONDANCE_DES_LEVIERS_DE_REFERENCE.values()})
     return replace(PARAMETRES_DE_REFERENCE,
                    **{radical: varier(getattr(PARAMETRES_DE_REFERENCE, radical), **valeurs)
                       for radical, valeurs in par_table.items()})

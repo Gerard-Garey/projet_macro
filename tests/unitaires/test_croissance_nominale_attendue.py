@@ -77,11 +77,11 @@ def test_gamma_e_apres_g_et_facteur_g_dans_l_ordre_de_l_annotation():
     22/12/2026, point 1), `pi_etoile_pas`, `Gamma_e`, `gamma_e`, chacun une seule fois
     dans `GRANDEURS_OUVERTURE` (grandeurs de la phase 0, C3) ; `facteur_g_pr` et `facteur_g_N`
     avant `facteur_g`, `delta_pas` après (#144, point 2) ; `g` retirée (#144, point 3) ;
-    `i_L_pas` et `i_D_pas`, étrangères à Γ^e, à la suite (#161)."""
+    `i_L_pas` et `i_D_pas`, étrangères à Γ^e, à la suite (#161), puis `b_bar` (#338)."""
     noms = [g.nom for g in GRANDEURS_OUVERTURE]
     assert noms[3:] == ["facteur_g_pr", "facteur_g_N", "facteur_g", "delta_pas",
                         "facteur_pi_etoile", "pi_etoile_pas", "Gamma_e", "gamma_e",
-                        "i_L_pas", "i_D_pas"]
+                        "i_L_pas", "i_D_pas", "b_bar"]
     assert len(noms) == len(set(noms))
 
 

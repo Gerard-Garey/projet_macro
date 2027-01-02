@@ -10,6 +10,13 @@ d'`outils/releve_titres.py`. TR5 et TR6 : θ_CB = 0,5 résolu, ς_B = 1 aux tour
 plus, ς_B = 0,5 aux tours 85 à 96. « θ » : essai rejoué à θ_CB = 0,5. TR1 à TR3 sortent de la plage d'usage (P712) : essais de
 comptabilité, non parties.
 
+**Rappel de dette** (#338 ; M53). Critère 12 de la fiche `docs/blocs/fermeture_budgetaire.md`, § 11.2 (P759) : T^rap lit la dette consolidée
+et reste continu quand la dette brute s'éteint, sous TR8. Sous TR7, le rappel abaisse l'impôt et la dette ne s'éteint plus avant le tour
+80 : **CT-9, à sa lettre, n'est pas tenu** sur le moteur en vigueur (échec attendu strict, #89 ; décision du mainteneur du 01/01/2027).
+**CT-9′**, ajouté le même jour, éprouve la même propriété là où l'épargne existe (TR4) ; résultat connu avant l'écriture. CT-1, CT-4 et
+le partage du rachat n'ont rien à éprouver sous TR7 sans épargne : ils y sont joués à φ_b = 0, essais « TR7 à φ_b = 0 », avec le
+témoin de CT-9.
+
 **Conventions.** Tour n = pas n − 1. Em° : besoin avant la borne, recalculé des montants exécutés, non publié par le moteur ;
 S = B_Bk + B_CB d'ouverture. S^G et S^CB : échelles des bilans d'ouverture, celles du noyau. Épargne de l'État : max(0 ; M^G − M^G*).
 
@@ -28,6 +35,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
+import republication as rep
 
 from nations.assemblage import socle as assemblage
 from nations.moteur import ordonnanceur as ordo
@@ -64,6 +72,7 @@ class Essai:
     fin: int | None = None
     theta_CB: float = 0.0
     rates: tuple = ()
+    phi_b: float | None = None  # φ_b des tables si None, par an
 
     def valeur(self, levier, tour, base):
         sous_choc = (self.choc is not None and self.choc.levier == levier and tour >= self.debut
@@ -76,11 +85,13 @@ class Essai:
 
 ESSAIS = {nom: Essai(e.pi, e.nb, e.choc, fin=e.choc.fin) for nom, e in rt.ESSAIS.items()}
 RATES = ((1, 12, 1.0), (85, 96, 0.5))
+TR7, SANS_RAPPEL = ESSAIS.pop("TR7"), "TR7 à φ_b = 0"
+ESSAIS[SANS_RAPPEL] = replace(TR7, phi_b=0.0)
 ESSAIS |= {"TR5": Essai(0.02, 240, rt.BAREME_10, 13, theta_CB=DEMI, rates=RATES[:1]),
            "TR6": Essai(0.02, 240, rt.BAREME_10, 13, theta_CB=DEMI, rates=RATES),
-           "TR1 θ": replace(ESSAIS["TR1"], theta_CB=DEMI), "TR7 θ": replace(ESSAIS["TR7"], theta_CB=DEMI)}
+           "TR1 θ": replace(ESSAIS["TR1"], theta_CB=DEMI), "TR7 θ à φ_b = 0": replace(ESSAIS[SANS_RAPPEL], theta_CB=DEMI)}
 TEMOINS = {"0 %": Essai(0.0, 240), "2 %": Essai(0.02, 240), "2 % θ": Essai(0.02, 240, theta_CB=DEMI)}
-CT4 = ("TR1", "TR2", "TR4", "TR7", "TR8 dépense", "TR8 barème")
+CT4 = ("TR1", "TR2", "TR4", SANS_RAPPEL, "TR8 dépense", "TR8 barème")
 CT5 = ("TR1", "TR2", "TR8 dépense", "TR8 barème")
 
 
@@ -141,6 +152,8 @@ def derouler(essai):
     conf = rt.CONFIGURATIONS[essai.pi]
     if essai.theta_CB:
         conf = replace(conf, nom=f"{conf.nom}, θ_CB", reglages=(("banque_centrale", "theta_CB", essai.theta_CB),))
+    if essai.phi_b is not None:
+        conf = replace(conf, nom=f"{conf.nom}, φ_b", reglages=(*conf.reglages, ("finances_publiques", "phi_b", essai.phi_b)))
     resolu = rt.c15.resoudre(conf, 1.0)
     tables = resolu.parametres
     base = {levier: getattr(tables.finances_publiques, levier) for levier in rt.ft.LEVIERS}
@@ -189,7 +202,7 @@ def test_ct1_aucun_encours_negatif(nom, publier):
         f"aucun encours négatif ; rachat borné par l'encours : {len(bute)} tours, du tour {bute[0]} au tour {bute[-1]}"])
 
 
-@pytest.mark.parametrize("nom", ("TR5", "TR6", "TR1 θ", "TR7 θ"))
+@pytest.mark.parametrize("nom", ("TR5", "TR6", "TR1 θ", "TR7 θ à φ_b = 0"))
 def test_rachat_selon_les_titres_detenus(nom):
     """§ 3.1, sur le moteur : sous un rachat, la part de la banque centrale est B_CB/S, à 1e−12 près, et la banque en rend le
     reste, à ς_B près ; sous TR5 et TR6, cette part n'est pas θ_CB (adjudications ratées)."""
@@ -238,17 +251,84 @@ def test_ct5_banque_centrale_sans_fonds_propres(nom, publier):
     publier(f"CT-5, {nom}", [f"|E^CB|/S^CB ≤ {fonds_propres:.1e} ; perte couverte en entier aux {len(pertes)} tours où Π^CB < 0"])
 
 
-def test_ct9_l_epargne_paie_la_depense_rendue(publier):
-    """CT-9, exigence : sous TR7, la dépense rendue au tour 81 est payée en entier. L'encaisse visée du tour 80 n'y suffirait pas :
-    c'est l'épargne qui paie."""
-    pas = derouler(ESSAIS["TR7"])
-    veille, retour = pas[79], pas[80]
+def _depense_rendue_payee_par_l_epargne(essai):
+    """Dépense × 0,6, puis rendue au tour `fin` + 1 : (encaisse visée de la veille, épargne de la veille) sur G^visé. Exigé : dette
+    éteinte avant, encaisse visée insuffisante à elle seule, et dépense rendue payée en entier (G^plan = G^visé)."""
+    pas = derouler(essai)
+    veille, retour = pas[essai.fin - 1], pas[essai.fin]
+    assert veille.dette == 0.0, "dette non éteinte avant le retour : essai refusé"
     assert veille.v["M_G_etoile"] < retour.v["G_vise"], "retour payé sans épargne : l'exigence n'est pas éprouvée"
     assert retour.v["G_plan"] == retour.v["G_vise"]
-    sans = veille.v["M_G_etoile"] / retour.v["G_vise"]
-    publier("CT-9, TR7 : dépense × 0,6 aux tours 1 à 80, puis rendue, π* = 2 %", [
-        f"G^plan/G^visé au tour 81 : 1 ; encaisse visée du tour 80 seule : {sans:.4f} ; épargne/dépense visée : "
-        f"{veille.epargne / retour.v['G_vise']:.4f}"])
+    return veille.v["M_G_etoile"] / retour.v["G_vise"], veille.epargne / retour.v["G_vise"]
+
+
+def test_ct9_prime_l_epargne_paie_la_depense_rendue(publier):
+    """CT-9′, exigence ajoutée le 01/01/2027 (décision du mainteneur, #338), **résultat connu avant l'écriture** : sous TR4, moteur en
+    vigueur, la dépense rendue au tour 131 est payée en entier par l'épargne. S'ajoute à CT-9, ne le remplace pas."""
+    sans, epargne = _depense_rendue_payee_par_l_epargne(ESSAIS["TR4"])
+    eteinte = _tours(derouler(ESSAIS["TR4"]), lambda p: p.dette == 0.0)[0]
+    publier("CT-9′, TR4 : dépense × 0,6 aux tours 1 à 130, puis rendue, π* = 2 %", [
+        f"G^plan/G^visé au tour 131 : 1 ; dette nulle dès le tour {eteinte} ; encaisse visée du tour 130 seule : {sans:.4f} ; "
+        f"épargne/dépense visée : {epargne:.4f}"])
+
+
+def test_ct9_temoin_a_phi_b_nul(publier):
+    """Témoin de CT-9, joué à φ_b = 0, non sur le moteur en vigueur : sans rappel de dette, la dépense rendue au tour 81 de TR7 est
+    payée en entier, verdict « tenu » publié avant #338."""
+    sans, epargne = _depense_rendue_payee_par_l_epargne(ESSAIS[SANS_RAPPEL])
+    publier("CT-9, témoin à φ_b = 0, TR7 : dépense × 0,6 aux tours 1 à 80, puis rendue, π* = 2 %", [
+        f"G^plan/G^visé au tour 81 : 1 ; encaisse visée du tour 80 seule : {sans:.4f} ; épargne/dépense visée : {epargne:.4f}"])
+
+
+@pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason="#89 : CT-9 (fiche T5), non tenu sous TR7 depuis le rappel de dette : la "
+                   "dette ne s'éteint pas avant le tour 81, et sans épargne la dépense rendue bute sur la caisse (E1)")
+def test_ct9_sous_tr7(publier):
+    """CT-9, exigence, à sa lettre, sur le moteur en vigueur : sous TR7, G^plan/G^visé = 1 au tour 81. Mesuré : 0,6973, soit la
+    caisse, G^plan = M^G, sans dette éteinte aux tours 1 à 80 ; 1 au tour 82."""
+    pas = derouler(TR7)
+    retour, part = pas[80], pas[80].v["G_plan"] / pas[80].v["G_vise"]
+    servie = next(t for t, p in enumerate(pas[80:], 81) if p.v["G_plan"] == p.v["G_vise"])
+    publier("CT-9, TR7 sur le moteur en vigueur : non tenu (#89)", [
+        f"G^plan/G^visé au tour 81 : {part:.4f} ; dépense payée en entier dès le tour {servie} ; dette la plus basse, tours 1 à 80 : "
+        f"{min(p.dette for p in pas[:80]) / pas[0].dette:.3f} de celle du tour 1"])
+    if min(p.dette for p in pas[:80]) > 0.0 and retour.v["G_plan"] == retour.ouverture.M_G and abs(part - 0.6973) <= 5e-5:
+        raise rep.EnAttente(f"part payée au tour 81 : {part:.4f}")
+    assert part == 1.0
+
+
+@pytest.mark.parametrize("nom", ("TR8 dépense", "TR8 barème"))
+def test_rappel_sur_la_dette_consolidee(nom, publier):
+    """Critère 12 de #338, exigence, sous TR8. (a) À chaque tour, T^rap = (φ_b/n_a)(D_c − D̄), D_c lue sur les postes de la clôture
+    précédente et b̄ par une autre route (`outils/fermeture_budgetaire.py`), à 1e−12 S^G près. (b) Continuité : d'un tour au suivant,
+    T^rap varie de (φ_b/n_a)(déficit exécuté du tour − variation de D̄), à 1e−12 S^G près, aux tours où la dette brute atteint zéro
+    compris. Faute : rappel sur la dette brute."""
+    pas = derouler(ESSAIS[nom])
+    tables = rt.tables(ESSAIS[nom].pi)
+    phi_b_pas = tables.finances_publiques.phi_b.valeur / 12
+    b_bar, facteur = rt.fb.dette_visee(ESSAIS[nom].pi), (1 + ESSAIS[nom].pi) ** (1 / 12)
+    assert phi_b_pas > 0.0
+    eteinte = next(t for t, p in enumerate(pas, 1) if p.dette == 0.0)  # StopIteration : essai refusé, la dette ne s'éteint pas
+    assert eteinte > 1 and any(p.dette == 0.0 and p.cloture.M_G > p.v["M_G_etoile"] for p in pas[eteinte:])
+
+    def visee(p):
+        o = p.ouverture
+        return b_bar * 12 * o.registre_prix[0] * facteur * o.pr * (1 - tables.travail.U_eq) * o.N_pa
+
+    def dette_nette(etat):
+        E_CB = etat.B_CB + etat.L_CB - etat.Res - etat.M_G
+        return etat.B_H + etat.B_Bk + etat.B_CB - etat.M_G - E_CB
+    valeur = [abs(p.v["T_rap"] - phi_b_pas * (dette_nette(veille.cloture if veille else p.ouverture) - visee(p)))
+              / _echelle(p.ouverture, "etat") for veille, p in zip((None, *pas), pas)]
+    continuite = []
+    for p, suivant in zip(pas, pas[1:]):
+        q = p.lignes
+        deficit = q["2"] + q["6"] + p.interets - q["7"] - q["16"]
+        saut = phi_b_pas * (deficit - (visee(suivant) - visee(p)))
+        continuite.append(abs(suivant.v["T_rap"] - p.v["T_rap"] - saut) / _echelle(p.ouverture, "etat"))
+    assert max(valeur) <= SEUIL and max(continuite) <= SEUIL
+    publier(f"Critère 12 de #338, {nom}", [
+        f"dette brute nulle dès le tour {eteinte} ; |T^rap − (φ_b/n_a)(D_c − D̄)|/S^G ≤ {max(valeur):.1e} ; continuité ≤ {max(continuite):.1e}, "
+        f"et {continuite[eteinte - 1]:.1e} au tour de l'extinction"])
 
 
 @pytest.mark.parametrize("nom", ("TR5", "TR6"))

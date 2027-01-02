@@ -65,6 +65,11 @@ _TOUJOURS = (
     "Ce rapport montre l'effet de votre taux seul. Les impôts et les dépenses publiques suivent ici leur "
     "règle : il ne dit pas si le taux pèse plus ou moins qu'eux.",
 )
+# Ce que l'impôt reprend de l'écart de la dette, en % par an lu sur la table. Ne pas écrire que la dette revient au
+# niveau visé : elle s'en rapproche seulement.
+_IMPOT_ET_DETTE = (
+    "L'impôt des ménages comprend un supplément quand la dette publique, caisse de l'État déduite, dépasse un "
+    "niveau calculé par le modèle, ou une réduction quand elle est au-dessous : {} % de l'écart par an.")
 _SEUIL = f"{SEUIL_VISIBLE:.1f}".replace(".", ",")
 _DEFINITIONS = (
     "Écart de taux (parties 1, 2 et 5) : points que votre ordre ajoute à la règle, ou lui retire.",
@@ -208,7 +213,10 @@ def _pour_lire(c: Comparaison) -> list[str]:
     textes = [_MECANISME[c.sens]] if c.sens else []
     if c.reels_opposes:
         textes.append(_TAUX_REELS_OPPOSES)
-    return [*_titre("6. POUR LIRE CE RAPPORT"), *_paragraphes((*textes, *_TOUJOURS)),
+    textes.extend(_TOUJOURS)
+    if c.part_de_la_dette:
+        textes.append(_IMPOT_ET_DETTE.format(f"{c.part_de_la_dette:g}".replace(".", ",")))
+    return [*_titre("6. POUR LIRE CE RAPPORT"), *_paragraphes(textes),
             *_titre("DÉFINITIONS"), *_paragraphes(_DEFINITIONS, "  ")]
 
 

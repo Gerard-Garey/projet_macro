@@ -5,9 +5,9 @@ de `VALEURS_PUBLIEES` figure hors de `\\barre{…}` dans le paragraphe « Énonc
 neutre retenu par la règle » de `sec:banque_centrale-restitution`, avec son unité (« N\\,\\% » ou
 « pas N ») ; et l'outil la reproduit à la précision publiée (pourcentage publié en entier : 0,5 point ;
 à une décimale, part en 120 tours et réduction après le pic : 0,05 point, décision du mainteneur du
-01/12/2026 au rang 4 de #163 ; indice de pas : égalité exacte). Depuis #340, un contrôle de validité n'est
-pas tenu : verdict « non concluant », code 2 sous `--strict`, mesures imprimées hors verdict. Codes 0 et 1
-(discordance) vérifiés sur une mesure altérée. Propriétés P1 et P2 du critère de
+01/12/2026 au rang 4 de #163 ; indice de pas : égalité exacte). De #340 au rappel de dette (#338), un contrôle de validité
+n'était pas tenu, verdict « non concluant » ; avec le rappel, tous le sont. Codes 0, 1 (discordance) et 2 (non concluant)
+vérifiés sur une mesure altérée. Propriétés P1 et P2 du critère de
 #236 à λ_e de la table (décision 3 de #236, décision du mainteneur du 01/12/2026 au rang 4 de #163 :
 `LAMBDAS_131` inchangé, la valeur calibrée couverte ici). Une mesure (trois trajectoires de 720 pas,
 environ 1,5 s) pour tout le module.
@@ -34,10 +34,10 @@ def _charger(nom, chemin):
     return module
 
 
-# Mesures en attente de republication, vide depuis celle de #340. Sous l'épargne sensible au taux (M54), le dépassement
-# du choc R n'est plus encadré par les 720 pas de la mesure (creux au dernier pas, 719) : l'outil rend « non concluant ».
-EN_ATTENTE_340: dict[str, str] = {}
-CONTROLE_340 = "t_m intérieur : "  # seul contrôle de validité non tenu
+# Mesures en attente de republication (#338) : grandeur → valeur mesurée, à la précision publiée. Le rappel de dette accélère le
+# rattrapage ; le creux du choc R (pas 611) redevient intérieur aux 720 pas, et l'outil juge de nouveau.
+EN_ATTENTE_338: dict[str, str] = {}
+CONTROLE_DU_CREUX = "t_m intérieur : "
 
 
 @pytest.fixture(scope="module")
@@ -99,18 +99,20 @@ def test_une_valeur_barree_n_est_pas_lue(maquette):
 
 
 def test_mesures_en_attente_de_republication(outil, mesure):
-    """#340 : l'écart au texte est celui d'`EN_ATTENTE_340`, valeur par valeur, et le seul contrôle non tenu est celui
-    du creux intérieur ; toute autre mesure est un défaut. À vider avec la republication."""
-    assert [libelle.startswith(CONTROLE_340) for libelle, tenu in outil.controles(mesure) if not tenu] == [True]
+    """L'écart au texte est celui d'`EN_ATTENTE_338`, valeur par valeur, et tous les contrôles de validité sont tenus, celui du
+    creux intérieur compris ; toute autre mesure est un défaut. À vider avec la republication."""
+    assert all(tenu for _, tenu in outil.controles(mesure))
     en_ecart = {li["grandeur"]: li["mesure"] for li in outil.table(mesure) if li["verdict"] != "égal"}
-    assert set(en_ecart) == set(EN_ATTENTE_340)
-    assert {g: x for g, x in en_ecart.items() if not outil.comparer_valeur(g, EN_ATTENTE_340[g], x)[2]} == {}
+    assert set(en_ecart) == set(EN_ATTENTE_338)
+    assert {g: x for g, x in en_ecart.items() if not outil.comparer_valeur(g, EN_ATTENTE_338[g], x)[2]} == {}
 
 
 def test_mesures_imprimees_sous_un_verdict_non_concluant(outil, mesure, capsys):
-    """#340 : creux du choc R hors des 720 pas, verdict « non concluant », code 2 sous `--strict` ; les sept mesures de la
+    """#340 : creux du choc R au dernier des 720 pas (mesure altérée), verdict « non concluant », code 2 sous `--strict` ; les sept mesures de la
     convention 1 sont imprimées avant lui, sans verdict par ligne ; aucune si le franchissement manque. Mutations :
     mesures non imprimées ; code 0 ou 1 ; lecture d'une convention absente."""
+    mesure = dataclasses.replace(mesure, pas_du_depassement=outil.N - 1)
+    assert [libelle.startswith(CONTROLE_DU_CREUX) for libelle, tenu in outil.controles(mesure) if not tenu] == [True]
     assert outil.executer(mesure, strict=True) == 2
     lignes = capsys.readouterr().out.splitlines()
     titre = lignes.index("Mesures (convention 1), hors verdict :")
@@ -122,13 +124,14 @@ def test_mesures_imprimees_sous_un_verdict_non_concluant(outil, mesure, capsys):
 
 
 def test_valeurs_reproduites_a_la_precision_publiee(outil, mesure):
-    """Chaque mesure égale la valeur publiée. Le verdict de l'outil, « non concluant », est jugé par `test_mesures_imprimees_sous_un_verdict_non_concluant` et ne dépend pas des valeurs publiées."""
+    """Chaque mesure égale la valeur publiée, hors de celles d'`EN_ATTENTE_338`, jugées par
+    `test_mesures_en_attente_de_republication`."""
     lignes = outil.table(mesure)
     assert len(lignes) == 7
     # Précision déclarée : 0,05 point pour les deux valeurs publiées à une décimale, 0,5 point en entier.
     seuils = {li["publie"]: li["seuil"] for li in lignes if not li["grandeur"].endswith(", pas")}
-    assert seuils == {"64,7": 0.05 + 1e-12, "81": 0.5 + 1e-12, "6": 0.5 + 1e-12, "72,9": 0.05 + 1e-12}
-    assert [li["grandeur"] for li in lignes if li["verdict"] != "égal"] == []
+    assert seuils == {"69,3": 0.05 + 1e-12, "87": 0.5 + 1e-12, "6": 0.5 + 1e-12, "88,1": 0.05 + 1e-12}
+    assert [li["grandeur"] for li in lignes if li["verdict"] != "égal" and li["grandeur"] not in EN_ATTENTE_338] == []
 
 
 def test_codes_de_discordance_et_de_non_concluant(outil, mesure, monkeypatch, capsys):

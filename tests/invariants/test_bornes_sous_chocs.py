@@ -1952,9 +1952,9 @@ def test_identite_au_bit_rompue_aux_seuls_pas_de_taux_ou_de_profit_negatif(socle
     l'identité de M36 ne se rompt que par les gardes max(0 ; ·) de E8. Non vide sous les chocs
     forts (sinon le test serait vacueux), vide sous le témoin négatif. Le critère CS-2 (P750) y
     est jugé aussi, le choc × 0,95 à λ_e = 2,7, défaut d'origine de C219 (v), compris."""
-    # Le cas à λ_e = 2,7 rejoue la publication d'alors, table entière : η_D = 0, avant #340 (M54) ; sous
+    # Le cas à λ_e = 2,7 rejoue la publication d'alors, table entière : η_D = 0 et φ_b = 0, avant #340 (M54) et #338 (M53) ; sous
     # l'épargne sensible au taux, i_CB n'y passe plus sous zéro et le cas ne serait plus fort.
-    sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e, eta_D=0.0)
+    sentier = socle.sentier(pi) if lambda_e is None else socle.sentier(pi, lambda_e=lambda_e, eta_D=0.0, phi_b=0.0)
     nu_G = socle.parametres_du_sentier(sentier).finances_publiques.nu_G
     releve, arret = derouler_par_phase(socle, sentier, NB_PAS_219,
                                        bloc_9=sc.bloc_9_compose(sc.choc_de_theta_G(facteur)))

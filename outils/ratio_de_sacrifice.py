@@ -107,8 +107,9 @@ tient la borne en est un cas), ou si λ retenu dépasse 4, non concluant (arrêt
 publiée par la dernière exécution est `COURBE_PUBLIEE` (G′ puis M, valeurs à six décimales) ; les tests la
 remesurent autour de la borne et lui appliquent la règle, sans réexécuter la grille. **Deux verdicts séparés**,
 une ligne chacun : la borne (SR_Y^Ball ≤ 2,92 % à λ_e de la table) et la règle de choix (λ_e de la table = λ
-retenu). Depuis #340, la borne est tenue et la règle de choix ne l'est pas (elle désigne 2,4) : λ_e = 2,5 est gardé
-et recalé une seule fois, après l'instruction de a_π et a_I (P688, #322). Le code 1 dit cet écart, voulu.
+retenu). Depuis le rappel de dette (#338), la borne n'est pas tenue et la règle de choix est non concluante (la courbe
+remonte) : λ_e = 2,5 est gardé et recalé une seule fois, après l'instruction de a_π et a_I (P688, #322). Le code 1 dit la
+borne manquée, voulu.
 Règle antérieure, gardée comme trace (verdict « tenu » à λ_e = 0,30, publié, P454) : G_λ = {0,20 ; 0,21 ;
 … ; 0,60}, borne 11,7 % de L. Ball, NBER WP 4306, 1993, tableau III, source antérieure, à l'échelle d'un
 trimestre (sommes d'écarts trimestriels : le rapport au chapitre de 1994 est exactement 4).
@@ -217,25 +218,25 @@ SEUIL_PARTIE_IMAGINAIRE = 1e-12
 MENTION_COALESCENCE = "D5 coalescé avec sa voisine réelle"
 
 # Courbe SR_Y^Ball(λ) publiée par la dernière exécution de `--grille` (λ, % d'une année de production par
-# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244) et l'épargne des ménages
-# sensible au taux (#340, M54), tête de la mesure : `TETE_DE_LA_COURBE` (exécution du 30/12/2026 ; λ_e passé
-# explicitement à chaque point, la table n'entre pas dans la courbe). Aucune remontée de la courbe, aucun
-# contrôle R en échec. `tests/invariants/test_ratio_de_sacrifice.py` la remesure à λ_e = 2,3, 2,4 et 2,5, autour
-# de la borne : une courbe périmée y échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
+# point, six décimales), à π̄₀ = 2 %, G′ puis M, sous la lecture C du pic (M38, #244), tête de la mesure :
+# `TETE_DE_LA_COURBE` (λ_e passé explicitement à chaque point, la table n'entre pas dans la courbe). Aucun
+# contrôle R en échec ; remontées : `remontees`, jugées par `tests/unitaires/test_ratio_de_sacrifice.py`.
+# `tests/invariants/test_ratio_de_sacrifice.py` remesure la courbe à λ_e = 2,3, 2,4 et 2,5 : une courbe périmée y
+# échoue. La courbe d'avant #340 (tête a677ec9, λ retenu 2,5) reste dans
 # `outils/fermeture_complements.py` (`COURBE_DU_STATU_QUO`).
-TETE_DE_LA_COURBE = "24ac60e"  # commit dont l'outil a mesuré la courbe
+TETE_DE_LA_COURBE = "e25dd76"  # commit dont l'outil a mesuré la courbe
 COURBE_PUBLIEE: tuple[tuple[float, float], ...] = (
-    (0.20, 15.630335), (0.30, 11.263996), (0.40, 8.891804), (0.50, 7.471173), (0.60, 6.528878),
-    (0.70, 6.143079), (0.80, 5.671292), (0.90, 5.293913), (1.00, 4.989510), (1.10, 4.742662),
-    (1.20, 4.534874), (1.30, 4.353240), (1.40, 4.193634), (1.50, 4.056173), (1.60, 3.933331),
-    (1.70, 3.825242), (1.80, 3.725662), (1.90, 3.636936), (2.00, 3.554839), (2.10, 3.476130),
-    (2.20, 3.016919), (2.30, 2.959263), (2.40, 2.905904), (2.50, 2.857538), (2.60, 2.812343),
-    (2.70, 2.770549), (2.80, 2.731870), (2.90, 2.695892), (3.00, 2.663004), (3.10, 2.631648),
-    (3.20, 2.602278), (3.30, 2.574709), (3.40, 2.548783), (3.50, 2.524358), (3.60, 2.501306),
-    (3.70, 2.479552), (3.80, 2.459641), (3.90, 2.440152), (4.00, 2.421651),
+    (0.20, -0.315365), (0.30, -0.163340), (0.40, 8.117568), (0.50, 7.109596), (0.60, 6.368138),
+    (0.70, 5.887514), (0.80, 5.464596), (0.90, 5.084257), (1.00, 4.813607), (1.10, 4.604263),
+    (1.20, 4.414418), (1.30, 4.241406), (1.40, 4.113631), (1.50, 3.966435), (1.60, 3.858999),
+    (1.70, 3.730178), (1.80, 3.637741), (1.90, 3.551276), (2.00, 3.470177), (2.10, 3.393867),
+    (2.20, 3.322019), (2.30, 3.281011), (2.40, 3.216424), (2.50, 3.180941), (2.60, 3.147513),
+    (2.70, 3.091484), (2.80, 3.062353), (2.90, 3.034819), (3.00, 3.008755), (3.10, 2.984056),
+    (3.20, 2.938227), (3.30, 2.916405), (3.40, 2.895656), (3.50, 2.875907), (3.60, 2.857093),
+    (3.70, 2.839160), (3.80, 2.801259), (3.90, 2.785260), (4.00, 2.769961),
     # contrôle de monotonie M
-    (5.00, 2.277857), (6.00, 2.182557), (7.00, 2.115442), (8.00, 2.064817), (9.00, 2.025526),
-    (10.00, 1.994144), (11.00, 1.968495), (12.00, 1.947137),
+    (5.00, 2.628335), (6.00, 2.505801), (7.00, 2.308170), (8.00, 2.238745), (9.00, 2.179370),
+    (10.00, 2.149963), (11.00, 2.103604), (12.00, 2.082807),
 )
 
 SECTION_CALIBRATION = "tab:calibration"
@@ -250,9 +251,9 @@ VALEURS_PUBLIEES: tuple[tuple[str, str, str, object, str, float | None], ...] = 
     (SECTION_CALIBRATION, "λ_e retenu, par an", "2,5", lambda m: m.parametres["lambda_e"], "P", None),
     (SECTION_ANTICIPATION, "SR_U(H), années-point de chômage par point, π̄₀ = 2 %", "2,58",
      lambda m: m.sr_u, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,87",
+    (SECTION_ANTICIPATION, "SR_Y(H), % d'une année de production par point, π̄₀ = 2 %", "2,94",
      lambda m: m.sr_y, "T", None),
-    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "2,86",
+    (SECTION_ANTICIPATION, "SR_Y^Ball, % d'une année de production par point, π̄₀ = 2 %", "3,18",
      lambda m: m.ball.valeur, "T", None),
     (SECTION_CALIBRATION_TEXTE, "SR_Y^Ball, lecture D, %, π̄₀ = 2 %, λ_e = 2,3", SANS_VALEUR_D,
      lambda m: m.ball_d.valeur, "D", 2.3),
@@ -1134,7 +1135,8 @@ def executer_defaut(strict: bool) -> int:
         if not all(t for _, t in ctrl):
             code = 2 if pi == PI_CRITERE else code
     m = mesures[PI_CRITERE]
-    verdicts, non_robuste = [], []  # non_robuste : branches de C4 bis au-dessus de la borne
+    # verdict None : non concluant (règle C3 seule) ; non_robuste : branches de C4 bis au-dessus de la borne
+    verdicts, non_robuste = [], []
     if code != 2:
         borne = m.ball.valeur <= BORNE_BALL
         verdicts.append((f"borne de la règle : SR_Y^Ball = {m.ball.valeur:.6f} ≤ {BORNE_BALL}", borne))
@@ -1163,9 +1165,11 @@ def executer_defaut(strict: bool) -> int:
             verdicts.append((f"sensibilité {nom} ×{f:g} : |écart| ≤ {SEUIL_SENSIBILITE:.0%}",
                              ok_b and abs(ecart) <= SEUIL_SENSIBILITE))
         retenu, premier = regle(COURBE_PUBLIEE)
-        choix = retenu_par_la_courbe_publiee(m.parametres["lambda_e"])
+        choix, motif = retenu_par_la_courbe_publiee(m.parametres["lambda_e"]), motif_non_concluant()
         verdicts.append((f"règle de choix : λ_e de la table {m.parametres['lambda_e']:g} = λ retenu par la courbe "
-                         f"publiée ({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})", choix))
+                         f"publiée ({retenu}, premier franchissement {premier} ; tête {TETE_DE_LA_COURBE})", choix)
+                        if motif is None else
+                        (f"règle de choix : {motif}, aucune valeur désignée (tête {TETE_DE_LA_COURBE})", None))
         print("Valeurs publiées (π̄₀ = 2 %, deux décimales) :")
         for section, grandeur, publie, fonction, categorie, _ in VALEURS_PUBLIEES:
             if categorie == "D":
@@ -1212,20 +1216,34 @@ def executer_defaut(strict: bool) -> int:
             print(f"    {nom} ×{f:g} : " + " ; ".join(textes))
     print("Verdicts (π̄₀ = 2 %) :")
     for libelle, tenu in verdicts:
-        print(f"  [{'tenu' if tenu else 'NON TENU'}] {libelle}")
+        print(f"  [{'NON CONCLUANT' if tenu is None else 'tenu' if tenu else 'NON TENU'}] {libelle}")
     if code == 2:
         print("Verdict : non concluant")
         return 2 if strict else 0
     tenu = all(t for _, t in verdicts)
     print(f"Borne (C2) : SR_Y^Ball = {m.ball.valeur:.4f} % pour {BORNE_BALL} % au plus à λ_e = {lam:g} : "
           + (verdict_tenu(non_robuste) if borne else "non tenu"))
-    print(ligne_du_choix(lam, retenu, choix))
+    print(ligne_du_choix(lam, retenu, choix, motif))
     print("Verdict : " + (verdict_tenu(non_robuste) if tenu else "non tenu"))
     return 0 if (tenu or not strict) else 1
 
 
-def ligne_du_choix(lam: float, retenu: float | None, tenu: bool) -> str:
-    """Verdict de la règle de choix C3, séparé de celui de la borne (M54, P688)."""
+def motif_non_concluant() -> str | None:
+    """Motif d'une règle C3 non concluante sur `COURBE_PUBLIEE`, None si elle conclut : la courbe remonte (M1), ou λ
+    retenu dépasse `LAMBDA_MAXIMAL` ; mêmes cas d'arrêt qu'`executer_grille`."""
+    if hausses := remontees(COURBE_PUBLIEE):
+        return f"la courbe publiée remonte à λ_e = {enumeration([f'{x:g}' for x in hausses])}"
+    retenu, _ = regle(COURBE_PUBLIEE)
+    if retenu is not None and retenu > LAMBDA_MAXIMAL:
+        return f"λ retenu {retenu:g} > {LAMBDA_MAXIMAL:g}, aucun point de G′"
+    return None
+
+
+def ligne_du_choix(lam: float, retenu: float | None, tenu: bool, motif: str | None = None) -> str:
+    """Verdict de la règle de choix C3, séparé de celui de la borne (M54, P688). Avec un `motif`, la règle est non
+    concluante et ne désigne aucune valeur ; « non tenu » dit qu'elle conclut, et pas sur λ_e de la table."""
+    if motif is not None:
+        return f"Règle de choix (C3) : λ_e de la table {lam:g}, λ retenu aucun : non concluante ({motif})"
     texte = "aucun" if retenu is None else f"{retenu:g}"
     return f"Règle de choix (C3) : λ_e de la table {lam:g}, λ retenu {texte} : {'tenu' if tenu else 'non tenu'}"
 
@@ -1239,15 +1257,16 @@ def retenu_par_la_courbe_publiee(lam: float) -> bool:
             and retenu <= LAMBDA_MAXIMAL)
 
 
+def enumeration(noms: list[str]) -> str:
+    """« a », « a et b », « a, b et c »."""
+    return noms[0] if len(noms) == 1 else ", ".join(noms[:-1]) + " et " + noms[-1]
+
+
 def verdict_tenu(non_robuste: list[str]) -> str:
     """Verdict tenu, qualifié par C4 bis : « tenu, non robuste à <b1>, <b2> et <b3> » (libellés
     typographiques, « et » avant la dernière) si des branches de sensibilité dépassent la borne de Ball
     (sans effet sur le code de sortie)."""
-    if not non_robuste:
-        return "tenu"
-    liste = non_robuste[0] if len(non_robuste) == 1 else (
-        ", ".join(non_robuste[:-1]) + " et " + non_robuste[-1])
-    return f"tenu, non robuste à {liste}"
+    return f"tenu, non robuste à {enumeration(non_robuste)}" if non_robuste else "tenu"
 
 
 def executer_grille(strict: bool) -> int:

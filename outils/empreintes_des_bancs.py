@@ -140,7 +140,7 @@ arrêté n'a pas d'empreinte agrégée.
 
     uv run python outils/empreintes_des_bancs.py [--racine DOSSIER] [--pas N]
         [--bancs NOM …] [--ecrire FICHIER] [--comparer FICHIER]
-        [--exclure-variables NOM …] [--eta-D X]
+        [--exclure-variables NOM …] [--eta-D X] [--phi-b X]
 
 `--racine` : arbre à mesurer (par défaut le dépôt) ; pour une version
 « avant », l'extraire **avec `src/`, `tests/` et `outils/`**
@@ -156,7 +156,7 @@ même nombre de pas, même version d'encodage). Codes de sortie :
   tous les écarts sont listés, ceux des grandeurs d'ouverture compris ;
 - 2 : refus (banc non conforme, racine invalide, fichier illisible, variable
   exclue inconnue ou présente dans la référence, référence mesurée avec
-  exclusion, référence écrite avec `--eta-D` et comparée sans) ;
+  exclusion, référence écrite avec `--eta-D` ou `--phi-b` et comparée sans) ;
 - 3 : trajectoires identiques, seules les sous-empreintes `grandeurs`
   diffèrent (ajout ou retrait de grandeurs d'ouverture, P186, P189) : critère
   tenu, écart à déclarer dans le commit.
@@ -173,6 +173,13 @@ l'option) ; ce n'est pas une référence de la table : sans `--eta-D`, `--compar
 tout déroulé ; avec elle, l'η_D de la référence est affiché. À η_D = 0, le moteur redonne au bit les flux d'avant la décision M54 :
 
     uv run python outils/empreintes_des_bancs.py --eta-D 0 --comparer outils/empreintes_des_bancs_48181f4.json
+
+**Rappel de dette** (`--phi-b`, #338, sur le même modèle) : les bancs se construisent avec ce φ_b, et `--comparer` ne
+juge que `montants` (`variables` change par le seul ajout de T^rap, `grandeurs` par celui de b̄). Le document porte
+son φ_b (clé `phi_b`) ; sans `--phi-b`, il est refusé comme référence. Les deux options se combinent. À φ_b = 0, le
+moteur redonne au bit les flux d'avant la décision M53 :
+
+    uv run python outils/empreintes_des_bancs.py --phi-b 0 --comparer outils/empreintes_des_bancs_91c70ed.json
 """
 
 from __future__ import annotations
@@ -224,6 +231,8 @@ HORS_EMPREINTE = ("grandeurs",)
 BANCS_A_BLOC_9_COMPOSE = frozenset({SOCLE_COMPLET_D, SOCLE_COMPLET_BF})
 RADICAL_DU_BLOC_COMPOSE = "finances_publiques"
 MODULE_DU_SOCLE_COMPLET = "empreintes_socle_complet"
+# Paramètres des tables qu'une option de la commande change : champ → (option, symbole).
+VARIATIONS = {"eta_D": ("--eta-D", "η_D"), "phi_b": ("--phi-b", "φ_b")}
 # Codes de sortie (voir le docstring du module).
 CONFORME, ECART, REFUS, GRANDEURS_SEULES = 0, 1, 2, 3
 
@@ -594,7 +603,7 @@ def comparer(mesure: dict, reference: dict) -> list[str]:
 
 def comparer_montants(mesure: dict, reference: dict) -> list[str]:
     """Écarts de la seule sous-empreinte `montants` (flux exécutés) sur les bancs mesurés, qui peuvent
-    être un sous-ensemble de ceux de la référence (P707, `--eta-D`) ; un arrêt est un écart."""
+    être un sous-ensemble de ceux de la référence (P707, options de `VARIATIONS`) ; un arrêt est un écart."""
     ecarts = [f"{cle} : mesuré {mesure.get(cle)!r}, référence {reference.get(cle)!r}"
               for cle in ("version_encodage", "nb_pas", "points_pi")
               if mesure.get(cle) != reference.get(cle)]
@@ -700,7 +709,7 @@ def main(argv=None) -> int:
         epilog="codes de sortie : 0 conforme ; 1 écart de trajectoire ou arrêt du moteur ; "
                "2 refus (banc non conforme, racine invalide, fichier illisible, variable "
                "exclue inconnue ou présente dans la référence, référence mesurée avec "
-               "exclusion, référence écrite avec --eta-D et comparée sans) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
+               "exclusion, référence écrite avec l'option --eta-D ou --phi-b et comparée sans elle) ; 3 trajectoires identiques, grandeurs d'ouverture différentes "
                "(P186, P189) ; avec --exclure-variables, 0 et 3 valent tous deux critère de "
                "P187 tenu (3 si en plus les grandeurs d'ouverture diffèrent)")
     parser.add_argument("--racine", type=Path, default=RACINE_DU_DEPOT,
@@ -718,25 +727,29 @@ def main(argv=None) -> int:
     parser.add_argument("--eta-D", type=float, default=None, dest="eta_D", metavar="X",
                         help="sensibilité de l'épargne au taux η_D des bancs, à la place de celle de la "
                              "table ; --comparer ne juge alors que la sous-empreinte montants (P707)")
+    parser.add_argument("--phi-b", type=float, default=None, dest="phi_b", metavar="X",
+                        help="rappel de dette φ_b des bancs, à la place de celui de la table ; --comparer ne juge "
+                             "alors que la sous-empreinte montants (#338)")
     args = parser.parse_args(argv)
     if args.pas < 1:
         parser.error("--pas doit être ≥ 1")
     bancs = tuple(b for b in BANCS if b in args.bancs)
+    variations = {champ: getattr(args, champ) for champ in VARIATIONS if getattr(args, champ) is not None}
     try:
         reference = (json.loads(args.comparer.read_text(encoding="utf-8"))
                      if args.comparer else None)
     except (OSError, ValueError) as erreur:
         print(f"refus : référence illisible ({erreur})", file=sys.stderr)
         return REFUS
-    if reference is not None and "eta_D" in reference and args.eta_D is None:
-        print(f"refus : référence écrite avec --eta-D {reference['eta_D']!r}, non à la table ; comparaison refusée "
-              "(comparer avec --eta-D, qui ne juge que les montants)", file=sys.stderr)
-        return REFUS
+    for champ, (option, _) in VARIATIONS.items():
+        if reference is not None and champ in reference and champ not in variations:
+            print(f"refus : référence écrite avec {option} {reference[champ]!r}, non à la table ; comparaison refusée "
+                  f"(comparer avec {option}, qui ne juge que les montants)", file=sys.stderr)
+            return REFUS
     try:
-        racine = Racine(args.racine, {} if args.eta_D is None else {"eta_D": args.eta_D})
+        racine = Racine(args.racine, variations)
         document = empreintes(racine, bancs, args.pas, args.exclure_variables)
-        if args.eta_D is not None:
-            document["eta_D"] = args.eta_D
+        document.update(variations)
     except BancNonConforme as erreur:
         print(f"refus : {erreur}", file=sys.stderr)
         return REFUS
@@ -755,14 +768,16 @@ def main(argv=None) -> int:
               f"({len(document['exclues_non_etablies'])}) : "
               f"{', '.join(document['exclues_non_etablies'])} ; inconnues non établies",
               file=sys.stderr)
-    if reference is not None and args.eta_D is not None:
+    if reference is not None and variations:
         ecarts = comparer_montants(document, reference)
-        if "eta_D" in reference:
-            print(f"référence écrite avec --eta-D {reference['eta_D']!r}")
+        for champ, (option, _) in VARIATIONS.items():
+            if champ in reference:
+                print(f"référence écrite avec {option} {reference[champ]!r}")
         for ligne in ecarts:
             print(f"  ÉCART : {ligne}", file=sys.stderr)
         if not ecarts:
-            print(f"montants identiques à {args.comparer}, η_D = {args.eta_D!r}")
+            print(f"montants identiques à {args.comparer}, "
+                  + ", ".join(f"{VARIATIONS[champ][1]} = {x!r}" for champ, x in variations.items()))
         return ECART if ecarts else code
     if reference is not None:
         try:

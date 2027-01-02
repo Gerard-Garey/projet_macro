@@ -3,8 +3,8 @@ bloc: Titres publics et taux directeur négatifs (fiche transverse : blocs 7, 8 
 module: src/nations/blocs/finances_publiques.py ; src/nations/noyau/ ; src/nations/scenarios/stationnaire.py ; messages : src/nations/leviers/, observation/, interface/
 expert pilote: monnaie
 experts consultés: macro (dette publique, bouclage, état stationnaire) ; jeu
-statut: implémentée (01/01/2027) ; critères du § 2 fermés (P751), verdicts au § 9.1 ; mécanisme codé (91c70ed, visa V1, P752) ; résolveur sans dette codé (71f71dd, visa V2, P754) ; spécifiée, validée par monnaie et macro ; J3 se juge en branche 7
-décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027) ; P754 (visa V2, 01/01/2027, 71f71dd)
+statut: implémentée (01/01/2027) ; critères du § 2 fermés (P751), verdicts au § 9.1 ; mécanisme codé (91c70ed, visa V1, P752) ; résolveur sans dette codé (71f71dd, visa V2, P754) ; spécifiée, validée par monnaie et macro ; J3 se juge en branche 7 ; CT-9 non tenu avec le rappel de dette (#338), CT-9′ ajouté (P763)
+décision: M57 et M58 (31/12/2026) ; P747 à P751 ; P752 (visa V1, 01/01/2027) ; P754 (visa V2, 01/01/2027, 71f71dd) ; P763 (CT-9 et CT-9′, 01/01/2027)
 issue: #148, #223, #248
 ---
 
@@ -120,6 +120,12 @@ TR1 à TR3 sortent de la plage d'usage : ce sont des essais de comptabilité, no
 | **CT-8** | Part du bloc 9 ≤ 0,48 ms par pas ; noyau seul publié en regard de 0,5 ms, sans blocage (P631) | exigence ; mesure | — |
 | **CT-9** | **Effet réel au retour des dépenses.** TR7, tour 81 : G^plan/G^visé = 1. Écarts de y et de P au moteur d'avant, tours 81, 93 et 240, en % : publiés, sous visa | exigence ; mesure | 0,72 aujourd'hui [S] |
 | **CT-10** | TR5 et TR6 : (B − M^G)_{t+1} − (B − M^G)_t égale le déficit exécuté du pas, à 1e−12 S^G près ; sous TR6, coexistence d'une dette et d'un excédent publiée | exigence ; mesure | — |
+
+*Annotation du 01/01/2027 (P763 ; #338).* Un critère s'ajoute à la liste fermée, **sur décision du mainteneur** ; CT-9 garde son texte.
+
+| N° | Grandeur et seuil | Nature | Déjà connu |
+|---|---|---|---|
+| **CT-9′** | **L'épargne paie la dépense rendue, là où elle existe.** TR4, tour 131 : G^plan/G^visé = 1, la dette étant éteinte avant le retour (sinon, essai refusé) | exigence | **résultat connu avant l'écriture** : 1 ; dette éteinte dès le tour 82, avec le rappel de dette |
 
 ### 2.3 Plancher : seulement si le mainteneur veut l'essayer
 
@@ -275,7 +281,7 @@ Refus strict des positions négatives, sur le modèle de K et IN. L et L^CB rest
 
 ## 5. Avis de l'expert pilote (`monnaie`)
 
-1. **#148 : Mécanisme**, forme du § 3.1, refus des cinq postes, branche du résolveur dans un commit à part. *Certitude élevée.* CT-1, CT-4 ou CT-9 manqué la remettrait en cause.
+1. **#148 : Mécanisme**, forme du § 3.1, refus des cinq postes, branche du résolveur dans un commit à part. *Certitude élevée.* CT-1, CT-4 ou CT-9 manqué la remettrait en cause. *[Annotation du 01/01/2027 (P763) : CT-9 est manqué avec le rappel de dette, mais M57 n'est pas remise en cause. L'État n'a alors pas encore d'épargne ; là où elle existe, elle paie tout (§ 9.1).]*
 2. **#223 : Sans plancher**, en déclarant la limite (pas de billets), le coût réel (capital, investissement) et la plage P712. *Certitude moyenne à élevée* : l'effet d'un plancher sous rigueur repose sur une hypothèse. À rouvrir avec les billets, ou si CS-1 rejoué montre encore un taux fortement négatif sous une rigueur ordinaire après #338, #322 et λ_e.
 3. **#248 : Restreindre** (CS-2). *Certitude élevée.*
 4. **Alerte de rigueur** : déclencheur à **zéro**, à la saisie et au passage, sans interdiction, en branche 7. Je me range à l'avis de `jeu`.
@@ -394,6 +400,15 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | CP-1 à CP-6, J4 | sans objet | aucun plancher essayé |
 | J3 | à juger | branche 7 |
 
+*Annotation du 01/01/2027 (P763 ; #338) : CT-9 rejugé avec le rappel de dette.* Mesures au code du rang 5 de la ligne 26, **visa V1 donné** (P765) (`tests/invariants/test_titres_publics.py`). Le verdict « tenu » ci-dessus reste publié pour le code de `91c70ed`.
+
+| N° | Verdict avec le rappel | Mesure |
+|---|---|---|
+| CT-9 | **non tenu** | TR7 : 69,73 % de la dépense visée payés au tour 81, 100 % au tour 82. Le rappel abaisse l'impôt quand la dette recule : elle n'est pas éteinte au tour 80 (2,1 % de celle du tour 1), l'État n'a donc pas d'épargne |
+| CT-9′ | **tenu** | TR4 : 100 % au tour 131 ; dette éteinte dès le tour 82 ; l'encaisse visée seule n'en aurait payé que 85,5 % |
+
+Les écarts de production et de prix de CT-9, et leurs extrêmes (production +2,57 % au tour 82, puis −1,72 % au tour 96), sont désormais **historiques** : ils valent pour `91c70ed`, sans rappel de dette.
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -404,3 +419,4 @@ Critères inchangés. Mesures rejouées le 01/01/2027, au code de `25229c2` ; te
 | 01/01/2027 | **Visa V2** (P754) au vu du tableau mesuré, publié dans le message de `71f71dd` ; verdicts CT-1 à CT-10 et J1 au § 9.1 ; § 2.5 et § 9 annotés, critères inchangés | mainteneur ; `docwriter` |
 | 01/01/2027 | Verdicts CS-1, CS-3 et J2 au § 9.1 ; source du § 3.5 complétée | `docwriter` |
 | 01/01/2027 | Verdict CS-2 au § 9.1 | `docwriter` |
+| 01/01/2027 | **Décision P763** : CT-9 « non tenu » avec le rappel de dette (#338), CT-9′ ajouté au § 2.2 ; § 5, § 9.1 et en-tête annotés ; ancien verdict gardé | mainteneur ; `architect` |

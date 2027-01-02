@@ -3,7 +3,8 @@
 **Objet.** Quatre mesures citées par la spécification (sections « Banque centrale » et « Leviers ») :
 
 1. *écart maintenu* d'un point, sous φ = 1 et φ = 0, à π* = 0, 2 et 10 % : hausse effective du taux directeur, glissement et niveau
-   des prix, jusqu'à l'arrivée (6 000 pas) ou jusqu'à l'arrêt du moteur ;
+   des prix, jusqu'à l'arrivée (6 000 pas) ou jusqu'à l'arrêt du moteur ; de même, sous φ = 0 et sur 1 200 tours, aux deux
+   configurations DETTE ÉLEVÉE d'`outils/critere_15.py` (#338) ;
 2. *retrait d'une hausse de 4 points* : plus bas taux directeur ensuite ;
 3. *taux tenu en niveau* un point au-dessus de sa valeur stationnaire (levier écarté par M56), contre un écart tenu d'un point ;
 4. *plein emploi* : tours où toute la population active est employée (N = N^pa) et production visée non réalisée.
@@ -47,6 +48,7 @@ ControleNonTenu, _n, _tableau, _section, _tirets = c15.ControleNonTenu, c15._n, 
 
 POINT = c15.POINT
 CONFIGURATIONS, CIBLE_2 = c15.CONFIGURATIONS[:3], c15.CIBLE_2  # π* = 0, 2 et 10 %
+DETTE_ELEVEE, TOURS_DETTE_ELEVEE = c15.CONFIGURATIONS[3:], 1200  # π* = 2 %, φ = 0 seulement
 MAINTENU = ((1, 1.0),)
 TOURS_LUS, ARRIVEE = (12, 120, 1200), 6000
 SUITE = 240  # tours observés après un retrait ou un changement de signe
@@ -160,7 +162,8 @@ def _executer(tache):
 def tout_mesurer() -> list:
     """Mesures dans l'ordre des tableaux ; en parallèle, à la suite sans « fork » (Windows)."""
     taches = [*((maintien, conf, phi) for phi in c15.PHIS for conf in CONFIGURATIONS), (derive_du_taux_neutre,),
-              (comparaison_du_niveau,), *((plus_bas_taux, x) for x in RETRAITS.values()), *((plein_emploi, x) for x in EMPLOI.values())]
+              (comparaison_du_niveau,), *((plus_bas_taux, x) for x in RETRAITS.values()), *((plein_emploi, x) for x in EMPLOI.values()),
+              *((maintien, conf, 0.0, TOURS_DETTE_ELEVEE) for conf in DETTE_ELEVEE)]
     ft.modules()
     if "fork" not in get_all_start_methods():
         return [_executer(t) for t in taches]
@@ -179,6 +182,19 @@ def _suites(tours: list[int]) -> str:
     return " ; ".join(str(s[0]) if len(s) == 1 else f"{s[0]} à {s[-1]}" for s in suites) or "aucun"
 
 
+GRANDEURS = (("taux directeur", "point"), ("glissement", "point"), ("P", "%"))
+
+
+def _lignes_du_maintien(m, tete) -> list[tuple]:
+    """Trois lignes de tableau, une par grandeur, de la mesure `m` de `maintien`."""
+    return [(*tete, grandeur, unite, *(_tirets(x[k], 3) for x in m["tours"].values()), str(m["pas"]))
+            for k, (grandeur, unite) in enumerate(GRANDEURS)]
+
+
+def _liste_des_arrets(arrets) -> str:
+    return "Arrêts :\n\n" + ("\n".join(arrets) or "aucun")
+
+
 def rendre() -> str:
     mesures = iter(tout_mesurer())
     maintiens, arrets = [], []
@@ -187,17 +203,24 @@ def rendre() -> str:
             m = next(mesures)
             if m["arrets"]:
                 arrets.append(f"- φ = {_n(phi, 0)}, π* = {_n(100 * conf.pi, 0)} % : {m['arrets']}.")
-            for k, (grandeur, unite) in enumerate((("taux directeur", "point"), ("glissement", "point"), ("P", "%"))):
-                maintiens.append((_n(phi, 0), _n(100 * conf.pi, 0), grandeur, unite,
-                                  *(_tirets(x[k], 3) for x in m["tours"].values()), str(m["pas"])))
+            maintiens += _lignes_du_maintien(m, (_n(phi, 0), _n(100 * conf.pi, 0)))
     derive, niveau = next(mesures), next(mesures)
     retraits = [(nom, f"{_n(x, 2)} (tour {tour})") for nom, (x, tour) in zip(RETRAITS, mesures)]
     emploi = [(nom, _suites(tours), _n(x, 2) if tours else "—") for nom, (tours, x) in zip(EMPLOI, mesures)]
+    elevee, arrets_elevee = [], []
+    for conf, m in zip(DETTE_ELEVEE, mesures):
+        elevee += _lignes_du_maintien(m, (conf.nom,))
+        if m["arrets"]:
+            arrets_elevee.append(f"- {conf.nom} : {m['arrets']}.")
     return "\n\n".join((
         "# Écart de taux maintenu, retiré ou tenu en niveau, et plein emploi (#56)\n\nMesures au moteur assemblé, sans verdict.",
         _section("Écart d'un point maintenu", "Écarts au contrôle apparié.", _tableau(
             ("φ", "π* (%)", "grandeur", "unité", *(f"tour {t}" for t in (*TOURS_LUS, ARRIVEE)), "pas exécutés"), maintiens),
-                 "Arrêts :\n\n" + ("\n".join(arrets) or "aucun")),
+                 _liste_des_arrets(arrets)),
+        _section("Écart d'un point maintenu sans couverture, dette élevée",
+                 f"π* = 2 %, φ = 0 ; {TOURS_DETTE_ELEVEE} tours. Écarts au contrôle apparié.", _tableau(
+                     ("configuration", "grandeur", "unité", *(f"tour {t}" for t in TOURS_LUS), "pas exécutés"), elevee),
+                 _liste_des_arrets(arrets_elevee)),
         _section("Plus bas taux directeur après une hausse de 4 points", f"π* = 2 %, φ = 1 ; {SUITE} tours à partir du dernier ordre.",
                  _tableau(("ordres", "plus bas i_CB (%)"), retraits)),
         _section(f"Taux tenu en niveau ou écart tenu, {TENU} tours, puis règle",

@@ -91,7 +91,11 @@ def regles_du_pas_0(par, e, o):
     i_ref = bloc.taux_de_reference(par.rbar, o["pi_cible"])
     T_cou = bloc.couverture_des_interets(par.phi, (e["i_CB"] - i_ref) / n, o["B_H"], o["B_Bk"],
                                          o["B_CB"], o["L_CB"], o["Res"], o["M_G"])
-    T_H = bloc.impot_des_menages(par.tau_H, Gam, o["Y_HS_m1"], T_cou)
+    D_c = bloc.dette_consolidee(o["B_H"], o["B_Bk"], o["B_CB"], o["L_CB"], o["Res"], o["M_G"])
+    b_bar = e["D_bar"] / (n * e["p"] * y_pot)
+    T_rap = bloc.rappel_de_dette(par.phi_b / n, D_c,
+                                 bloc.dette_visee_nominale(b_bar, n, o["registre"][0], pis, y_pot))
+    T_H = bloc.impot_des_menages(par.tau_H, Gam, o["Y_HS_m1"], T_cou, T_rap)
     l11 = bloc.interets_sur_titres(e["i_CB"] / n, o["B_H"], o["B_Bk"], o["B_CB"])
     interets = l11[0] + l11[1] + l11[2]
     Tr_lev = bloc.transferts_vises(o["registre"][0], pis, par.theta_Tr, y_pot)
@@ -109,7 +113,7 @@ def regles_du_pas_0(par, e, o):
     Y_HS = bloc.assiette_de_l_impot(e["WB"], o["i_D"] / n * o["D_H"], e["Div_F"], e["Div_Bk"],
                                     pis, o["D_H"], T_cou)
     _, tr_nv = bloc.part_non_payee(Tr_lev, Tr)
-    return {"G_vise": G_vise, "G_plan": G_plan, "T_cou": T_cou, "T_H": T_H, "l11": l11,
+    return {"G_vise": G_vise, "G_plan": G_plan, "T_cou": T_cou, "T_rap": T_rap, "T_H": T_H, "l11": l11,
             "interets": interets, "Tr": Tr, "T_F": T_F, "M_G_etoile": M_G_etoile, "Em": Em,
             "dB_CB": dB_CB, "dB_H": dB_H, "dB_Bk": dB_Bk, "Y_HS": Y_HS, "tr_nv": tr_nv,
             "y_pot": y_pot}
@@ -133,6 +137,7 @@ def test_etat_stationnaire_par_appel_direct(stationnaire, pi, n_a):
     assert r["G_plan"] == r["G_vise"]  # plafond de E1 inactif
     assert ecart(r["G_plan"], e["G"]) <= SEUIL_ETAT_STATIONNAIRE
     assert r["T_cou"] == 0.0  # i_CB = i^ref exactement : même forme de Fisher
+    assert abs(r["T_rap"]) <= SEUIL_COUVERTURE * e["PIB"]  # D_c = D̄ aux leviers de référence (#338)
     assert ecart(r["T_H"], e["T_H"]) <= SEUIL_ETAT_STATIONNAIRE
     assert ecart(r["interets"], e["i_CB"] * e["B"] / n) <= SEUIL_ETAT_STATIONNAIRE
     assert r["l11"][0] == 0.0 and r["l11"][2] == 0.0  # B_H = B_CB = 0 (θ_CB = 0)
@@ -266,6 +271,14 @@ def test_lectures_brutes_de_e4_e6_e9(poussiere):
     assert abs(a - b) <= 4 * EPSILON * _S_G
 
 
+def test_dette_consolidee_assiette_de_e4():
+    """D_c = B − M^G − E^CB = B_H + B_Bk + Res − L^CB : B_CB et M^G s'annulent. Montants entiers, puissances de deux
+    distinctes : égalités exactes, et tout poste oublié ou de signe inversé change la somme. E4 la lit au bit."""
+    montants = dict(B_H=1.0, B_Bk=2.0, B_CB=4.0, L_CB=8.0, Res=16.0, M_G=32.0)
+    assert bloc.dette_consolidee(**montants) == 1.0 + 2.0 + 16.0 - 8.0
+    assert bloc.couverture_des_interets(1.0, 0.25, **montants) == 0.25 * 11.0
+
+
 # --------------------------------------------------------------------------
 # Liste fermée des lectures brutes (engagement 2) et localité des max(0 ; ·)
 # --------------------------------------------------------------------------
@@ -275,7 +288,7 @@ LECTURES_NETTES = {("plan_de_depense", "M_G"), ("impot_des_entreprises", "D_F"),
                    ("assiette_de_l_impot", "D_H"), ("part_non_payee", "disponible")}
 # Lectures brutes admises (ADR 0013, annotation du 15/11/2026, point 4), et elles seules.
 LECTURES_BRUTES = {("couverture_des_interets", "M_G"), ("transferts", "M_G"),
-                   ("besoin_d_emission", "M_G")}
+                   ("besoin_d_emission", "M_G"), ("dette_consolidee", "M_G")}  # cette dernière : rappel de dette (#338)
 MOYENS_DE_PAIEMENT = {"M_G", "D_H", "D_F"}
 # Blocs soumis au contrôle de localité : (module, lectures nettes, lectures brutes, préfixe des
 # balises, mention exigée dans la docstring de chaque fonction à lecture brute). Blocs 5 et 6 :
@@ -762,8 +775,8 @@ TABLEAU_DES_PHASES = {
     "2": (_ouvertures("M_G", "B_H", "B_Bk", "B_CB", "L_CB", "Res", "pr", "N_pa", "Y_HS_m1",
                       "pi_etoile")
           | {Lecture(REGISTRE, "dernier_prix"), Lecture("1", "i_CB"), Lecture("0", "Gamma_e"),
-             Lecture("0", "pi_etoile_pas")},
-          {"G_vise", "G_plan", "T_cou", "T_H", "Tr_lev", "Tr", "iB_BH", "iB_BBk", "iB_BCB"}),
+             Lecture("0", "pi_etoile_pas"), Lecture("0", "b_bar")},
+          {"G_vise", "G_plan", "T_cou", "T_rap", "T_H", "Tr_lev", "Tr", "iB_BH", "iB_BBk", "iB_BCB"}),
     "5": ({Lecture("5", "p"), Lecture("5", "G_vol")}, set()),
     "6": (_ouvertures("K", "L", "D_F")
           | {Lecture("2", "T_H"), Lecture("2", "Tr_lev"), Lecture("2", "Tr"),
@@ -784,7 +797,7 @@ TABLEAU_DES_PHASES = {
 # phase 2.
 ECRITURES_DU_TABLEAU = {
     "2": {"G_vise": "plan non plafonné", "G_plan": r"$G^{\mathrm{plan}}_t$",
-          "T_cou": r"$T^{\mathrm{cou}}_t$", "T_H": r"$T_{H,t}$",
+          "T_cou": r"$T^{\mathrm{cou}}_t$", "T_rap": r"$T^{\mathrm{rap}}_t$", "T_H": r"$T_{H,t}$",
           "Tr_lev": r"$\mathit{Tr}^{\mathrm{lev}}_t$", "Tr": r"$\mathit{Tr}_t$",
           "iB_BH": r"$i_{\mathit{CB},t}B_{H,t}/n_a$",
           "iB_BBk": r"$i_{\mathit{CB},t}B_{\mathit{Bk},t}/n_a$",
@@ -848,6 +861,8 @@ def test_declaration_conforme_a_tab_finances_publiques_phases():
 
 # Termes de E7 écrits en phase 2 (#150, point 1), contrôlés par leur propre test.
 TERMES_E7 = ("iB_BH", "iB_BBk", "iB_BCB")
+# Écriture du rappel de dette (#338), contrôlée par son propre test.
+ECRITURES_DU_RAPPEL = ("T_rap",)
 
 
 def _ecritures_absentes(cellules, noms):
@@ -860,13 +875,19 @@ def test_tab_finances_publiques_phases_porte_chaque_ecriture():
     """Lien entre la transcription et la spécification : chaque écriture de variable du pas de
     `TABLEAU_DES_PHASES` figure, sous son écriture `ECRITURES_DU_TABLEAU`, dans la cellule « Le
     bloc écrit » de sa phase dans `tab:finances_publiques-phases`, hors des trois termes de E7
-    (`TERMES_E7`, test suivant)."""
+    (`TERMES_E7`) et du rappel de dette (`ECRITURES_DU_RAPPEL`), tests suivants."""
     cellules = _colonne_ecrite_du_tableau()
     assert {e: set(m) for e, m in ECRITURES_DU_TABLEAU.items()} == {
         e: ecrit for e, (_, ecrit) in TABLEAU_DES_PHASES.items()}
     autres = {nom for ecritures in ECRITURES_DU_TABLEAU.values() for nom in ecritures
-              if nom not in TERMES_E7}
+              if nom not in TERMES_E7 + ECRITURES_DU_RAPPEL}
     absentes = _ecritures_absentes(cellules, autres)
+    assert not absentes, sorted(absentes)
+
+
+def test_tab_finances_publiques_phases_porte_le_rappel_de_dette():
+    """Lien exact : T^rap figure dans la cellule « Le bloc écrit » de la phase 2."""
+    absentes = _ecritures_absentes(_colonne_ecrite_du_tableau(), ECRITURES_DU_RAPPEL)
     assert not absentes, sorted(absentes)
 
 
@@ -891,15 +912,17 @@ def test_empreinte_une_variable_d_etat_aucun_tirage():
     assert "graine" not in source
 
 
-def test_treize_balises_une_par_equation():
-    """Critère de #132 : treize balises `# eq:finances_publiques-…`, une par équation E1 à E13
-    (`tab:finances_publiques-equations`), chacune une seule fois, dans une fonction du module."""
+def test_quatorze_balises_une_par_equation():
+    """Critère de #132 : une balise `# eq:finances_publiques-…` par équation E1 à E13
+    (`tab:finances_publiques-equations`), plus celle du rappel de dette (#338), chacune une seule fois,
+    dans une fonction du module."""
     source = inspect.getsource(bloc)
     balises = [ligne.strip()[2:] for ligne in source.splitlines()
                if ligne.strip().startswith("# eq:")]
     assert balises == [
         "eq:finances_publiques-plan-depense", "eq:finances_publiques-depense",
-        "eq:finances_publiques-impot-menages", "eq:finances_publiques-couverture-interets",
+        "eq:finances_publiques-impot-menages", "eq:finances_publiques-rappel-dette",
+        "eq:finances_publiques-couverture-interets",
         "eq:finances_publiques-impot-entreprises", "eq:finances_publiques-transferts",
         "eq:finances_publiques-interets-titres", "eq:finances_publiques-encaisse-visee",
         "eq:finances_publiques-besoin-emission",

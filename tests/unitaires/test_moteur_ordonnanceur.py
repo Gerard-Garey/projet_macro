@@ -47,6 +47,8 @@ from nations.moteur.diagnostics import (
     PlanHorsDomaine,
     RefusDuMoteur,
 )
+from nations.moteur.entrees_des_formes import entrees_des_tables, leviers_de_reference
+from nations.moteur.formes_stationnaires import dette_visee
 from nations.moteur.ouverture import GrandeurOuverture
 from nations.noyau.diagnostics import RefusDeProposition
 from nations.moteur.ordonnanceur import (
@@ -902,7 +904,10 @@ def test_fin_de_pas_porte_variables_et_grandeurs():
         ("facteur_pi_etoile", f_cible), ("pi_etoile_pas", f_cible - 1.0),
         ("Gamma_e", gamma_e), ("gamma_e", gamma_e - 1.0),
         # i_L/n_a et i_D/n_a sur les taux d'ouverture (#161).
-        ("i_L_pas", e["i_L"] / N_A), ("i_D_pas", e["i_D"] / N_A))
+        ("i_L_pas", e["i_L"] / N_A), ("i_D_pas", e["i_D"] / N_A),
+        # Dette visée à la cible reconduite (#338) : valeur de sa fonction, aux tables de référence.
+        ("b_bar", dette_visee(entrees_des_tables(PARAMETRES_DE_REFERENCE, pi_etoile=e["pi_etoile"], p_0=1.0, pr_0=1.0,
+                                                 N_pa_0=1.0), leviers_de_reference(PARAMETRES_DE_REFERENCE))))
     assert fins[0].grandeurs_ouverture == (("annee", 1), ("mois", 1),
                                            ("date_de_decision", True)) + tendance
     assert fins[13].grandeurs_ouverture == (("annee", 2), ("mois", 2),

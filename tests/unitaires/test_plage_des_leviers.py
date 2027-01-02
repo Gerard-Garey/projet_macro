@@ -2,7 +2,8 @@
 
 Bornes et motifs de la plage d'usage des leviers budgétaires (domaine garanti, #340) et de la recherche élargie, taux
 directeur nul, sensibilités de long terme : valeurs mesurées par l'outil, tenues à la précision affichée. Le texte
-(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes ; le lien au texte (valeurs lues
+(`tab:plage-leviers`, `tab:sensibilite-leviers`) porte les mêmes, avec le rappel de dette (#338) : ici `BORNES`, `RECHERCHE`,
+`SENSIBILITES`, `ILLUSTRATION`, `DECOMPOSITION` et `LIGNES` ; le lien au texte (valeurs lues
 hors de `\\barre{…}`) reste à écrire. Les propriétés (signes, ordre, croissance de la
 fermeture en r̂*, linéarité à η_D = 0) et la seconde route (balayage d'`outils/etat_stationnaire.py`) ne dépendent pas de ces valeurs.
 """
@@ -25,6 +26,8 @@ FIN = "r̂* > 100 % (fin de la recherche)"
 GARANTI = "domaine garanti (Δϱ_L hors de ±10 points)"
 
 
+
+
 @pytest.fixture(scope="module")
 def outil():
     spec = importlib.util.spec_from_file_location("plage_des_leviers", RACINE / "outils" / "plage_des_leviers.py")
@@ -41,10 +44,10 @@ def references(outil):
 
 @pytest.fixture(scope="module")
 def references_sans_substitution(outil):
-    """Statu quo des fiches T2 et T3 : η_D = 0, même état initial."""
+    """Statu quo des fiches T2 et T3 : η_D = 0 et φ_b = 0, même état initial."""
     rendu = {}
     for pi in (0.0, 0.02, 0.10):
-        par = outil.replace(outil.reference(pi).par, eta_D=0.0)
+        par = outil.replace(outil.reference(pi).par, eta_D=0.0, phi_b=0.0)
         rendu[pi] = outil.Reference(par, outil.es.etat_stationnaire(par))
     return rendu
 
@@ -63,30 +66,49 @@ def sortie(outil, plages):
 # Plage d'usage, (π*, levier) : (borne basse, motif), (borne haute, motif), (borne basse à taux ≥ 0, motif), (borne haute, motif) ;
 # τ_H et θ_Tr en %, θ_G en multiplicateur, aux décimales de la sortie.
 BORNES = {
-    (0.0, "tau_H"): ((22.26, GARANTI), (28.416, C51), (22.26, GARANTI), (25.431, TAUX)),
-    (0.0, "theta_G"): ((0.8791, C51), (1.1161, GARANTI), (0.9834, TAUX), (1.1161, GARANTI)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (2.594, GARANTI), (0.0, DOMAINE), (2.594, GARANTI)),
-    (0.02, "tau_H"): ((22.34, GARANTI), (28.323, C51), (22.34, GARANTI), (26.374, TAUX)),
-    (0.02, "theta_G"): ((0.8832, C51), (1.1121, GARANTI), (0.9488, TAUX), (1.1121, GARANTI)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (2.517, GARANTI), (0.0, DOMAINE), (2.517, GARANTI)),
-    (0.10, "tau_H"): ((22.633, GARANTI), (28.032, C51), (22.633, GARANTI), (28.032, C51)),
-    (0.10, "theta_G"): ((0.8933, C51), (1.101, GARANTI), (0.8933, C51), (1.101, GARANTI)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (2.251, GARANTI), (0.0, DOMAINE), (2.251, GARANTI)),
+    (0.0, "tau_H"): ((18.584, GARANTI), (32.255, C51), (18.584, GARANTI), (25.941, TAUX)),
+    (0.0, "theta_G"): ((0.7549, C51), (1.2537, GARANTI), (0.9656, TAUX), (1.2537, GARANTI)),
+    (0.0, "theta_Tr"): ((0.0, DOMAINE), (6.074, GARANTI), (0.0, DOMAINE), (6.074, GARANTI)),
+    (0.02, "tau_H"): ((19.103, GARANTI), (31.581, C51), (19.103, GARANTI), (27.772, TAUX)),
+    (0.02, "theta_G"): ((0.7793, C51), (1.2321, GARANTI), (0.9018, TAUX), (1.2321, GARANTI)),
+    (0.02, "theta_Tr"): ((0.0, DOMAINE), (5.581, GARANTI), (0.0, DOMAINE), (5.581, GARANTI)),
+    (0.10, "tau_H"): ((20.112, GARANTI), (30.344, C51), (20.112, GARANTI), (30.344, C51)),
+    (0.10, "theta_G"): ((0.8204, C51), (1.1945, GARANTI), (0.8204, C51), (1.1945, GARANTI)),
+    (0.10, "theta_Tr"): ((0.0, DOMAINE), (4.647, GARANTI), (0.0, DOMAINE), (4.647, GARANTI)),
 }
 
 
 # Mesure annexe (a bis) : recherche élargie à toute arrivée admise jusqu'à r̂* = 100 %, mêmes unités.
 RECHERCHE = {
-    (0.0, "tau_H"): ((7.341, FIN), (28.416, C51)),
-    (0.0, "theta_G"): ((0.8791, C51), (1.7487, FIN)),
-    (0.0, "theta_Tr"): ((0.0, DOMAINE), (20.013, FIN)),
-    (0.02, "tau_H"): ((7.829, FIN), (28.323, C51)),
-    (0.02, "theta_G"): ((0.8832, C51), (1.7306, FIN)),
-    (0.02, "theta_Tr"): ((0.0, DOMAINE), (19.548, FIN)),
-    (0.10, "tau_H"): ((12.857, FIN), (28.032, C51)),
-    (0.10, "theta_G"): ((0.8933, C51), (1.5789, FIN)),
-    (0.10, "theta_Tr"): ((0.0, DOMAINE), (14.662, FIN)),
+    (0.0, "tau_H"): ((0.0, DOMAINE), (32.255, C51)),
+    (0.0, "theta_G"): ((0.7549, C51), (2.9187, FIN)),
+    (0.0, "theta_Tr"): ((0.0, DOMAINE), (88.443, FIN)),
+    (0.02, "tau_H"): ((0.0, DOMAINE), (31.581, C51)),
+    (0.02, "theta_G"): ((0.7793, C51), (2.8862, FIN)),
+    (0.02, "theta_Tr"): ((0.0, DOMAINE), (87.182, FIN)),
+    (0.10, "tau_H"): ((0.0, DOMAINE), (30.344, C51)),
+    (0.10, "theta_G"): ((0.8204, C51), (2.814, FIN)),
+    (0.10, "theta_Tr"): ((0.0, DOMAINE), (81.266, FIN)),
 }
+
+
+# Bornes d'avant le rappel de dette (φ_b = 0), figées : `BORNES` les porte jusqu'à sa republication, et non après.
+BORNES_SANS_RAPPEL = {
+    (0.0, "tau_H"): (22.26, 28.416, 22.26, 25.431), (0.0, "theta_G"): (0.8791, 1.1161, 0.9834, 1.1161),
+    (0.0, "theta_Tr"): (0.0, 2.594, 0.0, 2.594), (0.02, "tau_H"): (22.34, 28.323, 22.34, 26.374),
+    (0.02, "theta_G"): (0.8832, 1.1121, 0.9488, 1.1121), (0.02, "theta_Tr"): (0.0, 2.517, 0.0, 2.517),
+    (0.10, "tau_H"): (22.633, 28.032, 22.633, 28.032), (0.10, "theta_G"): (0.8933, 1.101, 0.8933, 1.101),
+    (0.10, "theta_Tr"): (0.0, 2.251, 0.0, 2.251),
+}
+
+
+def test_plages_d_usage_elargies_par_le_rappel():
+    """Critère 9 de #338, prédiction : aucune plage budgétaire ne se resserre ; bornes hautes strictement plus hautes."""
+    assert set(BORNES) == set(BORNES_SANS_RAPPEL)
+    for cle, bornes in BORNES.items():
+        basse, haute, basse_taux, haute_taux = (valeur for valeur, _ in bornes)
+        avant = BORNES_SANS_RAPPEL[cle]
+        assert basse <= avant[0] and haute > avant[1] and basse_taux <= avant[2] and haute_taux > avant[3], cle
 
 
 @pytest.mark.parametrize("cle", BORNES)
@@ -97,21 +119,21 @@ def test_bornes_et_motifs(plages, cle):
     def publiees(*bornes):
         return tuple((round(echelle * b.valeur, decimales), b.motif) for b in bornes)
 
-    assert publiees(*p.usage, *p.usage_taux) == BORNES[cle]
-    assert publiees(p.basse, p.haute) == RECHERCHE[cle]
+    assert (publiees(*p.usage, *p.usage_taux), publiees(p.basse, p.haute)) == (BORNES[cle], RECHERCHE[cle])
 
 
 def test_motifs_et_ordre_des_bornes(outil, plages, references_sans_substitution):
     """#340 : du côté d'une relance (barème abaissé, dépense ou transferts relevés), la plage d'usage se ferme sur le
-    domaine garanti, Δϱ_L = +10 points, soit r̂* = 11 %, et la recherche sur r̂* = 100 % ; toutes deux vont plus loin
-    qu'à η_D = 0, l'épargne amortissant le taux. Du côté d'un resserrement, usage et recherche se confondent, et le
+    domaine garanti, Δϱ_L = +10 points, soit r̂* = 11 %, et la recherche sur r̂* = 100 %, ou sur un impôt nul pour le barème,
+    que le rappel de dette rend atteignable (#338) ; toutes deux vont plus loin qu'au statu quo, η_D = 0 et φ_b = 0, l'épargne et
+    le rappel amortissant le taux. Du côté d'un resserrement, usage et recherche se confondent, et le
     taux directeur positif n'y réduit la plage que là. Le coefficient de richesse ne s'annule qu'à π* = 10 %, avant
-    100 %. Mutations : domaine garanti de 20 points ; borne d'usage prise sur la recherche."""
+    100 %, et jamais par le barème. Mutations : domaine garanti de 20 points ; borne d'usage prise sur la recherche."""
     leviers = {levier.nom: levier for levier in outil.LEVIERS}
     for (pi, nom), p in plages.items():
         relance, resserrement = (p.basse, p.haute) if nom == "tau_H" else (p.haute, p.basse)
         usage, serre = p.usage if nom == "tau_H" else p.usage[::-1]
-        assert relance.motif == FIN and usage.motif == GARANTI and serre == resserrement, (pi, nom)
+        assert relance.motif == (DOMAINE if nom == "tau_H" else FIN) and usage.motif == GARANTI and serre == resserrement, (pi, nom)
         assert (p.basse_taux if nom == "tau_H" else p.haute_taux) == relance
         assert (p.usage_taux if nom == "tau_H" else p.usage_taux[::-1])[0] == usage
         bord = outil.arrivee(outil.reference(pi), nom, usage.valeur)
@@ -123,7 +145,7 @@ def test_motifs_et_ordre_des_bornes(outil, plages, references_sans_substitution)
             assert sens * (ici.valeur - alors.valeur) > 1e-3, (pi, nom)
         assert resserrement.motif == (DOMAINE if nom == "theta_Tr" else C51), (pi, nom)
         nuls = [a.r for libelle, _, a in p.seuils if libelle == "coefficient de richesse des ménages nul"]
-        assert len(nuls) == (pi == 0.10) and all(0.5 < r < 1.0 for r in nuls), (pi, nom)
+        assert len(nuls) == (pi == 0.10 and nom != "tau_H") and all(0.5 < r < 1.0 for r in nuls), (pi, nom)
 
 
 def test_bornes_separent_admis_et_refuse(outil, references, plages):
@@ -146,19 +168,19 @@ def test_bornes_separent_admis_et_refuse(outil, references, plages):
 
 # (π*, pas) : écarts (r̂*, i_CB) en points, à 4 décimales, et (dette, I, C, G) en points de PIB, à 2 décimales.
 SENSIBILITES = {
-    (0.0, "τ_H − 1 point"): (2.7628, 2.7628, 22.1, -2.77, 2.77, 0.0),
-    (0.0, "θ_G × 1,01"): (0.6372, 0.6372, 5.1, -0.69, 0.47, 0.22),
-    (0.0, "θ_Tr + 1 point"): (3.1148, 3.1148, 24.73, -3.08, 3.08, 0.0),
-    (0.02, "τ_H − 1 point"): (2.8571, 2.9142, 19.69, -2.85, 2.85, 0.0),
-    (0.02, "τ_H + 1 point"): (-2.2391, -2.2839, -17.27, 2.74, -2.74, 0.0),
-    (0.02, "θ_G × 1,01"): (0.6604, 0.6736, 4.51, -0.72, 0.5, 0.22),
-    (0.02, "θ_G × 0,99"): (-0.6305, -0.6431, -4.44, 0.72, -0.5, -0.22),
-    (0.02, "θ_G + 1 point"): (3.2763, 3.3419, 21.18, -3.22, 2.22, 1.0),
-    (0.02, "θ_G − 1 point"): (-2.6526, -2.7056, -19.62, 3.3, -2.3, -1.0),
-    (0.02, "θ_Tr + 1 point"): (3.223, 3.2874, 22.06, -3.17, 3.17, 0.0),
-    (0.10, "τ_H − 1 point"): (3.2273, 3.5501, 16.48, -3.16, 3.16, 0.0),
-    (0.10, "θ_G × 1,01"): (0.728, 0.8008, 3.6, -0.79, 0.57, 0.22),
-    (0.10, "θ_Tr + 1 point"): (3.6245, 3.9869, 18.41, -3.49, 3.49, 0.0),
+    (0.0, "τ_H − 1 point"): (1.1646, 1.1646, 9.67, -1.24, 1.24, 0.0),
+    (0.0, "θ_G × 1,01"): (0.3026, 0.3026, 2.32, -0.33, 0.11, 0.22),
+    (0.0, "θ_Tr + 1 point"): (1.3258, 1.3258, 10.96, -1.41, 1.41, 0.0),
+    (0.02, "τ_H − 1 point"): (1.2836, 1.3093, 9.14, -1.36, 1.36, 0.0),
+    (0.02, "τ_H + 1 point"): (-1.1601, -1.1833, -8.72, 1.36, -1.36, 0.0),
+    (0.02, "θ_G × 1,01"): (0.3344, 0.3411, 2.18, -0.37, 0.15, 0.22),
+    (0.02, "θ_G × 0,99"): (-0.3277, -0.3343, -2.17, 0.37, -0.15, -0.22),
+    (0.02, "θ_G + 1 point"): (1.5727, 1.6042, 9.96, -1.65, 0.65, 1.0),
+    (0.02, "θ_G − 1 point"): (-1.4355, -1.4642, -9.78, 1.7, -0.7, -1.0),
+    (0.02, "θ_Tr + 1 point"): (1.4617, 1.4909, 10.37, -1.54, 1.54, 0.0),
+    (0.10, "τ_H − 1 point"): (1.5868, 1.7455, 8.29, -1.65, 1.65, 0.0),
+    (0.10, "θ_G × 1,01"): (0.4074, 0.4482, 1.92, -0.45, 0.23, 0.22),
+    (0.10, "θ_Tr + 1 point"): (1.799, 1.9789, 9.37, -1.86, 1.86, 0.0),
 }
 
 
@@ -178,8 +200,7 @@ def test_signes_et_bouclage(outil, references):
     for ref in references.values():
         for libelle, levier, valeur in outil.pas_unitaires(ref):
             a, d = outil.sensibilite(ref, levier, valeur)
-            # À π* = 0 seulement, un point de dépense en moins éteint la dette brute à l'arrivée (#340 ; admise par P748).
-            assert (a.etat.B == 0.0) == ((ref.par.pi_cible, libelle) == (0.0, "θ_G − 1 point")), libelle
+            assert a.etat.B > 0.0, libelle  # avec le rappel, aucun pas n'éteint la dette ; avant lui, θ_G − 1 point à π* = 0
             assert a.motifs == () and outil.garantie(a), libelle
             relance = valeur < ref.par.tau_H if levier == "tau_H" else valeur > (levier == "theta_G")
             sens = 1 if relance else -1
@@ -189,34 +210,35 @@ def test_signes_et_bouclage(outil, references):
 
 
 def test_point_publie_theta_g(outil, references):
-    """Point de `tab:verdict-88` : θ_G × 1,01 à π* = 2 % donne r̂* = 1,6604 % (1,7087 à η_D = 0, publié avant #340 ;
-    `test_statu_quo_sans_substitution`)."""
+    """Point de `tab:verdict-88` : θ_G × 1,01 à π* = 2 % donne r̂* = 1,6604 % avant le rappel de dette, 1,3344 avec lui (1,7087 à
+    η_D = 0, publié avant #340 ; `test_statu_quo_sans_substitution`)."""
     a = outil.arrivee(references[0.02], "theta_G", 1.01)
-    assert a.motifs == () and round(100 * a.r, 4) == 1.6604
-    assert round(100 * (a.r - 0.01), 7) == 0.6603571
+    assert a.motifs == ()
+    assert (round(100 * a.r, 4), round(100 * (a.r - 0.01), 7)) == (1.3344, 0.3344139)
 
 
 # (π*, levier, valeur) : r̂* et I/PIB en %, à 2 décimales, et état publié.
 ILLUSTRATION = {
-    (0.02, "tau_H", 0.24): (3.86, 11.10, "admis"), (0.02, "tau_H", 0.23): (7.67, 8.18, "admis"),
-    (0.02, "tau_H", 0.22): (13.07, 5.31, GARANTI), (0.02, "tau_H", 0.21): (21.13, 2.79, GARANTI),
-    (0.10, "tau_H", 0.21): (28.02, 1.60, GARANTI),
+    (0.02, "tau_H", 0.24): (2.28, 12.59, "admis"), (0.02, "tau_H", 0.23): (3.71, 11.24, "admis"),
+    (0.02, "tau_H", 0.22): (5.30, 9.90, "admis"), (0.02, "tau_H", 0.21): (7.07, 8.59, "admis"),
+    (0.10, "tau_H", 0.21): (8.72, 7.49, "admis"),
 }
 
 
-def test_points_d_illustration(outil, references):
-    """Points du tableau (d) cités par le constat CV-1, dont trois hors du domaine garanti."""
-    for (pi, levier, x), attendu in ILLUSTRATION.items():
-        assert x in outil.POINTS_D_ILLUSTRATION[levier]
-        a = outil.arrivee(references[pi], levier, x)
-        assert (round(100 * a.r, 2), round(100 * a.etat.I / a.etat.PIB, 2), outil.mention(a)) == attendu
+@pytest.mark.parametrize("cle", ILLUSTRATION)
+def test_points_d_illustration(outil, references, cle):
+    """Points du tableau (d) cités par le constat CV-1, dont trois hors du domaine garanti avant le rappel de dette, aucun avec lui."""
+    pi, levier, x = cle
+    assert x in outil.POINTS_D_ILLUSTRATION[levier]
+    a = outil.arrivee(references[pi], levier, x)
+    assert (round(100 * a.r, 2), round(100 * a.etat.I / a.etat.PIB, 2), outil.mention(a)) == ILLUSTRATION[cle]
 
 
 # (π*, pas) : ΔV_H, −Δ(L − D_F), ΔE^Bk, ΔD_c (dette consolidée) en points de PIB annuel ; part du crédit net en %.
 DECOMPOSITION = {
-    (0.0, "τ_H − 1 point"): (8.61, 15.88, -2.38, 22.10, 72), (0.0, "θ_G + 1 point"): (8.66, 17.92, -2.69, 23.89, 75),
-    (0.02, "τ_H − 1 point"): (8.88, 12.72, -1.91, 19.69, 65), (0.02, "θ_G + 1 point"): (8.98, 14.35, -2.15, 21.18, 68),
-    (0.10, "τ_H − 1 point"): (10.00, 7.63, -1.14, 16.48, 46), (0.10, "θ_G + 1 point"): (10.15, 8.52, -1.28, 17.40, 49),
+    (0.0, "τ_H − 1 point"): (3.61, 7.12, -1.07, 9.67, 74), (0.0, "θ_G + 1 point"): (3.26, 8.63, -1.3, 10.6, 81),
+    (0.02, "τ_H − 1 point"): (3.97, 6.08, -0.91, 9.14, 66), (0.02, "θ_G + 1 point"): (3.7, 7.36, -1.1, 9.96, 74),
+    (0.10, "τ_H − 1 point"): (4.89, 4.0, -0.6, 8.29, 48), (0.10, "θ_G + 1 point"): (4.78, 4.79, -0.72, 8.86, 54),
 }
 
 
@@ -243,9 +265,9 @@ def test_reference_retrouvee(outil, references):
 
 
 @pytest.mark.parametrize(("levier", "valeur", "motif"), [
-    ("tau_H", 0.07, FIN), ("theta_G", 1.75, FIN), ("theta_Tr", 0.20, FIN),
-    ("tau_H", 0.40, "condition existence_dividende_banque du résolveur"),
-    ("theta_G", 0.60, "condition existence_dividende_banque du résolveur"),
+    ("theta_G", 2.90, FIN), ("theta_Tr", 0.88, FIN),
+    ("tau_H", 0.55, "condition existence_dividende_banque du résolveur"),
+    ("theta_G", 0.25, "condition existence_dividende_banque du résolveur"),
 ])
 def test_contre_epreuve_hors_plage(outil, references, levier, valeur, motif):
     """Hors de la plage de recherche, la route d'`outils/etat_stationnaire.py` refuse aussi : balayage sans racine, ou
@@ -262,7 +284,7 @@ def test_contre_epreuve_hors_plage(outil, references, levier, valeur, motif):
             outil.es.etat_stationnaire(par, r_neutre=racines[0]["r"], **outil.es.normes_de(ref.etat))
 
 
-@pytest.mark.parametrize(("levier", "valeur"), [("tau_H", 0.275), ("theta_G", 0.90)])
+@pytest.mark.parametrize(("levier", "valeur"), [("tau_H", 0.30), ("theta_G", 0.80)])
 def test_arrivee_sans_dette(outil, references, levier, valeur):
     """P748 (#148) : là où la dette d'arrivée s'éteint, l'État garde une épargne et l'arrivée est admise ; l'autre route, balayage
     puis règles rejouées une fois, rend le même état."""
@@ -305,9 +327,10 @@ def test_fermeture_croissante_en_r(outil, references):
 
 
 def test_fermeture_lineaire_en_u(outil, references_sans_substitution):
-    """À η_D = 0, fondement de « aucune racine, quel que soit r̂* » : θ_G = α + β u sur le résolveur, de r̂* = −60 % à 800 %, avec
+    """Au statu quo, η_D = 0 et φ_b = 0 (et à φ_b de la table), fondement de « aucune racine, quel que soit r̂* » : θ_G = α + β u sur le résolveur, de r̂* = −60 % à 800 %, avec
     β < 0 aux bornes ; α décroît linéairement en θ_Tr et β n'en dépend pas (absence de plage au-delà de la grille)."""
-    for ref in references_sans_substitution.values():
+    avec_rappel = [outil.Reference(outil.replace(ref.par, phi_b=0.05), ref.etat) for ref in references_sans_substitution.values()]
+    for ref in (*references_sans_substitution.values(), *avec_rappel):
         for levier, valeur in (("tau_H", 0.25), ("tau_H", 0.21), ("theta_Tr", 0.04)):
             par, _ = outil.parametres(ref, levier, valeur)
             alpha, beta = outil.coefficients(par, outil.es.normes_de(ref.etat))
@@ -337,7 +360,8 @@ def test_seuils_du_taux_directeur_et_de_la_dette(plages):
 
 def test_dette_eteinte_et_fin_des_arrivees(plages):
     """P748 : la dette s'éteint avant la fin des arrivées, dans chaque plage d'impôt ou de dépense, et aucune autre condition du
-    résolveur ne cède avant l'existence du dividende de la banque ; valeurs à π* = 10 %, où C51 ferme la plage avant."""
+    résolveur ne cède avant l'existence du dividende de la banque ; valeurs à π* = 10 %, où C51 ferme la plage avant. Mesures sans
+    lien au texte, refaites avec le rappel de dette (#338)."""
     for (pi, nom), p in plages.items():
         seuils = {libelle: valeur for libelle, valeur, _ in p.seuils if libelle.startswith(("dette", "fin des arrivées"))}
         assert set(seuils) == (set() if nom == "theta_Tr" else {ETEINTE, FIN_DES_ARRIVEES}), (pi, nom)
@@ -348,11 +372,11 @@ def test_dette_eteinte_et_fin_des_arrivees(plages):
         if pi == 0.10:
             assert sens * seuils[ETEINTE] > sens * (p.haute if nom == "tau_H" else p.basse).valeur
             lus = (seuils[ETEINTE], seuils[FIN_DES_ARRIVEES])
-            assert lus == pytest.approx((0.31091, 0.38993) if nom == "tau_H" else (0.7927, 0.6292), abs=5e-5)
+            assert lus == pytest.approx((0.35453, 0.48248) if nom == "tau_H" else (0.64609, 0.39765), abs=5e-5)
 
 
 def test_statu_quo_sans_substitution(outil, references_sans_substitution):
-    """ADR 0022, point 23 : à η_D = 0, l'outil rend les valeurs d'avant #340, « aucune racine » comprise ; la dette s'éteint à
+    """ADR 0022, point 23 : à η_D = 0 et φ_b = 0, l'outil rend les valeurs d'avant #340, « aucune racine » comprise ; la dette s'éteint à
     l'ancienne borne basse, × 0,8946, qui n'en est plus une depuis P748 : C51 ferme la plage, à × 0,8882."""
     ref = references_sans_substitution[0.02]
     a = outil.arrivee(ref, "theta_G", 1.01)
@@ -393,31 +417,27 @@ def test_refus_hors_domaine(outil, references, references_sans_substitution):
 
 # Lignes entières de la sortie, au moins une par tableau, à l'affichage : (a) et (b), seuils, (c), (d), (e).
 LIGNES = (
-    ("| 2 % | barème τ_H | 25,000 % | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 28,323 % | condition "
-     "C51 (r̂* ≤ −5 %) | 22,340 % | domaine garanti (Δϱ_L hors de ±10 points) | 26,374 % | taux directeur négatif |"),
-    ("| 2 % | barème τ_H | 7,829 % | r̂* > 100 % (fin de la recherche) | 28,323 % | condition C51 "
-     "(r̂* ≤ −5 %) |"),
-    ("| 2 % | barème τ_H | 7,829 % | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 1387,26 | 1542,61 | "
-     "0,01 |"),
-    ("| 2 % | barème τ_H | 22,340 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | "
-     "99,96 | 6,27 |"),
-    ("| 2 % | barème τ_H | 27,326 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | "
-     "20,12 |"),
-    ("| 2 % | dépense θ_G, multiplicateur | × 0,9488 | taux directeur nul | −1,961 | 0,000 | 13,28 | 15,28 | "
-     "17,69 |"),
+    ("| 2 % | barème τ_H | 25,000 % | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 31,581 % | conditi"
+     "on C51 (r̂* ≤ −5 %) | 19,103 % | domaine garanti (Δϱ_L hors de ±10 points) | 27,772 % | taux directeur négatif |"),
+    "| 2 % | barème τ_H | 0,000 % | domaine du levier | 31,581 % | condition C51 (r̂* ≤ −5 %) |",
+    ("| 2 % | dépense θ_G, multiplicateur | × 2,8862 | r̂* = 100 % (fin du balayage) | 100,000 | 104,000 | 653,"
+     "36 | 732,17 | 0,01 |"),
+    "| 2 % | barème τ_H | 19,103 % | bord du domaine garanti (Δϱ_L = ±10 points) | 11,000 | 13,220 | 96,59 | 99,96 | 6,27 |",
+    "| 2 % | barème τ_H | 29,645 % | dette publique éteinte (B = 0) | −3,575 | −1,647 | −2,11 | 0,00 | 20,12 |",
+    "| 2 % | dépense θ_G, multiplicateur | × 0,9018 | taux directeur nul | −1,961 | 0,000 | 14,36 | 16,26 | 17,69 |",
     "| 2 % | référence (niveau) | 1,0000 | 3,0200 | 35,35 | 13,96 | 63,71 | 22,05 | 1,40 | — | — |",
-    "| 2 % | τ_H − 1 point | +2,8571 | +2,9142 | +19,69 | −2,85 | +2,85 | +0,00 | +0,78 | 14,5 | admis |",
-    "| 2 % | θ_G + 1 point | +3,2763 | +3,3419 | +21,18 | −3,22 | +2,22 | +1,00 | +0,84 | 15,5 | admis |",
-    "| 2 % | barème τ_H | 24,000 % | 3,86 | 5,93 | 55,04 | 11,10 | admis |",
-    "| 10 % | barème τ_H | 21,000 % | 28,02 | 40,82 | 184,23 | 1,60 | domaine garanti (Δϱ_L hors de ±10 points) |",
+    "| 2 % | τ_H − 1 point | +1,2836 | +1,3093 | +9,14 | −1,36 | +1,36 | +0,00 | +0,36 | 14,0 | admis |",
+    "| 2 % | θ_G + 1 point | +1,5727 | +1,6042 | +9,96 | −1,65 | +0,65 | +1,00 | +0,40 | 15,8 | admis |",
+    "| 2 % | barème τ_H | 24,000 % | 2,28 | 4,33 | 44,49 | 12,59 | admis |",
+    "| 10 % | barème τ_H | 21,000 % | 8,72 | 19,59 | 96,85 | 7,49 | admis |",
     "| 2 % | référence (niveau) | 71,65 | −45,64 | 9,34 | 35,35 | — | — | — |",
-    "| 2 % | τ_H − 1 point | +8,88 | +12,72 | −1,91 | +19,69 | 45 % | 65 % | −10 % |",
+    "| 2 % | τ_H − 1 point | +3,97 | +6,08 | −0,91 | +9,14 | 43 % | 66 % | −10 % |",
 )
 
 
-@pytest.mark.parametrize("ligne", LIGNES)
-def test_lignes_de_la_sortie(sortie, ligne):
-    assert sortie.splitlines().count(ligne) == 1
+@pytest.mark.parametrize("rang", range(len(LIGNES)))
+def test_lignes_de_la_sortie(sortie, rang):
+    assert sortie.splitlines().count(LIGNES[rang]) == 1
 
 
 def test_deficit_et_dette_de_la_reference(outil, references):

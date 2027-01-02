@@ -11,8 +11,11 @@ moteur : fonctions de jugement sur des trajectoires artificielles courtes.
   dénominateur (plancher 0,01, seuil absolu) ; agrégation.
 - Table des horizons déclarés (P546, 7852923628) : 27 branches à chaque π̄, sommes de la colonne
   à 2 %, contrôle de concordance d'un H avec k t½ (cas à moins de 0,003 pas d'un entier compris).
+- Horizon exécuté (P767, #338) : H = max(H₀ ; D + W + ℓ + 24) sous une paire complexe, déclaré et contrôlé à un pas près, lu à H − 1 et
+  à H₀ − 1, comparateur au même rang ; au-delà de 100 t½, « non mesurable ». **Angle mort** : la lecture des trajectoires elles-mêmes,
+  éprouvée par le seul essai complet.
 - Période déclarée P (paire complexe de plus grand module, la plus longue des lectures).
-- E-8b (P545, P547 ; ordre de la règle, point 8) : horizons dérivés de t½ = 397,115 pas, classement
+- E-8b (P545, P547 ; ordre de la règle, point 8) : horizons dérivés de t½ = 397,678 pas, classement
   à une fin donnée, statut dans l'ordre de la règle, contrôle d'arrivée.
 - Identité de C46 : exacte sur une trajectoire artificielle qui suit BC2 (forme en log).
 - Empreinte normalisée (règle R271 étendue, P603 ; R277-6 et R277-7, #277) : enveloppes et Δ_min à 2
@@ -21,6 +24,7 @@ moteur : fonctions de jugement sur des trajectoires artificielles courtes.
 Chaque test énonce une propriété ; la mutation qu'il tue est nommée dans sa docstring.
 """
 
+import dataclasses
 import importlib.util
 import math
 import sys
@@ -339,13 +343,13 @@ def test_empreinte_normalisee_hors_des_lignes_visees(ml):
 # Lignes réelles de E-8b (`uv run python outils/mesures_longues.py --strict`) : racine déclarée sans
 # lecture (`pi_lu = None`), enveloppe et statut.
 LIGNES_E8B = (
-    "=== E-8b (#211), banc à taux tenu (i_CB,0 − 1 point), 7943 pas",
-    "  racine : t½ = 397.1150 pas ; P = — ; ℓ = 398 ; D = 1986 ; W = 1986 ; H = 7943 ; H′ = 5957 ; nature : "
+    "=== E-8b (#211), banc à taux tenu (i_CB,0 − 1 point), 7954 pas",
+    "  racine : t½ = 397.6780 pas ; P = — ; ℓ = 398 ; D = 1989 ; W = 1989 ; H = 7954 ; H′ = 5965 ; nature : "
     "réelle positive",
-    "  à H : m1 = +7.401098123e-03, m2 = ē = +7.401098712e-03, |m1 − m2| = 5.883e-10 ; |e_(H−1)| = 7.401099e-03 ; "
+    "  à H : m1 = +1.061765876e-02, m2 = ē = +1.061765954e-02, |m1 − m2| = 7.847e-10 ; |e_(H−1)| = 1.061766e-02 ; "
     "classe : nouveau palier",
-    "  enveloppe : E(T) = 5.093735e-09, E(T′) = 1.641577e-07, κ = 1.0018, t½/κ = 396.39 pas",
-    "  statut (sans verdict) : nouveau palier ; ē(H) = +0.740110 point (palier pour C46 si le statut est "
+    "  enveloppe : E(T) = 6.755991e-09, E(T′) = 2.155489e-07, κ = 0.9988, t½/κ = 398.14 pas",
+    "  statut (sans verdict) : nouveau palier ; ē(H) = +1.061766 point (palier pour C46 si le statut est "
     "« nouveau palier », sous C-HS, φ = 1)",
 )
 
@@ -359,9 +363,9 @@ def test_lignes_de_e8b_brutes(ml):
     assert "  racine : " + racine == LIGNES_E8B[1]
     for ligne in LIGNES_E8B:
         assert ml.normaliser_lapack(ligne) == ligne
-    for ligne, avant, apres in ((LIGNES_E8B[1], "397.1150", "397.1151"), (LIGNES_E8B[3], "κ = 1.0018", "κ = 1.0019"),
-                                (LIGNES_E8B[3], "5.093735e-09", "5.093736e-09"),
-                                (LIGNES_E8B[3], "396.39 pas", "396.38 pas")):
+    for ligne, avant, apres in ((LIGNES_E8B[1], "397.6780", "397.6781"), (LIGNES_E8B[3], "κ = 0.9988", "κ = 0.9989"),
+                                (LIGNES_E8B[3], "6.755991e-09", "6.755992e-09"),
+                                (LIGNES_E8B[3], "398.14 pas", "398.13 pas")):
         assert ml.empreinte_normalisee([ligne.replace(avant, apres)]) != ml.empreinte_normalisee([ligne]), apres
 
 
@@ -413,8 +417,8 @@ def test_agregation_de_s2(ml):
 
 def test_table_des_horizons_declares(ml):
     """27 branches à chaque π̄, celles de la grille G sans η_r ; à 2 %, colonne à 24 t½ au-dessus de
-    celle à 20 t½ ; sommes sous l'épargne sensible au taux (#340) : 153 241 et 183 888 pas (128 927 et
-    154 710 à la session 7852923628). Mutation tuée :
+    celle à 20 t½ ; sommes sous le rappel de dette (#338) : 119 676 et 143 606 pas (153 241 et 183 888 depuis
+    #340, 128 927 et 154 710 à la session 7852923628). Mutation tuée :
     une valeur de la table mal recopiée."""
     noms = [n for n, _ in ml.branches_de_s2()]
     assert len(noms) == 27 and ml.REFERENCE in noms
@@ -422,11 +426,11 @@ def test_table_des_horizons_declares(ml):
     for pi in ml.POINTS_PI:
         assert list(ml.H_DECLARES[pi]) == noms, pi
     col = ml.H_DECLARES[0.02].values()
-    assert sum(h for h, _ in col) == 153_241 and sum(h for _, h in col) == 183_888
+    assert sum(h for h, _ in col) == 119_676 and sum(h for _, h in col) == 143_606
     assert all(h24 > h20 for h20, h24 in col)
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 6607
-    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 5506
-    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 10_239
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "pi*") == 5323
+    assert ml.horizon_declare(0.02, ml.REFERENCE, "Gp") == 4436
+    assert ml.horizon_declare(0.10, "lambda_ti ×0.5", "G") == 5468
 
 
 def test_controle_d_un_horizon_declare(ml):
@@ -441,6 +445,97 @@ def test_controle_d_un_horizon_declare(ml):
     with pytest.raises(ml.MesureRefusee):
         ml.controler_horizon(5037, ml.Racine(251.8999, None, "x"), 20)
     assert ml.horizon(ml.Racine(10.0, None, "x"), 20) == 720
+
+
+def test_horizon_execute_declare_avant_l_essai(ml):
+    """P767, points 2 et 5. Les six horizons allongés suivent la règle aux valeurs de t½ et de P relues sous #338 ; sans période,
+    H₀. Un H qui s'écarte de plus d'un pas, un allongement non déclaré ou déclaré à tort sont refusés ; H₀ trop long d'un pas ne l'est
+    pas. Mutations tuées : les 24 pas, ℓ ou D omis ; W = D ; t½ arrondie avant ⌈·⌉ ; tolérance de deux pas ; période ignorée."""
+    lu = {(0.02, "lambda_ti ×0.5"): (241.0665, 5577.8345, 7050), (0.02, "vitesses ×0.5"): (212.1097, 10724.0273, 12023),
+          (0.0, "lambda_ti ×0.5"): (252.976, 4611.68, 6154), (0.0, "vitesses ×0.5"): (232.639, 5602.02, 7024),
+          (0.10, "lambda_ti ×0.5"): (273.361, 5586.56, 7252), (0.10, "vitesses ×0.5"): (248.869, 7398.28, 8917)}
+    assert {(pi, nom) for pi, t in ml.H_EXECUTES.items() for nom in t} == set(lu)
+    for (pi, nom), (t_demi, periode, attendu) in lu.items():
+        racine = ml.Racine(t_demi, periode, "complexe")
+        for choc in ("G", "pi*") if pi == 0.02 else ("G",):
+            h0 = ml.horizon_declare(pi, nom, choc)
+            assert ml.horizon_de_la_branche(pi, nom, choc, racine) == ml.Horizon(h0, attendu) and h0 < attendu
+            assert ml.H_EXECUTES[pi][nom] == attendu == ml.horizon_execute(racine, h0)
+    reference = ml.Racine(221.7674, 1957.61, "complexe")
+    assert ml.horizon_de_la_branche(0.02, ml.REFERENCE, "G", reference) == ml.Horizon(4436, 4436)
+    racine = ml.Racine(241.0665, 5577.8345, "complexe")
+    assert ml.horizon_execute(ml.Racine(241.0665, None, "réelle"), 4822) == 4822
+    for h in (7049, 7051):
+        assert ml.lire_horizon(4822, h, racine).H == h
+    for h in (7048, 7052, None):
+        with pytest.raises(ml.MesureRefusee, match="discordant"):
+            ml.lire_horizon(4822, h, racine)
+    with pytest.raises(ml.MesureRefusee):  # allongement déclaré sans période
+        ml.lire_horizon(4822, 7050, ml.Racine(241.0665, None, "réelle"))
+    assert ml.lire_horizon(7049, None, racine) == ml.Horizon(7049, 7049)
+
+
+def test_plafond_de_cent_demi_vies(ml):
+    """P767, point 4 : au-delà de 100 t½, exécution à H₀, statut « non mesurable », qui arrête l'agrégation ; à 100 t½ juste, la branche
+    s'exécute ; H₀ seul, même plus long que 100 t½ (t½ courte, 720 pas), n'est pas visé. Mutations tuées : plafond absent ou large ;
+    « non mesurable » non compté."""
+    t_demi = 100.0
+    juste = ml.Racine(t_demi, 10_000.0 - 500 - 100 - 24, "complexe")  # D + W + ℓ + 24 = 10 000
+    assert ml.lire_horizon(2000, 10_000, juste) == ml.Horizon(2000, 10_000)
+    h = ml.lire_horizon(2000, 10_001, ml.Racine(t_demi, juste.periode + 1, "complexe"))
+    assert h == ml.Horizon(2000, 2000, 10_001)
+    assert ml.lire_horizon(720, None, ml.Racine(5.0, 30.0, "complexe")) == ml.Horizon(720, 720)
+    a = ml.arrivee_a_l_horizon(_serie(ml, h.H, [(A0, t_demi, None, 0.0)]), h, ml.Racine(t_demi, 900.0, "complexe"))
+    st = ml.juger(a, None, S, ferme=XS).statut
+    assert st.startswith("non mesurable (plafond : H = 10001 pas")
+    assert ml.agreger(["tenu", st]).startswith("arrêt, aucun verdict")
+
+
+def test_double_lecture(ml):
+    """P767, point 3 : sous le seuil aux deux lectures, « tenu » ; à H − 1 seulement, « non concluant (horizon) » ; au-dessus à H − 1, la
+    règle en vigueur, quelle que soit la première lecture. Le comparateur est lu au même rang, à ses propres horizons ; sans
+    allongement, une seule lecture. Mutations tuées : seconde lecture omise ; comparateur lu à H − 1 aux deux ; « ou » pour « et » ; seuil
+    large pour (Gp) ; valeur non finie à H₀ − 1 admise ; comparateur seul allongé lu une fois ; dénominateur pris à H − 1 ; seuil
+    absolu oublié à la seconde lecture."""
+    t_demi, racine = 50.0, ml.Racine(50.0, 1500.0, "complexe")
+    h = ml.lire_horizon(1000, 1824, racine)
+    assert h == ml.Horizon(1000, 1824)
+
+    def lue(amplitude, delta=0.0, hz=h):
+        return ml.arrivee_a_l_horizon(_serie(ml, hz.H, [(amplitude, t_demi, None, 0.0)], delta=delta), hz, racine)
+    reste = 2.0 ** (-999 / t_demi)
+    for facteur, attendu in ((0.9, "tenu"), (1.1, "non concluant (horizon)")):
+        j = ml.juger(lue(facteur * S * 0.01 / reste), None, S, ferme=XS)
+        assert j.statut == attendu and j.d < S and j.lecture_H0[2] == pytest.approx(facteur * S, rel=1e-3)
+        ligne = ml.ligne_de_jugement("  [1] r̂*", j, t_demi, None)
+        assert ligne.endswith(f" : {attendu}") and " ; à H₀ − 1 : x_b = " in ligne
+    # Sous le seuil à H₀ − 1 (le reste compense l'écart), au-dessus à H − 1 : « non tenu », par la règle en vigueur.
+    j = ml.juger(lue(-4 * S * 0.01 / reste, delta=4 * S * 0.01), None, S, ferme=XS)
+    assert j.lecture_H0[2] < S and j.statut == "non tenu"
+    # Comparateur allongé lui aussi : les deux portent le même reste au même rang, à des horizons différents.
+    autre = ml.Horizon(1000, 1900)
+    b, c = lue(30 * S * 0.01 / reste), lue(30 * S * 0.01 / reste, hz=autre)
+    assert ml.juger(b, c, S).lecture_H0[:2] == (b.x_H0, c.x_H0) and ml.juger(b, c, S).statut == "tenu"
+    court = ml.Horizon(1000, 1000)
+    assert ml.arrivee_a_l_horizon(_serie(ml, 1000, [(A0, t_demi, None, 0.0)]), court, racine).x_H0 is None
+    # Comparateur seul allongé : la branche, lue une fois à H₀ − 1, est confrontée aux deux lectures du comparateur.
+    seule = ml.Arrivee(0.5, 0.5, 0.0, 0.0, math.inf, 99, 49, (None, None))
+    for x, attendu in ((0.5 + 2.0 ** -12, "tenu"), (0.5 + 2.0 ** -9, "non concluant (horizon)")):
+        j = ml.juger(seule, dataclasses.replace(seule, x_H0=x), 2.0 ** -10)
+        assert j.statut == attendu and j.d == 0.0 and j.lecture_H0 == (0.5, x, abs(x - 0.5) / x)
+    # Dénominateur de la seconde lecture : le comparateur à H₀ − 1 (0,25), non à H − 1 (0,5) ; seuil absolu : dénominateur 1.
+    b, c = (dataclasses.replace(seule, x_H0=x) for x in (0.25 + 2.0 ** -12, 0.25))
+    for absolu, attendu in ((False, 2.0 ** -10), (True, 2.0 ** -12)):
+        j = ml.juger(b, c, 1.5 * 2.0 ** -11, absolu=absolu)
+        assert j.lecture_H0[2] == attendu and j.statut == ("tenu" if absolu else "non concluant (horizon)")
+    un, sans = ml.Arrivee(0.5, 0.5, 0.0, 0.0, math.inf, 99, 49, (None, None)), None
+    assert ml.juger(un, sans, S, ferme=0.5).lecture_H0 is None
+    for x, strict, attendu in ((0.5 + 2.0 ** -11, True, "non concluant (horizon)"), (0.5 + 2.0 ** -11, False, "tenu"),
+                               (math.nan, False, "arrêt sans verdict (valeur non finie)")):
+        deux = ml.Arrivee(0.5, 0.5, 0.0, 0.0, math.inf, 99, 49, (None, None), x_H0=x)
+        assert ml.juger(deux, None, 2.0 ** -10, ferme=0.5, strict=strict).statut == attendu
+    r_hat = ml.Arrivee(0.013, 0.013, 0.0, 0.0, math.inf, 99, 49, (None, None), x_H0=0.01302)
+    assert ml.juger_ligne_8_9(r_hat, 0.01, 0.013).lecture_H0[2] == pytest.approx(2e-3)
 
 
 def test_periode_declaree_et_fenetre(ml):
@@ -482,13 +577,25 @@ def test_selection_et_grandeurs(ml):
 
 
 def test_horizons_de_e8b(ml):
-    """t½ = 397,115 pas (racine réelle) : D = 1 986, ℓ = 398, W = D, H = ⌈20 t½⌉ = 7 943,
-    H′ = 5 957 (P545). Mutation tuée : D = ⌊5 t½⌋ et ℓ = ⌊t½⌋ (partie entière inférieure au lieu
+    """t½ = 397,678 pas (racine réelle, relue sous #338) : D = 1 989, ℓ = 398, W = D, H = ⌈20 t½⌉ = 7 954,
+    H′ = 5 965 (397,115, 7 943 et 5 957 à P545). Mutation tuée : D = ⌊5 t½⌋ et ℓ = ⌊t½⌋ (partie entière inférieure au lieu
     de supérieure)."""
     r = ml.Racine(ml.T_DEMI_E8B, None, "réelle positive")
-    assert (r.D, r.ell, r.W) == (1986, 398, 1986)
-    assert ml.horizon(r, 20) == ml.H_E8B == 7943
-    assert ml.H_E8B - r.D == ml.H_PRIME_E8B == 5957
+    assert (r.D, r.ell, r.W) == (1989, 398, 1989)
+    assert ml.horizon(r, 20) == ml.H_E8B == 7954
+    assert ml.H_E8B - r.D == ml.H_PRIME_E8B == 5965
+
+
+def test_racine_de_e8b_reelle_ou_essai_arrete(ml):
+    """P767, point 6 : une décroissance réelle passe ; une oscillation, même deux fois plus longue que l'essai, une croissance ou un palier
+    exact arrêtent l'essai. Mutations tuées : contrôle absent ; lu sur [1 800 ; 2 400[ seulement."""
+    t = np.arange(ml.H_E8B)
+    decroit = 1e-2 - 1e-2 * np.exp2(-t / ml.T_DEMI_E8B)
+    ml.controler_racine_e8b(decroit)
+    tardif = 1e-2 - 1e-2 * np.exp2(-t / ml.T_DEMI_E8B) * np.cos(2 * np.pi * (t - 1800) / (2 * ml.H_E8B))
+    for e in (tardif, 1e-2 * np.exp2(t / 4000.0), np.full(ml.H_E8B, 1e-2)):
+        with pytest.raises(ml.MesureRefusee, match="retour au mainteneur"):
+            ml.controler_racine_e8b(e)
 
 
 def test_classement_de_e8b_a_une_fin_donnee(ml):
@@ -719,7 +826,7 @@ def _resume(ml, nom, choc, H=1500, r_hat=None, prix=None):
         aux = {g: (0.5 + 2e-6, 0.5 + 1e-8) for g in aux}
     arrivees = {g: _arr(ml, 0.5, aux[g]) for g in aux}
     prix = prix if prix is not None else [1.02 ** (k / 12) for k in range(-13, H)]
-    return ml.Resume(nom, choc, racine, H, arrivees, None, {}, (0.0, True), None,
+    return ml.Resume(nom, choc, racine, ml.Horizon(H, H), arrivees, None, {}, (0.0, True), None,
                      r_hat if r_hat is not None else [0.01] * (H + 1), prix, 0.25, 0.02)
 
 

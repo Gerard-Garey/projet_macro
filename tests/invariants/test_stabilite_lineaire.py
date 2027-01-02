@@ -8,18 +8,20 @@ toutes les branches, pire branche « η_r ×0,5 » à π̄ = 0, ρ_c = 0,9985393
 vigueur (M38) : « < 1 » à toutes les branches ; pire branche des trois π̄, « λ_ti ×0,5 » à
 π̄ = 10 %, ρ_c = 0,99829056 (« η_r ×0,5 » à π̄ = 0 : 0,99820015), publiée par
 `test_verdict_s1_sur_la_grille`. Sous l'épargne sensible au taux (#340, M54) : « < 1 » à toutes les
-branches ; pire branche « λ_ti ×0,5 » aux trois π̄, ρ_c = 0,99807284, 0,99830631 et 0,99864693 à 0, 2 et 10 %.
+branches ; pire branche « λ_ti ×0,5 » aux trois π̄, ρ_c = 0,99807284, 0,99830631 et 0,99864693 à 0, 2 et 10 %. Avec le rappel
+de dette (#338, M53) : « < 1 » à toutes les branches ; pire branche « a_I ×0,5 » aux trois π̄, ρ_c = 0,99771612, 0,99764793 et
+0,99771197.
 
 **Réserves de lecture** (décision du mainteneur du 01/12/2026) :
 - (a) chaque régime linéarisé de l'emploi (hausse, baisse) est stable ; cela ne prouve pas la
   stabilité du système commuté entre les deux, qui relève de F2 et de S2 ;
 - (b) la convergence est lente : demi-vies de λ* de 177,8 à 589,5 tours (environ 15 à 49 ans à
-  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5, de 215 à 512 depuis #340 (mesurées par le
-  test) ; aucun cycle n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
-  980 à 4036 à λ_e = 2,5, au moins 1 163 depuis #340) ;
+  n_a = 12) à λ_e = 0,2, de 182,4 à 405,1 tours à λ_e = 2,5, de 215 à 512 depuis #340, de 172 à 303 depuis #338
+  (mesurées par le test) ; aucun cycle n'est visible à l'échelle d'une partie (périodes de 922 à 3437 tours à λ_e = 0,2, de
+  980 à 4036 à λ_e = 2,5, au moins 1 163 depuis #340, 1 147 depuis #338) ;
 - (c) la nature de la racine dominante n'est pas robuste près d'une égalité des deux régimes ou
-  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (a_I ×2 à 0 %,
-  η_r ×2 à 2 %, λ_ti ×2, vitesses ×2 à 2 et 10 %, depuis #340), λ* est publiée « nature non robuste,
+  d'un changement de mode dominant : aux cas observés de `NATURE_NON_ROBUSTE` (six depuis
+  #338 : η_r ×2 et ζ ×0,5, aux trois π̄ ; sept depuis #340 : a_I ×2 à 0 %, η_r ×2 à 2 %, λ_ti ×2, vitesses ×2 à 2 et 10 %), λ* est publiée « nature non robuste,
   période non publiée » au lieu de sa nature et de sa période, avec l'écart des rayons des deux
   régimes. La liste est exactement celle des cas observés où λ* est réelle positive
   (le seul critère qui la sépare du reste de la grille, audit n2), sans seuil nouveau ; elle est
@@ -106,7 +108,7 @@ BRANCHES_DE_G = 29
 BRANCHES_AVEC_ZETA = 31
 # Paramètres de la grille re-résolus par le script (P428, § 1.4) : lus par le résolveur ou portés
 # par les tables alignées sur le sentier (`socle.PARAMETRES_DES_TABLES_DU_SENTIER`).
-RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "eta_D", "a_I", "a_pi", "lambda_e"})
+RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "eta_D", "phi_b", "a_I", "a_pi", "lambda_e"})
 # Réserve (c) du visa (décision du mainteneur du 01/12/2026) : (branche, π̄) où la nature de λ*
 # n'est pas robuste (égalité des régimes ou changement de mode dominant), cas observés au rang 6
 # où λ* est réelle positive ; publiés « nature non robuste, période non publiée ». Contrôlée dans
@@ -114,10 +116,10 @@ RESOLUS_PAR_LE_SCRIPT = frozenset({"zeta", "eta_r", "eta_D", "a_I", "a_pi", "lam
 # λ_e = 0,30 (#163, rang 4), les huit cas du rang 6 restent réels positifs et (« lambda_ti ×2 »,
 # 10 %) le devient (régime de baisse), d'où neuf cas. À λ_e = 2,7 (#163 sous Ball, 1994, PR #240),
 # (« lambda_ti ×2 », 2 %) le devient aussi (régime de baisse), d'où dix cas. Sous l'épargne sensible au
-# taux (#340, M54), cinq des dix redeviennent complexes et deux s'ajoutent, d'où sept cas.
+# taux (#340, M54), cinq des dix redeviennent complexes et deux s'ajoutent, d'où sept cas. Avec le rappel de dette
+# (#338, M53), un seul des sept reste et cinq s'ajoutent, d'où six cas.
 NATURE_NON_ROBUSTE = frozenset({
-    ("a_I ×2", 0.0), ("eta_r ×2", 0.02), ("lambda_ti ×2", 0.0), ("lambda_ti ×2", 0.02), ("lambda_ti ×2", 0.10),
-    ("vitesses ×2", 0.02), ("vitesses ×2", 0.10)})
+    (nom, pi) for nom in ("eta_r ×2", "zeta ×0.5") for pi in (0.0, 0.02, 0.10)})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -208,8 +210,9 @@ def test_grille_g_recentree_sur_t1(maquette, socle, linearisation):
     assert noms == set(maquette.VITESSES_GRILLE + maquette.GAINS_GRILLE + maquette.AJOUTS_GRILLE)
     lus_par_le_script = set(socle.script().CORRESPONDANCE_DES_ENTREES.values()).union(
         *(t.values() for t in socle.PARAMETRES_DES_TABLES_DU_SENTIER.values()))
-    # η_D n'est pas une branche de G : il a son propre test (`test_verdict_s1_aux_bouts_de_la_plage_de_eta_D`).
-    assert (noms & lus_par_le_script) | {"eta_D"} == RESOLUS_PAR_LE_SCRIPT
+    # η_D et φ_b ne sont pas des branches de G : η_D a son propre test (`test_verdict_s1_aux_bouts_de_la_plage_de_eta_D`),
+    # φ_b est varié par les outils des fiches (φ_b = 0, #338).
+    assert (noms & lus_par_le_script) | {"eta_D", "phi_b"} == RESOLUS_PAR_LE_SCRIPT
     for nom in sorted(noms):
         assert linearisation.valeur_relue(PARAMETRES_DE_REFERENCE, table_du_parametre(nom),
                                           nom) == getattr(base, nom), nom
@@ -389,11 +392,48 @@ def test_verdict_s1_aux_bouts_de_la_plage_de_eta_D(socle, linearisation, facteur
     publier(f"S1 (J3) à η_D = {2.5 * facteur:g} (#340, critère 3)", lignes)
 
 
+# Grille croisée du critère 3 de #338 (fiche T2, § 11.2), écrite avant l'essai : facteurs de φ_b (0,05 par an) et de η_D (2,5).
+GRILLE_CROISEE = tuple((phi_b, eta_D) for phi_b in (0.5, 1.0, 2.0) for eta_D in (0.5, 1.0, 2.0))
+PAS_DU_GAIN = 1e-4  # par an, différence centrée
+
+
+def gain_statique(es, par):
+    """−dθ_G/dr̂* à la référence, normes et dette visée tenues : demande (part de la production potentielle) par unité de taux réel
+    annuel. Négatif : une hausse du taux réel réduit la demande à long terme."""
+    normes = es.normes_de(es.etat_stationnaire(par))
+    bas, haut = (es.etat_stationnaire(par, r_neutre=par.rbar + h, controler=False, **normes)["theta_G"]
+                 for h in (-PAS_DU_GAIN, PAS_DU_GAIN))
+    return -(haut - bas) / (2 * PAS_DU_GAIN)
+
+
+@pytest.mark.parametrize("phi_b, eta_D", GRILLE_CROISEE)
+def test_verdict_s1_sur_la_grille_croisee_du_rappel_et_de_l_epargne(socle, linearisation, phi_b, eta_D, publier):
+    """Critère 3 de #338 (§ 11.2) : aux neuf points φ_b × η_D, autres réglages au centre et aux trois π̄, rayon < 1, pire des deux
+    régimes, et gain statique de la demande au taux réel strictement négatif. Une racine non attribuable (`RacineNonAttribuable`)
+    remonte : la lecture est « non mesurable », jamais comptée tenue. Hors du centre, le rayon diffère de celui de la calibration.
+    Mutation : signe du rappel au pas ; gain lu avec le signe contraire."""
+    facteurs = tuple((nom, f) for nom, f in (("phi_b", phi_b), ("eta_D", eta_D)) if f != 1.0)
+    base, lignes = socle.script().Parametres(), []
+    for pi in POINTS_PI:
+        reference = lire_branche(socle, linearisation, pi, ())[0].rayon
+        lecture, _, tables = lire_branche(socle, linearisation, pi, facteurs)
+        assert (tables.finances_publiques.phi_b.valeur, tables.menages.eta_D) == (phi_b * base.phi_b, eta_D * base.eta_D)
+        assert linearisation.verdict_s1(lecture.rayon) == "< 1", (pi, lecture.rayon)
+        assert not facteurs or abs(lecture.rayon - reference) > 1e-6, (pi, lecture.rayon, reference)
+        gain = gain_statique(socle.script(), socle.sentier(pi, phi_b=phi_b * base.phi_b, eta_D=eta_D * base.eta_D).par)
+        assert gain < 0.0, (pi, gain)
+        lignes.append(f"π̄ = {100 * pi:g} % : ρ_c = {lecture.rayon:.8f} ; demi-vie "
+                      f"{linearisation.demi_vie(lecture.rayon):.0f} tours ; gain statique {gain:.3f}")
+    publier(f"S1 (J3) à φ_b = {phi_b * base.phi_b:g} et η_D = {eta_D * base.eta_D:g} (#338, critère 3)", lignes)
+
+
 # Encadrements de la frontière de stabilité sur le moteur (#340 ; `monnaie`, accord de `macro`), fixés d'avance d'après
 # la maquette : régime de l'emploi → (point bas, rayon < 1 ; point haut, rayon ≥ 1), facteur commun de β, a_π et η_r.
-ENCADREMENT_DE_LA_MARGE = {"hausse": (1.90, 1.91), "baisse": (2.03, 2.035)}
+# Points refixés d'avance, par la même méthode, sur la maquette avec rappel de dette (#338, critère 3) : marge 1,9055 et 2,0379,
+# a_π de 1,386 à 1,390. Les limites publiées, 1,90 et 1,38, restent publiées (P709).
+ENCADREMENT_DE_LA_MARGE = {"hausse": (1.90, 1.91), "baisse": (2.035, 2.04)}
 POINTS_SOUS_LA_FRONTIERE = (1.25, 1.5, 1.75)  # rayon < 1 dans les deux régimes : la frontière encadrée est la première
-ENCADREMENT_DE_A_PI = (1.38, 1.385)  # a_π seul, régime de hausse, aux trois π̄
+ENCADREMENT_DE_A_PI = (1.385, 1.395)  # a_π seul, régime de hausse, aux trois π̄
 
 
 def test_marge_conjointe(socle, linearisation, maquette, publier):
@@ -428,7 +468,7 @@ def test_marge_conjointe(socle, linearisation, maquette, publier):
 @pytest.mark.parametrize("pi", POINTS_PI)
 def test_frontiere_de_a_pi(socle, linearisation, maquette, pi, publier):
     """a_π seul, autres réglages en vigueur (#340, `monnaie`, accord de `macro` ; mesure sans seuil, limite déclarée
-    pour #322) : le rayon du régime de hausse passe 1 entre a_π = 1,38 et 1,385, le régime de baisse restant sous 1. Le
+    pour #322) : le rayon du régime de hausse passe 1 entre a_π = 1,385 et 1,395 (1,38 et 1,385 avant le rappel de dette, #338), le régime de baisse restant sous 1. Le
     domaine déclaré, a_π < 1,5, contient donc des valeurs instables. Témoin à a_π = 1 : sous 1. Mutation : H4 sans le
     facteur e^{−η_D x}."""
     base = socle.script().Parametres().a_pi

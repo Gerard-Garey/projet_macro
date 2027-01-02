@@ -4,7 +4,8 @@
 **Sources, écrites avant l'essai et approuvées par le mainteneur le 18/12/2026** (PR #265) :
 précisions de S2 de `macro` (commentaire 7850363566) ; correction prospective de E-8b de `monnaie`
 (7850243128) ; consultations croisées et décisions (7850883812 : choc permanent (Gp), P542 ; règle
-commune de la racine, P544 ; E-8b à H = 7 943, P545) ; règle de validité amendée (7851801540) ;
+commune de la racine, P544 ; E-8b à H = 7 943, P545, relu sous #338) ; règle de validité amendée
+(7851801540) ;
 décisions finales (7852923628 : enveloppe « fenêtre » pour toutes les branches, colonne des H du
 choc (π*) à 24 demi-vies). En cas d'écart, le texte le plus récent prévaut. Le moteur est inchangé :
 les chocs sont composés hors de `src/` (F1), comme `outils/ratio_de_sacrifice.py` et les tests de
@@ -30,6 +31,16 @@ chaque lecture qui entre dans le max de t½, deux régimes de chaque π̄ lu, la
 décision 1 du mainteneur, commentaire 7854476242) et la nature de chaque lecture, et refuse (`MesureRefusee`) un H déclaré
 dont k t½ s'écarte de plus de `TOLERANCE_HORIZON` de ]H − 1 ; H]. Arrivée au dernier pas exécuté,
 T = H − 1 ; contrôle à T′ = T − D, D = ⌈5 t½⌉ (H′ = H − D).
+
+**Horizon exécuté** (P767, #338, 01/01/2027 ; complément prospectif, écrit après l'essai qui l'a motivé, dont le
+résultat « arrêt, aucun verdict » reste publié). L'horizon ci-dessus est noté H₀. Si les lectures qui fixent t½ contiennent une paire
+complexe, H = max(H₀ ; D + W + ℓ + `MARGE_FENETRE`) ; sinon H = H₀ (`horizon_execute`). H > H₀ : déclaré avant l'essai
+(`H_EXECUTES`), refusé s'il s'écarte de plus d'un pas du calcul, comme un allongement non déclaré (`lire_horizon`). **Double lecture** :
+une grandeur est « tenue » si elle l'est par la règle à H − 1 et si son écart est sous le seuil à H₀ − 1 ; le comparateur est lu au même
+rang, à son propre H − 1 puis à son propre H₀ − 1, une forme fermée étant la même aux deux ; sous le seuil à H − 1
+seulement : « non concluant (horizon) ». **Plafond** : si l'allongement porte H au-delà de `PLAFOND_DEMI_VIES` t½, la branche s'arrête à H₀
+et est « non mesurable » (retour au mainteneur). E-8b n'est pas visé : racine réelle ; un accroissement qui change de signe ou ne
+décroît pas arrête son essai (`controler_racine_e8b`).
 
 **Grandeurs jugées** (`GRANDEURS_JUGEES`) : celles de la série du test zéro
 (`nations.observation.serie_test_zero.GRANDEURS`), hors des quatre grandeurs nulles de B19, plus
@@ -73,10 +84,10 @@ d < 1e−3 ; décision 2) ; lignes 2 et 14 : écarts après 720 et 1 440 pas, sa
 
 **E-8b** (correction prospective, #211 ; P545, P547 ; ordre de la règle, point 8) : banc de
 `test_i1_fiches_7_et_8.py` (sous-classe du bloc 8 à taux tenu i_CB,0 − 0,01, BC2 hors de la boucle,
-K2 ; contrôle apparié), e_t = g_t − g_{t,c}, g = P_t/P_{t−12} − 1 ; t½ = 397,115 pas (racine réelle,
-W = D = 1 986, ℓ = 398), H = 7 943, H′ = 5 957 ; classement (`classer_e8b`) sur les fenêtres
-[H − 120 ; H − 60[ et [H − 60 ; H[, « retour » sur e_{H−1} ; contrôle d'arrivée à H′ (même classe et
-|ē(H) − ē(H′)| ≤ 1e−6) ; statut (`statut_e8b`).
+K2 ; contrôle apparié), e_t = g_t − g_{t,c}, g = P_t/P_{t−12} − 1 ; t½ = 397,678 pas (racine réelle,
+W = D = 1 989, ℓ = 398), H = 7 954, H′ = 5 965 (397,115, 7 943 et 5 957 avant #338) ; classement
+(`classer_e8b`) sur les fenêtres [H − 120 ; H − 60[ et [H − 60 ; H[, « retour » sur e_{H−1} ; contrôle
+d'arrivée à H′ (même classe et |ē(H) − ē(H′)| ≤ 1e−6) ; statut (`statut_e8b`).
 
 **Publiés** (point 6 de la règle) : pour chaque quintuple (π̄, branche, choc, grandeur, comparateur),
 x_b(T), x_c(T) (ou la forme fermée), den, d(T), d(T′), d(T)/d(T′), E_b/den à T et T′, κ_b, les
@@ -137,6 +148,9 @@ DEMI_VIES = {"G": 20, "pi*": 24, "pi^e": 20, "Gp": 20}  # k de H = max(720 ; ⌈
 H_MIN = 720
 DEMI_VIES_ARRIVEE = 5  # D = ⌈5 t½⌉, H′ = H − D (P544)
 TOLERANCE_HORIZON = 0.01  # pas : k t½ dans ]H − 1 − 0,01 ; H + 0,01] (cas à moins de 0,003 pas d'un entier)
+MARGE_FENETRE = 24  # pas : 12 (grandeurs sur douze tours, relevées dès le pas 11) et 12 sur la lecture de P (P767)
+TOLERANCE_HORIZON_EXECUTE = 1  # pas : écart admis entre un H > H₀ déclaré et le calcul (P767)
+PLAFOND_DEMI_VIES = 100  # garde de calcul, sans source : au-delà, « non mesurable » (P767)
 SEUIL_S2 = 1e-6  # seuils 1 et 2 (relatif)
 SEUIL_R_HAT_MARCHE = 1e-4  # seuil 2 : |r̂*_H − r̄_α(3 %)|, absolu (0,01 point)
 SEUIL_GP = 1e-3  # seuil 3, strict (« à moins de 1e−3 », C36)
@@ -160,46 +174,57 @@ LIGNE_14 = (("lambda_H",), ("B11",), True)
 
 # Horizons déclarés (P546 ; 7850363566, § 2 ; 7852923628), constantes : π̄ → branche → H. À 2 %,
 # (H à 20 t½, H à 24 t½) ; à 0 et 10 %, H à 20 t½ (lecture à π̄). Recalculés par la même règle sous l'épargne des
-# ménages sensible au taux (#340, M54), t½ relue sur le moteur ; à 2 %, elle vient désormais de la lecture à 3 %.
+# ménages sensible au taux (#340, M54), puis sous le rappel de dette (#338, M53), t½ relue sur le moteur avant l'essai ; à 2 %, elle
+# vient de la lecture à 2 %, sauf à « λ_ti ×0,5 » et « vitesses ×0,5 » (3 %).
 H_DECLARES: dict[float, dict[str, object]] = {
     0.02: {
-        "calibration": (5506, 6607), "lambda_v ×0.5": (5507, 6608), "lambda_v ×2": (5505, 6606),
-        "lambda_IN ×0.5": (5508, 6609), "lambda_IN ×2": (5505, 6606), "lambda_w ×0.5": (5506, 6607),
-        "lambda_w ×2": (5507, 6608), "lambda_N ×0.5": (5506, 6607), "lambda_N ×2": (5506, 6607),
-        "lambda_mu ×0.5": (5506, 6607), "lambda_mu ×2": (5506, 6607), "lambda_H ×0.5": (5316, 6379),
-        "lambda_H ×2": (5622, 6747), "lambda_ti ×0.5": (8536, 10243), "lambda_ti ×2": (4643, 5572),
-        "lambda_e ×0.5": (5507, 6609), "lambda_e ×2": (5506, 6607), "a_I ×0.5": (6926, 8311),
-        "a_I ×2": (4531, 5437), "a_pi ×0.5": (5483, 6580), "a_pi ×2": (5539, 6647),
-        "psi_xi ×0.5": (5505, 6606), "psi_xi ×2": (5507, 6609), "beta ×0.5": (5510, 6612),
-        "beta ×2": (5506, 6607), "vitesses ×0.5": (8440, 10128), "vitesses ×2": (4596, 5515)},
+        "calibration": (4436, 5323), "lambda_v ×0.5": (4436, 5323), "lambda_v ×2": (4436, 5323),
+        "lambda_IN ×0.5": (4436, 5323), "lambda_IN ×2": (4436, 5323), "lambda_w ×0.5": (4383, 5260),
+        "lambda_w ×2": (4460, 5352), "lambda_N ×0.5": (4436, 5323), "lambda_N ×2": (4436, 5323),
+        "lambda_mu ×0.5": (4436, 5323), "lambda_mu ×2": (4436, 5323), "lambda_H ×0.5": (4118, 4941),
+        "lambda_H ×2": (4600, 5520), "lambda_ti ×0.5": (4822, 5786), "lambda_ti ×2": (4034, 4840),
+        "lambda_e ×0.5": (4415, 5298), "lambda_e ×2": (4446, 5335), "a_I ×0.5": (5888, 7065),
+        "a_I ×2": (3449, 4139), "a_pi ×0.5": (4395, 5274), "a_pi ×2": (4502, 5402),
+        "psi_xi ×0.5": (4436, 5323), "psi_xi ×2": (4436, 5323), "beta ×0.5": (4385, 5262),
+        "beta ×2": (4460, 5352), "vitesses ×0.5": (4243, 5091), "vitesses ×2": (4280, 5136)},
     0.0: {
-        "calibration": 5350, "lambda_v ×0.5": 5352, "lambda_v ×2": 5349, "lambda_IN ×0.5": 5353,
-        "lambda_IN ×2": 5349, "lambda_w ×0.5": 5387, "lambda_w ×2": 5332, "lambda_N ×0.5": 5350,
-        "lambda_N ×2": 5350, "lambda_mu ×0.5": 5350, "lambda_mu ×2": 5350, "lambda_H ×0.5": 4957,
-        "lambda_H ×2": 5564, "lambda_ti ×0.5": 7187, "lambda_ti ×2": 4792, "lambda_e ×0.5": 5368,
-        "lambda_e ×2": 5342, "a_I ×0.5": 6994, "a_I ×2": 4308, "a_pi ×0.5": 5329, "a_pi ×2": 5375,
-        "psi_xi ×0.5": 5349, "psi_xi ×2": 5352, "beta ×0.5": 5394, "beta ×2": 5331,
-        "vitesses ×0.5": 7089, "vitesses ×2": 4834},
+        "calibration": 4595, "lambda_v ×0.5": 4595, "lambda_v ×2": 4595, "lambda_IN ×0.5": 4595,
+        "lambda_IN ×2": 4595, "lambda_w ×0.5": 4543, "lambda_w ×2": 4620, "lambda_N ×0.5": 4595,
+        "lambda_N ×2": 4595, "lambda_mu ×0.5": 4595, "lambda_mu ×2": 4595, "lambda_H ×0.5": 4293,
+        "lambda_H ×2": 4750, "lambda_ti ×0.5": 5060, "lambda_ti ×2": 4150, "lambda_e ×0.5": 4574,
+        "lambda_e ×2": 4606, "a_I ×0.5": 6063, "a_I ×2": 3568, "a_pi ×0.5": 4564, "a_pi ×2": 4643,
+        "psi_xi ×0.5": 4595, "psi_xi ×2": 4595, "beta ×0.5": 4543, "beta ×2": 4620,
+        "vitesses ×0.5": 4653, "vitesses ×2": 4397},
     0.10: {
-        "calibration": 6563, "lambda_v ×0.5": 6564, "lambda_v ×2": 6562, "lambda_IN ×0.5": 6564,
-        "lambda_IN ×2": 6562, "lambda_w ×0.5": 6562, "lambda_w ×2": 6563, "lambda_N ×0.5": 6563,
-        "lambda_N ×2": 6563, "lambda_mu ×0.5": 6563, "lambda_mu ×2": 6563, "lambda_H ×0.5": 6380,
-        "lambda_H ×2": 6662, "lambda_ti ×0.5": 10239, "lambda_ti ×2": 4712, "lambda_e ×0.5": 6564,
-        "lambda_e ×2": 6563, "a_I ×0.5": 7908, "a_I ×2": 5556, "a_pi ×0.5": 6568, "a_pi ×2": 6543,
-        "psi_xi ×0.5": 6562, "psi_xi ×2": 6564, "beta ×0.5": 6565, "beta ×2": 6563,
-        "vitesses ×0.5": 10119, "vitesses ×2": 4659},
+        "calibration": 4648, "lambda_v ×0.5": 4648, "lambda_v ×2": 4648, "lambda_IN ×0.5": 4648,
+        "lambda_IN ×2": 4648, "lambda_w ×0.5": 4597, "lambda_w ×2": 4672, "lambda_N ×0.5": 4648,
+        "lambda_N ×2": 4648, "lambda_mu ×0.5": 4648, "lambda_mu ×2": 4648, "lambda_H ×0.5": 4355,
+        "lambda_H ×2": 4800, "lambda_ti ×0.5": 5468, "lambda_ti ×2": 4014, "lambda_e ×0.5": 4627,
+        "lambda_e ×2": 4658, "a_I ×0.5": 6052, "a_I ×2": 3728, "a_pi ×0.5": 4607, "a_pi ×2": 4717,
+        "psi_xi ×0.5": 4648, "psi_xi ×2": 4648, "beta ×0.5": 4598, "beta ×2": 4672,
+        "vitesses ×0.5": 4978, "vitesses ×2": 4221},
+}
+# Horizons exécutés H > H₀ (P767), déclarés avant l'essai depuis t½ et P relus sous le rappel de dette (#338) ; à 2 %, le même pour
+# les quatre chocs. Une branche absente s'exécute à H₀.
+H_EXECUTES: dict[float, dict[str, int]] = {
+    0.02: {"lambda_ti ×0.5": 7050, "vitesses ×0.5": 12023},
+    0.0: {"lambda_ti ×0.5": 6154, "vitesses ×0.5": 7024},
+    0.10: {"lambda_ti ×0.5": 7252, "vitesses ×0.5": 8917},
 }
 # Lectures de la racine par π̄ de la colonne (P546 : à 2 %, max des lectures à 2 % et 3 %).
 PI_DES_LECTURES = {0.0: (0.0,), 0.02: (0.02, 0.03), 0.10: (0.10,)}
 
 # E-8b (P545, P547 ; règle, point 8).
-T_DEMI_E8B = 397.115  # pas, racine réelle, plus lente des lectures (7850883812)
-H_E8B = 7943
-H_PRIME_E8B = 5957
+# Relue avant l'essai sous le rappel de dette (#338), par la règle de 7850243128 : plus lente des lectures sur [1 800 ; 2 400[
+# (rapport des accroissements des moyennes de e par 60 pas), au millième. 397,115 avant.
+T_DEMI_E8B = 397.678  # pas, racine réelle
+H_E8B = 7954
+H_PRIME_E8B = 5965
 LARGEUR_E8B = 60  # fenêtres W1 = [H − 120 ; H − 60[, W2 = [H − 60 ; H[
 SEUIL_PALIER = 1e-3
 SEUIL_PLAT = 1e-5
 SEUIL_ARRIVEE_E8B = 1e-6  # |ē(H) − ē(H′)| ≤ 0,1 × 1e−5
+DEBUT_RACINE_E8B = 1800  # premier pas des moyennes dont les accroissements disent la racine réelle
 PAS_PUBLIES_E8B = (2, 11, 59, 119)  # tours 3, 12, 60, 120 (puis H)
 
 # Mode court (`--court`) : essai de la chaîne, horizons fictifs, aucun verdict.
@@ -249,6 +274,34 @@ def horizon(racine: Racine, k: int, minimum: int = H_MIN) -> int:
 
 
 @dataclass(frozen=True)
+class Horizon:
+    """Horizons d'une trajectoire : H₀ (20 ou 24 demi-vies), H exécuté, et le H demandé s'il dépasse le plafond
+    (branche « non mesurable », exécutée à H₀), None sinon."""
+
+    H0: int
+    H: int
+    hors_plafond: int | None = None
+
+
+def horizon_execute(racine: Racine, h0: int) -> int:
+    """H = max(H₀ ; D + W + ℓ + 24) si une paire complexe est lue, H₀ sinon (P767, point 2)."""
+    return h0 if racine.periode is None else max(h0, racine.D + racine.W + racine.ell + MARGE_FENETRE)
+
+
+def lire_horizon(h0: int, h_declare: int | None, racine: Racine) -> Horizon:
+    """Horizon d'une trajectoire depuis H₀ et le H > H₀ déclaré (None : aucun) ; `MesureRefusee` si le déclaré, H₀ compris
+    quand rien ne l'est, s'écarte de plus d'un pas du calcul (P767, points 4 et 5)."""
+    calcule = horizon_execute(racine, h0)
+    if calcule > h0 and calcule > PLAFOND_DEMI_VIES * racine.t_demi:
+        return Horizon(h0, h0, calcule)
+    h = h0 if h_declare is None else h_declare
+    if abs(h - calcule) > TOLERANCE_HORIZON_EXECUTE:
+        raise MesureRefusee(f"H exécuté déclaré {h} discordant : calculé {calcule} (H₀ = {h0}, D + W + ℓ + {MARGE_FENETRE} = "
+                            f"{racine.D + racine.W + racine.ell + MARGE_FENETRE})")
+    return Horizon(h0, h)
+
+
+@dataclass(frozen=True)
 class Serie:
     """Valeurs d'une grandeur aux pas consécutifs premier, premier + 1, …"""
 
@@ -295,7 +348,8 @@ def taux_kappa(e_T: float, e_Tp: float, racine: Racine) -> float:
 @dataclass(frozen=True)
 class Arrivee:
     """Arrivée d'une grandeur sur une trajectoire : x(T), x(T′), E(T), E(T′), κ, T, T′, et valeurs
-    aux pas de `PAS_I1` (None hors de la trajectoire) ; `defaut` : motif d'arrêt sans verdict."""
+    aux pas de `PAS_I1` (None hors de la trajectoire) ; `defaut` : motif d'arrêt sans verdict ; `x_H0` : x(H₀ − 1)
+    quand H > H₀, None sinon (P767)."""
 
     x_T: float
     x_Tp: float
@@ -306,23 +360,36 @@ class Arrivee:
     Tp: int
     aux_pas_i1: tuple
     defaut: str | None = None
+    x_H0: float | None = None
 
 
-def arrivee(x: Serie, T: int, racine: Racine) -> Arrivee:
-    """Arrivée de `x` au dernier pas exécuté T, contrôle à T′ = T − D."""
+def arrivee(x: Serie, T: int, racine: Racine, T0: int | None = None) -> Arrivee:
+    """Arrivée de `x` au dernier pas exécuté T, contrôle à T′ = T − D ; `T0` = H₀ − 1 < T : seconde lecture."""
     Tp = T - racine.D
     aux = tuple(x(t) if x.premier <= t <= x.dernier else None for t in PAS_I1)
     try:
         e_T, e_Tp = enveloppe(x, T, racine), enveloppe(x, Tp, racine)
     except HorsDuDomaine as exc:
         return Arrivee(math.nan, math.nan, math.nan, math.nan, math.nan, T, Tp, aux, str(exc))
-    return Arrivee(x(T), x(Tp), e_T, e_Tp, taux_kappa(e_T, e_Tp, racine), T, Tp, aux)
+    return Arrivee(x(T), x(Tp), e_T, e_Tp, taux_kappa(e_T, e_Tp, racine), T, Tp, aux,
+                   x_H0=x(T0) if T0 is not None and T0 < T else None)
+
+
+def arrivee_a_l_horizon(x: Serie, h: Horizon, racine: Racine) -> Arrivee:
+    """Arrivée à H − 1, lue aussi à H₀ − 1 si H > H₀ ; au-delà du plafond, « non mesurable » (P767)."""
+    a = arrivee(x, h.H - 1, racine, h.H0 - 1)
+    return a if h.hors_plafond is None else dataclasses.replace(
+        a, defaut=f"{NON_MESURABLE} (plafond : H = {h.hors_plafond} pas au-delà de {PLAFOND_DEMI_VIES} t½, arrêt à H₀ = {h.H0})")
+
+
+def sous_le_seuil(d: float, seuil: float, strict: bool) -> bool:
+    return d < seuil if strict else d <= seuil
 
 
 def statut(d: float, delta_min: float, kappa_b: float, kappa_c: float, seuil: float, *,
            strict: bool = False) -> str:
     """Statut d'un quintuple (règle, point 4) ; `strict` : tenu si d < seuil (seuil 3, (Gp))."""
-    if (d < seuil) if strict else (d <= seuil):
+    if sous_le_seuil(d, seuil, strict):
         return "tenu"
     if delta_min > seuil:
         return "non tenu"
@@ -348,6 +415,7 @@ class Jugement:
     kappa_c: float
     delta_min: float
     statut: str
+    lecture_H0: tuple[float, float, float] | None = None  # (x_b, x_c, d) à H₀ − 1, double lecture (P767)
 
     @property
     def rapport(self) -> float:
@@ -358,7 +426,9 @@ def juger(b: Arrivee, c: Arrivee | None, seuil: float, *, ferme: float | None = 
           absolu: bool = False, strict: bool = False, den_fixe: float | None = None) -> Jugement:
     """Juge la branche `b` contre la trajectoire `c` ou contre la forme fermée `ferme` (E_c = 0,
     κ_c = +∞) ; `absolu` : dénominateur 1 (seuil absolu), `den_fixe` : dénominateur déclaré (ligne
-    8-9 (s)), sinon max(|x_c| ; `PLANCHER`). Une valeur non finie (x, E) : arrêt sans verdict."""
+    8-9 (s)), sinon max(|x_c| ; `PLANCHER`). Une valeur non finie (x, E) : arrêt sans verdict. Double lecture (P767) dès que
+    l'une des deux trajectoires a H > H₀ : « tenu » à H − 1 devient « non concluant (horizon) » si l'écart à H₀ − 1 ne
+    l'est pas."""
     if (c is None) == (ferme is None):
         raise ValueError("un comparateur, trajectoire ou forme fermée, est attendu")
     if c is not None:
@@ -372,10 +442,18 @@ def juger(b: Arrivee, c: Arrivee | None, seuil: float, *, ferme: float | None = 
     if defaut is None and not all(math.isfinite(v) for v in (b.x_T, b.x_Tp, b.e_T, b.e_Tp, x_c, x_cp,
                                                               e_c, e_cp)):
         defaut = "valeur non finie"
+    lecture = None
+    if b.x_H0 is not None or (c is not None and c.x_H0 is not None):
+        x_b0 = b.x_T if b.x_H0 is None else b.x_H0
+        x_c0 = ferme if c is None else c.x_T if c.x_H0 is None else c.x_H0
+        den_0 = den_fixe if den_fixe is not None else 1.0 if absolu else max(abs(x_c0), PLANCHER)
+        lecture = (x_b0, x_c0, abs(x_b0 - x_c0) / den_0)
+        if defaut is None and not all(map(math.isfinite, lecture)):
+            defaut = "valeur non finie"
     if defaut is not None:
         nan = math.nan
         return Jugement(b.x_T, x_c, nan, nan, nan, nan, nan, nan, nan, nan, nan, nan,
-                        f"arrêt sans verdict ({defaut})")
+                        defaut if defaut.startswith(NON_MESURABLE) else f"arrêt sans verdict ({defaut})")
     if den_fixe is not None:
         den = den_p = den_fixe
     else:
@@ -384,9 +462,19 @@ def juger(b: Arrivee, c: Arrivee | None, seuil: float, *, ferme: float | None = 
     d = abs(b.x_T - x_c) / den
     d_p = abs(b.x_Tp - x_cp) / den_p
     delta_min = d - MARGE * (b.e_T + e_c) / den
+    st = statut(d, delta_min, b.kappa, k_c, seuil, strict=strict)
+    if st == "tenu" and lecture is not None and not sous_le_seuil(lecture[2], seuil, strict):
+        st = "non concluant (horizon)"
     return Jugement(b.x_T, x_c, den, d, d_p, b.e_T / den, b.e_Tp / den, b.kappa, e_c / den,
-                    e_cp / den, k_c, delta_min,
-                    statut(d, delta_min, b.kappa, k_c, seuil, strict=strict))
+                    e_cp / den, k_c, delta_min, st, lecture)
+
+
+NON_MESURABLE = "non mesurable"  # statut d'une branche au-delà du plafond (P767, point 4)
+
+
+def est_un_arret(st: str) -> bool:
+    """Statut sans verdict, qui arrête l'agrégation : « arrêt … » ou « non mesurable … »."""
+    return st.startswith(("arrêt", NON_MESURABLE))
 
 
 DEN_LIGNE_8_9 = 0.01  # ligne 8-9 (s) : den = 0,01 (avis de `monnaie` 7851558160, § 3.2 ; décision 2)
@@ -395,16 +483,17 @@ DEN_LIGNE_8_9 = 0.01  # ligne 8-9 (s) : den = 0,01 (avis de `monnaie` 7851558160
 def juger_ligne_8_9(r_hat: Arrivee, r_bar: float, r_ferme: float) -> Jugement:
     """Ligne 8-9 (s) de I1 sous (Gp) : r̂*_H − r̄ contre la forme fermée r̄(θ_G × 1,01) − r̄,
     den = 0,01, d < 1e−3 (strict) ; publiée avec son statut, hors du verdict de S2."""
-    decale = dataclasses.replace(r_hat, x_T=r_hat.x_T - r_bar, x_Tp=r_hat.x_Tp - r_bar)
+    decale = dataclasses.replace(r_hat, x_T=r_hat.x_T - r_bar, x_Tp=r_hat.x_Tp - r_bar,
+                                 x_H0=None if r_hat.x_H0 is None else r_hat.x_H0 - r_bar)
     return juger(decale, None, SEUIL_GP, ferme=r_ferme - r_bar, strict=True, den_fixe=DEN_LIGNE_8_9)
 
 
 def agreger(statuts, arrets: int = 0) -> str:
-    """Agrégation de S2 : arrêt (aucun verdict) si `arrets` > 0 ou si un statut est un arrêt ;
+    """Agrégation de S2 : arrêt (aucun verdict) si `arrets` > 0 ou si un statut est un arrêt (`est_un_arret`) ;
     sinon non tenu si un statut est non tenu ; sinon non concluant, avec le décompte par type ;
     sinon tenu."""
     statuts = list(statuts)
-    arrets += sum(1 for s in statuts if s.startswith("arrêt"))
+    arrets += sum(map(est_un_arret, statuts))
     if arrets:
         return f"arrêt, aucun verdict (condition d'arrêt : {arrets} cas, rapport au mainteneur)"
     if "non tenu" in statuts:
@@ -483,6 +572,17 @@ def classer_e8b(e, fin: int) -> tuple[str, float, float]:
     if abs(e[fin - 1]) < SEUIL_PALIER:
         return "retour", m1, m2
     return "dérive continue", m1, m2
+
+
+def controler_racine_e8b(e) -> None:
+    """Racine de E-8b réelle, comme déclarée : moyennes de e par 60 pas depuis `DEBUT_RACINE_E8B`, accroissements successifs de même
+    signe et décroissants ; sinon `MesureRefusee`, l'essai revient au mainteneur (P767, point 6 : une racine devenue complexe)."""
+    m = [math.fsum(e[k:k + LARGEUR_E8B]) / LARGEUR_E8B for k in range(DEBUT_RACINE_E8B, len(e) - LARGEUR_E8B + 1, LARGEUR_E8B)]
+    d = [b - a for a, b in zip(m, m[1:])]
+    for k, (a, b) in enumerate(zip(d, d[1:])):
+        if not 0.0 < (b / a if a != 0.0 else math.nan) < 1.0:
+            raise MesureRefusee(f"E-8b : racine non réelle positive, accroissements {a:.3e} puis {b:.3e} au pas "
+                                f"{DEBUT_RACINE_E8B + (k + 1) * LARGEUR_E8B} ; retour au mainteneur")
 
 
 def statut_e8b(classe_H: str, classe_Hp: str, ebar_H: float, ebar_Hp: float, kappa: float,
@@ -586,6 +686,13 @@ def racine_de_la_branche(facteurs, pi: float, nom: str):
     nature = nature_des_lectures(lectures, nom, m.s1.NATURE_NON_ROBUSTE, m.s1.POINTS_PI,
                                  m.lin.REGIMES)
     return Racine(t_demi, periode, nature), p
+
+
+def horizon_de_la_branche(pi: float, branche: str, choc: str, racine: Racine) -> Horizon:
+    """H₀ déclaré et contrôlé (`controler_horizon`), puis H exécuté déclaré et contrôlé (`lire_horizon`)."""
+    h0 = horizon_declare(pi, branche, choc)
+    controler_horizon(h0, racine, DEMI_VIES[choc])
+    return lire_horizon(h0, H_EXECUTES[pi].get(branche), racine)
 
 
 def horizon_declare(pi: float, branche: str, choc: str | None) -> int:
@@ -803,7 +910,9 @@ def ligne_de_jugement(prefixe: str, j: Jugement, t_demi_b: float, t_demi_c: floa
              f" ; d(T) = {_f(j.d)} ; d(T′) = {_f(j.d_prime)} ; d(T)/d(T′) = {_f(j.rapport, '.4g')}"
              f" ; E_b/den = {_f(j.eb)} (T), {_f(j.eb_prime)} (T′) ; κ_b = {_f(j.kappa_b, '.4f')}"
              f" ; E_c/den = {_f(j.ec)} (T), {_f(j.ec_prime)} (T′) ; κ_c = {_f(j.kappa_c, '.4f')}"
-             f" ; Δ_min = {_f(j.delta_min)} : {j.statut}")
+             f" ; Δ_min = {_f(j.delta_min)}"
+             + (" ; à H₀ − 1 : x_b = {}, x_c = {}, d = {}".format(*(_f(v, f) for v, f in zip(j.lecture_H0, (".12g", ".12g", ".6e"))))
+                if j.lecture_H0 is not None else "") + f" : {j.statut}")
     if j.statut == "non concluant (racine)":
         lents = [f"t½/κ_{n} = {t / k:.2f} pas" for n, t, k in (("b", t_demi_b, j.kappa_b),
                                                                  ("c", t_demi_c, j.kappa_c))
@@ -868,12 +977,12 @@ def ligne_de_racine(racine: Racine, H: int, pi_lu: float | None) -> str:
 
 @dataclass
 class Resume:
-    """Résumé d'une trajectoire jugée : arrivées par grandeur, racine, H, et contrôles."""
+    """Résumé d'une trajectoire jugée : arrivées par grandeur, racine, horizons, et contrôles."""
 
     branche: str
     choc: str | None
     racine: Racine
-    H: int
+    horizon: Horizon
     arrivees: dict
     arret: Exception | None
     c1: dict
@@ -884,9 +993,13 @@ class Resume:
     a_I: float
     pi_etoile: float
 
+    @property
+    def H(self) -> int:
+        return self.horizon.H
 
-def resumer(traj: Trajectoire, racine: Racine, H: int, m) -> Resume:
-    T = H - 1
+
+def resumer(traj: Trajectoire, racine: Racine, h: Horizon, m) -> Resume:
+    T = h.H - 1
     sers = series(traj) if traj.arret is None else {}
     arr = {}
     for nom in GRANDEURS_JUGEES + EXTRAS_PUBLIES:
@@ -896,14 +1009,20 @@ def resumer(traj: Trajectoire, racine: Racine, H: int, m) -> Resume:
         elif s is None:
             arr[nom] = Arrivee(*([math.nan] * 5), T, T - racine.D, (None, None), "rapport sans objet")
         else:
-            arr[nom] = arrivee(s, T, racine)
-    return Resume(traj.branche, traj.choc, racine, H, arr, traj.arret, dict(traj.releve.c1),
+            arr[nom] = arrivee_a_l_horizon(s, h, racine)
+    return Resume(traj.branche, traj.choc, racine, h, arr, traj.arret, dict(traj.releve.c1),
                   controle_b19(traj), m.f2.parcours(traj.releve.regimes, len(traj.releve.regimes)),
                   traj.releve.r_hat, traj.releve.prix, traj.a_I, traj.pi_etoile)
 
 
 def lignes_de_trajectoire(r: Resume, pi_lu: float | None, m) -> list[str]:
     lignes = [f"  racine : {ligne_de_racine(r.racine, r.H, pi_lu)}"]
+    if r.horizon.hors_plafond is not None:
+        lignes.append(f"  horizon : {r.horizon.hors_plafond} pas demandés, au-delà de {PLAFOND_DEMI_VIES} t½ : exécution à H₀ = "
+                      f"{r.horizon.H0}, {NON_MESURABLE}, retour au mainteneur")
+    elif r.H > r.horizon.H0:
+        lignes.append(f"  horizon : H₀ = {r.horizon.H0} ; H = {r.H}, déclaré sur D + W + ℓ + {MARGE_FENETRE} = "
+                      f"{horizon_execute(r.racine, 0)} (P767) ; double lecture à H − 1 et à H₀ − 1")
     if r.arret is not None:
         lignes.append(f"  ARRÊT au pas {len(r.r_hat) - 1} : {type(r.arret).__name__} : {r.arret}")
     nb_c1 = sum(n for n, _ in r.c1.values())
@@ -959,16 +1078,15 @@ def executer_s2(sel: Selection, sortie: list[str]) -> list[str]:
         def h_de(nom, choc):
             racine = lus[nom][0]
             if sel.court:
-                return horizon(racine, DEMI_VIES[choc] if choc else max(DEMI_VIES[c] for c in chocs), 0)
-            h = horizon_declare(pi, nom, choc)
-            controler_horizon(h, racine, DEMI_VIES[choc])
-            return h
+                h = horizon(racine, DEMI_VIES[choc], 0)
+                return Horizon(h, h)
+            return horizon_de_la_branche(pi, nom, choc, racine)
 
         # Contrôle sans choc (référence, horizon le plus long de la référence).
         branche_ref = m.rs.construire(pi, {})
-        h_ctrl = max(h_de(REFERENCE, c) for c in chocs)
-        ctrl = derouler(REFERENCE, branche_ref, None, h_ctrl)
-        sortie.append(f"--- contrôle sans choc, {REFERENCE}, {h_ctrl} pas")
+        h_ctrl = max((h_de(REFERENCE, c) for c in chocs), key=lambda h: (h.H, h.H0))
+        ctrl = derouler(REFERENCE, branche_ref, None, h_ctrl.H)
+        sortie.append(f"--- contrôle sans choc, {REFERENCE}, {h_ctrl.H} pas")
         r_ctrl = resumer(ctrl, lus[REFERENCE][0], h_ctrl, m)
         sortie.extend(lignes_de_trajectoire(r_ctrl, lus[REFERENCE][1], m))
         sortie.append("  régime de l'emploi du contrôle : point fixe sur la frontière des régimes, "
@@ -1005,9 +1123,9 @@ def executer_s2(sel: Selection, sortie: list[str]) -> list[str]:
         for nom, facteurs in ordre:
             branche = m.rs.construire(pi, valeurs_absolues(facteurs))
             for choc in chocs:
-                H = h_de(nom, choc)
-                traj = derouler(nom, branche, choc, H)
-                r = resumer(traj, lus[nom][0], H, m)
+                h = h_de(nom, choc)
+                traj = derouler(nom, branche, choc, h.H)
+                r = resumer(traj, lus[nom][0], h, m)
                 resumes[(nom, choc)] = r
                 sortie.append(f"--- {nom}, {LIBELLES_CHOCS[choc]}")
                 sortie.extend(lignes_de_trajectoire(r, lus[nom][1], m))
@@ -1178,6 +1296,8 @@ def executer_e8b(court: bool, sortie: list[str]) -> str:
     if not all(r == choc.r_hat[0] for r in choc.r_hat):
         raise MesureRefusee("E-8b : r̂* du choc non figé")
     e = [choc.glissement(t) - controle.glissement(t) for t in range(H)]
+    if not court:
+        controler_racine_e8b(e)
     classe, m1, m2 = classer_e8b(e, H)
     classe_p, m1p, m2p = classer_e8b(e, Hp)
     x = Serie(0, np.array(e))

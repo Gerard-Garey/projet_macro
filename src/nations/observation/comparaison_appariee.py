@@ -8,7 +8,7 @@ d'observation : ni flux, ni variables d'état, ni équations du modèle.
 **La règle de taux n'est pas récrite.** Sa décomposition demande sa valeur à des états composés : la
 fonction qui rend la prescription d'un état d'ouverture est reçue en argument
 (`nations.assemblage.socle.prescription_du_tour`, à tables données), la couche n'important pas les
-blocs. De même, φ et a_I sont lus sur les tables par l'appelant.
+blocs. De même, φ, φ_b et a_I sont lus sur les tables par l'appelant.
 
 Valeurs rendues dans l'unité affichée : %, points ou points de PIB, jamais arrondies.
 """
@@ -311,6 +311,8 @@ class Comparaison:
 
     - `cible` : cible d'inflation du départ, % ; `couverture` : intérêts de la dette couverts en
       entier par l'impôt ;
+    - `part_de_la_dette` : part, en % par an, de l'écart de la dette à la dette visée qui entre dans
+      l'impôt des ménages (100 φ_b) ; 0 : aucun rappel de dette ;
     - `sens` : `sens_du_programme` ; `reels_opposes` : `taux_reels_opposes` à l'un des tours affichés ;
     - `taux`, `regles` : une ligne par tour affiché (tour 1, `TOURS_LUS`, prises d'effet, et tour du
       plus bas taux s'il est négatif) ;
@@ -321,6 +323,7 @@ class Comparaison:
 
     cible: float
     couverture: bool
+    part_de_la_dette: float
     sens: int
     reels_opposes: bool
     taux: tuple[LigneDeTaux, ...]
@@ -332,9 +335,11 @@ class Comparaison:
 
 
 def comparer(avec: Sequence[Tour], sans: Sequence[Tour], en_place_depuis: Sequence[int],
-             prescription: Callable[[EtatPays], float], *, phi: float, a_I: float) -> Comparaison:
+             prescription: Callable[[EtatPays], float], *, phi: float, phi_b: float,
+             a_I: float) -> Comparaison:
     """Comparaison de deux trajectoires de `DUREE` tours. `en_place_depuis`, `phi`, `a_I` : voir
-    `evenements_du_taux` ; `prescription` : voir `ligne_de_regle`."""
+    `evenements_du_taux` ; `phi_b` : force du rappel de dette, par an ; `prescription` : voir
+    `ligne_de_regle`."""
     verifier_appariement(avec, sans)
     if len(avec) != DUREE:
         raise ValueError(f"{len(avec)} tours relevés, {DUREE} attendus")
@@ -346,7 +351,7 @@ def comparer(avec: Sequence[Tour], sans: Sequence[Tour], en_place_depuis: Sequen
     mois = sorted(affiches)
     return Comparaison(
         cible=100.0 * avec[0].ouverture.pi_etoile, couverture=couverture_integrale(phi),
-        sens=sens_du_programme(avec),
+        part_de_la_dette=100.0 * phi_b, sens=sens_du_programme(avec),
         reels_opposes=any(taux_reels_opposes(avec, sans, n) for n in mois),
         taux=tuple(ligne_de_taux(avec, sans, n) for n in mois),
         regles=tuple(ligne_de_regle(avec, sans, n, prescription) for n in mois),

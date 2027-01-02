@@ -43,8 +43,8 @@ Le **calcul de date sur l'entier t** (`divmod`, `//`, `%` par n_a ou n_m) est
 admis dans `nations.moteur.calendrier` seulement, par la liste d'exemptions
 **fermée et nommée** `EXEMPTIONS_CALENDRIER` ; ailleurs, c'est un écart.
 Les divisions par n_a et les puissances en 1/n_a des formes fermées du
-résolveur de l'état stationnaire (`nations.scenarios.stationnaire`) sont
-admises par une troisième liste **fermée et nommée**, `EXEMPTIONS_STATIONNAIRE`
+résolveur de l'état stationnaire (`nations.moteur.formes_stationnaires` et
+`nations.scenarios.stationnaire`) sont admises par une troisième liste **fermée et nommée**, `EXEMPTIONS_STATIONNAIRE`
 (ADR 0015, point 13 ; décision S1, qui modifie ADR 0014, F2).
 Le ratio au PIB annuel du test zéro (`eq:observation-ratio-pib-annuel`), stock d'ouverture
 rapporté à n_a fois le flux du pas, est une division par n_a × flux qui n'est pas une
@@ -76,15 +76,17 @@ EXEMPTIONS_CALENDRIER = {
     ("nations.moteur.calendrier", "date"): "division entière par n_a ou n_m",
     ("nations.moteur.calendrier", "est_date_de_decision"): "division entière par n_a ou n_m",
 }
-# Résolveur de l'état stationnaire, module feuille de `scenarios/` (ADR 0015, point 13 ; décision S1 ;
-# modifie ADR 0014, F2) : ses formes fermées sont écrites à n_a quelconque et évaluées par le script
+# Résolveur de l'état stationnaire et module feuille de ses formes (ADR 0015, point 13 ; décision S1 ;
+# modifie ADR 0014, F2, et son annotation du 01/01/2027, Dette-2, point 2) : ses formes fermées sont écrites à n_a quelconque et évaluées par le script
 # d'état stationnaire à n_a ∈ {4 ; 12 ; 52}, ce que les conversions du moteur ne servent pas ; l'identité
 # au bit avec le script exige l'ordre de ses opérations. Seules ces fonctions, nommées une à une ; le reste
 # de `nations.scenarios`, comme tout `src/`, reste sous la règle commune, et le littéral 12 sans exemption.
 EXEMPTIONS_STATIONNAIRE = {
-    ("nations.scenarios.stationnaire", "facteurs"): "puissance en n_a",
-    ("nations.scenarios.stationnaire", "rho_IN"): "puissance en n_a",
-    ("nations.scenarios.stationnaire", "rho_K"): "puissance en n_a",
+    ("nations.moteur.formes_stationnaires", "facteurs"): "puissance en n_a",
+    ("nations.moteur.formes_stationnaires", "rho_IN"): "puissance en n_a",
+    ("nations.moteur.formes_stationnaires", "rho_K"): "puissance en n_a",
+    ("nations.moteur.formes_stationnaires", "formes_sans_rappel"): "division par n_a",
+    ("nations.moteur.formes_stationnaires", "dette_visee"): "division par n_a",
     ("nations.scenarios.stationnaire", "etat_stationnaire"): "division par n_a",
     ("nations.scenarios.stationnaire", "ouverture"): "puissance en n_a",
 }
@@ -322,16 +324,17 @@ def test_conversion_unique_dans_src():
 
 
 def test_exemptions_fermees_et_nommees():
-    """Les exemptions sont les deux conversions, les deux fonctions du calendrier, les cinq
-    fonctions du résolveur de l'état stationnaire (ADR 0015, point 13), le ratio au PIB annuel
+    """Les exemptions sont les deux conversions, les deux fonctions du calendrier, les sept
+    fonctions des formes de l'état stationnaire (ADR 0015, point 13), le ratio au PIB annuel
     du test zéro et la richesse des ménages de B10 (`richesse_sur_revenu_annuel`) (#176), sans
     recouvrement."""
     assert set(EXEMPTIONS_CONVERSIONS) == {("nations.moteur.conversions", "par_pas"),
                                            ("nations.moteur.conversions", "facteur_par_pas")}
     assert set(EXEMPTIONS_CALENDRIER) == {("nations.moteur.calendrier", "date"),
                                           ("nations.moteur.calendrier", "est_date_de_decision")}
-    assert set(EXEMPTIONS_STATIONNAIRE) == {("nations.scenarios.stationnaire", nom) for nom in (
-        "facteurs", "rho_IN", "rho_K", "etat_stationnaire", "ouverture")}
+    assert set(EXEMPTIONS_STATIONNAIRE) == {("nations.moteur.formes_stationnaires", nom) for nom in (
+        "facteurs", "rho_IN", "rho_K", "formes_sans_rappel", "dette_visee")} | {
+        ("nations.scenarios.stationnaire", nom) for nom in ("etat_stationnaire", "ouverture")}
     assert set(EXEMPTIONS_OBSERVATION) == {("nations.observation.serie_test_zero", nom) for nom in (
         "ratio_au_pib_annuel", "richesse_sur_revenu_annuel")}
     assert len(EXEMPTIONS) == len(EXEMPTIONS_CONVERSIONS) + len(EXEMPTIONS_CALENDRIER) + len(
@@ -364,6 +367,9 @@ def test_l_exemption_du_resolveur_ne_couvre_que_ses_fonctions():
     texte = "def ouverture(x, n_a):\n    return x / n_a\n"
     assert ecarts(releves_du_texte("nations.scenarios.stationnaire", texte)) == [
         ("nations.scenarios.stationnaire", "ouverture", "division par n_a", 2)]
+    texte = "def taux(x, n_a):\n    return x / n_a\n"
+    assert ecarts(releves_du_texte("nations.moteur.formes_stationnaires", texte)) == [
+        ("nations.moteur.formes_stationnaires", "taux", "division par n_a", 2)]
 
 
 @pytest.mark.parametrize("texte, nature", [

@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import republication as rep
 
 RACINE = Path(__file__).resolve().parents[2]
 TOURS_T2 = (120, 720)
@@ -92,13 +93,18 @@ def test_t2_prime_signe(outil, mesure, publier):
     assert mesure.sr_u > 0.0
 
 
+@pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason="#322 : ancienne clause de profil de T2, mal posée, remplacée par T2′ "
+                   "(P471) ; non tenue de nouveau avec le rappel de dette, à relire au recalage de λ_e")
 def test_t2_profil_critere_du_1er_decembre(outil, mesure):
     """Ancienne clause de profil de T2 (critère du 01/12/2026, #163), gardée comme trace : SR_U partiel à 720 tours
     > SR_U partiel à 120 tours. Clause mal posée (le cumul oscille sous la paire dominante complexe), remplacée par
-    T2′ (P471) ; non tenue avant #340 (2,6567 < 2,7068 à λ_e = 2,5), tenue depuis, sous une paire de période plus
-    longue : l'ancien verdict reste publié."""
+    T2′ (P471) ; non tenue avant #340 (2,6567 < 2,7068 à λ_e = 2,5), tenue sous l'épargne sensible au taux, sous une
+    paire de période plus longue, et non tenue de nouveau avec le rappel de dette (#338 ; 2,5801 < 2,9897) : l'ancien
+    verdict reste publié. Les deux valeurs sont contrôlées hors de la marque."""
     partiels = {T: outil.sr_u(mesure.choc, mesure.controle, T) for T in TOURS_T2}
-    assert partiels[720] > partiels[120]
+    assert partiels[120] == pytest.approx(2.9897, abs=5e-4) and partiels[720] == pytest.approx(2.5801, abs=5e-4)
+    if not partiels[720] > partiels[120]:
+        raise rep.EnAttente(f"SR_U(720) = {partiels[720]:.4f} < SR_U(120) = {partiels[120]:.4f}")
 
 
 def test_t3_lineaire_contre_moteur(outil, mesure, publier):
@@ -113,9 +119,9 @@ def test_t3_lineaire_contre_moteur(outil, mesure, publier):
 
 # Valeurs liées au texte qu'une modification de l'outil ou du moteur change avant leur republication par un
 # commit `docs:` (P242) : échec attendu strict, renvoi à l'issue qui la republie ; clé : rang de la valeur
-# dans `VALEURS_PUBLIEES` → mesure (None : aucune valeur, l'inflation tendancielle n'a plus de pic strict avant
-# son creux). Vide depuis la republication de #340.
-_REPUBLIEES: dict[int, str | None] = {}
+# dans `VALEURS_PUBLIEES` → (issue, mesure) (mesure None : aucune valeur, l'inflation tendancielle n'a plus de pic
+# strict avant son creux). Vide hors d'une republication en cours.
+_REPUBLIEES: dict[int, tuple[str, str | None]] = {}
 
 
 def test_valeurs_liees_au_texte_au_nombre_de_sept(outil):
@@ -143,7 +149,7 @@ def mesures_par_lambda(outil, mesure):
 
 @pytest.mark.parametrize("indice", [
     pytest.param(i, marks=[pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-        f"#340 : valeur à republier (M54) ; mesuré : {_REPUBLIEES[i] or 'aucune valeur'}"))]
+        f"{_REPUBLIEES[i][0]} : valeur à republier ; mesuré : {_REPUBLIEES[i][1] or 'aucune valeur'}"))]
                  if i in _REPUBLIEES else [])
     for i in range(NB_VALEURS_LIEES)], ids=IDS_DES_VALEURS_LIEES)
 def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, indice):
@@ -155,18 +161,33 @@ def test_valeurs_liees_au_texte_reproduites(outil, mesure, mesures_par_lambda, i
     valeur = fonction(mesure if lam is None else mesures_par_lambda(lam))
     ecart, seuil, ok = outil.comparer(publie, valeur)
     if indice in _REPUBLIEES and not ok:
-        attendue = _REPUBLIEES[indice]
+        _, attendue = _REPUBLIEES[indice]
         if not (math.isnan(valeur) if attendue is None else outil.comparer(attendue, valeur)[2]):
             pytest.fail(f"{grandeur} : mesuré {valeur!r}, {attendue!r} attendu avant republication")
     assert ok and (math.isfinite(valeur) or publie == outil.SANS_VALEUR_D), (grandeur, publie, valeur, ecart, seuil)
 
 
+AUTOUR_DE_LA_BORNE = {2.3: 3.281011, 2.4: 3.216424, 2.5: 3.180941}  # SR_Y^Ball avec le rappel de dette (#338), %
+PASSAGE_DE_LA_BORNE = {3.2: 2.938227, 3.3: 2.916405}  # idem, de part et d'autre de la borne de 2,92 %
+
+
 def test_courbe_de_la_regle_de_choix_remesuree_autour_de_la_borne(outil, mesures_par_lambda):
     """#340, constat M2 de l'audit : la règle C3 se lit sur une courbe mesurée, non périmée. À λ_e = 2,3, 2,4 et 2,5,
-    SR_Y^Ball du moteur retrouve `COURBE_PUBLIEE` à ses six décimales, et la borne de 2,92 % passe entre 2,3 et 2,4 :
-    la règle désigne 2,4, et 2,5 la tient aussi. Limite : les 44 autres points ne sont remesurés que par `--grille`.
+    SR_Y^Ball du moteur retrouve `COURBE_PUBLIEE` à ses six décimales. Limite : les 44 autres points ne sont remesurés que par `--grille`.
     Mutation : courbe d'avant #340."""
     courbe = dict(outil.COURBE_PUBLIEE)
     mesures = {lam: mesures_par_lambda(lam).ball.valeur for lam in (2.3, 2.4, 2.5)}
-    assert {lam: round(x, 6) for lam, x in mesures.items()} == {lam: courbe[lam] for lam in mesures}
-    assert mesures[2.3] > outil.BORNE_BALL >= mesures[2.4] > mesures[2.5]
+    rep.comparer({lam: round(float(x), 6) for lam, x in mesures.items()}, publie={lam: courbe[lam] for lam in mesures},
+                 mesure=AUTOUR_DE_LA_BORNE)
+
+
+@pytest.mark.xfail(strict=True, raises=rep.EnAttente, reason="#322 : borne de M37 non tenue avec le rappel de dette ; λ_e recalé une "
+                   "seule fois, après #322 (P688 ; critère 8 de #338)")
+def test_la_borne_passe_au_plus_a_lambda_e_de_la_table(outil, mesures_par_lambda):
+    """Clause de M37 : la borne de 2,92 % passe à λ_e = 2,5 au plus. Seul écart admis, celui mesuré : elle passe entre 3,2 et 3,3, courbe
+    strictement décroissante de 2,3 à 3,3 aux points lus. Ce passage est publié, non retenu : il ne désigne aucune valeur de λ_e (P688)."""
+    mesures = {lam: mesures_par_lambda(lam).ball.valeur for lam in (*AUTOUR_DE_LA_BORNE, *PASSAGE_DE_LA_BORNE)}
+    if mesures[2.5] > outil.BORNE_BALL:
+        assert {lam: round(float(x), 6) for lam, x in mesures.items()} == AUTOUR_DE_LA_BORNE | PASSAGE_DE_LA_BORNE
+        assert mesures[3.2] > outil.BORNE_BALL >= mesures[3.3] and list(mesures.values()) == sorted(mesures.values(), reverse=True)
+        raise rep.EnAttente(f"borne {outil.BORNE_BALL} dépassée à λ_e de la table : {mesures}")

@@ -133,7 +133,7 @@ class Releve(ft.Releve):
                 "Tr": v["Tr"], "Tr_lev": v["Tr_lev"], "perte_non_couverte": v["perte_non_couverte"],
                 # θ_G (1 − U^eq) et τ_H effectifs du pas, par E1 et E3.
                 "theta_G_lu": v["G_vise"] / (o.registre_prix[0] * (1 + g["pi_etoile_pas"]) * o.pr * o.N_pa),
-                "tau_H_lu": (v["T_H"] - v["T_cou"]) / (g["Gamma_e"] * o.Y_HS_m1)}
+                "tau_H_lu": (v["T_H"] - v["T_cou"] - v["T_rap"]) / (g["Gamma_e"] * o.Y_HS_m1)}
             for nom, x in valeurs.items():
                 self.series.setdefault(nom, []).append(x)
         super().relever(e)

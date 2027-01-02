@@ -7,6 +7,7 @@ Fautes non vues : les seuils à 720 tours et à π* = 0 et 10 %, que seule la so
 from types import SimpleNamespace
 
 import pytest
+import republication as rep
 
 from nations.observation.observateur import FinDePas
 
@@ -16,13 +17,18 @@ def outil(charger_outil):
     return charger_outil("rigueur_et_taux_negatif")
 
 
-@pytest.mark.parametrize(("levier", "attendu"), (("theta_G", 143), ("tau_H", 156)))
+@pytest.mark.parametrize(("levier", "attendu"), (("theta_G", 165), ("tau_H", 187)))
 def test_seuil_a_120_tours(outil, levier, attendu):
     """À π* = 2 %, plus forte rigueur permanente sans i_CB < 0, en centièmes ; admise, et refusée un centième plus loin."""
     (k, motif), = outil.seuils(0.02, levier, None, (120,), ("zéro",)).values()
     assert (k, motif) == (attendu, "zéro")
     bas = [min(outil.rt.derouler(0.02, outil.rt.Choc(levier, "effort", -x / 100), 120).series["i_CB"]) for x in (k, k + 1)]
     assert bas[0] >= 0 > bas[1]
+
+
+@pytest.mark.parametrize(("levier", "publie", "mesure"), (("theta_G", 165, 165), ("tau_H", 187, 187)))
+def test_seuil_publie(outil, levier, publie, mesure):
+    rep.comparer(outil.seuils(0.02, levier, None, (120,), ("zéro",))[120, "zéro"][0], publie=publie, mesure=mesure)
 
 
 def test_fenetre_longue_plus_exigeante(outil):
@@ -96,4 +102,4 @@ def test_capital_de_cloture_sur_le_pib_du_tour(outil):
 def test_choc_temporaire_moins_couteux(outil):
     """À π* = 2 %, sur 24 tours, une rigueur de 12 tours seulement en admet une plus forte que la même tenue sans fin."""
     temporaire, permanente = (outil.seuils(0.02, "theta_G", fin, (24,), ("zéro",))[24, "zéro"] for fin in (12, None))
-    assert temporaire == (382, "zéro") and permanente[0] < temporaire[0]
+    assert temporaire == (384, "zéro") and permanente[0] < temporaire[0]

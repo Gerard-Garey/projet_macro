@@ -86,7 +86,7 @@ def test_facteurs_de_tendance_par_unite(linearisation):
         if v.type is float:
             assert v.unite in linearisation.FACTEURS_PAR_UNITE, v.nom
     with pytest.raises(ValueError, match="tendance non déclarée"):
-        linearisation.facteur_de_tendance("années", p, pi)
+        linearisation.facteur_de_tendance("pas par tour", p, pi)
 
 
 @pytest.mark.parametrize("g_n", [0.0, 0.005])
