@@ -2,7 +2,7 @@
 
 Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jour est datée et cite le SHA de `main` et de la branche de travail. **Plafond : 60 000 octets** (P76). Elle porte le périmètre courant, les jalons, les versions, les points ouverts et les décisions récentes. Les règles qui valent encore sont dans `docs/regles.md`, le registre.
 
-**Dernière mise à jour** : 02/01/2027 (`architect`), rang 6 de la ligne 26 : complément au visa V2 consigné (P769) ; rang 7 en cours. `main` = `1f2c810` ; branche de travail `claude/dette-2`, tête `5bb0b3c` avant cette mise à jour (§ 1).
+**Dernière mise à jour** : 02/01/2027 (`architect`), ligne 26 : rang 7 fait, rang 8 en cours. `main` = `1f2c810` ; branche de travail `claude/dette-2`, tête `6851f5c` avant cette mise à jour (§ 1).
 
 **Lignes sorties de la tête** : elles se lisent dans git (`git log -S'<texte>' -- docs/feuille-de-route.md` ; état à la clôture de la version 1 : `git show 60cd01d:docs/feuille-de-route.md` ; même commande à la fusion des lignes 20 (`b653f88`), 21 (`3c68108`), 22 (`70c6b36`), 23 (`ea2c5d9`), 24 (`dbda59b`) et 25 (`1f2c810`), et avant les allègements des 29, 30 et 31/12/2026 (`6f5bd1f`, `d085997`, `4fa9d17` ; `f5f7846` : M39 à M42, M46 à M48, M50 à M52 ; `9c33504` : P727 à P737 ; `34a39cf` : M53 à M56, P702 à P746, dépendances du § 3 ; `1464010`, `25229c2`, `5a51665` : § 1 ; `993c230` : § 1, P742, P745, P746, P752 à P754, dépendances levées, branches 1 à 3 du cadrage ; `205bfea` : P755 à P761 ; `86c824e` : § 1, rang 5, P762 à P764 ; `1f285ec` : P755 à P766 ; `7d836b6` : § 1, rangs 0 à 6, P755 à P767 ; `5bb0b3c` : § 1, P768)). `docs/feuille-de-route-historique.md` (parties A à T) est **figé** depuis le 28/12/2026 (P665, ADR 0021) : il garde le texte de P1 à P659 et de M1 à M38, avec un index par numéro en tête, et sa « Lecture des renvois ».
 
@@ -17,8 +17,8 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 | Rang | Contenu | Agents | Visa ou décision |
 |---|---|---|---|
 | 0 à 6, **faits** | Plan, critères, code, libellés, références, critères rejoués, republication. Non tenus : critère 8, #80, CT-9. Détail : `git show 5bb0b3c:docs/feuille-de-route.md`, § 1 (rangs 0 à 5 : à `7d836b6`) | — | **V1 et V2, donnés** ; P755 à P769 |
-| 7, **en cours** | Spécification, fiches, PDF | `docwriter` ; `macro` valide | — |
-| 8 | Revue finale, handoff ; après la fusion, point à mi-budget (P704) | `audit`, `/code-review` | fusion |
+| 7, **fait** | Spécification, fiches, PDF : écrits et validés | `docwriter` ; `macro` | — |
+| 8, **en cours** | Revue finale, puis handoff ; après la fusion, point à mi-budget (P704) | `audit`, `app-review`, `/code-review` | fusion |
 
 **Arrêt et retour au mainteneur** : exigence du § 11 de la fiche manquée ou « non mesurable », F2 compris (P759, P761) ; critère du § 11.3 dont la conduite dit « arrêt » ; rang 4 non identique au bit ; ligne inexpliquée au tableau ; φ_b, b̄ ou critère à changer ; seconde reprise `coder` → `audit`. Le coût de désinflation, attendu « non tenu », n'arrête rien (P761).
 

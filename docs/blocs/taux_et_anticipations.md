@@ -1,9 +1,9 @@
 ---
 bloc: Lecture de l'inflation et poids du taux directeur (fiche transverse T3 : blocs 5, 6 et 8)
-module: aucun module nouveau ; src/nations/blocs/menages.py et l'état du bloc ménages (code à venir)
+module: aucun module nouveau ; src/nations/blocs/menages.py et src/nations/etat/menages.py
 expert pilote: macro
 experts consultés: monnaie (règle de taux, anticipations, bornes de la hausse saisie) ; jeu
-statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; décrite en section proposée, non codée (issue #340)
+statut: décidée (M54, 30/12/2026 ; critères du § 2 validés par le mainteneur le 29/12/2026, P695 à P697, liste fermée) ; **implémentée** (`24ac60e`, 30/12/2026 ; #340, PR #341)
 décision: M54 (30/12/2026), S0 pour #263 et V3 à ε = 2,5 pour #337 ; suites P702, P703
 issue: #263 (question A) ; #337 (question B)
 ---
