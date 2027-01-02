@@ -8,7 +8,7 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 ## 1. Branche de travail en cours
 
-**Ligne 27, calibration sur sources** : `claude/calibration-sur-sources`, créée le 02/01/2027 depuis `main` = `b0fafec` ; **PR en brouillon**. Branche 5 du cadrage de la version 2 (§ 2 ; P770, P772).
+**Ligne 27, calibration sur sources** : `claude/calibration-sur-sources`, créée le 02/01/2027 depuis `main` = `b0fafec` ; **PR #350, en brouillon**. Branche 5 du cadrage de la version 2 (§ 2 ; P770, P772).
 
 **Périmètre fermé** : **#347**, **#318**, **#164**, **#272**, **#343**. Fiche T1, `docs/blocs/calibration.md`.
 
