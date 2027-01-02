@@ -62,7 +62,7 @@ uv run python outils/verifier_matrices.py [--strict] [fichier.tex]
 
 Sans `--strict`, elle rend compte sans échouer, sauf si le fichier est absent, illisible ou non UTF-8 (code 1 dans les deux modes). En `--strict` sur la spécification, c'est une batterie à part entière (ci-dessus) et une étape de la CI (« Matrices strictes », travail « Concordance spécification-moteur ») ; la batterie `tests/unitaires` la lance aussi.
 
-État stationnaire du socle sous forme fermée (blocs 1 à 9, sans simulation ; grille π̄ × n_a × ν_G, ratios publiés avec définition, unité, dénominateur et fenêtre, comparaison aux valeurs publiées de la spécification ; formes fermées importées du seul module feuille `nations.scenarios.stationnaire`, que charge aussi l'état initial du moteur (ADR 0015) ; pas de contrôle `un_pas`, résidus des règles et table des valeurs publiées indépendants du résolveur ; n'importe ni `archive/` ni aucun autre module de `nations` ; issues #84 et #175) :
+État stationnaire du socle sous forme fermée (blocs 1 à 9, sans simulation ; grille π̄ × n_a × ν_G, ratios publiés avec définition, unité, dénominateur et fenêtre, comparaison aux valeurs publiées de la spécification ; formes fermées importées du seul résolveur `nations.scenarios.stationnaire`, que charge aussi l'état initial du moteur ; les formes jusqu'à la dette consolidée, et la dette visée, ont leur maison dans le module feuille `nations.moteur.formes_stationnaires`, dont il reprend les noms (ADR 0014 et 0015) ; pas de contrôle `un_pas`, résidus des règles et table des valeurs publiées indépendants du résolveur ; n'importe lui-même ni `archive/` ni aucun autre module de `nations` ; issues #84, #175 et #338) :
 
 ```bash
 uv run python outils/etat_stationnaire.py [--nu-g-retenu X] [--json fichier]
@@ -85,7 +85,7 @@ Ratio de sacrifice d'une désinflation sur le socle complet et calibration de λ
 uv run python outils/ratio_de_sacrifice.py [--grille] [--strict]
 ```
 
-Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec, courbe qui remonte, point retenu au-delà de 4, refus typé du moteur ou de l'outil du critère S1, sauf le refus de la mesure d'une valeur de la lecture D, publié sur sa ligne (« non concluant », valeur non reproduite) sans effet sur le code ni sur les verdicts) ; sans `--strict`, toujours 0. À la table en vigueur, le code est 1 : la borne de 2,92 % est tenue à λ_e = 2,5, mais la règle de choix désigne 2,4 (#340 ; recalage unique, #322). Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
+Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant (contrôle en échec ; avec `--grille` seulement, courbe qui remonte ou point retenu au-delà de 4 ; refus typé du moteur ou de l'outil du critère S1, sauf le refus de la mesure d'une valeur de la lecture D, publié sur sa ligne (« non concluant », valeur non reproduite) sans effet sur le code ni sur les verdicts) ; sans `--strict`, toujours 0. À la table en vigueur, le code est 1 : depuis le rappel de dette (#338), la borne de 2,92 % n'est pas tenue à λ_e = 2,5 (3,18 %) et la règle de choix est non concluante, la courbe publiée remontant à λ_e = 0,3 et 0,4 ; `--grille --strict` rend 2 (recalage unique, #322). Les tests sont dans `tests/unitaires/test_ratio_de_sacrifice.py` et `tests/invariants/test_ratio_de_sacrifice.py`.
 
 Contre-épreuve indépendante des boucles de la fiche « investissement et financement des entreprises » et des variantes écartées de sa règle de financement, écrite depuis la seule spécification et `outils/etat_stationnaire.py`, sans lire la maquette conjointe (pas complet du socle linéarisé, racine nominale retirée, état stationnaire de chaque variante par Newton, deux régimes de l'emploi ; publié, remesuré et écart pour chaque chiffre cité par la fiche ou par la spécification ; lignes « socle » des variantes mesurées sans valeur de la fiche, « — » en publié, écart et concordance ; issues #66 et #280) :
 
@@ -101,7 +101,7 @@ Rattrapage du niveau des prix après un choc sur le taux neutre d'ouverture et u
 uv run python outils/rattrapage_du_niveau_des_prix.py [--strict]
 ```
 
-Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. À la table en vigueur, le code est 2 : l'écart croît encore au dernier des 720 pas (#340). Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
+Codes de sortie sous `--strict` : 0 reproduit, 1 discordance, 2 non concluant ; sans `--strict`, toujours 0. À la table en vigueur, le code est 0 depuis le rappel de dette (#338). Les tests sont dans `tests/unitaires/test_rattrapage_du_niveau_des_prix.py`.
 
 Forme arithmétique historique (A) du taux neutre (BC2) sur le socle complet, que le moteur n'exécute plus depuis P415 : terme de Jensen, arrivée du taux neutre et du niveau des prix, contrôles de validité K1 à K4 (issues #131 et #288) ; neuf trajectoires de 14 228 pas, environ 1 min, hors des batteries (la forme en vigueur, en logarithme, y reste jugée) :
 
@@ -111,7 +111,7 @@ uv run python outils/forme_arithmetique_131.py [--court] [--strict]
 
 La dernière ligne de la sortie porte l'empreinte SHA-256 des lignes précédentes, à comparer sur une même machine seulement. `--court` : essai de la chaîne sur 240 pas, sans verdict. Codes de sortie sous `--strict` : 0 contrôles tenus, 2 non concluant ou mesure interrompue ; sans `--strict`, 0. Les tests sont dans `tests/unitaires/test_forme_arithmetique_131.py`.
 
-Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 1 474 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
+Mesures longues du socle complet à leur horizon en demi-vies : critère S2 (J3) (27 branches de vitesses et de gains, chocs (G), (π\*), (π^e) et (Gp), aux trois π̄) et classement de E-8b (issues #256 et #211 ; P517) ; environ 1 305 s sur un processus (mesure publiée par la spécification, « Critère S2 (J3), verdict »), hors des batteries :
 
 ```bash
 uv run python outils/mesures_longues.py [--pi 0,0.02,0.1] [--branches NOMS] [--chocs G,pi*,pi^e,Gp] [--sans-e8b | --e8b-seul] [--court] [--strict]
@@ -125,7 +125,7 @@ Trajectoires après choc sur le socle complet : arrivée après un choc budgéta
 uv run python outils/trajectoires_apres_choc.py [--court] [--strict]
 ```
 
-Le pied de la sortie donne la commande, le nombre de pas, les durées, puis deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (durées remplacées par `<durée>`, puis chiffres lus sur LAPACK ramenés par la règle R271 étendue d'`outils/mesures_longues.py` ; règle R277-2, #277), seule comparable d'une exécution à l'autre. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant, arrêt ou contrôle de composition non tenu ; sans `--strict`, 0 ; une exception non typée donne 2 dans les deux modes. À la table en vigueur, le code est 0 ; à ζ = 4, les quatre cas sont exécutés et publiés « sans verdict » (P716). Sous φ = 0, le libellé « point stationnaire de la forme fermée ; attraction non établie (spectre local non mesuré) » (P717) est réservé aux racines du domaine de la condition C51 ; une racine hors de ce domaine est « racine de la forme fermée hors du domaine C51 ; non classée » (#274). Les tests sont dans `tests/unitaires/test_trajectoires_apres_choc.py`.
+Le pied de la sortie donne la commande, le nombre de pas, les durées, puis deux empreintes SHA-256 des lignes précédentes : brute, et normalisée (durées remplacées par `<durée>`, puis chiffres lus sur LAPACK ramenés par la règle R271 étendue d'`outils/mesures_longues.py` ; règle R277-2, #277), seule comparable d'une exécution à l'autre. `--court` : essai de la chaîne sur des horizons fictifs, sans verdict. Codes de sortie sous `--strict` : 0 tenu, 1 non tenu, 2 non concluant, arrêt ou contrôle de composition non tenu ; sans `--strict`, 0 ; une exception non typée donne 2 dans les deux modes. À la table en vigueur, le code est 0 ; à ζ = 4, les quatre cas sont exécutés et publiés hors du verdict (P716). Sous φ = 0, le libellé « point stationnaire de la forme fermée ; attraction non établie (spectre local non mesuré) » (P717) est réservé aux racines du domaine de la condition C51 ; une racine hors de ce domaine est « racine de la forme fermée hors du domaine C51 ; non classée » (#274). Les tests sont dans `tests/unitaires/test_trajectoires_apres_choc.py`.
 
 Mesures de linéarisation des clauses du critère I1 jugées par l'issue #267 : gain statique de la demande au taux réel G₀ = −∂θ_G/∂r̂\* à norme et taux de référence tenus, aux neuf points jugés sous φ = 1 et sans verdict sous φ = 0 (lignes 19 (i), 21 et 8-4) ; période de la boucle combinée à prix figé (ligne 4) ; rayon ρ_b de la lecture (b) de la clause II.7 de l'ADR 0008 et ses décompositions (ligne 8-5) ; carte d'un pas de l'outil du critère S1 (J3) (`outils/linearisation.py`), importée sans modification ; environ 2 s, hors des batteries :
 
@@ -166,6 +166,14 @@ uv run python outils/epargne_et_borne_du_taux.py
 ```
 
 Aucun argument ; la sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Code de sortie 0, ou 1 si le critère n'est pas tenu ou si un verdict diffère. Les tests sont dans `tests/unitaires/test_epargne_et_borne_du_taux.py`.
+
+Rappel de dette dans l'impôt des ménages (#338, M53) : critères du § 11 de la fiche `docs/blocs/fermeture_budgetaire.md` mesurés sur le moteur réel, état de départ hors référence, trajectoires et arrivées contre celles de la fiche, choix budgétaires d'usage, transferts, part du rappel vue du joueur, et critères de l'épargne sensible au taux rejoués (cible, borne de saisie, poids du taux, rebond, message de retrait) ; environ deux minutes ; hors des batteries :
+
+```bash
+uv run python outils/rappel_de_dette.py [--phi-b X]
+```
+
+`--phi-b` refait le même essai à une autre force du rappel, en diagnostic ; les verdicts rendus ne sont alors pas ceux de la fiche. La sortie ne porte ni date ni durée ; empreinte SHA-256 brute sur la sortie d'erreur. Codes de sortie : 0 toutes les exigences tenues, 1 une exigence non tenue, 2 une exigence non mesurable et aucune non tenue, 3 contrôle d'arrêt manqué. Les tests sont dans `tests/unitaires/test_rappel_de_dette.py`.
 
 Essai du critère 15 de la fiche 8 (#56, P730 à P732, P740) : effet d'une hausse du taux directeur d'un point, tenue 12 tours par le levier (A) ou 120 tours à taux exogène (B), dans cinq configurations dont deux à dette élevée, avec les verdicts de P1 et P2 sous φ = 1 et les mesures sans verdict ; quelques secondes ; hors des batteries :
 

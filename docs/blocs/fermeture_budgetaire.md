@@ -3,7 +3,7 @@ bloc: Fermeture après un choc budgétaire permanent (fiche transverse T2 : bloc
 module: aucun module nouveau ; selon la décision, src/nations/blocs/finances_publiques.py, menages.py, investissement.py, production.py
 expert pilote: macro
 experts consultés: monnaie (taux réel neutre, règle de taux, placement de la dette) ; jeu
-statut: décidée (M53, 29/12/2026 ; critères du § 2 validés par le mainteneur le 28/12/2026, P683, liste fermée) ; décrite en section proposée, non codée (#338)
+statut: décidée (M53, 29/12/2026 ; critères du § 2 validés par le mainteneur le 28/12/2026, P683, liste fermée) ; **implémentée** (`e25dd76`, 01/01/2027 ; #338), critères du § 11, verdicts au § 11.7
 décision: M53 (29/12/2026), par dérogation à la règle de verdict du § 2 ; suites P688, P689
 issue: #317
 ---
@@ -1433,6 +1433,37 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 5 | Ajouter le **critère 13**, ce que le joueur voit du rappel, en mesure ? | **Oui** : presque aucun essai de plus, et aucun arrêt possible | non consulté | le demande |
 | 6 | Arrêter d'avance la **règle du message de retrait** (§ 11.3) ? | **Oui** : la phrase « un tiers ou plus » n'a presque pas de marge ; le texte suivra la mesure, sans nouvelle question | non consulté | la demande |
 
+### 11.7 Résultats
+
+*Ajouté le 02/01/2027 (`docwriter` ; #338), d'après les tableaux visés par le mainteneur (V1, V2 et complément : P765, P768, P769 ; PR #346). Texte des critères inchangé. R : `uv run python outils/rappel_de_dette.py`, code 0. Détail et valeurs : spécification, `sec:finances_publiques-impots`, `sec:finances_publiques-stationnaire` et `sec:calibration`.*
+
+**Aucune exigence du § 11 n'est manquée. Deux résultats sont « non tenus », et attendus : le coût d'une désinflation (critère 8) et le critère 13 de la fiche 8 (#80).** Hors de cette liste, CT-9 (fiche T5) n'est plus tenu (P763).
+
+| Critère | Nature | Verdict | Mesure | Commande |
+|---|---|---|---|---|
+| 1 (a) Sans choc | exigence | **tenu** | écart d'au plus 1,4e−13, 2,0e−13 et 4,6e−13 à 0, 2 et 10 % (seuil 1e−12) ; état initial résolu identique au bit | `tests/invariants/test_zero.py` |
+| 1 (b) Départ hors référence | exigence | **tenu** | T^rap/PIB : +0,00137, +0,00105 et −0,00106 ; stationnaire à 2,1e−13 | R |
+| 2 (a) Trajectoires de la fiche | exigence | **tenu** | 9,5e−15 au plus, neuf essais | R |
+| 2 (b) Rappel neutralisé | exigence | **tenu** | huit bancs identiques au bit | `outils/empreintes_des_bancs.py --phi-b 0` |
+| 2 (c) Arrivées de la fiche | exigence | **tenu** | 2,9e−12 au plus | R |
+| 3 Stabilité | exigence | **tenu** | pire rayon 0,997716 ; neuf points φ_b × η_D, pire 0,997516 ; gain statique de −1,258 à −0,402 | `tests/invariants/test_stabilite_lineaire.py` |
+| 4 (a) Arrivée, S2 | exigence | **tenu**, sous la règle d'horizon P767 | 3 598 statuts sur 3 598, dont 276 à double lecture. Le premier essai, arrêté sans verdict, reste publié | `outils/mesures_longues.py --strict` |
+| 4 (b) Arrivées et vitesses | exigence | **tenu** | 189 arrivées, aucune perdue ; résidu 3,2e−15 | R |
+| 5 Retour au sentier, F2 | exigence | **tenu** | dix graines sur dix | `tests/invariants/test_attraction_f2.py` |
+| 6 (a) Choix d'usage | exigence | **tenu** | six cas exigés sur six ; neuf sur neuf, comme attendu. Le verdict de M53, six sur neuf, reste publié | R |
+| 6 (b) Étendue du taux neutre | exigence | **tenu, par construction** | 0,217 point (au plus 0,479) | R |
+| 6 (c) Mouvement du taux, 2 %, E = +1 | mesure | publié | +1,57 point (dépense), +1,49 (barème), +1,46 (transferts) | R |
+| 7 Transferts | exigence | **tenu** | distance à l'arrivée 1,9e−6 et 1,6e−6 ; plafond de caisse jamais actif ; place du rappel à 1e−12 | R ; `tests/unitaires/test_termes_neutres_au_socle.py` |
+| 8 Coût d'une désinflation | mesure | **non tenu**, attendu (P761) | 3,1809 pour 2,92 au plus ; règle de choix de λ_e non concluante, aucune valeur tirée (P688) | `outils/ratio_de_sacrifice.py`, puis `--grille` |
+| 9 Plages des leviers | mesure | publié | aucune plage budgétaire ne se resserre : la prédiction est vérifiée | `outils/plage_des_leviers.py` ; `outils/rigueur_et_taux_negatif.py` |
+| 10 Concordance, comptes, coût | exigence | **tenu** | socle 0,3994 et 0,6040 ms par pas sur deux machines de la CI (seuil 4,33) ; bloc 9, 0,0362 et 0,0536 (0,48). Noyau seul : 0,3461 et 0,5225, le second au-dessus du repère de 0,5, qui ne bloque pas ; son code n'a pas changé | `tests/invariants/test_budget.py` |
+| 11 Dette visée | exigence | **tenu** | — | `tests/invariants/test_dette_visee.py` |
+| 12 Rappel sans dette | exigence | **tenu** | — | `tests/invariants/test_titres_publics.py` |
+| 13 (a) Rappel vu du joueur, taux +1 point tenu | mesure | publié | 0,018, 0,025, 0,033 et 0,024 % du PIB aux tours 12, 24, 60 et 120 ; aucun signe contraire à « Dette publique » | R |
+| 13 (b) Part de l'effort reprise, tours 12 ; 24 ; 60 ; 120 | mesure | publié | dépense : 2, 5, 13 et 25 % ; barème : 3, 6, 14 et 26 %. L'attendu, un cinquième au tour 120, était un peu bas | R |
+
+**Critères antérieurs rejoués (§ 11.3).** A3, A3 bis, A5, B3 (a), B4, B5, B7 et le critère 15 : **tenus**. La règle de la borne de saisie rend 4 points, au lieu de 5 : la limite d'usage de 4 points est maintenue (P702). Poids du taux : 0,74. Message de retrait : plus petite part effacée 0,313, d'où « un quart ou plus » (règle P762). Critère 13 de la fiche 8 : toujours **non tenu** (0,176 point pour 0,1 ; #80).
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -1455,3 +1486,4 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 01/01/2027 | § 11 : critères de #338 récrits avant tout essai, **proposés** au mainteneur | `macro-approfondi` ; avis de `monnaie-approfondi` et de `jeu-approfondi` |
 | 01/01/2027 | § 11 : treize critères **validés, liste fermée** (P759 à P762) ; réponses au § 11.6, annotation du § 9.2. Texte des critères inchangé | mainteneur ; `architect` |
 | 01/01/2027 | § 11, critère 4 (a) : arrêt sans verdict au premier essai (3 322 « tenu », 276 « arrêt sans verdict », 0 manqué), publié ; règle d'horizon complétée, essai allongé et double lecture (P767), écrite après cet essai. Texte d'origine et seuils inchangés | mainteneur ; `macro`, `monnaie` ; `architect` |
+| 02/01/2027 | § 11.7 : résultats des treize critères et des critères antérieurs rejoués ; en-tête, « implémentée » (`e25dd76`) | `docwriter` ; à valider par `macro` et `monnaie` |
