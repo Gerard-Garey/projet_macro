@@ -16,14 +16,14 @@ Tenue par `architect`, après chaque série de PR fusionnées. Chaque mise à jo
 
 | Rang | Contenu | Agents | Critère écrit avant l'essai ; visa |
 |---|---|---|---|
-| 0, **en cours** | Point à mi-budget, plan, annotations du coût du noyau seul | `architect` | — |
-| 1 | #343, avant tout rejeu : la ligne de contrôle doit pouvoir échouer | `coder`, `audit` ; `macro` si la liste des cas change | un code fautif la fait échouer (D-611) ; visa si une valeur publiée change |
-| 2 | Lecture des sources, dans cet ordre : **δ et κ** (#164), **puis ζ** (#347), car ζ = σ/(ϱ̄_L + δ), σ étant ici l'élasticité de substitution ; puis les dix autres. Ce que recouvre le « dividende » (#164) | `macro-approfondi` ; `monnaie` pour ζ, η_r et lv\* ; `jeu` | définition, zone et fenêtre admises pour chaque paramètre ; règle de P771 pour les douze ; **pour ζ, règle propre écrite avant la lecture, sans lire les résultats de Dette-2** (#347) ; part du coût du capital qui suit le taux du crédit |
+| 0, **fait** | Point à mi-budget, plan, annotations du coût du noyau seul | `architect` | — |
+| 1, **code fait, en audit** | #343, avant tout rejeu : la ligne de contrôle doit pouvoir échouer | `coder`, `audit` ; `macro` si la liste des cas change | un code fautif la fait échouer (D-611) ; visa si une valeur publiée change |
+| 2, **en cours** | Protocole écrit avant lecture (fiche T1, § 8 ; P774 à P777). Lecture des sources, dans cet ordre : **δ et κ** (#164), **puis ζ** (#347), car ζ = σ/(ϱ̄_L + δ), σ étant ici l'élasticité de substitution ; puis les dix autres. Ce que recouvre le « dividende » (#164) | `macro-approfondi` ; `monnaie` pour ζ, η_r et lv\* ; `jeu` | définition, zone et fenêtre admises pour chaque paramètre ; règle de P771 pour les douze ; **pour ζ, règle propre (P774), sans lire les résultats de Dette-2** (#347) ; part du coût du capital qui suit le taux du crédit |
 | 3 | Table proposée et tableau avant / après prédit, dans la fiche | `macro-approfondi` | **arrêt : décision et visa du mainteneur avant tout changement de valeur** (P772, P668) |
 | 4 | Code, un commit par issue et par lot : niveaux (δ, κ, σ, t̄u, lv\*, ν_F), puis ζ, puis vitesses et sensibilités | `coder`, `audit` | prédiction retrouvée à 10⁻⁹ près (P668) ; test zéro, identités, critères S1, S2 et F2 (J3) ; distribution dans [0,2 ; 0,9] (#55) |
 | 5 | Rejeu sur la table finale (liste au § 2, « À rejouer ») | `coder`, `audit`, experts | seuils de la fiche T2, § 11, inchangés ; **visa du tableau mesuré** ; références régénérées |
 | 6 | #272 : bande à prix figé ; écho sur le moteur complet ; lignes 5, 7 et 11 de I1, la 11 impôts compris | `macro`, `jeu`, `coder` | critère d'écho écrit avant, soumis au mainteneur ; n'arrête rien (M43) |
-| 7 | Republication, spécification, fiches, PDF ; revue finale ; handoff | `docwriter` ; `audit`, `app-review`, `/code-review` | fusion |
+| 7 | Republication, spécification (dont le libellé de σ, « produits finis », à préciser : P777), fiches, PDF ; revue finale ; handoff | `docwriter` ; `audit`, `app-review`, `/code-review` | fusion |
 
 **Arrêt et retour au mainteneur** : valeur à changer, avant son visa ; critère S1 (J3) manqué ou « non mesurable » ; A3, A5, B4, B5, B7, critère 15 ou exigence du § 11 de la fiche T2 manqué, hors le coût de désinflation ; prédiction non retrouvée ; ligne inexpliquée ; équation ou critère à changer ; seconde reprise `coder` → `audit`. Le coût de désinflation reste publié « non tenu » jusqu'au recalage de λ_e et n'arrête rien (P770).
 
@@ -281,13 +281,19 @@ Texte : `git show b0fafec:docs/feuille-de-route.md`, § 4, qui donne les SHA des
 - **P763** (#148, #89), *règle*, **complétant P751** : CT-9 « non tenu » avec Dette-2, CT-9′ à côté (fiche T5, § 2.2 et § 9.1).
 - **P769** (#236), *cas* : complément au tableau V2 visé ; P563 maintenue, à rejuger avant le levier de couverture (#82, § 2).
 
-### Décisions P770 à P773 (point à mi-budget, ouverture de la ligne 27), 02/01/2027
+### Décisions P770 à P777 (point à mi-budget, ouverture et protocole de la ligne 27), 02/01/2027
 
 Questions de la session, réponses citées par leur libellé.
 - **P770** (#318, #322, #46, #246), *règle*, **amendant P704** et **prolongeant P761**. « Comment découper la calibration ? » : « **Scinder, λ_e en dernier (Recommandé)** ». Branche 5, calibration sur sources ; branche 6, participation ou heures ; branche 7, règle de taux puis λ_e ; ensuite les leviers budgétaires, les refus typés et les restitutions (8 à 10). Dix branches au lieu de neuf, une onzième si le levier de cible s'ouvre. D'ici au recalage de λ_e, le coût de désinflation reste publié « non tenu » ; lecture d'`architect`, à confirmer : sans arrêt, comme pour la ligne 26. Mainteneur prévenu : l'effet de la branche 6 sur ce coût est déduit, non mesuré. Écartés (avis d'`architect`) : une seule branche de sept issues ; scinder sans avancer la branche 6.
-- **P771** (#318), *cas*, **amendant P693** et **précisant P208**. « Pour les paramètres sans source (#318), quelle règle décide de changer une valeur ? » : « **Garder si compatible (Recommandé)** ». La valeur est gardée si elle est dans la fourchette lue, sinon portée à la borne la plus proche ; sans source, elle est gardée et déclarée « choix de conception ». Vaut pour les **douze** paramètres de la branche 5 (§ 1) ; a_π et a_I vont à #322, U^eq et β à la branche 6, τ_H aux archétypes du J5. **Décidée avant toute lecture des sources.** Biais déclaré : en faveur des valeurs en vigueur.
+- **P771** (#318), *cas*, **amendant P693** et **précisant P208** ; **précisée par P775**. « Pour les paramètres sans source (#318), quelle règle décide de changer une valeur ? » : « **Garder si compatible (Recommandé)** ». La valeur est gardée si elle est dans la fourchette lue, sinon portée à la borne la plus proche ; sans source, elle est gardée et déclarée « choix de conception ». Vaut pour les **douze** paramètres de la branche 5 (§ 1) ; a_π et a_I vont à #322, U^eq et β à la branche 6, τ_H aux archétypes du J5. **Décidée avant toute lecture des sources.** Biais déclaré : en faveur des valeurs en vigueur.
 - **P772** (#347, #318, #164, #272, #343), *cas* : « Ouvrir maintenant la branche 5 selon le découpage choisi ? » : « **Ouvrir et avancer (Recommandé)** ». Feuille de route, puis #343 et lecture des sources ; **arrêt avant tout changement de valeur, pour visa**.
 - **P773** (#349, #194, #322), *cas*, clos : « **Oui, les trois (Recommandé)** ». Issue #349 créée, commentaires publiés sur #194 et #322.
+
+P774 à P777 : réponses données avant toute lecture de source ; protocole complet, fiche T1, § 8.
+- **P774** (#347), *cas*. Règle pour ζ : « **Médiane des études (Recommandé)** » (§ 8.5.3, règle B). Mainteneur prévenu : les deux experts connaissaient déjà des chiffres, et la médiane donnerait ζ de 5 à 11 selon les études admises (§ 8.5.6). Écarté : garder si compatible.
+- **P775** (#318), *cas*, **précisant P771**. Une valeur déduite par formule d'une grandeur voisine (« transposition ») peut-elle changer un paramètre ? « **Oui, sous conditions (Recommandé)** » : une source suffit pour un niveau, il en faut deux pour un comportement. Écarté : jamais.
+- **P776** (#164, #318), *cas*. Production à laquelle rapporter le capital (κ) : « **Valeur ajoutée totale (Recommandé)** », au prix de base, toutes branches ; base commune à μ̄, κ, ν_F et σ. Mainteneur prévenu : κ passe presque sûrement de 1,6 à environ 1,5 ; visa toujours requis (P772). Écartés : valeur ajoutée sans les loyers ; PIB.
+- **P777** (#318), *cas*. Champ du stock visé σ : « **Tous les stocks (Recommandé)** ». Libellé de la spécification à préciser en fin de branche (`docwriter`, rang 7). Écarté : produits finis seuls.
 
 **Points ouverts au 02/01/2027**, à trancher par le mainteneur sauf mention :
 - **règle du creux de M37** : à corriger avant le recalage de λ_e, branche 7, rang 6 du J4 (M54, condition 10), citant M37 et M38 ; texte de `monnaie` (fiche T3, § 6.3) ; avec elle, **reporté de la revue finale de la PR #339** : faire publier « non probant » par l'outil sur A7 (`outils/lecture_inflation.py` ; fiche T3, § 4, note (c)) ;
