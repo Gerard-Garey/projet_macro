@@ -354,3 +354,26 @@ Par `architect`, **avant le code**, sur décision du mainteneur : « **À l'ouve
 **Options écartées** : `moteur/` qui importe `scenarios/` (ADR 0015, pt 9.7) ; une seconde écriture de la formule dans le bloc ; b̄ en variable d'état ou en littéral de table (elle suit la cible) ; b̄ recalculée seulement quand la cible change (état caché, ou variable d'état de plus) ; b̄ aux leviers en vigueur (une décision du joueur déplacerait sa dette visée ; P757).
 
 Issues : #338 ; liées : #347 (ζ ne touche pas b̄), #54, #120.
+
+### Annotation du 02/01/2027 (coût du noyau seul après le rappel de dette ; #338, #297)
+
+Rédigée par `architect` au point à mi-budget de la version 2. Aucun résultat ne change.
+
+1. **Deux dépassements de plus à consigner** (annotation du 25/12/2026, point 1) : 0,5225 ms le 01/01/2027 (exécution 53201249671) et 0,5209 ms le 02/01/2027 (exécution 53290083016), pour un seuil de 0,5, tous deux sur un processeur EPYC 7763.
+2. **Relevé.** Journaux du travail « Tests » de 89 exécutions, du 24/12/2026 au 02/01/2027, à processeur égal, avant et après `e25dd76`. C en ms par pas mensuel, pour un pays ; moyenne sur 720 pas, meilleure de 5 répétitions. Le Xeon 6975P-C, tiré douze fois avant et jamais après, n'est pas comparable.
+
+| Processeur | Avant : nombre ; étendue ; médiane | Après : nombre ; étendue ; médiane |
+|---|---|---|
+| EPYC 7763 | 11 ; 0,4813 à 0,4958 ; 0,4884 | 2 ; 0,5209 à 0,5225 ; 0,5217 |
+| EPYC 9V45 | 18 ; 0,2445 à 0,2685 ; 0,2546 | 1 ; 0,2839 |
+| EPYC 9V74 | 19 ; 0,3072 à 0,4025 ; 0,3121 | 5 ; 0,3396 à 0,3513 ; 0,3416 |
+| Xeon Platinum 8370C | 4 ; 0,4305 à 0,4523 ; 0,4410 | 2 ; 0,4801 à 0,4874 ; 0,4838 |
+| Xeon Platinum 8573C | 10 ; 0,3696 à 0,4467 ; 0,4293 | 2 ; 0,4830 à 0,4981 ; 0,4905 |
+| Xeon 6973P-C | 2 ; 0,3054 à 0,3160 ; 0,3107 | 1 ; 0,3562 |
+
+3. **Établi.** La dispersion entre exécutions vient d'abord du processeur. S'y ajoute, à processeur égal, une hausse des médianes de 7 à 15 % sur les six modèles comparables ; les étendues sont disjointes sur cinq d'entre eux. « Noyau inchangé, écart dû à la machine » (corps de la PR #346, handoff `e74621d`) est donc incomplet.
+4. **Probable.** La cause est `b_bar`, quatorzième grandeur d'ouverture (annotation du 01/01/2027, point 4) : `noyau/` n'a pas changé, mais cette mesure comprend l'ordonnanceur, dont la phase 0 calcule b̄ à chaque pas. Coût direct : 0,022 ms par pas, hors plateforme de référence.
+5. **Non établi.** La part exacte de b̄ : un à cinq relevés par modèle après le code, hausses de 0,03 à 0,06 ms pour 0,022 mesurés ailleurs, et un essai local avec et sans b̄ noyé dans le bruit.
+6. **Conséquences.** Un dépassement est à attendre à chaque tirage d'un EPYC 7763 ; il se consigne en citant la présente annotation. La forme A7 et le calcul de b̄ sans cache sont gardés : le budget qui bloque est tenu de loin (socle complet, 0,6040 ms au plus sur ces exécutions, pour 4,3333 permis). Le seuil de 0,5 ms n'est pas relevé, et la condition de réouverture reste ouverte.
+
+**Option écartée** : ne recalculer b̄ que lorsque la cible change ; le motif du 01/01/2027 (état caché, ou variable d'état de plus) tient.

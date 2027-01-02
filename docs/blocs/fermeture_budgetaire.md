@@ -1464,6 +1464,12 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 
 **Critères antérieurs rejoués (§ 11.3).** A3, A3 bis, A5, B3 (a), B4, B5, B7 et le critère 15 : **tenus**. La règle de la borne de saisie rend 4 points, au lieu de 5 : la limite d'usage de 4 points est maintenue (P702). Poids du taux : 0,74. Message de retrait : plus petite part effacée 0,313, d'où « un quart ou plus » (règle P762). Critère 13 de la fiche 8 : toujours **non tenu** (0,176 point pour 0,1 ; #80).
 
+> **Annotation du 02/01/2027** (`architect` ; journaux de 89 exécutions de la CI, du 24/12/2026 au 02/01/2027). Ligne 10 : « son code n'a pas changé » est exact pour `src/nations/noyau/`, mais laisse croire que la mesure du noyau seul est restée la même. Elle passe par l'ordonnanceur, donc par la phase 0, qui calcule b̄ à chaque pas depuis `e25dd76`.
+> - **Établi** : l'écart entre 0,3461 et 0,5225 ms vient du processeur tiré (EPYC 9V74, puis EPYC 7763). À processeur égal, la médiane est plus haute de 7 à 15 % depuis ce code, sur les six modèles comparables ; les étendues d'avant et d'après sont disjointes sur cinq d'entre eux.
+> - **Probable** : b̄ en est la cause (0,022 ms par pas, mesuré hors plateforme de référence).
+> - **Non établi** : la part exacte de b̄ ; un à cinq relevés seulement par modèle après le code, et un essai local avec et sans b̄ noyé dans le bruit.
+> - Le verdict du critère 10 ne change pas : ce repère ne bloque pas. Détail : ADR 0014, annotation du 02/01/2027.
+
 ## 10. Historique de la fiche
 
 | Date | Événement | Auteur |
@@ -1487,3 +1493,4 @@ Les reports que le § 11.4 demandait à la feuille de route, § 2, y sont porté
 | 01/01/2027 | § 11 : treize critères **validés, liste fermée** (P759 à P762) ; réponses au § 11.6, annotation du § 9.2. Texte des critères inchangé | mainteneur ; `architect` |
 | 01/01/2027 | § 11, critère 4 (a) : arrêt sans verdict au premier essai (3 322 « tenu », 276 « arrêt sans verdict », 0 manqué), publié ; règle d'horizon complétée, essai allongé et double lecture (P767), écrite après cet essai. Texte d'origine et seuils inchangés | mainteneur ; `macro`, `monnaie` ; `architect` |
 | 02/01/2027 | § 11.7 : résultats des treize critères et des critères antérieurs rejoués ; en-tête, « implémentée » (`e25dd76`) | `docwriter` ; validé par `macro` et `monnaie` le même jour |
+| 02/01/2027 | § 11.7 : annotation sur le coût du noyau seul ; aucun verdict changé | `architect` |
