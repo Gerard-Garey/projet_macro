@@ -3673,7 +3673,7 @@ Issue #272. Aucun verdict de ce paragraphe n'arrête la branche (M43), et aucun 
 Trois clauses, toutes exigées :
 - **(a) visible** : creux ≤ −0,1 %, seuil `SEUIL_VISIBLE` de `observation/comparaison_appariee.py` ;
 - **(b) contrecoup plus petit que la relance** : profondeur < 1. La profondeur est publiée avec le verdict. L'amortissement du modèle est jugé par S1, non ici ;
-- **(c) différé** : délai de 13 à 47 tours, traduction de la bande de période de 36 à 96 tours par la maquette de la fiche 2 (`production.md`, § 9.5).
+- **(c) différé** : délai de 13 à 47 tours, traduction de la bande de période de 36 à 96 tours par la maquette de la fiche 2 (origine : § 10.9, point 9).
 
 | Verdict | Condition |
 |---|---|
@@ -3685,7 +3685,7 @@ Trois clauses, toutes exigées :
 
 ### 10.3 Signal précurseur des stocks, verdict séparé (P787)
 
-Sans effet sur (a), (b) et (c). **Grandeur** : stocks en mois de ventes, dans la définition de la fiche 2, § 9.5, point 2 (stock de clôture rapporté à la moyenne mensuelle des ventes des 12 derniers tours), en écart au témoin du même tour ; unité : mois.
+Sans effet sur (a), (b) et (c). **Grandeur** : stocks en mois de ventes, dans la définition de la fiche 2, § 9.4, « Grandeurs restituées au tour » (§ 10.9, point 10 ; stock de clôture rapporté à la moyenne mensuelle des ventes des 12 derniers tours), en écart au témoin du même tour ; unité : mois.
 - **Présent** : l'écart atteint +0,01 mois (une unité de la deuxième décimale) au moins 6 tours avant le creux. Les 6 tours sont une convention de `jeu`.
 - **Absent** : sinon.
 - **Sans objet** : (a) manque.
@@ -3727,6 +3727,8 @@ Seuils d'origine des fiches (`prix.md`, § 9.6, critères 5 (e) et 5 (f) ; `mena
 
 Lecture de `macro` : la ligne 5 demande la propension effective, donc les ménages et l'État réels ; d'où la même composition que la ligne 11.
 
+**Composition des lignes 5, 7 et 11 corrigée avant l'essai** : § 10.9, point 6, qui fait foi (bloc 8 réel à taux tenu, plan d'investissement en volume, ti hors du spectre ; ligne 7 sans racine du niveau des prix).
+
 **Lignes 5, 7 et 11**, dans les deux régimes de l'emploi, à π = 2 %, aux pas 1e−6, 1e−5 et 1e−7 :
 - **exigence** : hors racines déclarées (niveau des prix, valeur nette de la banque centrale), plus grand module < 1 − 1e−6 ; « indéterminé » à ±1e−6 de 1 ;
 - lignes 5 et 11 : racine du niveau des prix à 1e−8 près de 1 ;
@@ -3748,3 +3750,80 @@ Publiés sans verdict : π = 0 et 10 % ; vitesses divisées et multipliées par 
 | Ligne 17 de I1 | jointe ou non aux mesures | **P788** : jointe |
 
 Questions et réponses citées : `docs/feuille-de-route.md`, § 4.
+
+### 10.9 Précisions avant l'essai (02/01/2027)
+
+> *Rédigé par l'agent macro (IA), avant toute mesure sur la table calibrée. Clauses (a), (b), (c) et seuils inchangés. Là où ce paragraphe précise le § 10.1, 10.2, 10.3 ou 10.7, il fait foi.*
+
+**1. Choc.** θ_G multiplié par M = `valeur_du_levier`(π\*, "theta_G", 1,0) d'`outils/fermeture_budgetaire.py`, soit 1 + 0,01·PIB/G à l'état de référence, aux tours 1 à 12 (pas 0 à 11), puis θ_G de la table, au bit. C'est la convention des autres outils ; le témoin étant stationnaire, 1 % de son PIB au tour 1 donne la même valeur. Choc opposé : effort −1,0. Impulsion d'un tour : même M, au tour 1 seul. À π\* = 0 et 10 %, M est recalculé à cette cible.
+
+**2. Lecture de l'écho.**
+- Égalité : le premier tour atteint est retenu. Les bornes de (a) et (c) sont comprises ; aucun arrondi avant comparaison.
+- Un creux au tour 120 reste mesurable : (c) le juge.
+- Choc opposé et hausse de taux : pic, creux et seconde bosse se lisent sur −e_n.
+
+**3. « Non mesurable ».** Un seul de ces faits suffit. Sauf mention, fenêtre : tours 1 à 120, trajectoire choquée et témoin.
+
+| Motif | Contrôle |
+|---|---|
+| Arrêt | un pas non clos |
+| Choc mal injecté | \|θ_G lu/θ_G attendu − 1\| > 1e−12 à un tour ; θ_G lu = G^visé rapporté à sa valeur de règle, comme `controler_theta_G` (`tests/invariants/test_socle_complet.py`) |
+| Dépense non servie | \|G exécuté (ligne 2)/G^visé − 1\| > 1e−12 à un tour ; couvre le manque de biens et le plafond de caisse |
+| Plein emploi | U = 0 (N = N^pa) à un tour |
+| Pic au bord | pic au tour 24 |
+| Pic nul | pic ≤ 1e−7 % (e_1 est nul par construction : la production du tour 1 précède la dépense) |
+| Témoin hors sentier | plus grand \|x°_n/x̄_n − 1\| > 1e−9, sur x ∈ {y, v, IN^vol de clôture} ; x̄_n : valeur de l'état résolu prolongée par (1 + g)^{1/12} à chaque tour |
+
+Le verdict ne dépend que de la branche du verdict (dépense +1, π\* = 2 %, table calibrée). Dans une branche sans verdict, le même contrôle rend cette seule branche « non mesurable », avec son motif.
+
+**4. Signal des stocks.** Stock de clôture en volume du tour n, divisé par la moyenne des ventes en volume des tours n − 11 à n ; en mois.
+- *Avant le tour 1*, les ventes sont celles du sentier, identiques pour les deux trajectoires ; l'état initial ne porte pas d'historique.
+- *Franchissement* : premier tour, à partir du tour 1, où l'écart au témoin est ≥ +0,01 mois.
+- *Présent* : tour du creux − tour du franchissement ≥ 6.
+- Essai non mesurable : signal non mesurable.
+
+**5. Publiés sans verdict.**
+- *Seconde bosse* : plus grand e_n du tour qui suit le creux au tour 120, avec sa date. « Visible » à partir de +0,1 % ; sinon « aucune bosse visible », valeur publiée. Sans objet si le creux est au tour 120.
+- *Premier creux local* : premier tour n après le pic où e_n ≤ −0,1 %, e_n < e_{n−1} et e_n ≤ e_{n+1}, s'il précède le minimum global.
+- *Cumul* aux tours T = 12, 24, 60 et 120 : 100 (Σy/Σy° − 1) sur les tours 1 à T, en %, par la fonction `cumul` d'`observation/comparaison_appariee.py` ; non la somme des e_n.
+
+**6. Lignes 5, 7 et 11 : composition, corrigeant le § 10.7.**
+- *Bloc 8* : le bloc **réel**, où i_CB est tenu à sa valeur stationnaire et où π^e, r̂\* et π\* sont recopiés d'un tour à l'autre. Le résultat de la banque centrale est calculé sur ses encours. Motif : le bloc d'essai verse à l'État un montant figé en u.m., qui supprime la racine du niveau des prix. *Précision de `monnaie` (02/01/2027, avant l'essai)* : i_CB est tenu à i^ref = (1 + r̄)(1 + π\*) − 1, à la cible de chaque cas : la couverture des intérêts (E4) est nulle et φ sans effet sur les modules. BC2 et BC3 sont toutes deux désactivées ; `bloc_8_a_taux_tenu` seul ne suffit pas, BC3 y restant active. π^e, r̂\* et π\* sont des lignes structurelles de racine 1, contrôlées puis sorties du spectre ; elles ne comptent pas comme continuum. La racine de la valeur nette de la banque centrale reste 1/Γ̄.
+- *Investissement* : plan tenu **en volume** sur son sentier, puis converti en u.m. par la règle du bloc, P_{t−1}(1 + π^{∗,pas}). Un plan tenu en u.m. ancrerait le niveau des prix et supprimerait sa racine.
+- *Part d'investissement visée ti* : sortie du spectre, comme π^e et r̂\*. Le plan étant tenu, aucune autre variable ne la lit, et sa racine vaut 1 sans appartenir à la boucle. Contrôle : sa colonne est nulle hors d'elle-même, au seuil `SEUIL_HORS_DIAGONALE` ; sinon, refus.
+- *Ligne 7* : en plus, W tenu sur son sentier, le reste du bloc 3 étant réel. Le coût unitaire est alors exogène et **ancre le niveau des prix : sa racine n'est plus déclarée**. Seule l'est celle de la valeur nette de la banque centrale ; toute racine à 1e−8 de 1 est un continuum.
+
+Vérifié sur l'ancienne table, en aveugle, au pas 1e−6, dans les deux régimes (écart de chaque racine à 1) :
+
+| Composition | Racine du niveau des prix | Autre racine à moins de 1e−6 de 1 |
+|---|---|---|
+| Lignes 5 et 11, ci-dessus | présente, 5,1e−11 | ti seule |
+| Les mêmes, plan en u.m. | absente | ti seule |
+| Les mêmes, bloc 8 d'essai | absente | ti seule |
+| Ligne 7, ci-dessus | absente, comme attendu | ti seule |
+
+**7. Lignes 5, 7 et 11 : lecture.**
+- Contrôles, racine à 1e−8 et continuum : jugés au pas 1e−6. Aux pas 1e−5 et 1e−7, les écarts sont publiés sans refus, l'arrondi y croissant comme l'inverse du pas.
+- Plus grand module : même verdict aux trois pas, sinon « indéterminé ».
+- Vitesses publiées : λ_v, λ_IN, λ_N, λ_w, λ_μ et λ_H, une à une puis ensemble. λ_ti est sans objet, ainsi que λ_w pour la ligne 7.
+
+**8. Ligne 17.**
+- *Composition et coordonnées* : celles de la ligne 4 (`construire_prix_fige`, `lire_prix_fige`), π\* = 2 %. Racines exclues : lignes structurelles de S1, r̂\*, π^e et valeur nette de la banque centrale ; ti reste dans la boucle.
+- *Vitesses des blocs 2 à 6* (`investissement.md`, § 9.6) : λ_v, λ_IN, λ_N, λ_w, λ_H et λ_ti. λ_μ est sans objet, le bloc prix étant remplacé. Soit 15 configurations : la table, douze variantes une à une, et les six vitesses ensemble × 0,5 et × 2, dans deux régimes de l'emploi.
+- *Seuil* : module < 1, lu comme S1, selon le § 10.7. « Tenu » sous 1 − 1e−6 ; « non tenu » à partir de 1 + 1e−6 ; « indéterminé » entre les deux. « Tenu » exige les 15 configurations. Si une est « non tenue », la ligne est « non tenue » ; sinon, si une est « indéterminée », « non mesurable » ou refusée par un contrôle, la ligne prend ce statut, et la configuration est nommée.
+- *Pas* : 1e−6, contrôles exigés. À la table seulement, le verdict doit être le même à 1e−5 et 1e−7.
+- *Continuum* : racine restante à 1e−8 de 1, « non mesurable ».
+- *A, demande autonome* : A = G^vol/y au tour 1 de l'état résolu, sans dimension. C'est v/y − (C^vol + I^vol)/y, la forme de `investissement.md`, § 9.2, où m/(1 + γ) est lu comme C^vol/y. Contrôle : A > 0 ; égal à cette différence et à θ_G à 1e−12 près. Vérifié sur l'ancienne table : 0,220584 par les trois voies.
+
+**9. Origine de la borne de 13 à 47 tours (remplace le renvoi du § 10.2 (c)).**
+- *Texte de la fiche 2* : « un creux de 0,18 à 0,31 fois le pic, 27 à 47 tours plus tard », pour m = 0,6 et 0,8 (`production.md`, § 7, réponse 4 de `jeu`), lu sur la maquette du § 3.N-8 (b). **La borne de 13 tours n'y figure pas.**
+- *Calcul de `macro`, 02/01/2027, hors dépôt* : même maquette, réécrite (règles N1 à N3 et N7 ; d_t = A + m y_{t−1} ; prix figé ; g = 2 % ; stock visé de 1,4 mois ; choc de 12 tours). Elle retrouve 0,182 et 27 tours, puis 0,312 et 47 tours. En multipliant λ_v et λ_IN par un même facteur, λ_v = 2 λ_IN, pour obtenir une période donnée :
+
+| Période | m = 0,5 | 0,6 | 0,7 | 0,8 |
+|---|---|---|---|---|
+| 36 tours | 13 | 13 | 15 | aucun cas stable trouvé |
+| 96 tours | 32 | 36 | 42 | 47 |
+
+- La clause (c) prend l'enveloppe, 13 à 47. Calcul fait **après** lecture du délai de 14 tours du § 10.5 : contamination déclarée.
+
+**10. Renvoi du § 10.3.** La définition des stocks en mois de ventes est au **§ 9.4** de `production.md`, tableau « Grandeurs restituées au tour » (spécification : tableau des restitutions du bloc production), et non au § 9.5, point 2.
